@@ -8,7 +8,7 @@ import express from "express";
 import cors from "cors";
 import { Server } from "socket.io";
 import { createClient } from "@supabase/supabase-js";
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { config } from "./multiplayer-server/src/config.js";
 import { attachSocket } from "./multiplayer-server/src/socket.js";
 import { roomManager } from "./multiplayer-server/src/rooms/roomManager.js";
@@ -624,6 +624,7 @@ app.post("/api/writing/feedback", async (req, res) => {
         contents: userPrompt,
         config: {
           systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: "application/json",
           responseSchema: WRITING_FEEDBACK_SCHEMA,
         },
