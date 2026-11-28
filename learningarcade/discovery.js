@@ -20,15 +20,31 @@
 
   function loadScriptOnce(src) {
     return new Promise(function (resolve) {
-      var existing = document.querySelector('script[src="' + src + '"]');
+      var targetPath = src;
+      try {
+        targetPath = new URL(src, global.location.href).pathname;
+      } catch (e) {}
+      var existing = Array.prototype.find.call(document.querySelectorAll("script[src]"), function (el) {
+        try {
+          return new URL(el.getAttribute("src"), global.location.href).pathname === targetPath;
+        } catch (e) {
+          return el.getAttribute("src") === src;
+        }
+      });
       if (existing) {
-        setTimeout(function () { resolve(true); }, 50);
+        if (existing.dataset.loaded === "1") {
+          resolve(true);
+          return;
+        }
+        existing.addEventListener("load", function () { resolve(true); }, { once: true });
+        existing.addEventListener("error", function () { resolve(false); }, { once: true });
+        setTimeout(function () { resolve(true); }, 600);
         return;
       }
       var s = document.createElement("script");
       s.src = src;
       s.async = true;
-      s.onload = function () { resolve(true); };
+      s.onload = function () { s.dataset.loaded = "1"; resolve(true); };
       s.onerror = function () { resolve(false); };
       document.head.appendChild(s);
     });
@@ -37,7 +53,7 @@
   function ensureDeps() {
     if (!loadPromise) {
       var tasks = [];
-      if (typeof global.COURSE_DATA === "undefined") {
+      if (typeof COURSE_DATA === "undefined" && typeof global.COURSE_DATA === "undefined") {
         tasks.push(loadScriptOnce("/resources/american-english-file/assets/course-data.js"));
       }
       if (!global.LASkillCatalog) {

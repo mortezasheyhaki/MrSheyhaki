@@ -57,7 +57,7 @@ function makePracticalEnglish(count) {
   return pe;
 }
 
-const COURSE_DATA = {
+var COURSE_DATA = {
   "american-english-file": {
     label: "American English File",
     edition: "3rd Edition.",
