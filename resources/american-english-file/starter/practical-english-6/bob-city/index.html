@@ -1,82 +1,293 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Bob's City Directions</title>
-  <link rel="stylesheet" href="css/style.css">
-  <style>
-    .site-back {
-      position: fixed; top: 10px; left: 10px; z-index: 50;
-      padding: 8px 12px; border-radius: 999px;
-      background: rgba(26,29,46,0.92); color: #ffcc00;
-      border: 1px solid #e8a838; text-decoration: none;
-      font-weight: 700; font-size: 0.85rem;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
-    }
-    .site-back:hover { filter: brightness(1.1); }
-    body { padding-top: 48px; }
-  </style>
-<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+  <script src="/resources/auth-gate.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#f8fafc" id="metaThemeColor" />
+  <title>Bob's City Directions · Practical English 6 | Mr. Sheyhaki</title>
+  <meta name="description" content="Use voice recognition to guide Bob through the city to his destination using real English directions." />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mrsheyhaki-theme");
+        if (t !== "dark" && t !== "light") {
+          t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+        var m = document.getElementById("metaThemeColor");
+        if (m) m.setAttribute("content", t === "dark" ? "#0b1020" : "#f8fafc");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
-<body>
-  <a href="../" id="site-back" class="site-back" aria-label="Back to Practical English 6">← PE 6</a>
+<body class="bob-page" data-course="american-english-file" data-type="game" data-level="starter" data-pe="6">
 
-  <h1>BOB'S CITY DIRECTIONS</h1>
+  <header class="bc-topbar">
+    <div class="bc-topbar-inner">
+      <a href="../" id="site-back" class="bc-back" aria-label="Back to Practical English 6">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <span class="bc-back-label">PE 6</span>
+      </a>
 
-  <!-- START SCREEN -->
-  <div id="start-screen" class="screen active">
-    <div class="hero">
-      <h2>Help Bob find his way!</h2>
-      <p>
-        Choose a destination, then guide Bob through the city using your voice or by typing.<br>
-        Say <b>“go straight on”</b>, <b>“turn left”</b> or <b>“turn right”</b>.
-      </p>
-      <button class="btn btn-primary" id="btn-to-dest">Choose Destination →</button>
-    </div>
-    <p class="note">Works best in Chrome. Allow the microphone when asked, or just type the commands.</p>
-  </div>
+      <div class="bc-brand">
+        <span class="bc-brand-title">Bob's City Directions</span>
+        <span class="bc-brand-sub">Practical English 6 · Voice Navigation</span>
+      </div>
 
-  <!-- DESTINATION SCREEN -->
-  <div id="dest-screen" class="screen">
-    <h2>Where should Bob go?</h2>
-    <div class="dest-grid" id="dest-grid"></div>
-    <div class="controls-row">
-      <button class="btn btn-secondary" id="btn-back">← Back</button>
-      <button class="btn btn-primary" id="btn-start-mission" disabled>▶ Start Mission</button>
-    </div>
-  </div>
-
-  <!-- GAME SCREEN -->
-  <div id="game-screen" class="screen">
-    <div id="game-container">
-      <canvas id="gameCanvas"></canvas>
-      <div id="success-overlay">
-        <h2>🎉 You made it!</h2>
-        <p id="success-text">Bob found the destination</p>
-        <button class="btn btn-primary" id="btn-again">New Mission</button>
+      <div class="bc-top-actions">
+        <button type="button" class="bc-icon-btn" id="soundToggle" aria-pressed="false" aria-label="Toggle sound">
+          <svg class="bc-ico-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg class="bc-ico-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          <span class="bc-btn-text" id="soundToggleText">Sound On</span>
+        </button>
+        <button type="button" class="bc-icon-btn" id="themeToggle" aria-label="Toggle theme">
+          <svg class="bc-ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="bc-ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span class="bc-btn-text" id="themeToggleText">Dark mode</span>
+        </button>
       </div>
     </div>
-    <div id="ui-panel">
-      <div id="dest-label"></div>
-      <div id="status">Guide Bob with voice or text!</div>
-      <div class="controls-row">
-        <button class="btn btn-green" id="mic-btn">🎤 Start Voice</button>
-      </div>
-      <div class="text-input-group">
-        <input type="text" id="command-input" placeholder="Type: go straight on / turn left / turn right" autocomplete="off">
-        <button class="btn btn-blue" id="submit-btn">Go!</button>
-      </div>
-      <div id="help">
-        Say or type: <b>go straight ahead / go straight on</b> · <b>turn left</b> · <b>turn right</b>
-      </div>
-      <div class="controls-row">
-        <button class="btn btn-secondary" id="btn-quit">Quit to Menu</button>
-      </div>
-    </div>
-  </div>
+  </header>
 
+  <main class="bc-shell">
+
+    <!-- START SCREEN -->
+    <section id="start-screen" class="screen active" aria-labelledby="startHeading">
+      <div class="bc-start-grid">
+        <div class="bc-start-card">
+          <div>
+            <p class="bc-kicker">Practical English 6 · Speaking &amp; Directions</p>
+            <h1 id="startHeading">Guide Bob across the city with your voice.</h1>
+            <p class="bc-lead">
+              Pick a city landmark, switch on your microphone, and give Bob spoken directions in English—like <strong>“go straight on”</strong>, <strong>“turn left”</strong>, or <strong>“turn right”</strong>—until he arrives at the door.
+            </p>
+            <div class="bc-steps">
+              <div class="bc-step">
+                <span class="bc-step-num">01</span>
+                <strong>Choose a landmark</strong>
+                <span>Pick from 12 places across North, King, and South Streets.</span>
+              </div>
+              <div class="bc-step">
+                <span class="bc-step-num">02</span>
+                <strong>Speak directions</strong>
+                <span>Say single turns or combined steps like “turn left and go straight”.</span>
+              </div>
+              <div class="bc-step">
+                <span class="bc-step-num">03</span>
+                <strong>Beat your best time</strong>
+                <span>Avoid dead ends to keep 3 stars and set a fast route record.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bc-start-actions">
+            <button type="button" class="btn btn-primary" id="btn-to-dest">Choose Destination →</button>
+            <button type="button" class="btn btn-secondary" id="btn-quick-random">Quick Random Mission</button>
+          </div>
+        </div>
+
+        <aside class="bc-preview-card" aria-label="Voice readiness and record">
+          <div class="bc-preview-art" aria-hidden="true">
+            <svg viewBox="0 0 240 165" fill="none">
+              <rect x="14" y="18" width="212" height="128" rx="16" stroke="currentColor" stroke-opacity="0.18" stroke-width="2" />
+              <path d="M24 62H216M24 112H216M80 26V138M160 26V138" stroke="currentColor" stroke-opacity="0.22" stroke-width="10" stroke-linecap="round" />
+              <path d="M24 62H216M24 112H216M80 26V138M160 26V138" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="6 7" />
+              <circle cx="80" cy="112" r="14" fill="#6d28d9" />
+              <path d="M80 94L73 104H87L80 94Z" fill="#fbbf24" />
+              <path d="M80 112V62H160" stroke="#10b981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" />
+              <circle cx="160" cy="62" r="12" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" stroke-width="2.5" />
+              <circle cx="160" cy="62" r="5" fill="#f59e0b" />
+            </svg>
+          </div>
+
+          <div class="bc-mic-check">
+            <span class="bc-mic-check-title" id="micSupportTitle">Checking voice recognition…</span>
+            <p class="bc-mic-check-desc" id="micSupportDesc">Works with browser microphone speech recognition, plus full keyboard and tap support.</p>
+            <span class="bc-record-summary" id="startBestRecord" hidden></span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- DESTINATION SCREEN -->
+    <section id="dest-screen" class="screen" aria-labelledby="destHeading">
+      <div class="bc-dest-head">
+        <div>
+          <h2 id="destHeading">Where should Bob go?</h2>
+          <p>Select any city destination to begin a timed voice navigation mission.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="btn-random-pick">Surprise Me</button>
+      </div>
+
+      <div class="dest-grid" id="dest-grid"></div>
+
+      <div class="bc-dest-footer">
+        <button type="button" class="btn btn-secondary" id="btn-back">← Back</button>
+        <div class="bc-dest-actions">
+          <button type="button" class="btn btn-primary" id="btn-start-mission" disabled>Start Mission →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="screen" aria-label="City navigation stage">
+      <div class="bc-hud">
+        <div class="bc-hud-target">
+          <div class="bc-hud-pin" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div class="bc-hud-target-copy">
+            <div class="bc-hud-label">Destination</div>
+            <div class="bc-hud-value" id="dest-label">Hospital</div>
+          </div>
+        </div>
+
+        <div class="bc-hud-metrics">
+          <div class="bc-metric">
+            <span class="bc-metric-key">Facing</span>
+            <span class="bc-metric-val" id="hudFacing">NORTH</span>
+          </div>
+          <div class="bc-metric bc-metric--moves">
+            <span class="bc-metric-key">Moves</span>
+            <span class="bc-metric-val" id="hudMoves">0</span>
+          </div>
+          <div class="bc-metric">
+            <span class="bc-metric-key">Time</span>
+            <span class="bc-metric-val" id="hudTimer">00:00.0</span>
+          </div>
+          <div class="bc-metric bc-metric--best" id="hudBestWrap" hidden>
+            <span class="bc-metric-key">Best</span>
+            <span class="bc-metric-val" id="hudBestTime">—</span>
+          </div>
+        </div>
+
+        <div class="bc-hud-btns">
+          <button type="button" class="bc-hud-btn" id="btn-change-dest">Change</button>
+          <button type="button" class="bc-hud-btn" id="btn-quit">Menu</button>
+        </div>
+      </div>
+
+      <div class="bc-play-layout">
+        <div id="game-container">
+          <canvas id="gameCanvas"></canvas>
+
+          <div class="bc-map-float-controls">
+            <button type="button" class="bc-map-pill-btn" id="btn-cam-toggle" aria-pressed="false" title="Toggle Follow Bob or Full Map">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+              <span id="camToggleLabel">Full Map</span>
+            </button>
+            <button type="button" class="bc-map-pill-btn bc-recenter-btn" id="btn-recenter" hidden title="Center camera on Bob">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+              <span>Center</span>
+            </button>
+          </div>
+
+          <div id="success-overlay" aria-live="polite">
+            <h2>Destination Reached</h2>
+            <p id="success-text">Bob arrived safely.</p>
+            <button type="button" class="btn btn-primary" id="btn-again">New Mission →</button>
+          </div>
+        </div>
+
+        <aside class="bc-deck" id="ui-panel" aria-label="Voice and command controls">
+          <div class="bc-card">
+            <div class="bc-voice-head">
+              <h2 class="bc-voice-title">Voice Control</h2>
+              <select id="voiceLang" class="bc-lang-select" aria-label="English accent for speech recognition">
+                <option value="en-US">English (US)</option>
+                <option value="en-GB">English (UK)</option>
+              </select>
+            </div>
+
+            <div class="bc-mic-row">
+              <button type="button" class="bc-mic-btn" id="mic-btn">
+                <span class="bc-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <span id="micBtnText">Start Voice</span>
+              </button>
+              <button type="button" class="bc-more-btn" id="btn-mobile-sheet" aria-label="Type command, accent, and menu options" aria-expanded="false" aria-controls="mobileSheet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
+                <span>Type</span>
+              </button>
+            </div>
+
+            <div class="bc-transcript" id="statusWrap" aria-live="polite">
+              <div class="bc-transcript-heard" id="status">Tap “Start Voice” and tell Bob where to go.</div>
+              <div class="bc-transcript-interim" id="interimText"></div>
+            </div>
+
+            <span class="bc-phrases-label">Target phrases (speak or tap)</span>
+            <div class="bc-phrase-pad">
+              <button type="button" class="bc-phrase-btn bc-phrase-btn--straight" data-cmd="straight">
+                <span class="bc-cmd-ico" aria-hidden="true">↑</span>
+                <span class="bc-cmd-label">Go straight on</span>
+                <span class="bc-cmd-short">Straight</span>
+              </button>
+              <button type="button" class="bc-phrase-btn bc-phrase-btn--left" data-cmd="left">
+                <span class="bc-cmd-ico" aria-hidden="true">↰</span>
+                <span class="bc-cmd-label">Turn left</span>
+                <span class="bc-cmd-short">Left</span>
+              </button>
+              <button type="button" class="bc-phrase-btn bc-phrase-btn--right" data-cmd="right">
+                <span class="bc-cmd-ico" aria-hidden="true">↱</span>
+                <span class="bc-cmd-label">Turn right</span>
+                <span class="bc-cmd-short">Right</span>
+              </button>
+              <button type="button" class="bc-phrase-btn bc-phrase-btn--around" data-cmd="around">
+                <span class="bc-cmd-ico" aria-hidden="true">↺</span>
+                <span class="bc-cmd-label">Turn around</span>
+                <span class="bc-cmd-short">Around</span>
+              </button>
+            </div>
+
+            <div class="bc-sheet-backdrop" id="sheetBackdrop" hidden></div>
+            <div class="bc-sheet-panel" id="mobileSheet" role="dialog" aria-modal="false" aria-label="Command options">
+              <div class="bc-sheet-head">
+                <div class="bc-sheet-handle" aria-hidden="true"></div>
+                <div class="bc-sheet-title-row">
+                  <strong>Type &amp; Mission Options</strong>
+                  <button type="button" class="bc-sheet-close" id="sheetCloseBtn" aria-label="Close options">Done</button>
+                </div>
+              </div>
+
+              <div class="bc-mobile-accent-row">
+                <span class="bc-sheet-label">Voice accent</span>
+                <div class="bc-segmented" role="group" aria-label="Voice recognition accent">
+                  <button type="button" class="bc-seg-btn active" data-lang="en-US">English (US)</button>
+                  <button type="button" class="bc-seg-btn" data-lang="en-GB">English (UK)</button>
+                </div>
+              </div>
+
+              <div class="text-input-group">
+                <input type="text" id="command-input" placeholder="Type: turn left and go straight 2 blocks" autocomplete="off" aria-label="Type a direction command" />
+                <button type="button" class="bc-go-btn" id="submit-btn">Go</button>
+              </div>
+
+              <div class="bc-sheet-nav-actions">
+                <button type="button" class="bc-sheet-action-btn" id="btn-sheet-change">Change Destination</button>
+                <button type="button" class="bc-sheet-action-btn" id="btn-sheet-menu">Main Menu</button>
+              </div>
+            </div>
+          </div>
+
+        </aside>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
   <script src="js/game.js"></script>
-<script src="/visit-counter.js" defer></script>
+  <script src="/visit-counter.js" defer></script>
 </body>
 </html>
