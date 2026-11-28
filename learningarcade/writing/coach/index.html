@@ -1610,13 +1610,15 @@
           })();
           var savedApi = "";
           try { savedApi = String(localStorage.getItem("laAdminApiBase") || "").replace(/\/+$/, ""); } catch (e) {}
-          var primaryUrl = (isStaticHost && savedApi) ? (savedApi + "/api/writing/feedback") : "/api/writing/feedback";
+          var primaryUrl = isStaticHost
+            ? ((savedApi || "https://mrsheyhaki-multiplayer.onrender.com") + "/api/writing/feedback")
+            : "/api/writing/feedback";
           var resp = await fetch(primaryUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: payloadStr
           });
-          if (resp.status === 404 && isStaticHost && !savedApi) {
+          if ((resp.status === 404 || resp.status === 405) && !isStaticHost && !savedApi && location.hostname !== "localhost" && location.hostname !== "127.0.0.1" && !location.hostname.endsWith(".run.app")) {
             resp = await fetch("https://mrsheyhaki-multiplayer.onrender.com/api/writing/feedback", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -1625,7 +1627,7 @@
           }
           var data = await resp.json().catch(function () { return {}; });
           if (!resp.ok || !data || !data.ok || !data.feedback) {
-            throw new Error((data && data.error) || (resp.status === 404 && isStaticHost
+            throw new Error((data && data.error) || ((resp.status === 404 || resp.status === 405) && isStaticHost
               ? "AI Writing Coach requires the Node server (server.js) with GEMINI_API_KEY configured."
               : "Could not analyze writing right now."));
           }
