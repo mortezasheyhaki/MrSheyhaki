@@ -1616,17 +1616,10 @@
             headers: { "Content-Type": "application/json" },
             body: payloadStr
           });
-          if (resp.status === 404 && isStaticHost && !savedApi) {
-            resp = await fetch("https://mrsheyhaki-multiplayer.onrender.com/api/writing/feedback", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: payloadStr
-            });
-          }
           var data = await resp.json().catch(function () { return {}; });
           if (!resp.ok || !data || !data.ok || !data.feedback) {
             throw new Error((data && data.error) || (resp.status === 404 && isStaticHost
-              ? "AI Writing Coach backend is not reachable on this static host yet. Deploy server.js on your Render server."
+              ? "AI Writing Coach requires the Node server (server.js)."
               : "Could not analyze writing right now."));
           }
           renderFeedback(data.feedback, text);

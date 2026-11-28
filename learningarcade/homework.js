@@ -177,7 +177,6 @@
 
   var fetchAnnPromise = null;
   var latestAnnouncement = null;
-  var DEFAULT_REMOTE_API = "https://mrsheyhaki-multiplayer.onrender.com";
 
   function isStaticOrigin() {
     try {
@@ -186,14 +185,6 @@
     } catch (e) {
       return false;
     }
-  }
-
-  function getRemoteApiBase() {
-    try {
-      var saved = global.localStorage && global.localStorage.getItem("laAdminApiBase");
-      if (saved && /^https:\/\//i.test(saved)) return saved.replace(/\/+$/, "");
-    } catch (e) {}
-    return DEFAULT_REMOTE_API;
   }
 
   function fetchApiWithFallback(path) {
@@ -207,21 +198,12 @@
         .then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; });
     }
+    if (isStaticOrigin()) {
+      return Promise.resolve(null);
+    }
     return fetch(path, { cache: "no-store" })
-      .then(function (r) {
-        if (r.ok) return r.json();
-        if (r.status === 404 && isStaticOrigin()) {
-          return fetch(getRemoteApiBase() + path, { cache: "no-store" })
-            .then(function (rr) { return rr.ok ? rr.json() : null; });
-        }
-        return null;
-      })
-      .catch(function () {
-        if (!isStaticOrigin()) return null;
-        return fetch(getRemoteApiBase() + path, { cache: "no-store" })
-          .then(function (rr) { return rr.ok ? rr.json() : null; })
-          .catch(function () { return null; });
-      });
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
   }
 
   function fetchServerAssignment() {

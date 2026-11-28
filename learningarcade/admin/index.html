@@ -1584,6 +1584,7 @@
     </main>
   </div>
 
+  <script src="../vendor/supabase.min.js"></script>
   <script src="../../resources/american-english-file/assets/course-data.js"></script>
   <script src="../skill-catalog.js"></script>
   <script src="../homework.js"></script>
@@ -1594,7 +1595,13 @@
     // Token held strictly in JS memory — never stored in browser storage
     var adminToken = "";
     var ADMIN_API_KEY = "laAdminApiBase";
-    var DEFAULT_REMOTE_API_BASE = "https://mrsheyhaki-multiplayer.onrender.com";
+    var LOCAL_CRED_KEY = "laAdminLocalCreds";
+    var LOCAL_ANN_KEY = "laAdminLocalAnnouncement";
+    var LOCAL_HW_HIST_KEY = "laAdminHwHistory";
+    var SUPABASE_URL = "https://ezlcrygimvceusmnojgk.supabase.co";
+    var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV6bGNyeWdpbXZjZXVzbW5vamdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNjU4NjQsImV4cCI6MjEwOTk0MTg2NH0.R3a0dMRDCHaAbDKRGhLssvYfg8HzcEb5ODF5xfUt_Ys";
+    var backendMode = "server";
+    var directSbClient = null;
     var adminApiBase = "";
     var authStatusInfo = { authMode: "local", sessionExpiresAt: null, activeSessionCount: 0 };
     var dashboardData = null;
@@ -1904,48 +1911,130 @@
       return h === "mrsheyhaki.ir" || h === "www.mrsheyhaki.ir" || h.endsWith(".github.io");
     }
 
+    function getDirectSb() {
+      if (directSbClient) return directSbClient;
+      if (typeof window.supabase === "undefined" || typeof window.supabase.createClient !== "function") return null;
+      try {
+        directSbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        return directSbClient;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function readLocalJson(key, fallback) {
+      try {
+        var raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function writeLocalJson(key, val) {
+      try {
+        if (val == null) localStorage.removeItem(key);
+        else localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    async function sha256Hex(str) {
+      var s = String(str || "");
+      if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+        var buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+        return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      }
+      var h = 2166136261;
+      for (var i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function randomSaltHex() {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var arr = new Uint8Array(16);
+        window.crypto.getRandomValues(arr);
+        return Array.from(arr).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      }
+      return String(Math.random()).slice(2) + String(Date.now());
+    }
+
+    async function hashLocalPassword(pw, salt) {
+      return await sha256Hex(salt + ":" + String(pw || ""));
+    }
+
+    function loadLocalAdminCreds() {
+      var rec = readLocalJson(LOCAL_CRED_KEY, null);
+      return (rec && rec.salt && rec.hash) ? rec : null;
+    }
+
     async function checkAdminStatus() {
       syncHostIndicator();
       var headers = adminToken ? { Authorization: "Bearer " + adminToken } : {};
-      var result = await adminFetch("/api/admin/status", { headers: headers });
-      if (!result.ok && !adminApiBase && isStaticDomainHost()) {
-        var prevBase = adminApiBase;
-        adminApiBase = DEFAULT_REMOTE_API_BASE;
-        var remoteRes = await adminFetch("/api/admin/status", { headers: headers });
-        if (remoteRes.ok) {
-          result = remoteRes;
-          try { localStorage.setItem(ADMIN_API_KEY, adminApiBase); } catch (e) {}
-          syncHostIndicator();
-        } else {
-          adminApiBase = prevBase;
+      var result;
+      if (!adminApiBase && isStaticDomainHost()) {
+        try {
+          var probe = await fetch("/api/admin/status", { cache: "no-store", headers: headers });
+          var probeTxt = await probe.text();
+          var probeJson = null;
+          try { probeJson = probeTxt ? JSON.parse(probeTxt) : null; } catch (e) {}
+          result = (probeJson && typeof probeJson === "object")
+            ? { ok: true, res: probe, data: probeJson }
+            : { ok: false, status: probe.status };
+        } catch (e) {
+          result = { ok: false, status: 0 };
         }
+      } else {
+        result = await adminFetch("/api/admin/status", { headers: headers });
       }
-      if (!result.ok) {
-        gateWrap.hidden = false;
-        adminShell.classList.remove("is-on");
-        lockBtn.hidden = true;
-        mobileSidebarBtn.hidden = true;
-        gateTitle.textContent = "Teacher Admin";
-        gateSub.textContent = isStaticDomainHost()
-          ? "Teacher Admin needs the Node backend (server.js), which cannot run on static GitHub Pages (" + location.origin + "). Update your Render server or connect your Node server URL below."
-          : (result.error || "Could not connect to server. Please retry.");
-        setupForm.hidden = true;
-        loginForm.hidden = true;
-        unavailablePanel.hidden = false;
+
+      if (result.ok) {
+        backendMode = "server";
+        var data = result.data;
+        authStatusInfo = {
+          authMode: data.authMode || "local",
+          sessionExpiresAt: data.sessionExpiresAt || null,
+          activeSessionCount: data.activeSessionCount || 0
+        };
+        if (data && data.authenticated && adminToken) {
+          showDashboard();
+        } else {
+          adminToken = "";
+          showGate(Boolean(data && data.needsSetup));
+        }
         return;
       }
-      var data = result.data;
-      authStatusInfo = {
-        authMode: data.authMode || "local",
-        sessionExpiresAt: data.sessionExpiresAt || null,
-        activeSessionCount: data.activeSessionCount || 0
-      };
-      if (data && data.authenticated && adminToken) {
-        showDashboard();
-      } else {
-        adminToken = "";
-        showGate(Boolean(data && data.needsSetup));
+
+      if (!adminApiBase && getDirectSb()) {
+        backendMode = "supabase";
+        var creds = loadLocalAdminCreds();
+        authStatusInfo = {
+          authMode: "browser-supabase",
+          sessionExpiresAt: null,
+          activeSessionCount: 1
+        };
+        if (adminToken === "direct-supabase-session" && creds) {
+          showDashboard();
+        } else {
+          adminToken = "";
+          showGate(!creds);
+        }
+        return;
       }
+
+      gateWrap.hidden = false;
+      adminShell.classList.remove("is-on");
+      lockBtn.hidden = true;
+      mobileSidebarBtn.hidden = true;
+      gateTitle.textContent = "Teacher Admin";
+      gateSub.textContent = result.error || "Could not connect to server. Please retry.";
+      setupForm.hidden = true;
+      loginForm.hidden = true;
+      unavailablePanel.hidden = false;
     }
 
     retryStatusBtn.addEventListener("click", async function () {
@@ -2016,6 +2105,16 @@
       btn.disabled = true;
       btn.textContent = "Saving…";
       try {
+        if (backendMode === "supabase") {
+          var salt = randomSaltHex();
+          var hash = await hashLocalPassword(pw, salt);
+          writeLocalJson(LOCAL_CRED_KEY, { salt: salt, hash: hash, updatedAt: Date.now() });
+          adminToken = "direct-supabase-session";
+          document.getElementById("setupPw").value = "";
+          document.getElementById("setupPwConfirm").value = "";
+          showDashboard();
+          return;
+        }
         var result = await adminFetch("/api/admin/setup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2049,6 +2148,19 @@
       btn.disabled = true;
       btn.textContent = "Verifying…";
       try {
+        if (backendMode === "supabase") {
+          var creds = loadLocalAdminCreds();
+          if (!creds) { showGate(true); return; }
+          var hashed = await hashLocalPassword(pw, creds.salt);
+          if (hashed !== creds.hash) {
+            errEl.textContent = "Incorrect password.";
+            return;
+          }
+          adminToken = "direct-supabase-session";
+          document.getElementById("loginPw").value = "";
+          showDashboard();
+          return;
+        }
         var result = await adminFetch("/api/admin/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2074,7 +2186,7 @@
       adminToken = "";
       dashboardData = null;
       openKeys = {};
-      if (tok) {
+      if (tok && backendMode === "server") {
         fetch(apiUrl("/api/admin/logout"), {
           method: "POST",
           credentials: isCrossOriginBase() ? "omit" : "same-origin",
@@ -2098,6 +2210,363 @@
         '</div>';
     }
 
+    function directParseMs(val) {
+      if (val == null || val === "") return 0;
+      if (typeof val === "number" && isFinite(val)) return val > 1e12 ? val : val * 1000;
+      var n = Number(val);
+      if (isFinite(n) && n > 0) return n > 1e12 ? n : n * 1000;
+      var parsed = Date.parse(String(val));
+      return isFinite(parsed) ? parsed : 0;
+    }
+
+    function directSplitName(raw) {
+      var clean = String(raw || "").trim();
+      var idx = clean.indexOf(" · ");
+      if (idx > 0) return { name: clean.slice(0, idx).trim(), classCode: clean.slice(idx + 3).trim().slice(0, 16) };
+      return { name: clean, classCode: "" };
+    }
+
+    function directPretty(gid, gname) {
+      if (window.LASkillCatalog && LASkillCatalog.getTitle) return LASkillCatalog.getTitle(gid, gname || "");
+      return gname || String(gid || "Game").replace(/[-_]+/g, " ").replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
+    }
+
+    function directInferCat(gid, cat) {
+      if (window.LASkillCatalog && LASkillCatalog.inferCategory) return LASkillCatalog.inferCategory(gid, cat);
+      return cat || "General";
+    }
+
+    function directComputeStreak(timestamps) {
+      if (!timestamps || !timestamps.length) return { current: 0, best: 0 };
+      var daysMap = {};
+      timestamps.forEach(function (ms) {
+        if (ms > 0) daysMap[new Date(ms).toISOString().slice(0, 10)] = true;
+      });
+      var sorted = Object.keys(daysMap).sort();
+      if (!sorted.length) return { current: 0, best: 0 };
+      var best = 1, run = 1;
+      for (var i = 1; i < sorted.length; i++) {
+        if (Date.parse(sorted[i] + "T00:00:00Z") - Date.parse(sorted[i - 1] + "T00:00:00Z") === 86400000) {
+          run += 1;
+          if (run > best) best = run;
+        } else {
+          run = 1;
+        }
+      }
+      var todayStr = new Date().toISOString().slice(0, 10);
+      var yestStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      var lastDay = sorted[sorted.length - 1];
+      var current = 0;
+      if (lastDay === todayStr || lastDay === yestStr) {
+        current = 1;
+        for (var j = sorted.length - 1; j > 0; j--) {
+          if (Date.parse(sorted[j] + "T00:00:00Z") - Date.parse(sorted[j - 1] + "T00:00:00Z") === 86400000) current += 1;
+          else break;
+        }
+      }
+      return { current: current, best: best };
+    }
+
+    function directRankForXp(xp) {
+      var tiers = [
+        { tier: 1, name: "Bronze Novice", icon: "🥉", minXp: 0 },
+        { tier: 2, name: "Silver Explorer", icon: "🥈", minXp: 150 },
+        { tier: 3, name: "Gold Challenger", icon: "🥇", minXp: 450 },
+        { tier: 4, name: "Platinum Scholar", icon: "💠", minXp: 1000 },
+        { tier: 5, name: "Diamond Legend", icon: "👑", minXp: 2000 }
+      ];
+      var cur = tiers[0];
+      tiers.forEach(function (r) { if (xp >= r.minXp) cur = r; });
+      return cur;
+    }
+
+    async function buildDirectSupabaseActivity() {
+      var sb = getDirectSb();
+      var now = Date.now();
+      var DAY_MS = 86400000;
+      var WEEK_MS = 7 * DAY_MS;
+      var warnings = [];
+      var profiles = [], progressRows = [], scoreRows = [];
+
+      if (!sb) {
+        warnings.push("Supabase client could not initialize.");
+      } else {
+        var resArr = await Promise.all([
+          sb.from("profiles").select("id,username,display_name,created_at").order("created_at", { ascending: false }).limit(500).then(function (r) { if (r.error) warnings.push("profiles: " + r.error.message); return r.data || []; }).catch(function () { warnings.push("Could not query profiles."); return []; }),
+          sb.from("game_progress").select("*").order("last_at", { ascending: false }).limit(2000).then(function (r) { if (r.error) warnings.push("game_progress: " + r.error.message); return r.data || []; }).catch(function () { warnings.push("Could not query game_progress."); return []; }),
+          sb.from("scores").select("*").order("at", { ascending: false }).limit(1000).then(function (r) { if (r.error) warnings.push("scores: " + r.error.message); return r.data || []; }).catch(function () { warnings.push("Could not query scores."); return []; })
+        ]);
+        profiles = resArr[0] || [];
+        progressRows = resArr[1] || [];
+        scoreRows = resArr[2] || [];
+      }
+
+      var studentMap = {};
+      function ensureStudent(key, defaults) {
+        if (!studentMap[key]) {
+          studentMap[key] = {
+            key: key,
+            userId: defaults.userId || null,
+            displayName: defaults.displayName || defaults.username || "Student",
+            username: defaults.username || "",
+            classCode: defaults.classCode || "",
+            registered: Boolean(defaults.registered),
+            joinedAt: defaults.joinedAt || 0,
+            lastActiveAt: 0,
+            gamesMap: {},
+            recentScores: [],
+            activityDates: []
+          };
+        } else if (defaults.classCode && !studentMap[key].classCode) {
+          studentMap[key].classCode = defaults.classCode;
+        }
+        return studentMap[key];
+      }
+
+      function ensureGameEntry(st, gid, gname, cat) {
+        var id = String(gid || "game");
+        if (!st.gamesMap[id]) {
+          st.gamesMap[id] = {
+            id: id,
+            name: directPretty(id, gname),
+            category: directInferCat(id, cat),
+            stars: 0, bestScore: 0, maxScore: 0, bestTimeMs: 0, accuracy: 0, plays: 0, completed: false, lastAt: 0
+          };
+        } else {
+          var g = st.gamesMap[id];
+          if (gname && (!g.name || g.name === id)) g.name = directPretty(id, gname);
+          if (cat && g.category === "General") g.category = directInferCat(id, cat);
+        }
+        return st.gamesMap[id];
+      }
+
+      profiles.forEach(function (p) {
+        if (!p || !p.id) return;
+        var parsed = directSplitName(p.display_name || p.username || "Student");
+        ensureStudent("reg:" + p.id, {
+          userId: p.id,
+          displayName: parsed.name || p.username || "Student",
+          username: p.username || "",
+          classCode: parsed.classCode,
+          registered: true,
+          joinedAt: directParseMs(p.created_at)
+        });
+      });
+
+      progressRows.forEach(function (r) {
+        if (!r || !r.user_id) return;
+        var st = ensureStudent("reg:" + r.user_id, {
+          userId: r.user_id,
+          displayName: "Student " + String(r.user_id).slice(0, 6),
+          username: "",
+          classCode: "",
+          registered: true,
+          joinedAt: 0
+        });
+        var lastAt = directParseMs(r.last_at);
+        if (lastAt > 0) st.activityDates.push(lastAt);
+        if (lastAt > st.lastActiveAt) st.lastActiveAt = lastAt;
+        var g = ensureGameEntry(st, r.game_id, r.game_name, r.category);
+        g.stars = Math.max(g.stars, Math.min(3, Number(r.stars) || 0));
+        g.bestScore = Math.max(g.bestScore, Number(r.best_score) || 0);
+        g.maxScore = Math.max(g.maxScore, Number(r.max_score) || 0);
+        g.accuracy = Math.max(g.accuracy, Number(r.best_accuracy) || 0);
+        g.plays = Math.max(g.plays, Number(r.plays) || 0);
+        g.completed = Boolean(g.completed || r.completed || g.stars > 0);
+        if (lastAt > g.lastAt) g.lastAt = lastAt;
+      });
+
+      var recentActivity = [];
+      scoreRows.forEach(function (s) {
+        if (!s) return;
+        var at = directParseMs(s.at) || directParseMs(s.created_at);
+        var gid = s.game_id || "game";
+        var gname = directPretty(gid, s.game_name);
+        var score = Number(s.score) || 0;
+        var maxScore = s.max_score != null ? Number(s.max_score) : 0;
+        var timeMs = s.time_ms != null ? Number(s.time_ms) : 0;
+        var accuracy = maxScore > 0 ? Math.max(0, Math.min(100, Math.round((score / maxScore) * 100))) : null;
+        var parsedScore = directSplitName(s.name);
+        var st;
+        if (s.user_id) {
+          st = ensureStudent("reg:" + s.user_id, {
+            userId: s.user_id, displayName: parsedScore.name || "Student", username: "", classCode: parsedScore.classCode, registered: true, joinedAt: at
+          });
+        } else {
+          var cleanName = parsedScore.name || "Guest";
+          var gKey = "guest:" + cleanName.toLowerCase() + (parsedScore.classCode ? "|" + parsedScore.classCode.toLowerCase() : "");
+          st = ensureStudent(gKey, {
+            displayName: cleanName, username: "", classCode: parsedScore.classCode, registered: false, joinedAt: at
+          });
+        }
+        if (at > 0) st.activityDates.push(at);
+        if (at > st.lastActiveAt) st.lastActiveAt = at;
+        var g = ensureGameEntry(st, gid, gname, null);
+        if (score >= g.bestScore) {
+          g.bestScore = score;
+          if (maxScore > 0) g.maxScore = maxScore;
+        } else if (maxScore > g.maxScore) {
+          g.maxScore = maxScore;
+        }
+        if (timeMs > 0 && (g.bestTimeMs === 0 || timeMs < g.bestTimeMs)) g.bestTimeMs = timeMs;
+        if (accuracy != null && accuracy > g.accuracy) g.accuracy = accuracy;
+        if (!st.registered) g.plays += 1;
+        else if (g.plays === 0) g.plays = 1;
+        if (at > g.lastAt) g.lastAt = at;
+        st.recentScores.push({ gameId: gid, gameName: gname, score: score, maxScore: maxScore, timeMs: timeMs, accuracy: accuracy, at: at });
+        recentActivity.push({
+          studentKey: st.key, studentName: st.displayName, classCode: st.classCode || "",
+          gameId: gid, gameName: gname, category: g.category, score: score, maxScore: maxScore, timeMs: timeMs, accuracy: accuracy, at: at
+        });
+      });
+
+      recentActivity.sort(function (a, b) { return b.at - a.at; });
+
+      var gameAgg = {}, skillAgg = {}, classSet = {}, pulseDays = {}, pulseOrder = [];
+      for (var i = 6; i >= 0; i--) {
+        var d = new Date(now - i * DAY_MS);
+        var dk = d.toISOString().slice(0, 10);
+        pulseOrder.push(dk);
+        pulseDays[dk] = {
+          date: dk,
+          label: d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+          submissions: 0,
+          activeKeys: {}
+        };
+      }
+      recentActivity.forEach(function (act) {
+        if (!act.at) return;
+        var k = new Date(act.at).toISOString().slice(0, 10);
+        if (pulseDays[k]) {
+          pulseDays[k].submissions += 1;
+          pulseDays[k].activeKeys[act.studentKey] = true;
+        }
+      });
+
+      var registeredCount = 0, guestCount = 0, active7dCount = 0, active24hCount = 0, inactiveCount = 0;
+      var totalPlays = 0, totalStars = 0, classAccSum = 0, classAccCount = 0;
+
+      var students = Object.keys(studentMap).map(function (skKey) {
+        var st = studentMap[skKey];
+        var games = Object.keys(st.gamesMap).map(function (gid) { return st.gamesMap[gid]; }).sort(function (a, b) { return b.lastAt - a.lastAt; });
+        st.recentScores.sort(function (a, b) { return b.at - a.at; });
+        if (st.classCode) classSet[st.classCode] = true;
+        st.activityDates.forEach(function (ms) {
+          if (!ms) return;
+          var dk2 = new Date(ms).toISOString().slice(0, 10);
+          if (pulseDays[dk2]) pulseDays[dk2].activeKeys[st.key] = true;
+        });
+
+        var stStars = 0, stPlays = 0, stCompleted = 0, stScore = 0, threeStar = 0, accSum = 0, accCnt = 0;
+        games.forEach(function (g) {
+          stStars += g.stars;
+          stPlays += g.plays;
+          if (g.stars >= 3) threeStar += 1;
+          if (g.completed || g.stars > 0) stCompleted += 1;
+          stScore += g.bestScore;
+          if (g.accuracy > 0) { accSum += g.accuracy; accCnt += 1; classAccSum += g.accuracy; classAccCount += 1; }
+          if (!gameAgg[g.id]) {
+            gameAgg[g.id] = { id: g.id, name: g.name, category: g.category, players: 0, completedPlayers: 0, totalPlays: 0, totalStars: 0, accSum: 0, accCnt: 0, lastAt: 0 };
+          }
+          var ga = gameAgg[g.id];
+          ga.players += 1;
+          if (g.completed || g.stars > 0) ga.completedPlayers += 1;
+          ga.totalPlays += g.plays || 1;
+          ga.totalStars += g.stars || 0;
+          if (g.lastAt > ga.lastAt) ga.lastAt = g.lastAt;
+          if (g.accuracy > 0) { ga.accSum += g.accuracy; ga.accCnt += 1; }
+
+          var sk = g.category || "General";
+          if (!skillAgg[sk]) skillAgg[sk] = { skill: sk, gamesSet: {}, playersSet: {}, totalPlays: 0, totalStars: 0, accSum: 0, accCnt: 0 };
+          skillAgg[sk].gamesSet[g.id] = true;
+          skillAgg[sk].playersSet[st.key] = true;
+          skillAgg[sk].totalPlays += g.plays || 1;
+          skillAgg[sk].totalStars += g.stars || 0;
+          if (g.accuracy > 0) { skillAgg[sk].accSum += g.accuracy; skillAgg[sk].accCnt += 1; }
+        });
+
+        var active24h = st.lastActiveAt > 0 && now - st.lastActiveAt <= DAY_MS;
+        var active7d = st.lastActiveAt > 0 && now - st.lastActiveAt <= WEEK_MS;
+        var streak = directComputeStreak(st.activityDates);
+        var avgAccuracy = accCnt ? Math.round(accSum / accCnt) : 0;
+        var xp = stPlays * 12 + games.length * 40 + (stStars * 25 + threeStar * 35) +
+          (accCnt >= 2 ? (avgAccuracy >= 90 ? 140 : avgAccuracy >= 80 ? 80 : avgAccuracy >= 70 ? 40 : 0) : 0) +
+          (streak.best || 0) * 15;
+        var rank = directRankForXp(xp);
+
+        if (st.registered) { registeredCount += 1; if (!active7d) inactiveCount += 1; } else { guestCount += 1; }
+        if (active24h) active24hCount += 1;
+        if (active7d) active7dCount += 1;
+        totalPlays += stPlays;
+        totalStars += stStars;
+
+        return {
+          key: st.key, displayName: st.displayName, username: st.username, classCode: st.classCode, registered: st.registered,
+          active24h: active24h, active7d: active7d, lastActiveAt: st.lastActiveAt, joinedAt: st.joinedAt,
+          xp: xp, rankTier: rank.tier, rankName: rank.name, rankIcon: rank.icon,
+          totalStars: stStars, gamesPlayed: games.length, completedGames: stCompleted, totalPlays: stPlays,
+          avgAccuracy: avgAccuracy, totalScore: stScore, streak: streak, games: games, recentScores: st.recentScores.slice(0, 12)
+        };
+      });
+
+      var gameStats = Object.keys(gameAgg).map(function (k) {
+        var g = gameAgg[k];
+        return {
+          id: g.id, name: g.name, category: g.category, players: g.players, completedPlayers: g.completedPlayers,
+          totalPlays: g.totalPlays, totalStars: g.totalStars, avgAccuracy: g.accCnt ? Math.round(g.accSum / g.accCnt) : 0, lastAt: g.lastAt
+        };
+      }).sort(function (a, b) { return b.totalPlays - a.totalPlays; });
+
+      var skillStats = Object.keys(skillAgg).map(function (k) {
+        var s = skillAgg[k];
+        return {
+          skill: s.skill, gamesCount: Object.keys(s.gamesSet).length, activeStudents: Object.keys(s.playersSet).length,
+          totalPlays: s.totalPlays, totalStars: s.totalStars, avgAccuracy: s.accCnt ? Math.round(s.accSum / s.accCnt) : 0
+        };
+      }).sort(function (a, b) { return b.totalPlays - a.totalPlays; });
+
+      var dailyPulse = pulseOrder.map(function (dk) {
+        var b = pulseDays[dk];
+        return { date: b.date, label: b.label, submissions: b.submissions, activeStudents: Object.keys(b.activeKeys).length };
+      });
+
+      var localHw = readLocalJson("laPinnedHomework", null);
+      var localHist = readLocalJson(LOCAL_HW_HIST_KEY, []);
+      var localAnn = readLocalJson(LOCAL_ANN_KEY, null);
+
+      return {
+        ok: true,
+        generatedAt: now,
+        warnings: warnings,
+        assignment: localHw,
+        assignmentHistory: Array.isArray(localHist) ? localHist : [],
+        announcement: localAnn,
+        classes: Object.keys(classSet).sort(),
+        rooms: [],
+        summary: {
+          totalStudents: students.length,
+          registeredCount: registeredCount,
+          guestCount: guestCount,
+          active7dCount: active7dCount,
+          active24hCount: active24hCount,
+          inactiveCount: inactiveCount,
+          totalPlays: totalPlays,
+          progressRows: progressRows.length,
+          totalStars: totalStars,
+          avgAccuracy: classAccCount ? Math.round(classAccSum / classAccCount) : 0,
+          scoreSubmissions: scoreRows.length,
+          liveRoomsCount: 0,
+          livePlayersCount: 0
+        },
+        students: students,
+        topGames: gameStats.slice(0, 10),
+        gameStats: gameStats,
+        skillStats: skillStats,
+        dailyPulse: dailyPulse,
+        recentActivity: recentActivity.slice(0, 120)
+      };
+    }
+
     async function loadActivity() {
       if (!adminToken) { checkAdminStatus(); return; }
       var statusLine = document.getElementById("statusLine");
@@ -2107,6 +2576,11 @@
       showRosterSkeleton();
 
       try {
+        if (backendMode === "supabase") {
+          dashboardData = await buildDirectSupabaseActivity();
+          renderAll();
+          return;
+        }
         var [actRes, statusRes] = await Promise.all([
           adminFetch("/api/admin/activity", { headers: { Authorization: "Bearer " + adminToken } }),
           adminFetch("/api/admin/status", { headers: { Authorization: "Bearer " + adminToken } })
@@ -2786,6 +3260,32 @@
           note: (hwNoteInput.value || "").trim(),
           items: draftHwItems
         };
+        if (backendMode === "supabase") {
+          currentAssignment = {
+            id: "hw-" + Date.now(),
+            title: payload.title,
+            note: payload.note,
+            updatedAt: Date.now(),
+            items: payload.items.slice()
+          };
+          writeLocalJson("laPinnedHomework", currentAssignment);
+          var hist = readLocalJson(LOCAL_HW_HIST_KEY, []);
+          if (!Array.isArray(hist)) hist = [];
+          var sig = currentAssignment.title + "|" + currentAssignment.items.map(function (i) { return i.id; }).join(",");
+          hist = [currentAssignment].concat(hist.filter(function (h) {
+            return h && (h.title + "|" + (h.items || []).map(function (i) { return i.id; }).join(",")) !== sig;
+          })).slice(0, 10);
+          writeLocalJson(LOCAL_HW_HIST_KEY, hist);
+          if (dashboardData) {
+            dashboardData.assignment = currentAssignment;
+            dashboardData.assignmentHistory = hist;
+          }
+          syncHomeworkEditorFromServer();
+          renderOverview();
+          renderRoster();
+          setHwStatus("Saved locally! Use Copy Share Link to send homework to students.");
+          return;
+        }
         var result = await adminFetch("/api/assignments", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
@@ -2815,6 +3315,17 @@
       btn.disabled = true;
       setHwStatus("Clearing pinned homework…");
       try {
+        if (backendMode === "supabase") {
+          currentAssignment = null;
+          draftHwItems = [];
+          writeLocalJson("laPinnedHomework", null);
+          if (dashboardData) dashboardData.assignment = null;
+          syncHomeworkEditorFromServer();
+          renderOverview();
+          renderRoster();
+          setHwStatus("Local homework cleared.");
+          return;
+        }
         var result = await adminFetch("/api/assignments", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
@@ -2917,6 +3428,27 @@
       annStatusMsg.className = "adm-msg-ok";
       annStatusMsg.textContent = "Publishing…";
       try {
+        if (backendMode === "supabase") {
+          var annObj = {
+            id: "ann-" + Date.now(),
+            level: annLevelInput.value || "info",
+            title: annTitleInput.value.trim() || "Class Update",
+            message: annMessageInput.value.trim(),
+            linkUrl: annLinkUrlInput.value.trim(),
+            linkText: annLinkTextInput.value.trim(),
+            updatedAt: Date.now()
+          };
+          if (!annTitleInput.value.trim() && !annObj.message) {
+            annStatusMsg.className = "adm-error";
+            annStatusMsg.textContent = "Enter a headline or message.";
+            return;
+          }
+          writeLocalJson(LOCAL_ANN_KEY, annObj);
+          if (dashboardData) dashboardData.announcement = annObj;
+          syncAnnouncementFromServer();
+          annStatusMsg.textContent = "Saved locally on this browser (site-wide notices require Node server).";
+          return;
+        }
         var res = await adminFetch("/api/admin/announcement", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
@@ -2946,6 +3478,18 @@
       var btn = this;
       btn.disabled = true;
       try {
+        if (backendMode === "supabase") {
+          writeLocalJson(LOCAL_ANN_KEY, null);
+          if (dashboardData) dashboardData.announcement = null;
+          annTitleInput.value = "";
+          annMessageInput.value = "";
+          annLinkUrlInput.value = "";
+          annLinkTextInput.value = "";
+          syncAnnouncementFromServer();
+          annStatusMsg.className = "adm-msg-ok";
+          annStatusMsg.textContent = "Announcement cleared.";
+          return;
+        }
         var res = await adminFetch("/api/admin/announcement", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
@@ -2976,7 +3520,9 @@
       if (!rooms.length) {
         container.innerHTML =
           '<div class="adm-empty">' +
-            '<p>No multiplayer rooms are active right now. Rooms created by teachers or students will appear here.</p>' +
+            '<p>' + (backendMode === "supabase"
+              ? "Live room moderation is active when running the Node server; multiplayer games connect via Render."
+              : "No multiplayer rooms are active right now. Rooms created by teachers or students will appear here.") + '</p>' +
             '<a href="../../multiplayer/" class="adm-btn adm-btn--sm">Launch Multiplayer Room</a>' +
           '</div>';
         return;
@@ -3003,7 +3549,7 @@
     }
 
     async function refreshRoomsOnly() {
-      if (!adminToken) return;
+      if (!adminToken || backendMode !== "server") return;
       var btn = document.getElementById("refreshRoomsBtn");
       btn.disabled = true;
       try {
@@ -3297,6 +3843,11 @@
       if (!adminToken) return;
       var btn = document.getElementById("exportUpdatedZipBtn");
       var prev = btn.textContent;
+      if (backendMode === "supabase") {
+        btn.textContent = "Server Only";
+        setTimeout(function () { btn.textContent = prev; }, 2200);
+        return;
+      }
       btn.disabled = true;
       btn.textContent = "Preparing ZIP…";
       try {
@@ -3331,23 +3882,31 @@
 
     /* Security & Cache Controls */
     function renderSecurityPanel() {
-      var modeLabel = authStatusInfo.authMode === "env"
-        ? "Environment Secret (ADMIN_PASSWORD)"
-        : "Server Password Hash (scrypt)";
-      var expLabel = authStatusInfo.sessionExpiresAt ? formatExact(authStatusInfo.sessionExpiresAt) : "12h session";
+      var modeLabel = backendMode === "supabase"
+        ? "Direct Browser + Supabase (Static Host)"
+        : (authStatusInfo.authMode === "env" ? "Environment Secret (ADMIN_PASSWORD)" : "Server Password Hash (scrypt)");
+      var expLabel = backendMode === "supabase"
+        ? "Until locked or tab closed"
+        : (authStatusInfo.sessionExpiresAt ? formatExact(authStatusInfo.sessionExpiresAt) : "12h session");
       document.getElementById("securityInfoList").innerHTML =
-        '<div class="adm-list-row"><div class="adm-list-main"><strong>Password Source</strong></div><div class="adm-list-val">' + escapeHtml(modeLabel) + '</div></div>' +
+        '<div class="adm-list-row"><div class="adm-list-main"><strong>Connection Mode</strong></div><div class="adm-list-val">' + escapeHtml(modeLabel) + '</div></div>' +
         '<div class="adm-list-row"><div class="adm-list-main"><strong>Active Admin Sessions</strong></div><div class="adm-list-val">' + (authStatusInfo.activeSessionCount || 1) + '</div></div>' +
         '<div class="adm-list-row"><div class="adm-list-main"><strong>Current Session Expires</strong></div><div class="adm-list-val">' + escapeHtml(expLabel) + '</div></div>';
 
-      var isEnv = authStatusInfo.authMode === "env";
+      var isEnv = authStatusInfo.authMode === "env" && backendMode === "server";
       document.getElementById("changePwForm").hidden = isEnv;
       document.getElementById("envPwNotice").hidden = !isEnv;
+      document.getElementById("revokeOthersBtn").hidden = backendMode === "supabase";
     }
 
     document.getElementById("clearLbCacheBtn").addEventListener("click", async function () {
       if (!adminToken) return;
       var msg = document.getElementById("secActionMsg");
+      if (backendMode === "supabase") {
+        await loadActivity();
+        msg.textContent = "Refreshed fresh student data from Supabase.";
+        return;
+      }
       var res = await adminFetch("/api/admin/cache/clear", {
         method: "POST",
         headers: { Authorization: "Bearer " + adminToken }
@@ -3356,7 +3915,7 @@
     });
 
     document.getElementById("revokeOthersBtn").addEventListener("click", async function () {
-      if (!adminToken) return;
+      if (!adminToken || backendMode !== "server") return;
       var msg = document.getElementById("secActionMsg");
       var res = await adminFetch("/api/admin/sessions/revoke-others", {
         method: "POST",
@@ -3386,6 +3945,24 @@
 
       btn.disabled = true;
       try {
+        if (backendMode === "supabase") {
+          var creds = loadLocalAdminCreds();
+          if (creds) {
+            var curHash = await hashLocalPassword(curPw, creds.salt);
+            if (curHash !== creds.hash) {
+              errEl.textContent = "Current password is incorrect.";
+              return;
+            }
+          }
+          var nextSalt = randomSaltHex();
+          var nextHash = await hashLocalPassword(newPw, nextSalt);
+          writeLocalJson(LOCAL_CRED_KEY, { salt: nextSalt, hash: nextHash, updatedAt: Date.now() });
+          document.getElementById("curPwInput").value = "";
+          document.getElementById("newPwInput").value = "";
+          document.getElementById("confirmNewPwInput").value = "";
+          okEl.textContent = "Admin password updated for this browser.";
+          return;
+        }
         var res = await adminFetch("/api/admin/change-password", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
