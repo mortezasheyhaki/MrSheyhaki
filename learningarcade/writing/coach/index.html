@@ -1598,19 +1598,36 @@
 
         try {
           var t = currentTask();
-          var resp = await fetch("/api/writing/feedback", {
+          var payloadStr = JSON.stringify({
+            text: text,
+            targetLevel: targetLevel,
+            promptTitle: t.title,
+            promptDescription: t.prompt
+          });
+          var isStaticHost = (function () {
+            var h = String(location.hostname || "").toLowerCase();
+            return h === "mrsheyhaki.ir" || h === "www.mrsheyhaki.ir" || h.endsWith(".github.io");
+          })();
+          var savedApi = "";
+          try { savedApi = String(localStorage.getItem("laAdminApiBase") || "").replace(/\/+$/, ""); } catch (e) {}
+          var primaryUrl = (isStaticHost && savedApi) ? (savedApi + "/api/writing/feedback") : "/api/writing/feedback";
+          var resp = await fetch(primaryUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              text: text,
-              targetLevel: targetLevel,
-              promptTitle: t.title,
-              promptDescription: t.prompt
-            })
+            body: payloadStr
           });
+          if (resp.status === 404 && isStaticHost && !savedApi) {
+            resp = await fetch("https://mrsheyhaki-multiplayer.onrender.com/api/writing/feedback", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: payloadStr
+            });
+          }
           var data = await resp.json().catch(function () { return {}; });
           if (!resp.ok || !data || !data.ok || !data.feedback) {
-            throw new Error((data && data.error) || "Could not analyze writing right now.");
+            throw new Error((data && data.error) || (resp.status === 404 && isStaticHost
+              ? "AI Writing Coach backend is not reachable on this static host yet. Deploy server.js on your Render server."
+              : "Could not analyze writing right now."));
           }
           renderFeedback(data.feedback, text);
           showBanner("info", "Feedback ready! Review your CEFR rubric and tabs on the right.");

@@ -177,11 +177,56 @@
 
   var fetchAnnPromise = null;
   var latestAnnouncement = null;
+  var DEFAULT_REMOTE_API = "https://mrsheyhaki-multiplayer.onrender.com";
+
+  function isStaticOrigin() {
+    try {
+      var h = String(global.location.hostname || "").toLowerCase();
+      return h === "mrsheyhaki.ir" || h === "www.mrsheyhaki.ir" || h.endsWith(".github.io");
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getRemoteApiBase() {
+    try {
+      var saved = global.localStorage && global.localStorage.getItem("laAdminApiBase");
+      if (saved && /^https:\/\//i.test(saved)) return saved.replace(/\/+$/, "");
+    } catch (e) {}
+    return DEFAULT_REMOTE_API;
+  }
+
+  function fetchApiWithFallback(path) {
+    var savedBase = "";
+    try {
+      var s = global.localStorage && global.localStorage.getItem("laAdminApiBase");
+      if (s && /^https:\/\//i.test(s)) savedBase = s.replace(/\/+$/, "");
+    } catch (e) {}
+    if (savedBase) {
+      return fetch(savedBase + path, { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return fetch(path, { cache: "no-store" })
+      .then(function (r) {
+        if (r.ok) return r.json();
+        if (r.status === 404 && isStaticOrigin()) {
+          return fetch(getRemoteApiBase() + path, { cache: "no-store" })
+            .then(function (rr) { return rr.ok ? rr.json() : null; });
+        }
+        return null;
+      })
+      .catch(function () {
+        if (!isStaticOrigin()) return null;
+        return fetch(getRemoteApiBase() + path, { cache: "no-store" })
+          .then(function (rr) { return rr.ok ? rr.json() : null; })
+          .catch(function () { return null; });
+      });
+  }
 
   function fetchServerAssignment() {
     if (fetchServerPromise) return fetchServerPromise;
-    fetchServerPromise = fetch("/api/assignments", { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    fetchServerPromise = fetchApiWithFallback("/api/assignments")
       .then(function (d) { return (d && d.ok && d.assignment) ? d.assignment : null; })
       .catch(function () { return null; });
     return fetchServerPromise;
@@ -189,8 +234,7 @@
 
   function fetchServerAnnouncement() {
     if (fetchAnnPromise) return fetchAnnPromise;
-    fetchAnnPromise = fetch("/api/announcement", { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    fetchAnnPromise = fetchApiWithFallback("/api/announcement")
       .then(function (d) {
         latestAnnouncement = (d && d.ok && d.announcement) ? d.announcement : null;
         return latestAnnouncement;

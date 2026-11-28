@@ -1082,10 +1082,10 @@
         <form id="backendConnectForm" class="adm-form" style="padding-top:12px;border-top:1px solid var(--adm-border);">
           <div class="adm-field">
             <label for="backendUrlInput">Connect to Running Backend Server (optional)</label>
-            <input class="adm-input" id="backendUrlInput" type="url" inputmode="url" placeholder="https://your-app.run.app" />
+            <input class="adm-input" id="backendUrlInput" type="url" inputmode="url" placeholder="https://mrsheyhaki-multiplayer.onrender.com" />
           </div>
           <p style="margin:0;font-size:0.8rem;color:var(--adm-muted);">
-            If you opened this page on a static host (such as GitHub Pages), enter the URL of your running MrSheyhaki Node server (<code>server.js</code>).
+            GitHub Pages hosts static files only and cannot run <code>server.js</code>. Redeploy your Render service from the repository root (<code>node server.js</code>) or enter your running Node server URL above.
           </p>
           <p class="adm-error" id="backendErr" role="alert"></p>
           <button type="submit" class="adm-btn" id="backendConnectBtn">Connect Server</button>
@@ -1594,6 +1594,7 @@
     // Token held strictly in JS memory — never stored in browser storage
     var adminToken = "";
     var ADMIN_API_KEY = "laAdminApiBase";
+    var DEFAULT_REMOTE_API_BASE = "https://mrsheyhaki-multiplayer.onrender.com";
     var adminApiBase = "";
     var authStatusInfo = { authMode: "local", sessionExpiresAt: null, activeSessionCount: 0 };
     var dashboardData = null;
@@ -1898,17 +1899,36 @@
       loadActivity();
     }
 
+    function isStaticDomainHost() {
+      var h = String(location.hostname || "").toLowerCase();
+      return h === "mrsheyhaki.ir" || h === "www.mrsheyhaki.ir" || h.endsWith(".github.io");
+    }
+
     async function checkAdminStatus() {
       syncHostIndicator();
       var headers = adminToken ? { Authorization: "Bearer " + adminToken } : {};
       var result = await adminFetch("/api/admin/status", { headers: headers });
+      if (!result.ok && !adminApiBase && isStaticDomainHost()) {
+        var prevBase = adminApiBase;
+        adminApiBase = DEFAULT_REMOTE_API_BASE;
+        var remoteRes = await adminFetch("/api/admin/status", { headers: headers });
+        if (remoteRes.ok) {
+          result = remoteRes;
+          try { localStorage.setItem(ADMIN_API_KEY, adminApiBase); } catch (e) {}
+          syncHostIndicator();
+        } else {
+          adminApiBase = prevBase;
+        }
+      }
       if (!result.ok) {
         gateWrap.hidden = false;
         adminShell.classList.remove("is-on");
         lockBtn.hidden = true;
         mobileSidebarBtn.hidden = true;
         gateTitle.textContent = "Teacher Admin";
-        gateSub.textContent = result.error || "Could not connect to server. Please retry.";
+        gateSub.textContent = isStaticDomainHost()
+          ? "Teacher Admin needs the Node backend (server.js), which cannot run on static GitHub Pages (" + location.origin + "). Update your Render server or connect your Node server URL below."
+          : (result.error || "Could not connect to server. Please retry.");
         setupForm.hidden = true;
         loginForm.hidden = true;
         unavailablePanel.hidden = false;

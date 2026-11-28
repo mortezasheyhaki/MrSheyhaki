@@ -270,6 +270,8 @@ function isAllowedOrigin(origin, reqHost, fwdHost) {
     if (
       u.hostname === "localhost" ||
       u.hostname === "127.0.0.1" ||
+      u.hostname === "mrsheyhaki.ir" ||
+      u.hostname === "www.mrsheyhaki.ir" ||
       u.hostname === "mortezasheyhaki.github.io" ||
       u.hostname.endsWith(".run.app") ||
       u.hostname.endsWith(".googleusercontent.com") ||
@@ -1182,7 +1184,66 @@ app.get("/download/updated-files/:token", (req, res) => {
   if (!fs.existsSync(zipPath)) {
     return res.status(404).send("Archive not found.");
   }
-  return res.download(zipPath, "mrsheyhaki-updated-files.zip");
+  if (req.query.raw === "1") {
+    return res.download(zipPath, "mrsheyhaki-updated-files.zip");
+  }
+  const sizeKb = (fs.statSync(zipPath).size / 1024).toFixed(1);
+  const safeToken = encodeURIComponent(provided);
+  return res.type("html").send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Download Updated Files | Mr. Sheyhaki</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;padding:20px}
+    .box{max-width:440px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;box-shadow:0 10px 28px rgba(15,23,42,.08);text-align:center}
+    h1{margin:0 0 8px;font-size:1.25rem}
+    p{margin:0 0 18px;color:#475569;font-size:.92rem;line-height:1.5}
+    .btn{display:inline-block;padding:11px 18px;border-radius:10px;border:0;background:#6d28d9;color:#fff;font-weight:700;font-size:.92rem;cursor:pointer;text-decoration:none}
+    .btn:disabled{opacity:.65;cursor:wait}
+    .sub{display:block;margin-top:12px;font-size:.8rem;color:#64748b}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Updated Files Ready</h1>
+    <p><code>mrsheyhaki-updated-files.zip</code> (${sizeKb} KB, lightweight code &amp; pages only)</p>
+    <button type="button" class="btn" id="dlBtn">Download ZIP</button>
+    <a class="sub" href="/download/updated-files/${safeToken}?raw=1" download="mrsheyhaki-updated-files.zip">Direct file link</a>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById("dlBtn");
+      var url = "/download/updated-files/${safeToken}?raw=1";
+      async function runDownload() {
+        btn.disabled = true;
+        btn.textContent = "Downloading...";
+        try {
+          var res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          var blob = await res.blob();
+          var obj = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = obj;
+          a.download = "mrsheyhaki-updated-files.zip";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(obj); }, 1500);
+          btn.textContent = "Downloaded ✓ (Click to download again)";
+        } catch (e) {
+          btn.textContent = "Retry Download";
+        } finally {
+          btn.disabled = false;
+        }
+      }
+      btn.addEventListener("click", runDownload);
+      runDownload();
+    })();
+  </script>
+</body>
+</html>`);
 });
 
 app.post("/api/admin/sessions/revoke-others", requireAdminAuth, (req, res) => {
