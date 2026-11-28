@@ -1235,13 +1235,20 @@
       function checkExistingSession() {
         if (sessionChecked || !window.LAAuth || typeof LAAuth.verify !== "function") return;
         sessionChecked = true;
-        LAAuth.verify().then(function (u) {
+        var readyPromise = (typeof LAAuth.waitReady === "function") ? LAAuth.waitReady(8000) : Promise.resolve(true);
+        readyPromise.then(function () {
+          return LAAuth.verify();
+        }).then(async function (u) {
           if (!u) return;
           if (typeof LAAuth.hasCompletedOnboarding === "function" && !LAAuth.hasCompletedOnboarding(u)) {
             startOnboardingForUser(u);
             return;
           }
           if (rawNext) {
+            if (typeof LAAuth.getAccessToken === "function") {
+              var tok = await LAAuth.getAccessToken();
+              if (!tok) return;
+            }
             window.location.replace(returnUrl);
             return;
           }

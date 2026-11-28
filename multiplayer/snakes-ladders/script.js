@@ -1370,7 +1370,7 @@
       });
   }
 
-  function connectSocket() {
+  function connectSocket(retriedAuth) {
     return new Promise(function (resolve, reject) {
       if (typeof io === "undefined") {
         setOnlineStatus("Socket library missing");
@@ -1414,11 +1414,23 @@
         setOnlineStatus("Connected");
         resolve(socket);
       }
-      function fail(err) {
+      async function fail(err) {
         if (done) return;
+        var msg = (err && err.message) ? err.message : "error";
+        if (!retriedAuth && /expired|invalid|token|unauthori/i.test(msg)) {
+          done = true;
+          clearInterval(waitTimer);
+          try {
+            var fresh = await getAccessToken(true);
+            if (fresh && fresh !== accessToken) {
+              accessToken = fresh;
+              connectSocket(true).then(resolve, reject);
+              return;
+            }
+          } catch (e) {}
+        }
         done = true;
         clearInterval(waitTimer);
-        var msg = (err && err.message) ? err.message : "error";
         if (msg === "timeout") {
           msg = "Server took too long (try again — it may be waking up)";
         }
@@ -1433,12 +1445,19 @@
     });
   }
 
-  async function getAccessToken() {
-    if (!window.LAAuth || !window.LAAuth.getClient) return null;
+  async function getAccessToken(forceRefresh) {
+    if (!window.LAAuth) return null;
+    if (typeof window.LAAuth.getAccessToken === "function") {
+      return await window.LAAuth.getAccessToken(forceRefresh);
+    }
+    if (typeof window.LAAuth.waitReady === "function") {
+      await window.LAAuth.waitReady(8000);
+    }
+    if (!window.LAAuth.getClient) return null;
     var client = window.LAAuth.getClient();
     if (!client) return null;
     try {
-      var res = await client.auth.getSession();
+      var res = forceRefresh ? await client.auth.refreshSession() : await client.auth.getSession();
       if (res.data && res.data.session && res.data.session.access_token) {
         return res.data.session.access_token;
       }
@@ -1447,16 +1466,27 @@
   }
 
   async function ensureLoggedIn() {
-    await new Promise(function (resolve) {
-      if (window.LAAuth && window.supabase) return resolve();
-      document.addEventListener("supabase-ready", function () {
-        setTimeout(resolve, 50);
-      }, { once: true });
-      setTimeout(resolve, 3000);
-    });
+    if (window.LAAuth && typeof window.LAAuth.waitReady === "function") {
+      await window.LAAuth.waitReady(8000);
+    } else if (window.__supabaseReadyPromise && typeof window.__supabaseReadyPromise.then === "function") {
+      await Promise.race([
+        window.__supabaseReadyPromise,
+        new Promise(function (resolve) { setTimeout(resolve, 6000); })
+      ]);
+    } else {
+      await new Promise(function (resolve) {
+        if (window.LAAuth && window.supabase) return resolve();
+        document.addEventListener("supabase-ready", function () {
+          setTimeout(resolve, 50);
+        }, { once: true });
+        setTimeout(resolve, 5000);
+      });
+    }
 
     var loginGate = $("loginGate");
     var actions = $("onlineActions");
+    var redirect = encodeURIComponent(location.pathname + location.search);
+    if ($("loginLink")) $("loginLink").href = "/learningarcade/auth-system/login.html?redirect=" + redirect;
 
     if (!window.LAAuth) {
       loginGate.hidden = false;
@@ -1466,30 +1496,22 @@
       return false;
     }
 
+    accessToken = await getAccessToken(false);
     var session = window.LAAuth.getSession();
-    if (!session) {
+    if (!session || !accessToken) {
       try { session = await window.LAAuth.verify(); } catch (e) {}
+      if (!accessToken) accessToken = await getAccessToken(true);
     }
-    var redirect = encodeURIComponent(location.pathname + location.search);
-    if ($("loginLink")) $("loginLink").href = "/learningarcade/auth-system/login.html?redirect=" + redirect;
+    if (!session) session = window.LAAuth.getSession();
 
-    if (!session) {
-      loginGate.hidden = false;
-      actions.hidden = true;
-      if ($("userIdentity")) $("userIdentity").hidden = true;
-      return false;
-    }
-
-    accessToken = await getAccessToken();
     if (!accessToken) {
       loginGate.hidden = false;
       actions.hidden = true;
       if ($("userIdentity")) $("userIdentity").hidden = true;
-      setOnlineStatus("Could not get session token. Try logging in again.", true);
       return false;
     }
 
-    var display = session.displayName || session.username || "Player";
+    var display = (session && (session.displayName || session.username)) || "Player";
     if ($("userIdentity")) $("userIdentity").hidden = false;
     if ($("userName")) $("userName").textContent = display;
     if ($("userAvatar")) $("userAvatar").textContent = initials(display);

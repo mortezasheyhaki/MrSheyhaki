@@ -42,9 +42,11 @@
   var ready = false;
   var initError = null;
   var sb = null;
+  var verifyInFlight = null;
+  var tokenInFlight = null;
 
   function init() {
-    if (ready) return true;
+    if (ready && sb) return true;
     if (initError) return false;
     if (!SUPABASE_URL || SUPABASE_URL.indexOf("YOUR_PROJECT") !== -1) {
       initError = "Supabase URL not configured — edit auth.js";
@@ -58,7 +60,6 @@
     }
     if (typeof supabase === "undefined" || typeof supabase.createClient !== "function") {
       // Do NOT set initError permanently — SDK may still be loading from CDN fallbacks
-      console.warn("[LAAuth] Supabase SDK not loaded yet");
       return false;
     }
     try {
@@ -76,6 +77,41 @@
       console.warn("[LAAuth]", initError);
       return false;
     }
+  }
+
+  function waitReady(timeoutMs) {
+    if (init()) return Promise.resolve(true);
+    if (initError) return Promise.resolve(false);
+    var ms = typeof timeoutMs === "number" && timeoutMs > 0 ? timeoutMs : 8000;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var poll = null;
+      var timer = null;
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        if (poll) clearInterval(poll);
+        if (timer) clearTimeout(timer);
+        resolve(!!ok);
+      }
+      function check() {
+        if (init()) finish(true);
+        else if (initError || global.__supabaseLoadError) finish(false);
+      }
+      if (global.__supabaseReadyPromise && typeof global.__supabaseReadyPromise.then === "function") {
+        global.__supabaseReadyPromise.then(function () {
+          setTimeout(check, 0);
+        });
+      }
+      document.addEventListener("supabase-ready", function () {
+        setTimeout(check, 0);
+      }, { once: true });
+      poll = setInterval(check, 120);
+      timer = setTimeout(function () {
+        finish(init());
+      }, ms);
+      check();
+    });
   }
 
   function sanitizeUsername(name) {
@@ -484,18 +520,175 @@
     return getSession();
   }
 
-  async function verify() {
-    if (!init()) return getSession();
+  function readStoredSupabaseSession() {
     try {
-      var res = await sb.auth.getUser();
-      if (res.error || !res.data || !res.data.user) {
-        clearSession();
-        return null;
+      var refMatch = String(SUPABASE_URL || "").match(/https?:\/\/([a-z0-9-]+)\.supabase\.co/i);
+      var primaryKey = refMatch ? ("sb-" + refMatch[1] + "-auth-token") : "";
+      var candidateKeys = [];
+      if (primaryKey) candidateKeys.push(primaryKey);
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf("sb-") === 0 && k.indexOf("-auth-token") !== -1 && candidateKeys.indexOf(k) === -1) {
+          candidateKeys.push(k);
+        }
       }
-      saveSessionFromUser(res.data.user);
-      return getSession();
-    } catch (e) {
-      return getSession();
+      for (var j = 0; j < candidateKeys.length; j++) {
+        var raw = localStorage.getItem(candidateKeys[j]);
+        if (!raw) continue;
+        var parsed = JSON.parse(raw);
+        var sess = (parsed && parsed.currentSession) ? parsed.currentSession : parsed;
+        if (sess && (sess.access_token || sess.refresh_token)) {
+          return sess;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function isHardAuthError(err) {
+    if (!err) return false;
+    var status = err.status || err.statusCode;
+    var code = String(err.code || "").toLowerCase();
+    var msg = String(err.message || err.error_description || "").toLowerCase();
+    if (status === 401 || status === 403) return true;
+    if (
+      code === "session_not_found" ||
+      code === "user_not_found" ||
+      code === "invalid_jwt" ||
+      code === "bad_jwt" ||
+      code === "refresh_token_not_found" ||
+      msg.indexOf("invalid jwt") !== -1 ||
+      msg.indexOf("session_not_found") !== -1 ||
+      msg.indexOf("user from sub claim") !== -1 ||
+      msg.indexOf("refresh token is not valid") !== -1 ||
+      msg.indexOf("invalid refresh token") !== -1
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  function isTokenFresh(sess, bufferMs) {
+    if (!sess || !sess.access_token) return false;
+    var exp = Number(sess.expires_at);
+    if (!exp || !isFinite(exp)) return true;
+    return exp * 1000 > Date.now() + (bufferMs || 0);
+  }
+
+  async function verify() {
+    if (verifyInFlight) return verifyInFlight;
+    verifyInFlight = (async function () {
+      var ok = await waitReady(8000);
+      if (!ok || !sb) return getSession();
+      try {
+        // Let Supabase restore persisted session & refresh expired access tokens first
+        var sessRes = await sb.auth.getSession();
+        var sess = sessRes && sessRes.data && sessRes.data.session;
+        if ((!sess || !isTokenFresh(sess, 30000)) && (readStoredSupabaseSession() || sess)) {
+          try {
+            var refRes = await sb.auth.refreshSession();
+            if (refRes && refRes.data && refRes.data.session) {
+              sess = refRes.data.session;
+            }
+          } catch (eRef) {}
+        }
+
+        if (sess && sess.user) {
+          saveSessionFromUser(sess.user);
+        }
+
+        var res = await sb.auth.getUser();
+        if (res && res.data && res.data.user) {
+          saveSessionFromUser(res.data.user);
+          return getSession();
+        }
+        if (res && res.error) {
+          // Only wipe local session on confirmed auth rejection, never on transient network/lock errors
+          if (isHardAuthError(res.error)) {
+            clearSession();
+            return null;
+          }
+          return getSession();
+        }
+        if (!sess) {
+          clearSession();
+          return null;
+        }
+        return getSession();
+      } catch (e) {
+        return getSession();
+      }
+    })();
+    try {
+      return await verifyInFlight;
+    } finally {
+      verifyInFlight = null;
+    }
+  }
+
+  async function getAccessToken(forceRefresh) {
+    if (!forceRefresh && tokenInFlight) return tokenInFlight;
+    var run = (async function () {
+      var ok = await waitReady(8000);
+      if (ok && sb) {
+        for (var i = 0; i < 3; i++) {
+          try {
+            var sess = null;
+            if (forceRefresh && i === 0) {
+              var forced = await sb.auth.refreshSession();
+              sess = forced && forced.data && forced.data.session;
+            } else {
+              var res = await sb.auth.getSession();
+              sess = res && res.data && res.data.session;
+            }
+            if (sess && sess.access_token) {
+              if (!isTokenFresh(sess, 45000)) {
+                try {
+                  var ref = await sb.auth.refreshSession();
+                  if (ref && ref.data && ref.data.session && ref.data.session.access_token) {
+                    sess = ref.data.session;
+                  }
+                } catch (eRef) {}
+              }
+              if (sess.user && !getSession()) {
+                saveSessionFromUser(sess.user);
+              }
+              if (isTokenFresh(sess, 5000)) {
+                return sess.access_token;
+              }
+            } else if (readStoredSupabaseSession()) {
+              try {
+                var ref2 = await sb.auth.refreshSession();
+                var s2 = ref2 && ref2.data && ref2.data.session;
+                if (s2 && s2.access_token) {
+                  if (s2.user) saveSessionFromUser(s2.user);
+                  return s2.access_token;
+                }
+              } catch (eRef2) {}
+            }
+          } catch (e) {
+            // Transient lock/fetch error — pause briefly and retry
+          }
+          await new Promise(function (r) { setTimeout(r, 250 + i * 200); });
+        }
+      }
+      // Fallback: if Supabase SDK could not read/lock storage but a non-expired JWT is persisted locally,
+      // return it so the backend can verify it directly with Supabase.
+      var stored = readStoredSupabaseSession();
+      if (stored && stored.access_token && isTokenFresh(stored, 5000)) {
+        if (stored.user && !getSession()) {
+          saveSessionFromUser(stored.user);
+        }
+        return stored.access_token;
+      }
+      return null;
+    })();
+    if (forceRefresh) return run;
+    tokenInFlight = run;
+    try {
+      return await tokenInFlight;
+    } finally {
+      tokenInFlight = null;
     }
   }
 
@@ -684,6 +877,8 @@
     logout: logout,
     logoutAsync: logoutAsync,
     verify: verify,
+    waitReady: waitReady,
+    getAccessToken: getAccessToken,
     isLoggedIn: isLoggedIn,
     currentUser: currentUser,
     getSession: getSession,
@@ -698,13 +893,9 @@
     MIN_PASSWORD: MIN_PASSWORD,
   };
 
-  if (getSession()) {
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", function () {
-        verify();
-      });
-    } else {
-      verify();
-    }
+  if (getSession() || readStoredSupabaseSession()) {
+    waitReady(8000).then(function (ok) {
+      if (ok) verify();
+    });
   }
 })(window);

@@ -358,32 +358,53 @@
   });
 
   /* ---------- auth ---------- */
-  async function getAccessToken() {
-    if (!window.LAAuth || !window.LAAuth.getClient) return null;
+  var authRetried = false;
+  async function getAccessToken(forceRefresh) {
+    if (!window.LAAuth) return null;
+    if (typeof window.LAAuth.getAccessToken === "function") {
+      return await window.LAAuth.getAccessToken(forceRefresh);
+    }
+    if (typeof window.LAAuth.waitReady === "function") {
+      await window.LAAuth.waitReady(8000);
+    }
+    if (!window.LAAuth.getClient) return null;
     var client = window.LAAuth.getClient();
     if (!client) return null;
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 4; i++) {
       try {
-        var res = await client.auth.getSession();
+        var res = forceRefresh ? await client.auth.refreshSession() : await client.auth.getSession();
         if (res.data && res.data.session && res.data.session.access_token) return res.data.session.access_token;
-        return null;
-      } catch (e) { await new Promise(function (r) { setTimeout(r, 350 + i * 250); }); }
+      } catch (e) {}
+      await new Promise(function (r) { setTimeout(r, 300 + i * 200); });
     }
     return null;
   }
   async function ensureLoggedIn() {
-    await new Promise(function (resolve) {
-      if (window.LAAuth && window.supabase) return resolve();
-      document.addEventListener("supabase-ready", function () { setTimeout(resolve, 50); }, { once: true });
-      setTimeout(resolve, 3000);
-    });
+    if (window.LAAuth && typeof window.LAAuth.waitReady === "function") {
+      await window.LAAuth.waitReady(8000);
+    } else if (window.__supabaseReadyPromise && typeof window.__supabaseReadyPromise.then === "function") {
+      await Promise.race([
+        window.__supabaseReadyPromise,
+        new Promise(function (resolve) { setTimeout(resolve, 6000); })
+      ]);
+    } else {
+      await new Promise(function (resolve) {
+        if (window.LAAuth && window.supabase) return resolve();
+        document.addEventListener("supabase-ready", function () { setTimeout(resolve, 50); }, { once: true });
+        setTimeout(resolve, 5000);
+      });
+    }
     var here = location.pathname + location.search;
     $("loginLink").href = "/learningarcade/auth-system/login.html?redirect=" + encodeURIComponent(here);
-    if (!window.LAAuth) { $("loginGate").classList.remove("po-hide"); return false; }
+    if (!window.LAAuth) { show("loginGate"); return false; }
+    accessToken = await getAccessToken(false);
     var session = window.LAAuth.getSession();
-    if (!session) { try { session = await window.LAAuth.verify(); } catch (e) {} }
-    accessToken = await getAccessToken();
-    if (!accessToken) { $("loginGate").classList.remove("po-hide"); return false; }
+    if (!session || !accessToken) {
+      try { session = await window.LAAuth.verify(); } catch (e) {}
+      if (!accessToken) accessToken = await getAccessToken(true);
+    }
+    if (!session) session = window.LAAuth.getSession();
+    if (!accessToken) { show("loginGate"); return false; }
     myName = (session && (session.displayName || session.username)) || "Player";
     return true;
   }
@@ -397,7 +418,19 @@
       var ok = d && d.features && d.features.indexOf("penalty-shootout") > -1;
       if (!ok) setStatus($("homeStatus"), "The game server is out of date.", true);
     });
-    socket.on("connect_error", function (err) { setStatus($("homeStatus"), "Connection failed: " + (err && err.message ? err.message : "error"), true); });
+    socket.on("connect_error", async function (err) {
+      var msg = err && err.message ? err.message : "error";
+      if (!authRetried && /expired|invalid|token|unauthori/i.test(msg)) {
+        authRetried = true;
+        var fresh = await getAccessToken(true);
+        if (fresh && fresh !== accessToken) {
+          accessToken = fresh;
+          connectSocket();
+          return;
+        }
+      }
+      setStatus($("homeStatus"), "Connection failed: " + msg, true);
+    });
     socket.on("room:error", function (d) {
       var msg = d && d.error ? d.error : "Something went wrong";
       setStatus($("homeStatus"), msg, true); setStatus($("lobbyStatus"), msg, true);
@@ -854,7 +887,6 @@
 
   (async function init() {
     if (SUBJECT_ID) $("homeSubtitle").textContent = "Subject: " + SUBJECT_TITLES[SUBJECT_ID] + " · Create a room, then invite your friend";
-    show("loginGate");
     var ok = await ensureLoggedIn();
     if (!ok) return;
     show("screenHome");

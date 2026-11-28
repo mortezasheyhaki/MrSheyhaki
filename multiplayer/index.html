@@ -189,7 +189,7 @@
     .mp-games-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.15rem;
+      gap: 1.25rem;
       margin-bottom: 2rem;
     }
 
@@ -197,9 +197,7 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: 0.85rem;
-      padding: 1.45rem 1.45rem 1.25rem;
-      border-radius: 20px;
+      border-radius: 22px;
       border: 1px solid var(--site-border);
       background: var(--site-surface);
       box-shadow: var(--mp-card-shadow);
@@ -207,23 +205,13 @@
       text-decoration: none;
       overflow: hidden;
       min-width: 0;
-      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
-    }
-
-    .mp-game-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 4px;
-      background: var(--card-accent, var(--mp-accent));
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     }
 
     .mp-game-card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-4px);
       border-color: var(--card-border, var(--mp-accent-border));
-      box-shadow: 0 18px 38px var(--site-shadow);
+      box-shadow: 0 20px 42px var(--site-shadow);
     }
 
     .mp-game-card:focus-visible {
@@ -241,100 +229,328 @@
 
     /* Per-game curated accents */
     .mp-game-card.accent-cyan {
-      --card-accent: linear-gradient(90deg, #06b6d4, #3b82f6);
       --card-ink: #0891b2;
       --card-soft: rgba(8, 145, 178, 0.11);
-      --card-border: rgba(8, 145, 178, 0.36);
+      --card-border: rgba(8, 145, 178, 0.38);
+      --stage-bg-a: #ecfeff;
+      --stage-bg-b: #dbeafe;
+      --stage-grid: rgba(14, 116, 144, 0.14);
+      --stage-tile: rgba(255, 255, 255, 0.85);
+      --stage-tile-alt: rgba(207, 250, 254, 0.72);
     }
     html[data-theme="dark"] .mp-game-card.accent-cyan {
       --card-ink: #22d3ee;
       --card-soft: rgba(34, 211, 238, 0.15);
-      --card-border: rgba(34, 211, 238, 0.36);
+      --card-border: rgba(34, 211, 238, 0.4);
+      --stage-bg-a: #0b2234;
+      --stage-bg-b: #0f172a;
+      --stage-grid: rgba(34, 211, 238, 0.16);
+      --stage-tile: rgba(15, 23, 42, 0.72);
+      --stage-tile-alt: rgba(22, 78, 99, 0.42);
     }
 
     .mp-game-card.accent-emerald {
-      --card-accent: linear-gradient(90deg, #10b981, #06b6d4);
       --card-ink: #059669;
       --card-soft: rgba(5, 150, 105, 0.11);
-      --card-border: rgba(5, 150, 105, 0.36);
+      --card-border: rgba(5, 150, 105, 0.38);
+      --stage-bg-a: #064e3b;
+      --stage-bg-b: #0f766e;
     }
     html[data-theme="dark"] .mp-game-card.accent-emerald {
       --card-ink: #34d399;
       --card-soft: rgba(52, 211, 153, 0.15);
-      --card-border: rgba(52, 211, 153, 0.36);
+      --card-border: rgba(52, 211, 153, 0.4);
+      --stage-bg-a: #052e24;
+      --stage-bg-b: #0b3b36;
     }
 
     .mp-game-card.accent-rose {
-      --card-accent: linear-gradient(90deg, #ec4899, #f97316);
       --card-ink: #db2777;
       --card-soft: rgba(219, 39, 119, 0.11);
-      --card-border: rgba(219, 39, 119, 0.36);
+      --card-border: rgba(219, 39, 119, 0.38);
+      --stage-bg-a: #fff1f2;
+      --stage-bg-b: #ffedd5;
+      --stage-line: rgba(190, 24, 93, 0.22);
+      --stage-cell: rgba(255, 255, 255, 0.78);
     }
     html[data-theme="dark"] .mp-game-card.accent-rose {
       --card-ink: #f472b6;
       --card-soft: rgba(244, 114, 182, 0.15);
-      --card-border: rgba(244, 114, 182, 0.36);
+      --card-border: rgba(244, 114, 182, 0.4);
+      --stage-bg-a: #271324;
+      --stage-bg-b: #1e162b;
+      --stage-line: rgba(244, 114, 182, 0.24);
+      --stage-cell: rgba(15, 23, 42, 0.56);
     }
 
     .mp-game-card.accent-violet {
-      --card-accent: linear-gradient(90deg, #8b5cf6, #ec4899);
       --card-ink: #6d28d9;
       --card-soft: rgba(109, 40, 217, 0.11);
-      --card-border: rgba(109, 40, 217, 0.36);
+      --card-border: rgba(109, 40, 217, 0.38);
+      --stage-bg-a: #f5f3ff;
+      --stage-bg-b: #ede9fe;
+      --stage-card-bg: #ffffff;
+      --stage-card-border: rgba(109, 40, 217, 0.18);
     }
     html[data-theme="dark"] .mp-game-card.accent-violet {
       --card-ink: #a78bfa;
       --card-soft: rgba(167, 139, 250, 0.16);
-      --card-border: rgba(167, 139, 250, 0.36);
+      --card-border: rgba(167, 139, 250, 0.4);
+      --stage-bg-a: #1c1535;
+      --stage-bg-b: #12172b;
+      --stage-card-bg: #1f2744;
+      --stage-card-border: rgba(167, 139, 250, 0.22);
     }
 
-    .mp-game-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.85rem;
-    }
-
-    .mp-game-ico {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
+    /* Animated Game Preview Stage inside Card */
+    .mp-card-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 380 / 156;
+      background: linear-gradient(145deg, var(--stage-bg-a), var(--stage-bg-b));
+      border-bottom: 1px solid var(--site-border);
+      overflow: hidden;
       display: grid;
       place-items: center;
-      background: var(--card-soft);
-      color: var(--card-ink);
-      flex-shrink: 0;
+      user-select: none;
     }
 
-    .mp-game-ico svg {
-      width: 24px;
-      height: 24px;
+    .mp-stage-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 1. Snakes & Ladders Animations */
+    @keyframes mpSnakeSlitherA {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(8px, -3px) rotate(1.6deg); }
+      50% { transform: translate(0, 2px) rotate(-1.2deg); }
+      75% { transform: translate(-7px, -2px) rotate(1.4deg); }
+    }
+    @keyframes mpSnakeSlitherB {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      35% { transform: translate(-6px, 3px) rotate(-1.8deg); }
+      70% { transform: translate(6px, -2px) rotate(1.4deg); }
+    }
+    @keyframes mpSnakeWave {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -36; }
+    }
+    @keyframes mpPawnClimb {
+      0%, 100% { transform: translate(0px, 0px); }
+      22% { transform: translate(18px, -22px); }
+      48% { transform: translate(36px, -44px); }
+      72% { transform: translate(54px, -66px); }
+      88% { transform: translate(54px, -66px) scale(1.08); }
+    }
+    @keyframes mpDiceTilt {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      30% { transform: translateY(-4px) rotate(-10deg); }
+      65% { transform: translateY(1px) rotate(7deg); }
+    }
+
+    .mp-snake-group-a {
+      transform-origin: 250px 76px;
+      animation: mpSnakeSlitherA 4.2s ease-in-out infinite;
+    }
+    .mp-snake-group-b {
+      transform-origin: 112px 92px;
+      animation: mpSnakeSlitherB 3.6s ease-in-out infinite;
+    }
+    .mp-snake-stripe {
+      stroke-dasharray: 9 9;
+      animation: mpSnakeWave 1.8s linear infinite;
+    }
+    .mp-sl-pawn {
+      animation: mpPawnClimb 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    .mp-sl-dice {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mpDiceTilt 3.2s ease-in-out infinite;
+    }
+
+    /* 2. Penalty Shootout Animations */
+    @keyframes mpBallShot {
+      0%, 12% {
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+        opacity: 1;
+      }
+      48% {
+        transform: translate(86px, -62px) scale(0.68) rotate(240deg);
+        opacity: 1;
+      }
+      62% {
+        transform: translate(94px, -54px) scale(0.66) rotate(310deg);
+        opacity: 1;
+      }
+      82% {
+        transform: translate(96px, -49px) scale(0.66) rotate(330deg);
+        opacity: 1;
+      }
+      92% {
+        transform: translate(96px, -49px) scale(0.64) rotate(330deg);
+        opacity: 0;
+      }
+      93%, 100% {
+        transform: translate(0px, 0px) scale(1) rotate(0deg);
+        opacity: 0;
+      }
+    }
+    @keyframes mpBallShadow {
+      0%, 12% { transform: translate(0px, 0px) scale(1); opacity: 0.34; }
+      48% { transform: translate(86px, -18px) scale(0.55); opacity: 0.16; }
+      62%, 82% { transform: translate(94px, -12px) scale(0.65); opacity: 0.25; }
+      92%, 100% { transform: translate(0px, 0px) scale(0.4); opacity: 0; }
+    }
+    @keyframes mpKeeperDive {
+      0%, 14% { transform: translate(0px, 0px) rotate(0deg); }
+      46%, 72% { transform: translate(-44px, 6px) rotate(-18deg); }
+      90%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+    }
+    @keyframes mpNetRipple {
+      0%, 44% { transform: scale(1); }
+      52% { transform: scale(1.03, 0.97) translate(3px, -1px); }
+      62% { transform: scale(0.99, 1.01); }
+      100% { transform: scale(1); }
+    }
+    @keyframes mpGoalFlash {
+      0%, 45%, 86%, 100% { opacity: 0; transform: translateY(4px) scale(0.92); }
+      54%, 76% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .mp-ps-ball {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mpBallShot 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .mp-ps-shadow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mpBallShadow 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .mp-ps-keeper {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mpKeeperDive 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    .mp-ps-net {
+      transform-origin: 210px 62px;
+      animation: mpNetRipple 3.4s ease-out infinite;
+    }
+    .mp-ps-goal-tag {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mpGoalFlash 3.4s ease-out infinite;
+    }
+
+    /* 3. Tic-Tac-Toe Animations */
+    @keyframes mpTttStep1 {
+      0%, 8% { opacity: 0; transform: scale(0.6); }
+      16%, 86% { opacity: 1; transform: scale(1); }
+      94%, 100% { opacity: 0; transform: scale(0.8); }
+    }
+    @keyframes mpTttStep2 {
+      0%, 24% { opacity: 0; transform: scale(0.6); }
+      32%, 86% { opacity: 1; transform: scale(1); }
+      94%, 100% { opacity: 0; transform: scale(0.8); }
+    }
+    @keyframes mpTttStep3 {
+      0%, 42% { opacity: 0; transform: scale(0.6); }
+      50%, 86% { opacity: 1; transform: scale(1); }
+      94%, 100% { opacity: 0; transform: scale(0.8); }
+    }
+    @keyframes mpTttWinLine {
+      0%, 52% { stroke-dashoffset: 160; opacity: 0; }
+      55% { opacity: 1; }
+      72%, 86% { stroke-dashoffset: 0; opacity: 1; }
+      94%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+
+    .mp-ttt-m1 { transform-box: fill-box; transform-origin: center; animation: mpTttStep1 4.4s ease-out infinite; }
+    .mp-ttt-m2 { transform-box: fill-box; transform-origin: center; animation: mpTttStep2 4.4s ease-out infinite; }
+    .mp-ttt-m3 { transform-box: fill-box; transform-origin: center; animation: mpTttStep3 4.4s ease-out infinite; }
+    .mp-ttt-win {
+      stroke-dasharray: 160;
+      animation: mpTttWinLine 4.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    /* 4. Match Making Animations */
+    @keyframes mpMmBeam1 {
+      0%, 10% { stroke-dashoffset: 90; opacity: 0; }
+      14% { opacity: 1; }
+      28%, 84% { stroke-dashoffset: 0; opacity: 1; }
+      93%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes mpMmBeam2 {
+      0%, 38% { stroke-dashoffset: 120; opacity: 0; }
+      42% { opacity: 1; }
+      56%, 84% { stroke-dashoffset: 0; opacity: 1; }
+      93%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes mpMmPulse1 {
+      0%, 24% { transform: scale(1); }
+      32% { transform: scale(1.04); }
+      40%, 100% { transform: scale(1); }
+    }
+    @keyframes mpMmPulse2 {
+      0%, 52% { transform: scale(1); }
+      60% { transform: scale(1.04); }
+      68%, 100% { transform: scale(1); }
+    }
+    @keyframes mpMmBarFill {
+      0%, 14% { transform: scaleX(0.18); }
+      32% { transform: scaleX(0.55); }
+      60%, 84% { transform: scaleX(0.95); }
+      95%, 100% { transform: scaleX(0.18); }
+    }
+
+    .mp-mm-beam-1 { stroke-dasharray: 90; animation: mpMmBeam1 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .mp-mm-beam-2 { stroke-dasharray: 120; animation: mpMmBeam2 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .mp-mm-tile-a { transform-box: fill-box; transform-origin: center; animation: mpMmPulse1 4.2s ease-out infinite; }
+    .mp-mm-tile-b { transform-box: fill-box; transform-origin: center; animation: mpMmPulse2 4.2s ease-out infinite; }
+    .mp-mm-bar { transform-box: fill-box; transform-origin: left center; animation: mpMmBarFill 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+
+    /* Card Content Area */
+    .mp-game-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1.25rem 1.4rem 1.25rem;
+      flex: 1 1 auto;
+    }
+
+    .mp-game-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .mp-game-head h2 {
+      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-size: 1.42rem;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--site-text);
     }
 
     /* Unboxed metadata with typographic separators (no static pills) */
     .mp-game-meta {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: flex-end;
-      flex-wrap: wrap;
       gap: 0.35rem;
       font-size: 0.78rem;
       font-weight: 600;
       color: var(--site-muted);
-      text-align: right;
+      white-space: nowrap;
     }
 
-    .mp-game-body h2 {
-      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
-      font-size: 1.45rem;
-      font-weight: 700;
-      line-height: 1.18;
-      letter-spacing: -0.01em;
-      margin: 0 0 0.4rem;
-      color: var(--site-text);
-    }
-
-    .mp-game-body p {
+    .mp-game-desc {
       margin: 0;
       font-size: 0.92rem;
       line-height: 1.55;
@@ -344,7 +560,7 @@
 
     .mp-game-foot {
       margin-top: auto;
-      padding-top: 0.9rem;
+      padding-top: 0.85rem;
       border-top: 1px solid var(--site-border);
       display: flex;
       align-items: center;
@@ -368,6 +584,39 @@
       font-weight: 700;
       color: var(--card-ink);
       white-space: nowrap;
+      transition: transform 0.16s ease;
+    }
+
+    .mp-game-card:hover .mp-game-cta {
+      transform: translateX(2px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mp-snake-group-a,
+      .mp-snake-group-b,
+      .mp-snake-stripe,
+      .mp-sl-pawn,
+      .mp-sl-dice,
+      .mp-ps-ball,
+      .mp-ps-shadow,
+      .mp-ps-keeper,
+      .mp-ps-net,
+      .mp-ps-goal-tag,
+      .mp-ttt-m1,
+      .mp-ttt-m2,
+      .mp-ttt-m3,
+      .mp-ttt-win,
+      .mp-mm-beam-1,
+      .mp-mm-beam-2,
+      .mp-mm-tile-a,
+      .mp-mm-tile-b,
+      .mp-mm-bar {
+        animation: none !important;
+      }
+      .mp-ttt-win {
+        stroke-dashoffset: 0 !important;
+        opacity: 1 !important;
+      }
     }
 
     .mp-auth-note {
@@ -479,89 +728,321 @@
     </div>
 
     <div class="mp-games-grid" id="gamesGrid">
+
+      <!-- 1. Snakes & Ladders -->
       <a class="mp-game-card accent-cyan" href="/multiplayer/snakes-ladders/" data-game="snakes-ladders" data-offline="true" data-base="/multiplayer/snakes-ladders/">
-        <div class="mp-game-top">
-          <div class="mp-game-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
-          </div>
-          <div class="mp-game-meta">
-            <span>Grammar</span>
-            <span aria-hidden="true">·</span>
-            <span>2–4 players</span>
-          </div>
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <!-- Mini Board Tiles -->
+            <g>
+              <rect x="24" y="18" width="54" height="36" rx="6" fill="var(--stage-tile)" stroke="var(--stage-grid)" />
+              <rect x="84" y="18" width="54" height="36" rx="6" fill="var(--stage-tile-alt)" stroke="var(--stage-grid)" />
+              <rect x="144" y="18" width="54" height="36" rx="6" fill="var(--stage-tile)" stroke="var(--stage-grid)" />
+              <rect x="204" y="18" width="54" height="36" rx="6" fill="var(--stage-tile-alt)" stroke="var(--stage-grid)" />
+              <rect x="264" y="18" width="54" height="36" rx="6" fill="var(--stage-tile)" stroke="var(--stage-grid)" />
+
+              <rect x="24" y="60" width="54" height="36" rx="6" fill="var(--stage-tile-alt)" stroke="var(--stage-grid)" />
+              <rect x="84" y="60" width="54" height="36" rx="6" fill="var(--stage-tile)" stroke="var(--stage-grid)" />
+              <rect x="144" y="60" width="54" height="36" rx="6" fill="var(--stage-tile-alt)" stroke="var(--stage-grid)" />
+              <rect x="204" y="60" width="54" height="36" rx="6" fill="var(--stage-tile)" stroke="var(--stage-grid)" />
+              <rect x="264" y="60" width="54" height="36" rx="6" fill="var(--stage-tile-alt)" stroke="var(--stage-grid)" />
+
+              <rect x="24" y="102" width="54" height="36" rx="6" fill="var(--stage-tile)" stroke="var(--stage-grid)" />
+              <rect x="84" y="102" width="54" height="36" rx="6" fill="var(--stage-tile-alt)" stroke="var(--stage-grid)" />
+              <rect x="144" y="102" width="54" height="36" rx="6" fill="var(--stage-tile)" stroke="var(--stage-grid)" />
+              <rect x="204" y="102" width="54" height="36" rx="6" fill="var(--stage-tile-alt)" stroke="var(--stage-grid)" />
+              <rect x="264" y="102" width="54" height="36" rx="6" fill="var(--stage-tile)" stroke="var(--stage-grid)" />
+
+              <g fill="var(--card-ink)" opacity="0.45" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="700">
+                <text x="32" y="32">21</text><text x="92" y="32">22</text><text x="152" y="32">23</text><text x="212" y="32">24</text><text x="272" y="32">25</text>
+                <text x="32" y="74">20</text><text x="92" y="74">19</text><text x="152" y="74">18</text><text x="212" y="74">17</text><text x="272" y="74">16</text>
+                <text x="32" y="116">11</text><text x="92" y="116">12</text><text x="152" y="116">13</text><text x="212" y="116">14</text><text x="272" y="116">15</text>
+              </g>
+            </g>
+
+            <!-- Wooden Ladder -->
+            <g stroke="#d97706" stroke-width="3.6" stroke-linecap="round">
+              <line x1="158" y1="122" x2="216" y2="34" />
+              <line x1="176" y1="130" x2="234" y2="42" />
+              <line x1="163" y1="111" x2="181" y2="119" stroke="#f59e0b" stroke-width="2.6" />
+              <line x1="176" y1="91" x2="194" y2="99" stroke="#f59e0b" stroke-width="2.6" />
+              <line x1="189" y1="71" x2="207" y2="79" stroke="#f59e0b" stroke-width="2.6" />
+              <line x1="202" y1="51" x2="220" y2="59" stroke="#f59e0b" stroke-width="2.6" />
+            </g>
+
+            <!-- Moving Green Snake (right side) -->
+            <g class="mp-snake-group-a">
+              <path d="M 294 26 C 324 38, 250 64, 286 84 C 318 102, 260 124, 290 138" fill="none" stroke="#059669" stroke-width="11" stroke-linecap="round" />
+              <path class="mp-snake-stripe" d="M 294 26 C 324 38, 250 64, 286 84 C 318 102, 260 124, 290 138" fill="none" stroke="#6ee7b7" stroke-width="4.5" stroke-linecap="round" />
+              <ellipse cx="293" cy="25" rx="9" ry="7" fill="#047857" />
+              <circle cx="290" cy="23" r="1.8" fill="#ffffff" />
+              <circle cx="296" cy="23" r="1.8" fill="#ffffff" />
+              <circle cx="290" cy="23" r="0.9" fill="#0f172a" />
+              <circle cx="296" cy="23" r="0.9" fill="#0f172a" />
+              <path d="M 293 18 L 293 12 M 293 14 L 290 10 M 293 14 L 296 10" stroke="#f43f5e" stroke-width="1.5" stroke-linecap="round" />
+            </g>
+
+            <!-- Moving Coral Snake (left side) -->
+            <g class="mp-snake-group-b">
+              <path d="M 86 44 C 54 60, 128 78, 94 102 C 74 116, 108 130, 120 136" fill="none" stroke="#e11d48" stroke-width="9.5" stroke-linecap="round" />
+              <path class="mp-snake-stripe" d="M 86 44 C 54 60, 128 78, 94 102 C 74 116, 108 130, 120 136" fill="none" stroke="#fda4af" stroke-width="3.8" stroke-linecap="round" />
+              <ellipse cx="87" cy="43" rx="8" ry="6.2" fill="#be123c" />
+              <circle cx="84.5" cy="41.5" r="1.5" fill="#ffffff" />
+              <circle cx="89.5" cy="41.5" r="1.5" fill="#ffffff" />
+              <circle cx="84.5" cy="41.5" r="0.8" fill="#0f172a" />
+              <circle cx="89.5" cy="41.5" r="0.8" fill="#0f172a" />
+            </g>
+
+            <!-- Climbing Player Token -->
+            <g class="mp-sl-pawn">
+              <circle cx="170" cy="116" r="10" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" />
+              <circle cx="170" cy="113" r="3.2" fill="#ffffff" opacity="0.9" />
+            </g>
+
+            <!-- Rolling Mini Die -->
+            <g class="mp-sl-dice">
+              <rect x="330" y="98" width="28" height="28" rx="6" fill="#ffffff" stroke="#0891b2" stroke-width="2" />
+              <circle cx="338" cy="106" r="2.1" fill="#0f172a" />
+              <circle cx="350" cy="106" r="2.1" fill="#0f172a" />
+              <circle cx="344" cy="112" r="2.1" fill="#0f172a" />
+              <circle cx="338" cy="118" r="2.1" fill="#0f172a" />
+              <circle cx="350" cy="118" r="2.1" fill="#0f172a" />
+            </g>
+          </svg>
         </div>
-        <div class="mp-game-body">
-          <h2>Snakes &amp; Ladders</h2>
-          <p>Roll the dice, climb ladders, and answer questions picked by other players to hold your square.</p>
-        </div>
-        <div class="mp-game-foot">
-          <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Offline</span>
-          <span class="mp-game-cta" data-cta>Choose topic →</span>
+
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Snakes &amp; Ladders</h2>
+            <div class="mp-game-meta">
+              <span>Grammar</span>
+              <span aria-hidden="true">·</span>
+              <span>2–4 players</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Roll the dice, climb ladders, and answer questions picked by other players to hold your square.</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Offline</span>
+            <span class="mp-game-cta" data-cta>Choose topic →</span>
+          </div>
         </div>
       </a>
 
+      <!-- 2. Penalty Shootout -->
       <a class="mp-game-card accent-emerald" href="/multiplayer/penalty-shootout/" data-game="penalty-shootout" data-offline="true" data-base="/multiplayer/penalty-shootout/">
-        <div class="mp-game-top">
-          <div class="mp-game-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7l3.5 2.5-1.3 4.2h-4.4L8.5 9.5 12 7z"/><path d="M12 3v4M20.5 9.5l-5 0M17.5 19l-3.3-5.3M6.5 19l3.3-5.3M3.5 9.5l5 0"/></svg>
-          </div>
-          <div class="mp-game-meta">
-            <span>Grammar &amp; Vocabulary</span>
-            <span aria-hidden="true">·</span>
-            <span>2 players</span>
-          </div>
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <!-- Turf Stripes & Penalty Box -->
+            <rect x="0" y="0" width="380" height="44" fill="#043f2e" opacity="0.55" />
+            <rect x="0" y="44" width="380" height="38" fill="#065f46" opacity="0.45" />
+            <rect x="0" y="82" width="380" height="38" fill="#047857" opacity="0.45" />
+            <rect x="0" y="120" width="380" height="36" fill="#059669" opacity="0.42" />
+
+            <!-- Pitch Lines -->
+            <path d="M 64 148 L 106 88 L 274 88 L 316 148" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" />
+            <path d="M 134 110 Q 190 92 246 110" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.8" />
+            <circle cx="152" cy="126" r="3.2" fill="rgba(255,255,255,0.8)" />
+
+            <!-- Goal Net & Frame -->
+            <g class="mp-ps-net">
+              <polygon points="104,24 276,24 266,88 114,88" fill="rgba(255,255,255,0.09)" />
+              <g stroke="rgba(255,255,255,0.22)" stroke-width="1">
+                <line x1="130" y1="24" x2="134" y2="88" />
+                <line x1="158" y1="24" x2="160" y2="88" />
+                <line x1="190" y1="24" x2="190" y2="88" />
+                <line x1="222" y1="24" x2="220" y2="88" />
+                <line x1="250" y1="24" x2="246" y2="88" />
+                <line x1="108" y1="42" x2="272" y2="42" />
+                <line x1="111" y1="62" x2="269" y2="62" />
+              </g>
+            </g>
+            <path d="M 104 88 L 104 24 L 276 24 L 276 88" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
+
+            <!-- Diving Goalkeeper -->
+            <g class="mp-ps-keeper">
+              <ellipse cx="190" cy="86" rx="14" ry="4" fill="rgba(0,0,0,0.28)" />
+              <!-- Legs -->
+              <line x1="184" y1="68" x2="181" y2="84" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
+              <line x1="196" y1="68" x2="199" y2="84" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
+              <!-- Jersey -->
+              <rect x="178" y="48" width="24" height="22" rx="6" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5" />
+              <!-- Arms & Gloves -->
+              <line x1="178" y1="53" x2="165" y2="46" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round" />
+              <line x1="202" y1="53" x2="215" y2="46" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="163" cy="45" r="3.8" fill="#ffffff" />
+              <circle cx="217" cy="45" r="3.8" fill="#ffffff" />
+              <!-- Head -->
+              <circle cx="190" cy="39" r="7.5" fill="#fde68a" stroke="#0f172a" stroke-width="1.5" />
+            </g>
+
+            <!-- Ball Shadow -->
+            <ellipse class="mp-ps-shadow" cx="152" cy="136" rx="12" ry="4.5" fill="#000000" />
+
+            <!-- Shooting Soccer Ball -->
+            <g class="mp-ps-ball">
+              <circle cx="152" cy="124" r="12" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" />
+              <polygon points="152,117 157,121 155,127 149,127 147,121" fill="#0f172a" />
+              <line x1="152" y1="117" x2="152" y2="112" stroke="#0f172a" stroke-width="1.4" />
+              <line x1="157" y1="121" x2="163" y2="119" stroke="#0f172a" stroke-width="1.4" />
+              <line x1="147" y1="121" x2="141" y2="119" stroke="#0f172a" stroke-width="1.4" />
+            </g>
+
+            <!-- Goal Flash Tag -->
+            <g class="mp-ps-goal-tag">
+              <rect x="288" y="34" width="66" height="26" rx="7" fill="#fbbf24" />
+              <text x="321" y="51" text-anchor="middle" fill="#0f172a" font-family="Fredoka, sans-serif" font-size="13" font-weight="700">GOAL!</text>
+            </g>
+          </svg>
         </div>
-        <div class="mp-game-body">
-          <h2>Penalty Shootout</h2>
-          <p>Answer questions to shoot for a corner or dive as the keeper. Score more goals to win the match.</p>
-        </div>
-        <div class="mp-game-foot">
-          <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Offline</span>
-          <span class="mp-game-cta" data-cta>Choose topic →</span>
+
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Penalty Shootout</h2>
+            <div class="mp-game-meta">
+              <span>Grammar &amp; Vocabulary</span>
+              <span aria-hidden="true">·</span>
+              <span>2 players</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Answer questions to shoot for a corner or dive as the keeper. Score more goals to win the match.</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Offline</span>
+            <span class="mp-game-cta" data-cta>Choose topic →</span>
+          </div>
         </div>
       </a>
 
+      <!-- 3. Tic-Tac-Toe -->
       <a class="mp-game-card accent-rose" href="/multiplayer/tic-tac-toe/" data-game="tic-tac-toe" data-offline="false" data-base="/multiplayer/tic-tac-toe/">
-        <div class="mp-game-top">
-          <div class="mp-game-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l5 5M10 5l-5 5"/><circle cx="16.5" cy="16.5" r="3"/><path d="M12 3v18M3 12h18"/></svg>
-          </div>
-          <div class="mp-game-meta">
-            <span>Grammar</span>
-            <span aria-hidden="true">·</span>
-            <span>2 players</span>
-          </div>
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <!-- 3x3 Board -->
+            <rect x="118" y="14" width="144" height="128" rx="14" fill="var(--stage-cell)" stroke="var(--stage-line)" stroke-width="1.5" />
+            <g stroke="var(--stage-line)" stroke-width="2.2" stroke-linecap="round">
+              <line x1="166" y1="24" x2="166" y2="132" />
+              <line x1="214" y1="24" x2="214" y2="132" />
+              <line x1="128" y1="56" x2="252" y2="56" />
+              <line x1="128" y1="98" x2="252" y2="98" />
+            </g>
+
+            <!-- Static Initial Marks -->
+            <!-- X top-left -->
+            <g stroke="#e11d48" stroke-width="4.5" stroke-linecap="round">
+              <line x1="134" y1="28" x2="152" y2="46" />
+              <line x1="152" y1="28" x2="134" y2="46" />
+            </g>
+            <!-- O top-right -->
+            <circle cx="236" cy="37" r="10" fill="none" stroke="#0891b2" stroke-width="4.2" />
+            <!-- O bottom-left -->
+            <circle cx="143" cy="117" r="10" fill="none" stroke="#0891b2" stroke-width="4.2" />
+
+            <!-- Animated Move 1: X center -->
+            <g class="mp-ttt-m1" stroke="#e11d48" stroke-width="4.5" stroke-linecap="round">
+              <line x1="181" y1="68" x2="199" y2="86" />
+              <line x1="199" y1="68" x2="181" y2="86" />
+            </g>
+
+            <!-- Animated Move 2: O middle-left -->
+            <circle class="mp-ttt-m2" cx="143" cy="77" r="10" fill="none" stroke="#0891b2" stroke-width="4.2" />
+
+            <!-- Animated Move 3: X bottom-right (Winning 3-in-a-row!) -->
+            <g class="mp-ttt-m3" stroke="#e11d48" stroke-width="4.5" stroke-linecap="round">
+              <line x1="227" y1="108" x2="245" y2="126" />
+              <line x1="245" y1="108" x2="227" y2="126" />
+            </g>
+
+            <!-- Winning Strike Line -->
+            <line class="mp-ttt-win" x1="130" y1="24" x2="250" y2="130" stroke="#f97316" stroke-width="5" stroke-linecap="round" />
+
+            <!-- Side Player Verses Tiles -->
+            <g opacity="0.85">
+              <rect x="34" y="54" width="52" height="48" rx="11" fill="var(--stage-cell)" stroke="var(--stage-line)" />
+              <path d="M 52 68 L 68 84 M 68 68 L 52 84" stroke="#e11d48" stroke-width="4" stroke-linecap="round" />
+              <rect x="294" y="54" width="52" height="48" rx="11" fill="var(--stage-cell)" stroke="var(--stage-line)" />
+              <circle cx="320" cy="76" r="9.5" fill="none" stroke="#0891b2" stroke-width="3.8" />
+            </g>
+          </svg>
         </div>
-        <div class="mp-game-body">
-          <h2>Tic-Tac-Toe</h2>
-          <p>Rock, paper, scissors decides who starts. Answer grammar questions correctly to claim your X or O square.</p>
-        </div>
-        <div class="mp-game-foot">
-          <span class="mp-game-mode-note" data-mode-note>Online only</span>
-          <span class="mp-game-cta" data-cta>Choose topic →</span>
+
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Tic-Tac-Toe</h2>
+            <div class="mp-game-meta">
+              <span>Grammar</span>
+              <span aria-hidden="true">·</span>
+              <span>2 players</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Rock, paper, scissors decides who starts. Answer grammar questions correctly to claim your X or O square.</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note" data-mode-note>Online only</span>
+            <span class="mp-game-cta" data-cta>Choose topic →</span>
+          </div>
         </div>
       </a>
 
+      <!-- 4. Match Making -->
       <a class="mp-game-card accent-violet" href="/multiplayer/match-making/" data-game="match-making" data-offline="false" data-base="/multiplayer/match-making/">
-        <div class="mp-game-top">
-          <div class="mp-game-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V8"/><path d="M8 9h4M8 12h6"/></svg>
-          </div>
-          <div class="mp-game-meta">
-            <span>Grammar &amp; Vocabulary</span>
-            <span aria-hidden="true">·</span>
-            <span>1–10 players</span>
-          </div>
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <!-- Timer / Race Progress Bar at top -->
+            <rect x="44" y="16" width="292" height="8" rx="4" fill="rgba(139, 92, 246, 0.16)" />
+            <rect class="mp-mm-bar" x="44" y="16" width="292" height="8" rx="4" fill="#8b5cf6" />
+
+            <!-- Left Column: Picture Tiles -->
+            <g class="mp-mm-tile-a">
+              <rect x="44" y="38" width="108" height="44" rx="10" fill="var(--stage-card-bg)" stroke="#10b981" stroke-width="2" />
+              <!-- Mini Family / House Icon -->
+              <circle cx="67" cy="56" r="6" fill="#8b5cf6" />
+              <path d="M 57 72 C 57 65, 77 65, 77 72" fill="#8b5cf6" />
+              <text x="86" y="64" fill="var(--site-text)" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700">uncle</text>
+            </g>
+
+            <g class="mp-mm-tile-b">
+              <rect x="44" y="94" width="108" height="44" rx="10" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="1.8" />
+              <rect x="57" y="106" width="18" height="20" rx="4" fill="#ec4899" opacity="0.22" />
+              <text x="66" y="120" text-anchor="middle" fill="#db2777" font-family="Fredoka, sans-serif" font-size="11" font-weight="700">2×</text>
+              <text x="84" y="120" fill="var(--site-text)" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700">child</text>
+            </g>
+
+            <!-- Animated Match Beams -->
+            <path class="mp-mm-beam-1" d="M 152 60 C 188 60, 192 60, 228 60" fill="none" stroke="#10b981" stroke-width="3.2" stroke-linecap="round" />
+            <path class="mp-mm-beam-2" d="M 152 116 C 188 116, 192 116, 228 116" fill="none" stroke="#8b5cf6" stroke-width="3.2" stroke-linecap="round" />
+
+            <!-- Right Column: Word Match Cards -->
+            <g class="mp-mm-tile-a">
+              <rect x="228" y="38" width="108" height="44" rx="10" fill="var(--stage-card-bg)" stroke="#10b981" stroke-width="2" />
+              <text x="272" y="64" text-anchor="middle" fill="var(--site-text)" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700">brother</text>
+              <circle cx="318" cy="60" r="8" fill="#10b981" />
+              <path d="M 314.5 60 L 317 62.5 L 322 57.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+
+            <g class="mp-mm-tile-b">
+              <rect x="228" y="94" width="108" height="44" rx="10" fill="var(--stage-card-bg)" stroke="#8b5cf6" stroke-width="2" />
+              <text x="274" y="120" text-anchor="middle" fill="var(--site-text)" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700">children</text>
+              <circle cx="318" cy="116" r="8" fill="#8b5cf6" />
+              <path d="M 314.5 116 L 317 118.5 L 322 113.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+          </svg>
         </div>
-        <div class="mp-game-body">
-          <h2>Match Making</h2>
-          <p>Match pictures to words in Family Words or pick the right plural form before the timer runs out.</p>
-        </div>
-        <div class="mp-game-foot">
-          <span class="mp-game-mode-note" data-mode-note>Online only</span>
-          <span class="mp-game-cta" data-cta>Choose topic →</span>
+
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Match Making</h2>
+            <div class="mp-game-meta">
+              <span>Grammar &amp; Vocabulary</span>
+              <span aria-hidden="true">·</span>
+              <span>1–10 players</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Match pictures to words in Family Words or pick the right plural form before the timer runs out.</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note" data-mode-note>Online only</span>
+            <span class="mp-game-cta" data-cta>Choose topic →</span>
+          </div>
         </div>
       </a>
+
     </div>
 
     <p class="mp-auth-note" id="authNote">
@@ -718,9 +1199,36 @@
         if (e.key === "Enter") go();
       });
 
+      function syncAuthNote() {
+        if (!authNote) return;
+        var sess = null;
+        try {
+          if (window.LAAuth && typeof window.LAAuth.getSession === "function") {
+            sess = window.LAAuth.getSession();
+          } else {
+            var raw = localStorage.getItem("laAuthSession");
+            sess = raw ? JSON.parse(raw) : null;
+          }
+        } catch (e) {}
+        if (sess && (sess.displayName || sess.username)) {
+          authNote.textContent = "";
+          var b = document.createElement("strong");
+          b.textContent = "Signed in as " + (sess.displayName || sess.username);
+          authNote.appendChild(b);
+          authNote.appendChild(document.createTextNode(" · Ready to create or join live online rooms. "));
+          var link = document.createElement("a");
+          link.href = "/learningarcade/profile/";
+          link.textContent = "My Profile";
+          authNote.appendChild(link);
+        } else {
+          authNote.innerHTML = '<a href="/learningarcade/auth-system/login.html?redirect=/multiplayer/">Sign in</a> to create or join a live online room. Offline games need no account.';
+        }
+      }
+
       var yr = document.getElementById("year");
       if (yr) yr.textContent = new Date().getFullYear();
 
+      syncAuthNote();
       applyMode(currentMode);
     })();
   </script>
