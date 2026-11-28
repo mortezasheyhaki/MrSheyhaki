@@ -516,10 +516,33 @@
     } catch (e) {}
     if (courseDataPromise) return courseDataPromise;
     courseDataPromise = new Promise(function (resolve) {
+      var targetPath = "/resources/american-english-file/assets/course-data.js";
+      var existing = Array.prototype.find.call(document.querySelectorAll("script[src]"), function (el) {
+        try {
+          return new URL(el.getAttribute("src"), location.href).pathname === targetPath;
+        } catch (e) {
+          return el.getAttribute("src") === targetPath;
+        }
+      });
+      if (existing) {
+        var finish = function () {
+          try {
+            resolve(typeof COURSE_DATA !== "undefined" ? COURSE_DATA : null);
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        if (existing.dataset.loaded === "1") return finish();
+        existing.addEventListener("load", finish, { once: true });
+        existing.addEventListener("error", function () { resolve(null); }, { once: true });
+        setTimeout(finish, 600);
+        return;
+      }
       var s = document.createElement("script");
-      s.src = "/resources/american-english-file/assets/course-data.js";
+      s.src = targetPath;
       s.async = true;
       s.onload = function () {
+        s.dataset.loaded = "1";
         try {
           resolve(typeof COURSE_DATA !== "undefined" ? COURSE_DATA : null);
         } catch (e) {

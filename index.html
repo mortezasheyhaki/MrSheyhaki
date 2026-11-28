@@ -65,6 +65,10 @@
         <div class="hub-hero-actions">
           <a href="learningarcade/" class="btn-primary-hero">Enter Learning Arcade <span aria-hidden="true">→</span></a>
           <a href="resources/american-english-file/" class="link-secondary-hero">Browse Course Materials</a>
+          <a href="https://reymit.ir/mrsheyhaki" target="_blank" rel="noopener noreferrer" class="btn-support-hero">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            Support
+          </a>
         </div>
       </div>
 
@@ -226,6 +230,7 @@
       <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · English Teacher</p>
       <div class="footer-links">
         <a class="footer-link" href="contact/">Contact</a>
+        <a class="footer-link" href="https://reymit.ir/mrsheyhaki" target="_blank" rel="noopener noreferrer">Support</a>
         <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
         <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
       </div>
@@ -309,10 +314,28 @@
       function loadOnce(src) {
         if (loadedScripts[src]) return loadedScripts[src];
         loadedScripts[src] = new Promise(function (resolve) {
+          var targetPath = src;
+          try {
+            targetPath = new URL(src, window.location.href).pathname;
+          } catch (e) {}
+          var existing = Array.prototype.find.call(document.querySelectorAll("script[src]"), function (el) {
+            try {
+              return new URL(el.getAttribute("src"), window.location.href).pathname === targetPath;
+            } catch (e) {
+              return el.getAttribute("src") === src;
+            }
+          });
+          if (existing) {
+            if (existing.dataset.loaded === "1") return resolve(true);
+            existing.addEventListener("load", function () { resolve(true); }, { once: true });
+            existing.addEventListener("error", function () { resolve(false); }, { once: true });
+            setTimeout(function () { resolve(true); }, 600);
+            return;
+          }
           var s = document.createElement("script");
           s.src = src;
           s.async = true;
-          s.onload = function () { resolve(true); };
+          s.onload = function () { s.dataset.loaded = "1"; resolve(true); };
           s.onerror = function () { resolve(false); };
           document.head.appendChild(s);
         });
