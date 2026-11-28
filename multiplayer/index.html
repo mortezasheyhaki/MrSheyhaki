@@ -679,6 +679,10 @@
         status.classList.toggle("is-err", !!isErr);
       }
 
+      var API_BASE = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+        ? ""
+        : "https://mrsheyhaki-multiplayer.onrender.com";
+
       async function go() {
         var code = (input.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
         if (code.length < 4) {
@@ -689,7 +693,7 @@
         btn.disabled = true;
         setMsg("Finding room " + code + "…", false);
         try {
-          var res = await fetch("/api/rooms/" + encodeURIComponent(code), { cache: "no-store" });
+          var res = await fetch(API_BASE + "/api/rooms/" + encodeURIComponent(code), { cache: "no-store" });
           if (res.status === 404) {
             setMsg("Room " + code + " was not found. Check the code or open a game to create one.", true);
             btn.disabled = false;

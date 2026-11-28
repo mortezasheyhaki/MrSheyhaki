@@ -74,7 +74,11 @@
 
       el.innerHTML = "<h1>Joining room</h1><p>Taking you to the lobby…</p><code>" + code + "</code>";
 
-      fetch("/api/rooms/" + encodeURIComponent(code), { cache: "no-store" })
+      var API_BASE = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+        ? ""
+        : "https://mrsheyhaki-multiplayer.onrender.com";
+
+      fetch(API_BASE + "/api/rooms/" + encodeURIComponent(code), { cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; })
         .then(function (data) {

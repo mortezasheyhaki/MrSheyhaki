@@ -512,7 +512,10 @@
       for (var i = 0; i < 6; i++) {
         try {
           var res = await client.auth.getSession();
-          if (res.data && res.data.session && res.data.session.access_token) return res.data.session.access_token;
+          if (res.data && res.data.session && res.data.session.access_token) {
+            if (res.data.session.user && res.data.session.user.id) myId = res.data.session.user.id;
+            return res.data.session.access_token;
+          }
           return null;
         } catch (e) { await new Promise(function (r) { setTimeout(r, 350 + i * 250); }); }
       }
@@ -546,7 +549,7 @@
     function connectSocket() {
       if (socket) { socket.disconnect(); socket = null; }
       setConnBadge("", "Connecting…");
-      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["websocket", "polling"] });
+      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["polling", "websocket"] });
       socket.on("connect", function () {
         setConnBadge("live", "Connected");
       });
@@ -561,6 +564,7 @@
         if (d && d.player) myId = d.player.id;
         var ok = d && d.features && d.features.indexOf("tictactoe-should") > -1;
         if (!ok) setStatus($("homeStatus"), "The game server is out of date.", "error");
+        if (room) applyRoom(room);
       });
       socket.on("room:error", function (d) {
         var msg = d && d.error ? d.error : "Something went wrong";
@@ -581,13 +585,19 @@
             room = null; game = null;
             socket.emit(event, payload, function (res2) {
               if (res2 && res2.ok === false) setStatus(statusEl, res2.error, "error");
-              else setStatus(statusEl, "");
+              else {
+                setStatus(statusEl, "");
+                if (res2 && res2.ok && res2.room) applyRoom(res2.room);
+              }
             });
           });
           return;
         }
         if (res && res.ok === false) setStatus(statusEl, res.error, "error");
-        else setStatus(statusEl, "");
+        else {
+          setStatus(statusEl, "");
+          if (res && res.ok && res.room) applyRoom(res.room);
+        }
       });
     }
 
@@ -985,11 +995,10 @@
         setStatus($("homeStatus"), "");
         var params = new URLSearchParams(location.search);
         var roomParam = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (roomParam.length >= 4) {
+        if (roomParam.length >= 4 && (!room || room.code !== roomParam)) {
           $("joinCode").value = roomParam;
-          socket.emit("room:join", { code: roomParam }, function (res) {
-            if (!res || !res.ok) setStatus($("homeStatus"), (res && res.error) || "Could not join room", "error");
-          });
+          setStatus($("homeStatus"), "Joining lobby " + roomParam + "…");
+          sendRoomAction("room:join", { code: roomParam }, $("homeStatus"));
           return;
         }
         socket.emit("room:sync", {}, function (res) {
