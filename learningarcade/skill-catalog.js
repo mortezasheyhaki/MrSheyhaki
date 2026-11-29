@@ -93,6 +93,7 @@
 
     "speaking-supermarket": { label: "Speaking", title: "Supermarket Order Roleplay", course: "Learning Arcade · Speaking", url: "/learningarcade/speaking/supermarket/" },
     "speaking-how-much-how-many": { label: "Speaking", title: "How Much / How Many Speaking", course: "Learning Arcade · Speaking", url: "/learningarcade/grammar/how-much-how-many/?mode=speaking" },
+    "starter-1a-ai-hello-chat": { label: "Speaking", title: "AI Hello Chat · Speak & Type", course: "AEF Starter · Unit 1A", url: "/resources/american-english-file/starter/unit-1/a/games/ai-hello-chat/" },
 
     // AEF Starter entries without explicit label in course-data.js
     "starter-4a-family-tree": { label: "Vocabulary", title: "Family Tree", course: "AEF Starter · Unit 4A" },

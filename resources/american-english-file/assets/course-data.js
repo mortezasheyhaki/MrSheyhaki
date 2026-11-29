@@ -57,7 +57,7 @@ function makePracticalEnglish(count) {
   return pe;
 }
 
-var COURSE_DATA = {
+const COURSE_DATA = {
   "american-english-file": {
     label: "American English File",
     edition: "3rd Edition.",
@@ -112,6 +112,7 @@ COURSE_DATA["american-english-file"].levels.starter.units[1].lessons.a.games = [
   { title: "Word Search · Numbers & Days", url: "wordsearch-days-numbers/", label: "Vocabulary" },
   { title: "Complete the Conversations", url: "complete-conversations/", label: "Grammar" },
   { title: "Are you…?", url: "are-you/", label: "Grammar" },
+  { title: "AI Hello Chat · Speak & Type", url: "ai-hello-chat/", label: "Speaking" },
 ];
 
 // Unit 1A – Worksheets

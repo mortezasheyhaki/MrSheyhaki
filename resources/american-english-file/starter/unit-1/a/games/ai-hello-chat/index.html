@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mrsheyhaki-theme");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+        else if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)
+          document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    })();
+  </script>
+  <script src="/resources/auth-gate.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>AI Hello Chat · Unit 1A | Mr. Sheyhaki</title>
+  <meta name="description" content="Practice basic A0 greetings, Are you…? questions, and introductions by typing or speaking with an AI classmate. American English File Starter Unit 1A.">
+  <link rel="stylesheet" href="/resources/style.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="../unit1a-ui.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- Cloudflare Web Analytics -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script>
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="1" data-lesson="a">
+  <main id="game-app" class="hc-app">
+    <header class="hc-topbar">
+      <a class="hc-back" href="../" aria-label="Back to Unit 1A Games" title="Back to Unit 1A Games">←</a>
+      <div class="hc-title-wrap">
+        <span class="hc-unit-tag">Starter · Unit 1A</span>
+        <h1 class="hc-title">AI Hello Chat</h1>
+      </div>
+      <div class="hc-top-actions">
+        <button type="button" class="hc-icon-btn" id="voiceToggleBtn" aria-pressed="true" title="Toggle AI voice">🔊</button>
+        <button type="button" class="hc-icon-btn hc-speed-btn" id="speedToggleBtn" aria-pressed="false" title="Toggle normal / slow voice speed">1×</button>
+        <button type="button" class="hc-icon-btn" id="hintToggleBtn" aria-pressed="false" title="Show or hide A0 hints">💡</button>
+        <button type="button" class="hc-icon-btn" id="restartBtn" title="New conversation">↻</button>
+      </div>
+    </header>
+
+    <!-- 5-Step Progress Track -->
+    <div class="hc-progress-row" aria-label="Conversation progress">
+      <div class="hc-steps" id="stepTrack">
+        <span class="hc-step-dot is-active" data-step="0">1. Hello</span>
+        <span class="hc-step-dot" data-step="1">2. Guess 1</span>
+        <span class="hc-step-dot" data-step="2">3. Guess 2</span>
+        <span class="hc-step-dot" data-step="3">4. Name</span>
+        <span class="hc-step-dot" data-step="4">5. Bye</span>
+      </div>
+      <span class="hc-score-readout" id="scoreReadout">0 pts</span>
+    </div>
+
+    <!-- Partner Strip -->
+    <section class="hc-partner-bar" aria-label="AI partner status">
+      <div class="hc-avatar" id="aiAvatar" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="22" fill="currentColor" opacity="0.14"/>
+          <circle cx="24" cy="19" r="7.5" stroke="currentColor" stroke-width="2.4"/>
+          <path d="M11 38c2.6-6.2 7.4-9 13-9s10.4 2.8 13 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="hc-partner-info">
+        <strong>Sam · AI Classmate (A0)</strong>
+        <span id="partnerStatus">Listen or read, then speak or type your answer.</span>
+      </div>
+    </section>
+
+    <!-- Chat Transcript -->
+    <section class="hc-chat" id="chatLog" aria-live="polite" aria-label="Conversation messages"></section>
+
+    <!-- Error / Mic Notice -->
+    <div class="hc-banner" id="chatBanner" role="status" hidden></div>
+
+    <!-- Bottom Input Dock -->
+    <footer class="hc-dock">
+      <div class="hc-hints" id="hintBar" hidden>
+        <span class="hc-hint-label">A0 Helper:</span>
+        <div class="hc-hint-chips" id="hintChips"></div>
+      </div>
+
+      <form class="hc-input-row" id="chatForm" autocomplete="off">
+        <button type="button" class="hc-mic-btn" id="micBtn" aria-label="Speak your answer">
+          <span class="hc-mic-ico" id="micIcon" aria-hidden="true">🎙️</span>
+          <span class="hc-mic-text" id="micLabel">Speak</span>
+        </button>
+
+        <input
+          type="text"
+          id="textInput"
+          class="hc-text-input"
+          maxlength="220"
+          placeholder="Type your answer in English…"
+          aria-label="Type your answer in English"
+        >
+
+        <button type="submit" class="hc-send-btn" id="sendBtn">Send</button>
+      </form>
+    </footer>
+  </main>
+
+  <script src="/resources/script.js"></script>
+  <script src="/theme.js"></script>
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/firebase-scores.js"></script>
+  <script src="../unit1a-ui.js"></script>
+  <script src="script.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>
