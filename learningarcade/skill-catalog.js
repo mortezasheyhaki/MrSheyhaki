@@ -90,9 +90,11 @@
     "writing-personal-info": { label: "Writing", title: "Personal Information Questions", course: "Learning Arcade · Writing", url: "/learningarcade/writing/personal-info-questions/" },
     "writing-conversation-questions": { label: "Writing", title: "Conversation Questions", course: "Learning Arcade · Writing", url: "/learningarcade/writing/conversation-questions/" },
     "writing-ai-coach": { label: "Writing", title: "AI Writing Coach", course: "Learning Arcade · Writing", url: "/learningarcade/writing/coach/" },
+    "writing-aef-starter-ai": { label: "Writing", title: "AEF Starter AI Writing", course: "AEF Starter · Writing", url: "/learningarcade/writing/aef-starter/" },
 
     "speaking-supermarket": { label: "Speaking", title: "Supermarket Order Roleplay", course: "Learning Arcade · Speaking", url: "/learningarcade/speaking/supermarket/" },
     "speaking-how-much-how-many": { label: "Speaking", title: "How Much / How Many Speaking", course: "Learning Arcade · Speaking", url: "/learningarcade/grammar/how-much-how-many/?mode=speaking" },
+    "speaking-aef-starter-ai": { label: "Speaking", title: "AEF Starter AI Speaking", course: "AEF Starter · Speaking", url: "/learningarcade/speaking/aef-starter/" },
     "starter-1a-ai-hello-chat": { label: "Speaking", title: "AI Hello Chat · Speak & Type", course: "AEF Starter · Unit 1A", url: "/resources/american-english-file/starter/unit-1/a/games/ai-hello-chat/" },
 
     // AEF Starter entries without explicit label in course-data.js

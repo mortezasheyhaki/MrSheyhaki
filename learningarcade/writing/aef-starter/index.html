@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mrsheyhaki-theme");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+        else if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)
+          document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>AEF Starter AI Writing Studio | Mr. Sheyhaki</title>
+  <meta name="description" content="Practice American English File Starter (3rd Edition) writing prompts from Units 1–12 with instant AI Writing Coach feedback.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+
+  <style>
+    :root,
+    html[data-theme="light"] {
+      --wc-bg: #f6f7fb;
+      --wc-surface: #ffffff;
+      --wc-surface-2: #f8fafc;
+      --wc-ink: #161b2e;
+      --wc-muted: #52607a;
+      --wc-border: rgba(22, 27, 46, 0.11);
+      --wc-accent: #c2410c;
+      --wc-accent-solid: #ea580c;
+      --wc-accent-soft: rgba(234, 88, 12, 0.1);
+      --wc-accent-border: rgba(234, 88, 12, 0.28);
+      --wc-good: #15803d;
+      --wc-good-soft: rgba(22, 163, 74, 0.1);
+      --wc-bad: #be123c;
+      --wc-bad-soft: rgba(225, 29, 72, 0.1);
+      --wc-warn: #b45309;
+      --wc-warn-soft: rgba(217, 119, 6, 0.12);
+      --wc-shadow: 0 18px 40px -22px rgba(15, 23, 42, 0.16);
+      --wc-paper-line: rgba(194, 65, 12, 0.065);
+    }
+
+    html[data-theme="dark"] {
+      --wc-bg: #080c17;
+      --wc-surface: #11182b;
+      --wc-surface-2: #17213a;
+      --wc-ink: #f8fafc;
+      --wc-muted: #9fb0cc;
+      --wc-border: rgba(148, 163, 184, 0.18);
+      --wc-accent: #fbbf24;
+      --wc-accent-solid: #d97706;
+      --wc-accent-soft: rgba(251, 191, 36, 0.13);
+      --wc-accent-border: rgba(251, 191, 36, 0.32);
+      --wc-good: #4ade80;
+      --wc-good-soft: rgba(74, 222, 128, 0.13);
+      --wc-bad: #fb7185;
+      --wc-bad-soft: rgba(251, 113, 133, 0.14);
+      --wc-warn: #fbbf24;
+      --wc-warn-soft: rgba(251, 191, 36, 0.14);
+      --wc-shadow: 0 22px 46px -22px rgba(2, 6, 23, 0.72);
+      --wc-paper-line: rgba(251, 191, 36, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body.has-site-topbar {
+      background-color: var(--wc-bg);
+      background-image:
+        radial-gradient(ellipse 60% 40% at 10% 0%, rgba(245, 158, 11, 0.12), transparent 60%),
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 33px,
+          var(--wc-paper-line) 33px,
+          var(--wc-paper-line) 34px
+        );
+      color: var(--wc-ink);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+
+    .wc-stage {
+      flex: 1 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    .wc-container {
+      width: min(1240px, 100%);
+      margin: 0 auto;
+    }
+
+    .wc-crumb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .wc-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--wc-surface);
+      border: 1px solid var(--wc-border);
+      color: var(--wc-ink);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+
+    .wc-back-link:hover {
+      border-color: var(--wc-accent);
+      color: var(--wc-accent);
+      transform: translateX(-2px);
+    }
+
+    .wc-stars-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--wc-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wc-stars-meta strong {
+      color: var(--wc-accent);
+      font-weight: 800;
+    }
+
+    .wc-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 22px 26px;
+      border-radius: 22px;
+      background: var(--wc-surface);
+      border: 1.5px solid var(--wc-accent-border);
+      box-shadow: var(--wc-shadow);
+      margin-bottom: 18px;
+    }
+
+    .wc-kicker {
+      margin: 0 0 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--wc-accent);
+    }
+
+    .wc-title {
+      margin: 0 0 6px;
+      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-size: clamp(1.55rem, 3vw, 2.25rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--wc-ink);
+    }
+
+    .wc-subtitle {
+      margin: 0;
+      max-width: 66ch;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      color: var(--wc-muted);
+    }
+
+    .wc-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Unit Ribbon */
+    .wc-unit-bar {
+      background: var(--wc-surface);
+      border: 1px solid var(--wc-border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: var(--wc-shadow);
+      margin-bottom: 18px;
+    }
+
+    .wc-unit-bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .wc-unit-bar-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--wc-muted);
+    }
+
+    .wc-unit-progress {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--wc-accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wc-unit-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .wc-unit-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--wc-border);
+      background: var(--wc-surface-2);
+      color: var(--wc-ink);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+
+    .wc-unit-btn:hover {
+      border-color: var(--wc-accent);
+    }
+
+    .wc-unit-btn.is-active {
+      background: var(--wc-accent-solid);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .wc-unit-done {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--wc-good);
+    }
+
+    .wc-unit-btn.is-active .wc-unit-done {
+      color: #ffffff;
+    }
+
+    /* Workspace 2-Column Split */
+    .wc-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .wc-panel {
+      background: var(--wc-surface);
+      border: 1px solid var(--wc-border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--wc-shadow);
+      min-width: 0;
+    }
+
+    .wc-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .wc-panel-title {
+      margin: 0;
+      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--wc-ink);
+    }
+
+    .wc-mode-toggle {
+      display: inline-flex;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-border);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .wc-mode-btn {
+      min-height: 36px;
+      padding: 6px 11px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--wc-muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wc-mode-btn[aria-pressed="true"] {
+      background: var(--wc-accent-solid);
+      color: #ffffff;
+    }
+
+    .wc-controls-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    .wc-field-label {
+      display: block;
+      margin: 0 0 6px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--wc-muted);
+    }
+
+    .wc-select {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--wc-border);
+      background: var(--wc-surface-2);
+      color: var(--wc-ink);
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wc-cefr-seg {
+      display: inline-flex;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .wc-cefr-btn {
+      min-width: 44px;
+      min-height: 38px;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--wc-muted);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .wc-cefr-btn[aria-pressed="true"] {
+      background: var(--wc-accent-solid);
+      color: #ffffff;
+    }
+
+    /* Prompt & Reference Cards */
+    .wc-prompt-box {
+      padding: 13px 15px;
+      border-radius: 14px;
+      background: var(--wc-accent-soft);
+      border: 1px solid var(--wc-accent-border);
+      margin-bottom: 14px;
+    }
+
+    .wc-prompt-box-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .wc-prompt-tag {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--wc-accent);
+    }
+
+    .wc-prompt-target {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--wc-muted);
+    }
+
+    .wc-prompt-text {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--wc-ink);
+    }
+
+    .wc-fact-card {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--wc-surface);
+      border: 1px solid var(--wc-accent-border);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--wc-ink);
+    }
+
+    .wc-fact-card strong {
+      color: var(--wc-accent);
+    }
+
+    /* Part Tabs within a unit */
+    .wc-part-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .wc-part-btn {
+      min-height: 40px;
+      padding: 7px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--wc-border);
+      background: var(--wc-surface-2);
+      color: var(--wc-muted);
+      font: inherit;
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wc-part-btn[aria-selected="true"] {
+      background: var(--wc-accent-soft);
+      border-color: var(--wc-accent-border);
+      color: var(--wc-accent);
+    }
+
+    /* Guided Question Cards */
+    .wc-q-list {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .wc-q-card {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-border);
+    }
+
+    .wc-q-section-title {
+      margin: 4px 0 0;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--wc-accent);
+    }
+
+    .wc-q-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .wc-q-num {
+      flex: 0 0 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--wc-accent-soft);
+      color: var(--wc-accent);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .wc-q-label {
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--wc-ink);
+      cursor: pointer;
+    }
+
+    .wc-q-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--wc-border);
+      background: var(--wc-surface);
+      color: var(--wc-ink);
+      font: inherit;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .wc-q-input:focus {
+      outline: none;
+      border-color: var(--wc-accent);
+      box-shadow: 0 0 0 3px var(--wc-accent-soft);
+    }
+
+    .wc-textarea {
+      width: 100%;
+      min-height: 240px;
+      resize: vertical;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1.5px solid var(--wc-border);
+      background: var(--wc-surface-2);
+      color: var(--wc-ink);
+      font: inherit;
+      font-size: 0.96rem;
+      line-height: 1.7;
+      margin-bottom: 12px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .wc-textarea:focus {
+      outline: none;
+      border-color: var(--wc-accent);
+      box-shadow: 0 0 0 3px var(--wc-accent-soft);
+    }
+
+    .wc-editor-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--wc-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wc-counts {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .wc-counts strong { color: var(--wc-ink); }
+
+    .wc-editor-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .wc-secondary-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wc-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--wc-border);
+      background: var(--wc-surface-2);
+      color: var(--wc-ink);
+      font: inherit;
+      font-size: 0.87rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .wc-btn:hover:not(:disabled) {
+      border-color: var(--wc-accent);
+      transform: translateY(-1px);
+    }
+
+    .wc-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .wc-btn-primary {
+      background: var(--wc-accent-solid);
+      border-color: transparent;
+      color: #ffffff;
+      padding: 10px 22px;
+      font-weight: 800;
+      box-shadow: 0 10px 24px -12px rgba(234, 88, 12, 0.7);
+    }
+
+    .wc-btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+      border-color: transparent;
+    }
+
+    .wc-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: wc-spin 0.7s linear infinite;
+    }
+
+    @keyframes wc-spin { to { transform: rotate(360deg); } }
+
+    .wc-status-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .wc-status-banner[hidden] { display: none; }
+
+    .wc-status-banner.is-error {
+      background: var(--wc-bad-soft);
+      border: 1px solid rgba(225, 29, 72, 0.3);
+      color: var(--wc-bad);
+    }
+
+    .wc-status-banner.is-info {
+      background: var(--wc-good-soft);
+      border: 1px solid rgba(22, 163, 74, 0.28);
+      color: var(--wc-good);
+    }
+
+    /* Right Column — Inspector */
+    .wc-checklist {
+      display: grid;
+      gap: 10px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .wc-checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-border);
+    }
+
+    .wc-check-num {
+      flex: 0 0 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--wc-accent-soft);
+      color: var(--wc-accent);
+    }
+
+    .wc-checklist strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--wc-ink);
+      margin-bottom: 2px;
+    }
+
+    .wc-checklist span {
+      display: block;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--wc-muted);
+    }
+
+    .wc-skel {
+      height: 16px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, var(--wc-surface-2) 25%, var(--wc-accent-soft) 50%, var(--wc-surface-2) 75%);
+      background-size: 200% 100%;
+      animation: wc-shimmer 1.25s infinite;
+      margin-bottom: 12px;
+    }
+
+    .wc-skel--lg { height: 78px; border-radius: 14px; }
+    .wc-skel--md { height: 42px; border-radius: 12px; }
+    .wc-skel--short { width: 62%; }
+
+    @keyframes wc-shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .wc-score-banner {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-accent-border);
+      margin-bottom: 14px;
+    }
+
+    .wc-cefr-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 86px;
+      padding: 12px 10px;
+      border-radius: 14px;
+      background: var(--wc-accent-solid);
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .wc-cefr-badge span {
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    .wc-cefr-badge strong {
+      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-size: 1.75rem;
+      line-height: 1.08;
+    }
+
+    .wc-score-top-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .wc-score-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--wc-ink);
+    }
+
+    .wc-star-strip {
+      font-size: 1.05rem;
+      color: #f59e0b;
+      letter-spacing: 2px;
+    }
+
+    .wc-summary-text {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--wc-muted);
+    }
+
+    .wc-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--wc-border);
+      scrollbar-width: thin;
+    }
+
+    .wc-tab-btn {
+      flex: 0 0 auto;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--wc-muted);
+      font: inherit;
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .wc-tab-btn:hover {
+      color: var(--wc-ink);
+      background: var(--wc-surface-2);
+    }
+
+    .wc-tab-btn[aria-selected="true"] {
+      background: var(--wc-accent-soft);
+      border-color: var(--wc-accent-border);
+      color: var(--wc-accent);
+    }
+
+    .wc-tab-count {
+      display: inline-block;
+      margin-left: 5px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      opacity: 0.85;
+    }
+
+    .wc-rubric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .wc-rubric-card {
+      padding: 12px;
+      border-radius: 13px;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-border);
+    }
+
+    .wc-rubric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .wc-rubric-row strong { font-size: 0.86rem; color: var(--wc-ink); }
+    .wc-rubric-row span { font-family: "JetBrains Mono", monospace; font-size: 0.8rem; font-weight: 700; color: var(--wc-accent); }
+
+    .wc-meter {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--wc-border);
+      overflow: hidden;
+      margin-bottom: 7px;
+    }
+
+    .wc-meter-fill { height: 100%; border-radius: 99px; background: var(--wc-accent-solid); }
+    .wc-rubric-comment { margin: 0; font-size: 0.79rem; line-height: 1.42; color: var(--wc-muted); }
+
+    .wc-annotated-box {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-border);
+    }
+
+    .wc-annotated-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--wc-muted);
+      margin-bottom: 8px;
+    }
+
+    .wc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+    .wc-dot--spell { background: #e11d48; }
+    .wc-dot--gram { background: #d97706; }
+
+    .wc-annotated-text {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.72;
+      color: var(--wc-ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    mark.wc-mark-spell {
+      background: var(--wc-bad-soft);
+      color: var(--wc-bad);
+      border-bottom: 2px wavy currentColor;
+      border-radius: 4px;
+      padding: 0 3px;
+      font-weight: 700;
+    }
+
+    mark.wc-mark-grammar {
+      background: var(--wc-warn-soft);
+      color: var(--wc-warn);
+      border-bottom: 2px solid currentColor;
+      border-radius: 4px;
+      padding: 0 3px;
+      font-weight: 700;
+    }
+
+    .wc-issue-list { display: grid; gap: 10px; }
+
+    .wc-issue-card {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-border);
+    }
+
+    .wc-diff-line {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .wc-del { color: var(--wc-bad); text-decoration: line-through; font-weight: 700; }
+    .wc-add { color: var(--wc-good); font-weight: 800; }
+    .wc-note { margin: 0; font-size: 0.83rem; line-height: 1.48; color: var(--wc-muted); }
+
+    .wc-example {
+      margin: 6px 0 0;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--wc-surface);
+      border: 1px solid var(--wc-border);
+      font-size: 0.81rem;
+      color: var(--wc-ink);
+    }
+
+    .wc-org-block {
+      margin-bottom: 12px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-border);
+    }
+
+    .wc-org-block h4 { margin: 0 0 7px; font-size: 0.86rem; font-weight: 800; color: var(--wc-ink); }
+    .wc-org-block ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 0.84rem; line-height: 1.45; color: var(--wc-muted); }
+
+    .wc-connectors { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+    .wc-connector-item {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--wc-accent-soft);
+      border: 1px solid var(--wc-accent-border);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--wc-accent);
+    }
+
+    .wc-revised-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--wc-surface-2);
+      border: 1px solid var(--wc-good-soft);
+      font-size: 0.94rem;
+      line-height: 1.72;
+      color: var(--wc-ink);
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+    }
+
+    .wc-clean-banner {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--wc-good-soft);
+      border: 1px solid rgba(22, 163, 74, 0.25);
+      color: var(--wc-good);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 980px) {
+      .wc-workspace { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .wc-stage { padding: 14px 12px 48px; }
+      .wc-header, .wc-panel { padding: 16px; border-radius: 18px; }
+      .wc-controls-grid { grid-template-columns: 1fr; }
+      .wc-rubric-grid { grid-template-columns: 1fr; }
+      .wc-score-banner { grid-template-columns: 1fr; }
+      .wc-cefr-badge { flex-direction: row; gap: 10px; justify-content: flex-start; }
+      .wc-editor-actions { flex-direction: column; align-items: stretch; }
+      .wc-secondary-actions { width: 100%; }
+      .wc-secondary-actions .wc-btn { flex: 1 1 130px; }
+      .wc-btn-primary { width: 100%; }
+    }
+  </style>
+</head>
+<body class="has-site-topbar">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="../../../" class="brand-mark">Mr. Sheyhaki</a>
+
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="../../../" class="topbar-link">Home</a>
+        <a href="../../" class="topbar-link active" aria-current="page">Arcade</a>
+        <a href="../../../multiplayer/" class="topbar-link">Multiplayer</a>
+        <a href="../../../resources/" class="topbar-link">Resources</a>
+        <a href="../../../about/" class="topbar-link">About</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="mobile-nav-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="../../profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+    <nav class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation">
+      <a href="../../../">Home</a>
+      <a href="../../" class="active" aria-current="page">Arcade</a>
+      <a href="../../../multiplayer/">Multiplayer</a>
+      <a href="../../../resources/">Resources</a>
+      <a href="../../../about/">About</a>
+    </nav>
+  </header>
+
+  <main class="wc-stage">
+    <div class="wc-container">
+
+      <div class="wc-crumb-row">
+        <a class="wc-back-link" href="../">
+          <span aria-hidden="true">←</span>
+          <span>Writing Arcade</span>
+        </a>
+        <div class="wc-stars-meta">
+          <span>Units Checked: <strong id="unitsDoneCount">0 / 14</strong></span>
+          <span aria-hidden="true">·</span>
+          <span>Best Score: <strong id="coachBestScore">—</strong></span>
+          <span aria-hidden="true">·</span>
+          <span>Stars: <strong id="coachStarsLabel">0 / 3 ★</strong></span>
+        </div>
+      </div>
+
+      <section class="wc-header" aria-labelledby="aefWritingHeading">
+        <div>
+          <p class="wc-kicker">American English File Starter (3rd Edition) · Units 1–12</p>
+          <h1 class="wc-title" id="aefWritingHeading">AEF Starter AI Writing Studio</h1>
+          <p class="wc-subtitle">Answer the Starter unit questions in complete English sentences, then let the AI Writing Coach check grammar, spelling, vocabulary, and CEFR progress.</p>
+        </div>
+        <div class="wc-header-actions">
+          <button type="button" class="wc-btn" id="openFinishBtn" hidden>🏆 Save &amp; Celebrate</button>
+        </div>
+      </section>
+
+      <!-- Unit Selector Ribbon -->
+      <section class="wc-unit-bar" aria-label="AEF Starter Units">
+        <div class="wc-unit-bar-head">
+          <span class="wc-unit-bar-label">Select AEF Starter Unit</span>
+          <span class="wc-unit-progress" id="unitProgressLabel">Unit 1A of 14</span>
+        </div>
+        <div class="wc-unit-strip" id="unitStrip" role="tablist" aria-label="Units 1A to 12"></div>
+      </section>
+
+      <div class="wc-workspace">
+        <!-- LEFT COLUMN: Guided Questions & Editor -->
+        <section class="wc-panel" aria-labelledby="editorTitle">
+          <div class="wc-panel-head">
+            <h2 class="wc-panel-title" id="editorTitle">Unit Questions &amp; Writing</h2>
+            <div class="wc-mode-toggle" role="group" aria-label="Input mode" id="modeToggle">
+              <button type="button" class="wc-mode-btn" data-mode="guided" aria-pressed="true">Question Boxes</button>
+              <button type="button" class="wc-mode-btn" data-mode="free" aria-pressed="false">Paragraph Box</button>
+            </div>
+          </div>
+
+          <div class="wc-controls-grid">
+            <div>
+              <label class="wc-field-label" for="unitSelect">Quick Jump to Unit</label>
+              <select class="wc-select" id="unitSelect"></select>
+            </div>
+            <div>
+              <span class="wc-field-label" id="cefrTargetLabel">Target CEFR</span>
+              <div class="wc-cefr-seg" role="group" aria-labelledby="cefrTargetLabel">
+                <button type="button" class="wc-cefr-btn" data-level="A1" aria-pressed="true">A1</button>
+                <button type="button" class="wc-cefr-btn" data-level="A2" aria-pressed="false">A2</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="wc-prompt-box">
+            <div class="wc-prompt-box-top">
+              <span class="wc-prompt-tag" id="promptTag">Unit 1A</span>
+              <span class="wc-prompt-target" id="promptGoal">Complete sentences</span>
+            </div>
+            <p class="wc-prompt-text" id="promptDescription"></p>
+            <div class="wc-fact-card" id="factCard" hidden></div>
+          </div>
+
+          <div id="partTabs" class="wc-part-tabs" hidden></div>
+
+          <div id="guidedWrap">
+            <div id="questionList" class="wc-q-list"></div>
+          </div>
+
+          <div id="freeWrap" hidden>
+            <label class="wc-field-label" for="freeTextarea">Your Complete Sentences / Email</label>
+            <textarea
+              id="freeTextarea"
+              class="wc-textarea"
+              maxlength="3500"
+              placeholder="Write your complete answers or email here... (minimum 15 characters)"
+              spellcheck="false"
+            ></textarea>
+          </div>
+
+          <div class="wc-editor-meta">
+            <div class="wc-counts">
+              <span>Answered: <strong id="answeredCount">0 / 0</strong></span>
+              <span>Words: <strong id="wordCount">0</strong></span>
+              <span>Characters: <strong id="charCount">0</strong> / 3,500</span>
+            </div>
+            <span id="autosaveNote">Draft saved locally</span>
+          </div>
+
+          <div class="wc-editor-actions">
+            <div class="wc-secondary-actions">
+              <button type="button" class="wc-btn" id="sampleBtn">Load Sample Answers</button>
+              <button type="button" class="wc-btn" id="clearBtn">Clear Unit</button>
+            </div>
+            <button type="button" class="wc-btn wc-btn-primary" id="analyzeBtn">
+              <span id="analyzeBtnText">Check with AI Coach</span>
+            </button>
+          </div>
+
+          <div class="wc-status-banner" id="editorBanner" role="status" hidden></div>
+        </section>
+
+        <!-- RIGHT COLUMN: AI Coach Feedback Inspector -->
+        <section class="wc-panel" aria-labelledby="feedbackTitle">
+          <div class="wc-panel-head">
+            <h2 class="wc-panel-title" id="feedbackTitle">AI Writing Coach Inspector</h2>
+          </div>
+
+          <div id="inspectorEmpty">
+            <p class="wc-summary-text">Answer the questions for any AEF Starter unit on the left (or click <strong>Load Sample Answers</strong> to test), then submit for instant CEFR feedback:</p>
+            <ul class="wc-checklist">
+              <li>
+                <span class="wc-check-num">01</span>
+                <div>
+                  <strong>Complete-Sentence Grammar</strong>
+                  <span>Checks verb <em>be</em>, simple present <em>do / does / -s</em>, <em>can</em>, and past tense <em>was / were / did</em>.</span>
+                </div>
+              </li>
+              <li>
+                <span class="wc-check-num">02</span>
+                <div>
+                  <strong>Spelling Highlights</strong>
+                  <span>Flags misspelled Starter words directly inside your sentences with quick corrections.</span>
+                </div>
+              </li>
+              <li>
+                <span class="wc-check-num">03</span>
+                <div>
+                  <strong>Natural A1–A2 Vocabulary</strong>
+                  <span>Suggests clearer words for everyday topics like family, food, routines, and travel.</span>
+                </div>
+              </li>
+              <li>
+                <span class="wc-check-num">04</span>
+                <div>
+                  <strong>Flow &amp; Model Version</strong>
+                  <span>Shows linking words and a clean model version you can copy or load back in.</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div id="inspectorLoading" hidden>
+            <div class="wc-skel wc-skel--lg"></div>
+            <div class="wc-skel wc-skel--md"></div>
+            <div class="wc-skel"></div>
+            <div class="wc-skel wc-skel--short"></div>
+            <div class="wc-skel wc-skel--md"></div>
+            <p class="wc-summary-text">Checking grammar, spelling, vocabulary, and CEFR rubric with AI Coach...</p>
+          </div>
+
+          <div id="inspectorResults" hidden>
+            <div class="wc-score-banner">
+              <div class="wc-cefr-badge">
+                <span>CEFR Band</span>
+                <strong id="resCefr">A1</strong>
+              </div>
+              <div>
+                <div class="wc-score-top-line">
+                  <span class="wc-score-num">Score: <span id="resScore">0</span> / 100</span>
+                  <span class="wc-star-strip" id="resStars" aria-label="Stars earned">☆☆☆</span>
+                </div>
+                <p class="wc-summary-text" id="resSummary"></p>
+              </div>
+            </div>
+
+            <div class="wc-tabs" role="tablist" aria-label="Feedback categories">
+              <button type="button" class="wc-tab-btn" role="tab" data-tab="rubric" aria-selected="true">Rubric &amp; Highlights</button>
+              <button type="button" class="wc-tab-btn" role="tab" data-tab="grammar" aria-selected="false">Grammar <span class="wc-tab-count" id="cntGrammar">0</span></button>
+              <button type="button" class="wc-tab-btn" role="tab" data-tab="spelling" aria-selected="false">Spelling <span class="wc-tab-count" id="cntSpelling">0</span></button>
+              <button type="button" class="wc-tab-btn" role="tab" data-tab="vocab" aria-selected="false">Vocabulary <span class="wc-tab-count" id="cntVocab">0</span></button>
+              <button type="button" class="wc-tab-btn" role="tab" data-tab="org" aria-selected="false">Organization</button>
+              <button type="button" class="wc-tab-btn" role="tab" data-tab="revised" aria-selected="false">Model Revision</button>
+            </div>
+
+            <div id="tabPanelRubric" class="wc-tab-panel">
+              <div class="wc-rubric-grid" id="rubricGrid"></div>
+              <div class="wc-annotated-box">
+                <div class="wc-annotated-legend">
+                  <span><span class="wc-dot wc-dot--spell"></span>Spelling highlight</span>
+                  <span><span class="wc-dot wc-dot--gram"></span>Grammar check</span>
+                </div>
+                <p class="wc-annotated-text" id="annotatedDraft"></p>
+              </div>
+            </div>
+
+            <div id="tabPanelGrammar" class="wc-tab-panel" hidden></div>
+            <div id="tabPanelSpelling" class="wc-tab-panel" hidden></div>
+            <div id="tabPanelVocab" class="wc-tab-panel" hidden></div>
+            <div id="tabPanelOrg" class="wc-tab-panel" hidden></div>
+
+            <div id="tabPanelRevised" class="wc-tab-panel" hidden>
+              <div class="wc-revised-box" id="revisedText"></div>
+              <div class="wc-secondary-actions">
+                <button type="button" class="wc-btn" id="copyRevisedBtn">Copy Model Text</button>
+                <button type="button" class="wc-btn" id="applyRevisedBtn">Load into Paragraph Box</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · AEF Starter AI Writing</p>
+      <div class="footer-links">
+        <a class="footer-link" href="../../../contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../theme.js"></script>
+  <script src="/learningarcade/vendor/supabase.min.js"></script>
+  <script src="../../auth-system/auth.js"></script>
+  <script src="../../la-stars.js" data-la-stars></script>
+  <script src="../../la-sfx.js"></script>
+  <script src="../../la-finish.js"></script>
+  <script src="../../firebase-scores.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var GAME_ID = "writing-aef-starter-ai";
+      var STORAGE_KEY = "laAefStarterWritingDrafts_v1";
+      var BEST_SCORE_KEY = "laAefStarterWritingBestScore";
+      var DONE_UNITS_KEY = "laAefStarterWritingDoneUnits";
+
+      var UNITS = [
+        {
+          id: "u1a",
+          shortLabel: "1A",
+          title: "Unit 1A · Yourself & Junko",
+          goal: "10 complete sentences",
+          instructions: "Answer Part 1 about yourself and Part 2 about Junko using complete sentences (e.g., Are you from the US? No, I'm not.).",
+          factHtml: "<strong>Junko Profile:</strong> First name: <strong>Junko</strong> · Last name: <strong>Tanaka</strong> · Country: <strong>Japan</strong>",
+          parts: [
+            {
+              title: "Part 1: About Yourself",
+              questions: [
+                { q: "Are you a student?", placeholder: "Yes, I am. / No, I'm not.", sample: "Yes, I am a student." },
+                { q: "Is it your birthday tomorrow?", placeholder: "No, it isn't.", sample: "No, it isn't my birthday tomorrow." },
+                { q: "Are you from Mexico?", placeholder: "No, I'm not. I'm from...", sample: "No, I'm not. I'm from Iran." },
+                { q: "Are you Miguel?", placeholder: "No, I'm not. My name is...", sample: "No, I'm not. My name is Sara." },
+                { q: "Are you in a classroom?", placeholder: "Yes, I am. / No, I'm not.", sample: "Yes, I am in a classroom now." }
+              ]
+            },
+            {
+              title: "Part 2: About Junko",
+              questions: [
+                { q: "What's her first name?", placeholder: "Her first name is...", sample: "Her first name is Junko." },
+                { q: "What's her last name?", placeholder: "Her last name is...", sample: "Her last name is Tanaka." },
+                { q: "Where is she from?", placeholder: "She's from...", sample: "She is from Japan." },
+                { q: "Is she from China?", placeholder: "No, she isn't.", sample: "No, she isn't from China." },
+                { q: "Is she from Japan?", placeholder: "Yes, she is.", sample: "Yes, she is from Japan." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u1b",
+          shortLabel: "1B",
+          title: "Unit 1B · Yourself & Alex",
+          goal: "10 complete sentences",
+          instructions: "Answer Part 1 about yourself and Part 2 about Alex using complete sentences (e.g., Are you from the United States? No, I'm not.).",
+          factHtml: "<strong>Alex Profile:</strong> First name: <strong>Alex</strong> · Last name: <strong>Hernandez</strong> · Country: <strong>Mexico</strong>",
+          parts: [
+            {
+              title: "Part 1: About Yourself",
+              questions: [
+                { q: "Are you in a classroom?", placeholder: "Yes, I am. / No, I'm not.", sample: "No, I'm not in a classroom. I am at home." },
+                { q: "Are you Emily?", placeholder: "No, I'm not. I'm...", sample: "No, I'm not. My name is Ali." },
+                { q: "Is it your birthday today?", placeholder: "No, it isn't.", sample: "No, it isn't my birthday today." },
+                { q: "Are you from Brazil?", placeholder: "No, I'm not. I'm from...", sample: "No, I'm not. I'm from Tehran." },
+                { q: "Are you a student?", placeholder: "Yes, I am.", sample: "Yes, I am an English student." }
+              ]
+            },
+            {
+              title: "Part 2: About Alex",
+              questions: [
+                { q: "What's his first name?", placeholder: "His first name is...", sample: "His first name is Alex." },
+                { q: "What's his last name?", placeholder: "His last name is...", sample: "His last name is Hernandez." },
+                { q: "Where is he from?", placeholder: "He's from...", sample: "He is from Mexico." },
+                { q: "Is he from Spain?", placeholder: "No, he isn't.", sample: "No, he isn't from Spain." },
+                { q: "Is he from Mexico?", placeholder: "Yes, he is.", sample: "Yes, he is from Mexico." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u2a",
+          shortLabel: "2A",
+          title: "Unit 2A · Yourself & a Male Friend",
+          goal: "10 complete sentences",
+          instructions: "Write complete-sentence answers about yourself in Part 1, and about a male friend or family member in Part 2.",
+          parts: [
+            {
+              title: "Part 1: About Yourself",
+              questions: [
+                { q: "How old are you?", placeholder: "I'm ... years old.", sample: "I am twenty-two years old." },
+                { q: "Where are you from?", placeholder: "I'm from...", sample: "I am from Shiraz, Iran." },
+                { q: "What's your phone number?", placeholder: "My phone number is...", sample: "My phone number is 555-0148." },
+                { q: "What's your zip code?", placeholder: "My zip code is...", sample: "My zip code is 71345." },
+                { q: "What's your email address?", placeholder: "My email address is...", sample: "My email address is sara.k@example.com." }
+              ]
+            },
+            {
+              title: "Part 2: About a Male Friend or Family Member",
+              questions: [
+                { q: "What's his name?", placeholder: "His name is...", sample: "His name is Reza." },
+                { q: "Where is he from?", placeholder: "He's from...", sample: "He is from Isfahan." },
+                { q: "How old is he?", placeholder: "He's ... years old.", sample: "He is twenty-five years old." },
+                { q: "Is he married?", placeholder: "Yes, he is. / No, he isn't.", sample: "No, he isn't married." },
+                { q: "What's his address?", placeholder: "His address is...", sample: "His address is 14 Rose Street." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u2b",
+          shortLabel: "2B",
+          title: "Unit 2B · Yourself & a Female Friend",
+          goal: "10 complete sentences",
+          instructions: "Write complete-sentence answers about yourself in Part 1, and about a female friend or family member in Part 2.",
+          parts: [
+            {
+              title: "Part 1: About Yourself",
+              questions: [
+                { q: "Where are you from?", placeholder: "I'm from...", sample: "I am from Mashhad." },
+                { q: "How old are you?", placeholder: "I'm ... years old.", sample: "I am nineteen years old." },
+                { q: "What's your email address?", placeholder: "My email address is...", sample: "My email address is mina@example.com." },
+                { q: "What's your cell phone number?", placeholder: "My cell phone number is...", sample: "My cell phone number is 555-0192." },
+                { q: "What's your nationality?", placeholder: "I'm...", sample: "I am Iranian." }
+              ]
+            },
+            {
+              title: "Part 2: About a Female Friend or Family Member",
+              questions: [
+                { q: "What's her name?", placeholder: "Her name is...", sample: "Her name is Neda." },
+                { q: "Where is she from?", placeholder: "She's from...", sample: "She is from Tabriz." },
+                { q: "How old is she?", placeholder: "She's ... years old.", sample: "She is twenty-one years old." },
+                { q: "Is she married?", placeholder: "Yes, she is. / No, she isn't.", sample: "Yes, she is married." },
+                { q: "What's her address?", placeholder: "Her address is...", sample: "Her address is 82 Park Avenue." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u3",
+          shortLabel: "3",
+          title: "Unit 3 (3A / 3B) · Everyday Things",
+          goal: "5 complete sentences",
+          instructions: "Answer these 5 questions about everyday items and prices with complete sentences.",
+          parts: [
+            {
+              title: "Questions",
+              questions: [
+                { q: "What are three things in your bag or pocket?", placeholder: "In my bag, I have...", sample: "In my bag, there are my keys, a notebook, and my wallet." },
+                { q: "Where is your ID card?", placeholder: "My ID card is...", sample: "My ID card is in my wallet." },
+                { q: "Where is your phone charger?", placeholder: "My phone charger is...", sample: "My phone charger is on my desk next to my bed." },
+                { q: "Where are your keys?", placeholder: "My keys are...", sample: "My keys are in my jacket pocket." },
+                { q: "How much is a soda at a restaurant?", placeholder: "A soda is...", sample: "A soda at a restaurant is about two dollars." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u4",
+          shortLabel: "4",
+          title: "Unit 4 (4A / 4B) · Family Members",
+          goal: "10 complete sentences",
+          instructions: "Write complete sentences about a man in your family (Part 1) and a woman in your family (Part 2). Example: He's my brother / father / husband / son. His name is...",
+          parts: [
+            {
+              title: "Part 1: A Man in Your Family",
+              questions: [
+                { q: "Who is he?", placeholder: "He's my...", sample: "He is my older brother." },
+                { q: "What's his name?", placeholder: "His name is...", sample: "His name is Amir." },
+                { q: "Where is he from?", placeholder: "He's from...", sample: "He is from Tehran." },
+                { q: "How old is he?", placeholder: "He's ... years old.", sample: "He is twenty-eight years old." },
+                { q: "Is he married?", placeholder: "Yes, he is. / No, he isn't.", sample: "Yes, he is married." }
+              ]
+            },
+            {
+              title: "Part 2: A Woman in Your Family",
+              questions: [
+                { q: "Who is she?", placeholder: "She's my...", sample: "She is my mother." },
+                { q: "What's her name?", placeholder: "Her name is...", sample: "Her name is Maryam." },
+                { q: "Where is she from?", placeholder: "She's from...", sample: "She is from Shiraz." },
+                { q: "How old is she?", placeholder: "She's ... years old.", sample: "She is fifty-two years old." },
+                { q: "Is she married?", placeholder: "Yes, she is. / No, she isn't.", sample: "Yes, she is married." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u5",
+          shortLabel: "5",
+          title: "Unit 5 (5A / 5B) · Meals & Weekends",
+          goal: "10 complete sentences",
+          instructions: "Answer Part 1 about your meals and Part 2 about what you do on the weekend using complete sentences.",
+          parts: [
+            {
+              title: "Part 1: About Your Meals",
+              questions: [
+                { q: "What time do you have breakfast?", placeholder: "I have breakfast at...", sample: "I have breakfast at 7:30 in the morning." },
+                { q: "What do you have for breakfast?", placeholder: "I have...", sample: "I usually have bread, cheese, and hot tea for breakfast." },
+                { q: "Do you eat fast food?", placeholder: "Yes, I do. / No, I don't...", sample: "Sometimes I eat fast food on weekends, like pizza." },
+                { q: "What time do you have dinner?", placeholder: "I have dinner at...", sample: "I have dinner with my family at 8:00 p.m." },
+                { q: "Do you go to a restaurant for dinner?", placeholder: "Yes, I sometimes...", sample: "Yes, I go to a restaurant once a month." }
+              ]
+            },
+            {
+              title: "Part 2: On the Weekend",
+              questions: [
+                { q: "What time do you have breakfast on the weekend?", placeholder: "On the weekend, I have breakfast at...", sample: "On the weekend, I have breakfast at 9:30." },
+                { q: "Do you go to school or work on the weekend?", placeholder: "No, I don't...", sample: "No, I don't go to school or work on the weekend." },
+                { q: "Do you watch TV?", placeholder: "Yes, I watch TV...", sample: "Yes, I watch TV in the evening with my family." },
+                { q: "Do you read a newspaper?", placeholder: "No, I don't, I read...", sample: "No, I don't read a newspaper, but I read news on my phone." },
+                { q: "What time do you have lunch on the weekend?", placeholder: "I have lunch at...", sample: "I have lunch at 2:00 p.m. on the weekend." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u6",
+          shortLabel: "6",
+          title: "Unit 6 (6A / 6B) · Questionnaire About a Woman",
+          goal: "10 complete sentences (3rd person -s)",
+          instructions: "Write answers to the questionnaire about a woman you know (a family member or friend). Watch your he/she -s verbs!",
+          parts: [
+            {
+              title: "Work",
+              questions: [
+                { q: "Where does she work?", placeholder: "She works in/at...", sample: "She works in a hospital downtown." },
+                { q: "What does she do?", placeholder: "She is a...", sample: "She is a nurse." },
+                { q: "What time does she start work?", placeholder: "She starts work at...", sample: "She starts work at 8:00 a.m." },
+                { q: "What time does she finish work?", placeholder: "She finishes work at...", sample: "She finishes work at 4:00 p.m." },
+                { q: "Does she like her job?", placeholder: "Yes, she does because...", sample: "Yes, she likes her job very much because she helps people." }
+              ]
+            },
+            {
+              title: "Home",
+              questions: [
+                { q: "Where does she live?", placeholder: "She lives in...", sample: "She lives in an apartment near a park." },
+                { q: "Who does she live with?", placeholder: "She lives with...", sample: "She lives with her husband and her daughter." },
+                { q: "What does she do in the evening?", placeholder: "In the evening, she...", sample: "In the evening, she cooks dinner and reads a book." },
+                { q: "What does she do on weekends?", placeholder: "On weekends, she...", sample: "On weekends, she visits her parents and goes shopping." },
+                { q: "What does she usually watch on TV?", placeholder: "She usually watches...", sample: "She usually watches cooking shows and movies on TV." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u7",
+          shortLabel: "7",
+          title: "Unit 7 (7A / 7B) · Your Free Time",
+          goal: "10 complete sentences",
+          instructions: "Answer all 10 questions about your free time, weekends, exercise, and favorite movies with complete sentences.",
+          parts: [
+            {
+              title: "Questions 1–5",
+              questions: [
+                { q: "Do you go out on weekends?", placeholder: "Yes, I usually...", sample: "Yes, I usually go out with my friends on weekends." },
+                { q: "What time do you get up on weekends?", placeholder: "I get up at...", sample: "I get up at 9:30 on weekends." },
+                { q: "What do you do in your free time?", placeholder: "In my free time, I...", sample: "In my free time, I listen to music and play video games." },
+                { q: "What's your favorite part of the weekend?", placeholder: "My favorite part is...", sample: "My favorite part of the weekend is having dinner with my family." },
+                { q: "How do you relax?", placeholder: "I relax by...", sample: "I relax at home and drink coffee while watching a movie." }
+              ]
+            },
+            {
+              title: "Questions 6–10",
+              questions: [
+                { q: "What sport or exercise do you do?", placeholder: "I play / do...", sample: "I go swimming twice a week and walk in the park." },
+                { q: "What do you do on Saturday nights?", placeholder: "On Saturday nights, I...", sample: "On Saturday nights, I stay home and prepare for Sunday." },
+                { q: "Where do you meet your friends?", placeholder: "I meet my friends at...", sample: "I meet my friends at a quiet cafe near my house." },
+                { q: "What kind of movies do you like?", placeholder: "I like ... movies.", sample: "I like comedy and adventure movies." },
+                { q: "What's your favorite movie and why?", placeholder: "My favorite movie is ... because...", sample: "My favorite movie is Finding Nemo because it is funny and heartwarming." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u8",
+          shortLabel: "8",
+          title: "Unit 8 (8A / 8B) · Your Town / City",
+          goal: "5 complete sentences",
+          instructions: "Write complete-sentence answers about your town or city using can / can't and places vocabulary.",
+          parts: [
+            {
+              title: "Questions",
+              questions: [
+                { q: "What can people buy in your town / city?", placeholder: "People can buy...", sample: "People can buy fresh fruit, traditional sweets, and nice clothes in my city." },
+                { q: "Are clothes expensive in your town / city?", placeholder: "Some clothes are...", sample: "Some clothes are expensive in big malls, but local markets have good prices." },
+                { q: "Where can people eat / drink in your town / city?", placeholder: "People can eat at...", sample: "People can eat traditional food at local restaurants and drink tea in small cafes." },
+                { q: "What can people do in their free time in your town / city?", placeholder: "In their free time, people can...", sample: "In their free time, people can walk in the parks, visit museums, or go to the cinema." },
+                { q: "Which places in your town / city are interesting for people to visit?", placeholder: "Interesting places to visit are...", sample: "The old bazaar, the historical museum, and the city park are very interesting to visit." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u9",
+          shortLabel: "9",
+          title: "Unit 9 (9A / 9B) · Email to Juan",
+          goal: "50–100 words + 5 questions",
+          defaultMode: "free",
+          instructions: "Write an email to your new online friend Juan. Include the 5 topics (Address and phone · Family · Work / School · Free-time activities · Usual schedule), then ask Juan five questions about these topics.",
+          factHtml: "<strong>Email Frame:</strong> <em>Hi Juan, Nice to meet you. Let me tell you about myself: ... Now let me ask you some questions! ...</em>",
+          freeSample: "Hi Juan,\nNice to meet you. Let me tell you about myself: I live in Tehran at 24 Valiasr Street, and my phone number is 555-0133. I have a small family with my parents and one sister. I am a university student and I study computer science. In my free time, I like playing soccer and watching movies. Usually, I wake up at 7:00 a.m., go to classes, and study in the evening.\n\nNow let me ask you some questions!\n1. Where do you live and what is your phone number?\n2. Do you have a big or small family?\n3. What do you do for work or school?\n4. What do you like doing in your free time?\n5. What time do you usually get up and go to bed?",
+          parts: [
+            {
+              title: "Your Information + 5 Questions for Juan",
+              questions: [
+                { q: "Topic 1 · Address & phone (statement + question for Juan)", placeholder: "I live in... What is your address?", sample: "I live in Tehran at 24 Rose Street, and my phone number is 555-0133. Where do you live?" },
+                { q: "Topic 2 · Family (statement + question for Juan)", placeholder: "I have... Do you have brothers or sisters?", sample: "I have a small family with my parents and one sister. Do you have a big family?" },
+                { q: "Topic 3 · Work / School (statement + question for Juan)", placeholder: "I work / study... What do you do?", sample: "I am an English student and I work in a shop. What do you do?" },
+                { q: "Topic 4 · Free-time activities (statement + question for Juan)", placeholder: "In my free time, I... What do you like doing?", sample: "In my free time, I like playing soccer and reading. What do you do in your free time?" },
+                { q: "Topic 5 · Usual schedule (statement + question for Juan)", placeholder: "I usually wake up at... What time do you get up?", sample: "I usually wake up at 7:00 a.m. and study at night. What is your usual schedule?" }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u10",
+          shortLabel: "10",
+          title: "Unit 10 (10A / 10B) · Vacation Questionnaire",
+          goal: "6+ past-tense sentences",
+          instructions: "Answer the vacation questionnaire about your last vacation and the hotel/place you stayed in using the simple past (was / were / went / stayed).",
+          parts: [
+            {
+              title: "The Vacation",
+              questions: [
+                { q: "Where did you go on your last vacation?", placeholder: "I went to...", sample: "Last summer, I went to Antalya with my family." },
+                { q: "Who did you go with?", placeholder: "I went with...", sample: "I went with my parents and my younger brother." },
+                { q: "When did you go?", placeholder: "I went in...", sample: "We went in July for five days." }
+              ]
+            },
+            {
+              title: "The Hotel",
+              questions: [
+                { q: "Where was your hotel?", placeholder: "Our hotel was...", sample: "Our hotel was near the beach, five minutes from the sea." },
+                { q: "What was in the hotel?", placeholder: "There was / were...", sample: "There was a big swimming pool, a nice restaurant, and free Wi-Fi in the hotel." },
+                { q: "Was the hotel nice? Why / why not?", placeholder: "Yes, it was because...", sample: "Yes, the hotel was very nice because the rooms were clean and the staff were friendly." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u11",
+          shortLabel: "11",
+          title: "Unit 11 (11A / 11B) · An Important Day",
+          goal: "5 complete past-tense sentences",
+          instructions: "Answer these 5 questions about an important day that you remember using simple past verbs.",
+          parts: [
+            {
+              title: "Questions",
+              questions: [
+                { q: "When was the day?", placeholder: "It was on...", sample: "It was on June 15th last year, my graduation day." },
+                { q: "What did you do on that day?", placeholder: "On that day, I...", sample: "I wore a nice suit, got my certificate, and took many photos." },
+                { q: "Who were you with?", placeholder: "I was with...", sample: "I was with my parents, my sister, and my close friends." },
+                { q: "Why was the day important?", placeholder: "It was important because...", sample: "It was important because I finished university after four years of hard work." },
+                { q: "How did you feel?", placeholder: "I felt...", sample: "I felt very proud, excited, and happy." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "u12",
+          shortLabel: "12",
+          title: "Unit 12 (12A / 12B) · Last Weekend & a Movie",
+          goal: "10 complete past-tense sentences",
+          instructions: "Answer Part 1 about last weekend and Part 2 about a movie you saw in the past using simple past sentences.",
+          parts: [
+            {
+              title: "Part 1: Last Weekend",
+              questions: [
+                { q: "Where did you go on Saturday or Sunday?", placeholder: "I went to...", sample: "On Friday, I went to a mountain park outside the city." },
+                { q: "Who did you go with?", placeholder: "I went with...", sample: "I went with two of my best friends." },
+                { q: "What did you do?", placeholder: "We walked / ate / talked...", sample: "We walked up the hill, drank tea, and ate lunch together." },
+                { q: "Did you enjoy it?", placeholder: "Yes, I did because...", sample: "Yes, I enjoyed it a lot because the weather was cool and sunny." },
+                { q: "Did you feel tired in the evening?", placeholder: "Yes, I felt...", sample: "Yes, I felt a little tired in the evening, so I went to bed early." }
+              ]
+            },
+            {
+              title: "Part 2: A Movie You Saw in the Past",
+              questions: [
+                { q: "What was the last movie you saw?", placeholder: "The last movie I saw was...", sample: "The last movie I saw was Spider-Man." },
+                { q: "What kind of movie was it?", placeholder: "It was a/an...", sample: "It was an action and adventure movie." },
+                { q: "Where did you see it?", placeholder: "I saw it at...", sample: "I saw it at the cinema near my house." },
+                { q: "Who did you see it with?", placeholder: "I saw it with...", sample: "I saw it with my cousin." },
+                { q: "Did you enjoy it? Why?", placeholder: "Yes, I did because...", sample: "Yes, I really enjoyed it because the story was exciting and funny." }
+              ]
+            }
+          ]
+        }
+      ];
+
+      var yearEl = document.getElementById("year");
+      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      var unitStrip = document.getElementById("unitStrip");
+      var unitSelect = document.getElementById("unitSelect");
+      var unitProgressLabel = document.getElementById("unitProgressLabel");
+      var unitsDoneCountEl = document.getElementById("unitsDoneCount");
+      var coachBestScoreEl = document.getElementById("coachBestScore");
+      var coachStarsLabelEl = document.getElementById("coachStarsLabel");
+      var openFinishBtn = document.getElementById("openFinishBtn");
+
+      var modeButtons = Array.prototype.slice.call(document.querySelectorAll(".wc-mode-btn"));
+      var cefrButtons = Array.prototype.slice.call(document.querySelectorAll(".wc-cefr-btn"));
+      var promptTag = document.getElementById("promptTag");
+      var promptGoal = document.getElementById("promptGoal");
+      var promptDescription = document.getElementById("promptDescription");
+      var factCard = document.getElementById("factCard");
+      var partTabsEl = document.getElementById("partTabs");
+      var guidedWrap = document.getElementById("guidedWrap");
+      var questionList = document.getElementById("questionList");
+      var freeWrap = document.getElementById("freeWrap");
+      var freeTextarea = document.getElementById("freeTextarea");
+
+      var answeredCountEl = document.getElementById("answeredCount");
+      var wordCountEl = document.getElementById("wordCount");
+      var charCountEl = document.getElementById("charCount");
+      var autosaveNoteEl = document.getElementById("autosaveNote");
+      var sampleBtn = document.getElementById("sampleBtn");
+      var clearBtn = document.getElementById("clearBtn");
+      var analyzeBtn = document.getElementById("analyzeBtn");
+      var analyzeBtnText = document.getElementById("analyzeBtnText");
+      var editorBanner = document.getElementById("editorBanner");
+
+      var inspectorEmpty = document.getElementById("inspectorEmpty");
+      var inspectorLoading = document.getElementById("inspectorLoading");
+      var inspectorResults = document.getElementById("inspectorResults");
+
+      var resCefr = document.getElementById("resCefr");
+      var resScore = document.getElementById("resScore");
+      var resStars = document.getElementById("resStars");
+      var resSummary = document.getElementById("resSummary");
+      var rubricGrid = document.getElementById("rubricGrid");
+      var annotatedDraft = document.getElementById("annotatedDraft");
+      var cntGrammar = document.getElementById("cntGrammar");
+      var cntSpelling = document.getElementById("cntSpelling");
+      var cntVocab = document.getElementById("cntVocab");
+
+      var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".wc-tab-btn"));
+      var tabPanels = {
+        rubric: document.getElementById("tabPanelRubric"),
+        grammar: document.getElementById("tabPanelGrammar"),
+        spelling: document.getElementById("tabPanelSpelling"),
+        vocab: document.getElementById("tabPanelVocab"),
+        org: document.getElementById("tabPanelOrg"),
+        revised: document.getElementById("tabPanelRevised")
+      };
+      var revisedTextEl = document.getElementById("revisedText");
+      var copyRevisedBtn = document.getElementById("copyRevisedBtn");
+      var applyRevisedBtn = document.getElementById("applyRevisedBtn");
+
+      var activeUnitIdx = 0;
+      var activePartIdx = 0; // -1 means all parts stacked, or index of part
+      var targetLevel = "A1";
+      var inputMode = "guided"; // "guided" | "free"
+      var store = loadStore();
+      var doneUnits = loadDoneUnits();
+      var lastFeedback = null;
+      var isBusy = false;
+
+      function loadStore() {
+        try {
+          var raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          return raw && typeof raw === "object" ? raw : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveStore() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+          if (autosaveNoteEl) autosaveNoteEl.textContent = "Draft saved locally";
+        } catch (e) {}
+      }
+
+      function loadDoneUnits() {
+        try {
+          var raw = JSON.parse(localStorage.getItem(DONE_UNITS_KEY) || "{}");
+          return raw && typeof raw === "object" ? raw : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function markUnitDone(unitId, score) {
+        doneUnits[unitId] = Math.max(Number(doneUnits[unitId] || 0), Number(score || 0));
+        try {
+          localStorage.setItem(DONE_UNITS_KEY, JSON.stringify(doneUnits));
+        } catch (e) {}
+      }
+
+      function currentUnit() {
+        return UNITS[activeUnitIdx] || UNITS[0];
+      }
+
+      function getUnitDraft(unitId) {
+        if (!store[unitId] || typeof store[unitId] !== "object") {
+          store[unitId] = { answers: {}, freeText: "", mode: null };
+        }
+        if (!store[unitId].answers || typeof store[unitId].answers !== "object") {
+          store[unitId].answers = {};
+        }
+        return store[unitId];
+      }
+
+      function totalQuestionsInUnit(u) {
+        var total = 0;
+        u.parts.forEach(function (p) { total += p.questions.length; });
+        return total;
+      }
+
+      function collectCombinedGuidedText(u) {
+        var d = getUnitDraft(u.id);
+        var lines = [];
+        var qNum = 0;
+        u.parts.forEach(function (p) {
+          p.questions.forEach(function (qObj) {
+            qNum++;
+            var ans = String(d.answers[qNum] || "").trim();
+            if (ans) lines.push(ans);
+          });
+        });
+        return lines.join("\n");
+      }
+
+      function countAnswered(u) {
+        var d = getUnitDraft(u.id);
+        var total = totalQuestionsInUnit(u);
+        var filled = 0;
+        for (var i = 1; i <= total; i++) {
+          if (String(d.answers[i] || "").trim()) filled++;
+        }
+        return { filled: filled, total: total };
+      }
+
+      function getActiveSubmissionText() {
+        var u = currentUnit();
+        if (inputMode === "free") {
+          return String(freeTextarea.value || "").trim();
+        }
+        return collectCombinedGuidedText(u);
+      }
+
+      function escapeHtml(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function setTargetLevel(level) {
+        targetLevel = level;
+        cefrButtons.forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn.getAttribute("data-level") === level ? "true" : "false");
+        });
+      }
+
+      function setMode(mode, persist) {
+        inputMode = mode === "free" ? "free" : "guided";
+        modeButtons.forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn.getAttribute("data-mode") === inputMode ? "true" : "false");
+        });
+        guidedWrap.hidden = inputMode !== "guided";
+        freeWrap.hidden = inputMode !== "free";
+        partTabsEl.hidden = inputMode !== "guided" || currentUnit().parts.length <= 1;
+
+        var u = currentUnit();
+        var d = getUnitDraft(u.id);
+        if (inputMode === "free") {
+          if (!String(freeTextarea.value || "").trim()) {
+            var fromGuided = collectCombinedGuidedText(u);
+            if (fromGuided) {
+              freeTextarea.value = fromGuided;
+              d.freeText = fromGuided;
+            }
+          }
+        }
+        if (persist) {
+          d.mode = inputMode;
+          saveStore();
+        }
+        updateCounts();
+      }
+
+      function showBanner(type, message) {
+        if (!message) {
+          editorBanner.hidden = true;
+          editorBanner.textContent = "";
+          editorBanner.className = "wc-status-banner";
+          return;
+        }
+        editorBanner.hidden = false;
+        editorBanner.className = "wc-status-banner " + (type === "error" ? "is-error" : "is-info");
+        editorBanner.textContent = message;
+      }
+
+      function updateCounts() {
+        var u = currentUnit();
+        var counts = countAnswered(u);
+        var text = getActiveSubmissionText();
+        var words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+        answeredCountEl.textContent = counts.filled + " / " + counts.total;
+        wordCountEl.textContent = String(words);
+        charCountEl.textContent = String(text.length);
+      }
+
+      function refreshHeaderMeta() {
+        var stars = 0;
+        if (window.LAStars && typeof window.LAStars.getStars === "function") {
+          stars = Number(window.LAStars.getStars(GAME_ID) || 0);
+        }
+        if (coachStarsLabelEl) coachStarsLabelEl.textContent = stars + " / 3 ★";
+        try {
+          var best = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+          if (coachBestScoreEl) coachBestScoreEl.textContent = best > 0 ? best + " / 100" : "—";
+        } catch (e) {}
+        var doneCount = UNITS.filter(function (u) { return Boolean(doneUnits[u.id]); }).length;
+        if (unitsDoneCountEl) unitsDoneCountEl.textContent = doneCount + " / " + UNITS.length;
+      }
+
+      function renderUnitRibbon() {
+        unitStrip.innerHTML = "";
+        unitSelect.innerHTML = "";
+        UNITS.forEach(function (u, idx) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "wc-unit-btn" + (idx === activeUnitIdx ? " is-active" : "");
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", idx === activeUnitIdx ? "true" : "false");
+          btn.innerHTML = "<span>Unit " + escapeHtml(u.shortLabel) + "</span>" +
+            (doneUnits[u.id] ? '<span class="wc-unit-done" title="Checked">✓</span>' : "");
+          btn.addEventListener("click", function () { selectUnit(idx); });
+          unitStrip.appendChild(btn);
+
+          var opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = u.title;
+          unitSelect.appendChild(opt);
+        });
+        unitSelect.value = String(activeUnitIdx);
+        var u = currentUnit();
+        unitProgressLabel.textContent = "Unit " + u.shortLabel + " (" + (activeUnitIdx + 1) + " of " + UNITS.length + ")";
+      }
+
+      function renderPartTabs(u) {
+        if (u.parts.length <= 1 || inputMode !== "guided") {
+          partTabsEl.hidden = true;
+          partTabsEl.innerHTML = "";
+          return;
+        }
+        partTabsEl.hidden = false;
+        partTabsEl.innerHTML = "";
+
+        var allBtn = document.createElement("button");
+        allBtn.type = "button";
+        allBtn.className = "wc-part-btn";
+        allBtn.setAttribute("aria-selected", activePartIdx === -1 ? "true" : "false");
+        allBtn.textContent = "All Parts";
+        allBtn.addEventListener("click", function () {
+          activePartIdx = -1;
+          renderQuestions(u);
+          renderPartTabs(u);
+        });
+        partTabsEl.appendChild(allBtn);
+
+        u.parts.forEach(function (p, pIdx) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "wc-part-btn";
+          b.setAttribute("aria-selected", activePartIdx === pIdx ? "true" : "false");
+          b.textContent = p.title;
+          b.addEventListener("click", function () {
+            activePartIdx = pIdx;
+            renderQuestions(u);
+            renderPartTabs(u);
+          });
+          partTabsEl.appendChild(b);
+        });
+      }
+
+      function renderQuestions(u) {
+        var d = getUnitDraft(u.id);
+        questionList.innerHTML = "";
+        var globalQ = 0;
+
+        u.parts.forEach(function (part, pIdx) {
+          var showThisPart = activePartIdx === -1 || activePartIdx === pIdx;
+          if (showThisPart && u.parts.length > 1) {
+            var h = document.createElement("p");
+            h.className = "wc-q-section-title";
+            h.textContent = part.title;
+            questionList.appendChild(h);
+          }
+
+          part.questions.forEach(function (item) {
+            globalQ++;
+            var qNumber = globalQ;
+            if (!showThisPart) return;
+
+            var card = document.createElement("div");
+            card.className = "wc-q-card";
+
+            var head = document.createElement("div");
+            head.className = "wc-q-head";
+
+            var num = document.createElement("span");
+            num.className = "wc-q-num";
+            num.textContent = String(qNumber);
+
+            var lbl = document.createElement("label");
+            lbl.className = "wc-q-label";
+            lbl.setAttribute("for", "qInput_" + u.id + "_" + qNumber);
+            lbl.textContent = item.q;
+
+            head.appendChild(num);
+            head.appendChild(lbl);
+
+            var inp = document.createElement("input");
+            inp.type = "text";
+            inp.id = "qInput_" + u.id + "_" + qNumber;
+            inp.className = "wc-q-input";
+            inp.placeholder = item.placeholder || "Write a complete sentence...";
+            inp.value = String(d.answers[qNumber] || "");
+            inp.setAttribute("autocomplete", "off");
+            inp.addEventListener("input", function () {
+              d.answers[qNumber] = inp.value;
+              saveStore();
+              updateCounts();
+            });
+
+            card.appendChild(head);
+            card.appendChild(inp);
+            questionList.appendChild(card);
+          });
+        });
+      }
+
+      function selectUnit(idx) {
+        activeUnitIdx = Math.max(0, Math.min(UNITS.length - 1, idx));
+        activePartIdx = -1;
+        var u = currentUnit();
+        var d = getUnitDraft(u.id);
+
+        renderUnitRibbon();
+        promptTag.textContent = u.title;
+        promptGoal.textContent = "Goal: " + u.goal;
+        promptDescription.textContent = u.instructions;
+
+        if (u.factHtml) {
+          factCard.hidden = false;
+          factCard.innerHTML = u.factHtml;
+        } else {
+          factCard.hidden = true;
+          factCard.innerHTML = "";
+        }
+
+        freeTextarea.value = String(d.freeText || "");
+        var preferredMode = d.mode || u.defaultMode || "guided";
+        setMode(preferredMode, false);
+        renderPartTabs(u);
+        renderQuestions(u);
+        updateCounts();
+        showBanner(null, "");
+
+        var activeTabBtn = unitStrip.querySelector(".wc-unit-btn.is-active");
+        if (activeTabBtn && typeof activeTabBtn.scrollIntoView === "function") {
+          activeTabBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      }
+
+      function switchTab(tabName) {
+        tabButtons.forEach(function (b) {
+          b.setAttribute("aria-selected", b.getAttribute("data-tab") === tabName ? "true" : "false");
+        });
+        Object.keys(tabPanels).forEach(function (k) {
+          tabPanels[k].hidden = k !== tabName;
+        });
+      }
+
+      function buildAnnotatedHtml(sourceText, spellingErrors, grammarMistakes) {
+        var text = String(sourceText || "");
+        if (!text) return "";
+        var ranges = [];
+
+        function collectMatches(phrase, kind) {
+          var needle = String(phrase || "").trim();
+          if (!needle || needle.length < 2) return;
+          var lowerText = text.toLowerCase();
+          var lowerNeedle = needle.toLowerCase();
+          var from = 0;
+          var hits = 0;
+          while (hits < 3) {
+            var idx = lowerText.indexOf(lowerNeedle, from);
+            if (idx === -1) break;
+            var end = idx + needle.length;
+            var overlaps = ranges.some(function (r) { return idx < r.end && end > r.start; });
+            if (!overlaps) ranges.push({ start: idx, end: end, kind: kind });
+            from = end;
+            hits++;
+          }
+        }
+
+        (spellingErrors || []).forEach(function (e) { collectMatches(e.misspelled, "spell"); });
+        (grammarMistakes || []).forEach(function (g) { collectMatches(g.original, "grammar"); });
+
+        ranges.sort(function (a, b) { return a.start - b.start; });
+        var out = [];
+        var cursor = 0;
+        ranges.forEach(function (r) {
+          if (r.start > cursor) out.push(escapeHtml(text.slice(cursor, r.start)));
+          var cls = r.kind === "spell" ? "wc-mark-spell" : "wc-mark-grammar";
+          out.push('<mark class="' + cls + '">' + escapeHtml(text.slice(r.start, r.end)) + "</mark>");
+          cursor = r.end;
+        });
+        if (cursor < text.length) out.push(escapeHtml(text.slice(cursor)));
+        return out.join("");
+      }
+
+      function renderFeedback(feedback, sourceText) {
+        lastFeedback = feedback;
+        inspectorEmpty.hidden = true;
+        inspectorLoading.hidden = true;
+        inspectorResults.hidden = false;
+        openFinishBtn.hidden = false;
+
+        var score = Number(feedback.overallScore || 0);
+        var stars = score >= 90 ? 3 : score >= 70 ? 2 : score >= 40 ? 1 : 0;
+
+        resCefr.textContent = String(feedback.estimatedCefr || targetLevel);
+        resScore.textContent = String(score);
+        resStars.textContent = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
+        resSummary.textContent = feedback.summary || "";
+
+        var grammarList = Array.isArray(feedback.grammarMistakes) ? feedback.grammarMistakes : [];
+        var spellingList = Array.isArray(feedback.spellingErrors) ? feedback.spellingErrors : [];
+        var vocabList = Array.isArray(feedback.vocabularySuggestions) ? feedback.vocabularySuggestions : [];
+        var org = feedback.organizationFeedback || {};
+
+        cntGrammar.textContent = String(grammarList.length);
+        cntSpelling.textContent = String(spellingList.length);
+        cntVocab.textContent = String(vocabList.length);
+
+        var rubric = feedback.rubric || {};
+        var criteria = [
+          { key: "grammar", label: "Grammar Accuracy" },
+          { key: "vocabulary", label: "Vocabulary Range" },
+          { key: "organization", label: "Organization & Coherence" },
+          { key: "mechanics", label: "Spelling & Mechanics" }
+        ];
+        rubricGrid.innerHTML = criteria.map(function (c) {
+          var item = rubric[c.key] || { score: 3, comment: "" };
+          var s = Math.max(1, Math.min(5, Number(item.score || 3)));
+          var pct = (s / 5) * 100;
+          return (
+            '<div class="wc-rubric-card">' +
+            '<div class="wc-rubric-row"><strong>' + escapeHtml(c.label) + '</strong><span>' + s + ' / 5</span></div>' +
+            '<div class="wc-meter"><div class="wc-meter-fill" style="width:' + pct + '%"></div></div>' +
+            '<p class="wc-rubric-comment">' + escapeHtml(item.comment) + '</p>' +
+            "</div>"
+          );
+        }).join("");
+
+        annotatedDraft.innerHTML = buildAnnotatedHtml(sourceText, spellingList, grammarList);
+
+        if (!grammarList.length) {
+          tabPanels.grammar.innerHTML = '<div class="wc-clean-banner">No major grammar mistakes found in these sentences. Nice Starter grammar control!</div>';
+        } else {
+          tabPanels.grammar.innerHTML = '<div class="wc-issue-list">' + grammarList.map(function (item) {
+            return (
+              '<div class="wc-issue-card">' +
+              '<div class="wc-diff-line">' +
+              '<span class="wc-del">' + escapeHtml(item.original) + '</span>' +
+              '<span aria-hidden="true">→</span>' +
+              '<span class="wc-add">' + escapeHtml(item.correction) + '</span>' +
+              "</div>" +
+              '<p class="wc-note">' + escapeHtml(item.explanation) + "</p>" +
+              "</div>"
+            );
+          }).join("") + "</div>";
+        }
+
+        if (!spellingList.length) {
+          tabPanels.spelling.innerHTML = '<div class="wc-clean-banner">No spelling errors detected. Clean spelling throughout!</div>';
+        } else {
+          tabPanels.spelling.innerHTML = '<div class="wc-issue-list">' + spellingList.map(function (item) {
+            return (
+              '<div class="wc-issue-card">' +
+              '<div class="wc-diff-line">' +
+              '<span class="wc-del">' + escapeHtml(item.misspelled) + '</span>' +
+              '<span aria-hidden="true">→</span>' +
+              '<span class="wc-add">' + escapeHtml(item.correction) + '</span>' +
+              "</div>" +
+              (item.context ? '<p class="wc-note">In context: “' + escapeHtml(item.context) + '”</p>' : "") +
+              "</div>"
+            );
+          }).join("") + "</div>";
+        }
+
+        if (!vocabList.length) {
+          tabPanels.vocab.innerHTML = '<div class="wc-clean-banner">Your word choices already fit AEF Starter well!</div>';
+        } else {
+          tabPanels.vocab.innerHTML = '<div class="wc-issue-list">' + vocabList.map(function (item) {
+            return (
+              '<div class="wc-issue-card">' +
+              '<div class="wc-diff-line">' +
+              '<span class="wc-del">' + escapeHtml(item.original) + '</span>' +
+              '<span aria-hidden="true">→</span>' +
+              '<span class="wc-add">' + escapeHtml(item.suggestion) + '</span>' +
+              "</div>" +
+              '<p class="wc-note">' + escapeHtml(item.reason) + "</p>" +
+              (item.example ? '<div class="wc-example">Example: ' + escapeHtml(item.example) + "</div>" : "") +
+              "</div>"
+            );
+          }).join("") + "</div>";
+        }
+
+        var strengths = Array.isArray(org.strengths) ? org.strengths : [];
+        var improvements = Array.isArray(org.improvements) ? org.improvements : [];
+        var links = Array.isArray(org.linkingWordsSuggested) ? org.linkingWordsSuggested : [];
+        tabPanels.org.innerHTML =
+          '<div class="wc-org-block"><h4>What Works Well</h4>' +
+          (strengths.length
+            ? "<ul>" + strengths.map(function (s) { return "<li>" + escapeHtml(s) + "</li>"; }).join("") + "</ul>"
+            : '<p class="wc-note">Clear complete sentences for Starter level.</p>') +
+          "</div>" +
+          '<div class="wc-org-block"><h4>Ways to Improve Flow &amp; Clarity</h4>' +
+          (improvements.length
+            ? "<ul>" + improvements.map(function (s) { return "<li>" + escapeHtml(s) + "</li>"; }).join("") + "</ul>"
+            : '<p class="wc-note">Keep answering every question with full subject + verb sentences.</p>') +
+          "</div>" +
+          (links.length
+            ? '<div class="wc-org-block"><h4>Useful Linking Words to Try</h4><div class="wc-connectors">' +
+              links.map(function (w) { return '<span class="wc-connector-item">' + escapeHtml(w) + "</span>"; }).join("") +
+              "</div></div>"
+            : "");
+
+        revisedTextEl.textContent = feedback.improvedVersion || sourceText;
+        switchTab("rubric");
+
+        var u = currentUnit();
+        markUnitDone(u.id, score);
+        renderUnitRibbon();
+
+        try {
+          var prevBest = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+          if (score > prevBest) localStorage.setItem(BEST_SCORE_KEY, String(score));
+        } catch (e) {}
+
+        if (window.LAStars) {
+          try {
+            window.LAStars.recordPlay(GAME_ID);
+            window.LAStars.saveFromAccuracy(GAME_ID, score);
+          } catch (e) {}
+        }
+        if (window.LAScores && typeof window.LAScores.submit === "function") {
+          try {
+            var pname = window.LAScores.getPlayerName && window.LAScores.getPlayerName();
+            if (pname) {
+              window.LAScores.submit({
+                gameId: GAME_ID,
+                gameName: "AEF Starter AI Writing",
+                score: score,
+                maxScore: 100
+              }).catch(function () {});
+            }
+          } catch (e) {}
+        }
+        if (window.LASfx && typeof window.LASfx.correct === "function") {
+          try { window.LASfx.correct(); } catch (e) {}
+        }
+        refreshHeaderMeta();
+      }
+
+      async function callCoachApi(payloadObj) {
+        var payloadStr = JSON.stringify(payloadObj);
+        var savedApi = "";
+        try { savedApi = String(localStorage.getItem("laAdminApiBase") || "").replace(/\/+$/, ""); } catch (e) {}
+        var renderUrl = (savedApi || "https://mrsheyhaki-multiplayer.onrender.com") + "/api/writing/feedback";
+        var h = String(location.hostname || "").toLowerCase();
+        var isStaticHost = h === "mrsheyhaki.ir" || h === "www.mrsheyhaki.ir" || h.endsWith(".github.io");
+
+        var resp = null;
+        try {
+          resp = await fetch(renderUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payloadStr
+          });
+          if (!isStaticHost && !savedApi && (resp.status === 404 || resp.status === 405 || resp.status >= 500)) {
+            var localResp = await fetch("/api/writing/feedback", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: payloadStr
+            });
+            if (localResp.ok) resp = localResp;
+          }
+        } catch (netErr) {
+          if (!isStaticHost && !savedApi) {
+            resp = await fetch("/api/writing/feedback", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: payloadStr
+            });
+          } else {
+            throw netErr;
+          }
+        }
+
+        var data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data || !data.ok || !data.feedback) {
+          throw new Error((data && data.error) || "Could not analyze writing right now.");
+        }
+        return data.feedback;
+      }
+
+      async function runAnalysis() {
+        if (isBusy) return;
+        var u = currentUnit();
+        var text = getActiveSubmissionText();
+        if (text.length < 15) {
+          showBanner("error", "Please write at least 15 characters (2 or more complete sentences) before checking with the AI Coach.");
+          return;
+        }
+
+        var qSummary = [];
+        u.parts.forEach(function (p) {
+          p.questions.forEach(function (qObj) { qSummary.push(qObj.q); });
+        });
+        var promptContext = (
+          "American English File Starter 3rd Edition (" + u.title + "). " +
+          u.instructions + " Questions: " + qSummary.join(" | ")
+        ).slice(0, 495);
+
+        isBusy = true;
+        showBanner(null, "");
+        analyzeBtn.disabled = true;
+        analyzeBtnText.innerHTML = '<span class="wc-spinner" aria-hidden="true"></span> Checking...';
+        inspectorEmpty.hidden = true;
+        inspectorResults.hidden = true;
+        inspectorLoading.hidden = false;
+
+        try {
+          var feedback = await callCoachApi({
+            text: text,
+            targetLevel: targetLevel,
+            promptTitle: ("AEF Starter Writing · " + u.title).slice(0, 120),
+            promptDescription: promptContext
+          });
+          renderFeedback(feedback, text);
+          showBanner("info", "AI Coach feedback ready for " + u.title + "!");
+        } catch (err) {
+          inspectorLoading.hidden = true;
+          if (lastFeedback) inspectorResults.hidden = false;
+          else inspectorEmpty.hidden = false;
+          showBanner("error", err && err.message ? err.message : "Failed to connect to the AI Writing Coach.");
+          if (window.LASfx && typeof window.LASfx.wrong === "function") {
+            try { window.LASfx.wrong(); } catch (e) {}
+          }
+        } finally {
+          isBusy = false;
+          analyzeBtn.disabled = false;
+          analyzeBtnText.textContent = "Check with AI Coach";
+        }
+      }
+
+      // Wire events
+      unitSelect.addEventListener("change", function () {
+        selectUnit(Number(unitSelect.value || 0));
+      });
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setMode(btn.getAttribute("data-mode") || "guided", true);
+          renderPartTabs(currentUnit());
+        });
+      });
+
+      cefrButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setTargetLevel(btn.getAttribute("data-level") || "A1");
+        });
+      });
+
+      freeTextarea.addEventListener("input", function () {
+        var u = currentUnit();
+        var d = getUnitDraft(u.id);
+        d.freeText = freeTextarea.value;
+        saveStore();
+        updateCounts();
+      });
+
+      sampleBtn.addEventListener("click", function () {
+        var u = currentUnit();
+        var d = getUnitDraft(u.id);
+        var qNum = 0;
+        u.parts.forEach(function (p) {
+          p.questions.forEach(function (item) {
+            qNum++;
+            d.answers[qNum] = item.sample || "";
+          });
+        });
+        d.freeText = u.freeSample || collectCombinedGuidedText(u);
+        saveStore();
+        freeTextarea.value = d.freeText;
+        renderQuestions(u);
+        updateCounts();
+        showBanner("info", "Sample A1 answers loaded for " + u.title + ". Click Check with AI Coach!");
+      });
+
+      clearBtn.addEventListener("click", function () {
+        var u = currentUnit();
+        store[u.id] = { answers: {}, freeText: "", mode: inputMode };
+        saveStore();
+        freeTextarea.value = "";
+        renderQuestions(u);
+        updateCounts();
+        showBanner(null, "");
+      });
+
+      analyzeBtn.addEventListener("click", runAnalysis);
+
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          switchTab(btn.getAttribute("data-tab") || "rubric");
+        });
+      });
+
+      copyRevisedBtn.addEventListener("click", function () {
+        var txt = (revisedTextEl.textContent || "").trim();
+        if (!txt || !navigator.clipboard) return;
+        navigator.clipboard.writeText(txt).then(function () {
+          copyRevisedBtn.textContent = "Copied!";
+          setTimeout(function () { copyRevisedBtn.textContent = "Copy Model Text"; }, 1600);
+        }).catch(function () {});
+      });
+
+      applyRevisedBtn.addEventListener("click", function () {
+        var txt = (revisedTextEl.textContent || "").trim();
+        if (!txt) return;
+        var u = currentUnit();
+        var d = getUnitDraft(u.id);
+        d.freeText = txt;
+        freeTextarea.value = txt;
+        setMode("free", true);
+        renderPartTabs(u);
+        updateCounts();
+        showBanner("info", "Model revision loaded into the Paragraph Box so you can review and edit it.");
+      });
+
+      openFinishBtn.addEventListener("click", function () {
+        if (!lastFeedback || !window.LAFinish) return;
+        var score = Number(lastFeedback.overallScore || 0);
+        var mistakes = (lastFeedback.grammarMistakes || []).slice(0, 6).map(function (m) {
+          return { prompt: m.explanation || "Grammar check", yours: m.original, answer: m.correction };
+        });
+        window.LAFinish.show({
+          gameId: GAME_ID,
+          gameName: "AEF Starter AI Writing",
+          category: "Writing",
+          score: score,
+          total: 100,
+          ringLabel: "CEFR " + (lastFeedback.estimatedCefr || targetLevel),
+          mistakes: mistakes,
+          save: false,
+          backHref: "../"
+        });
+      });
+
+      // Init
+      selectUnit(0);
+      refreshHeaderMeta();
+
+      if (window.LAStars && typeof window.LAStars.startTimer === "function") {
+        window.LAStars.startTimer(false);
+      }
+    })();
+  </script>
+</body>
+</html>

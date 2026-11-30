@@ -8,12 +8,14 @@ import express from "express";
 import cors from "cors";
 import { Server } from "socket.io";
 import { createClient } from "@supabase/supabase-js";
-import { config } from "./multiplayer-server/src/config.js";
+import { GoogleGenAI } from "@google/genai";
+
+import { config as mpConfig } from "./multiplayer-server/src/config.js";
 import { attachSocket } from "./multiplayer-server/src/socket.js";
 import { roomManager } from "./multiplayer-server/src/rooms/roomManager.js";
 import { createIsHeSheRouter } from "./multiplayer-server/src/api/isHeSheRoutes.js";
-import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
 import { createStarterExamRouter } from "./multiplayer-server/src/api/starterExamRoutes.js";
+import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,30 +24,147 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
 
 const app = express();
+app.disable("x-powered-by");
+
+// CORS configuration: allow same-origin, localhost, *.run.app, mrsheyhaki.ir, and configured origins
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  if (mpConfig.corsOrigins.includes(origin)) return true;
+  try {
+    const u = new URL(origin);
+    const host = u.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host.endsWith(".run.app") ||
+      host === "mrsheyhaki.ir" ||
+      host === "www.mrsheyhaki.ir"
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
 
 app.use(
   cors({
-    origin: true,
-    methods: ["GET", "POST"],
-    credentials: true,
+    origin(origin, cb) {
+      if (isAllowedOrigin(origin)) return cb(null, true);
+      return cb(new Error("Not allowed by CORS"));
+    },
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
-app.use(express.json({ limit: "256kb" }));
 
-// ── Health & Room Lookup API ───────────────────────────────────────────────
+app.use(express.json({ limit: "2mb" }));
 
+// ── Shared Supabase Client ──────────────────────────────────────────────────
+let supabaseClient = null;
+function getSupabase() {
+  if (supabaseClient) return supabaseClient;
+  const url = mpConfig.supabaseUrl;
+  const key = mpConfig.supabaseAnonKey;
+  if (!url || !key || key.includes("your_anon")) return null;
+  supabaseClient = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return supabaseClient;
+}
+
+// ── Shared Gemini Client ────────────────────────────────────────────────────
+function getGeminiClient() {
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+  });
+}
+
+// ── In-Memory Teacher Admin State (Homework, Announcements, Auth) ───────────
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const adminSessions = new Map(); // token -> { createdAt, expiresAt }
+let localAdminPasswordRecord = null; // { salt, hash } using scrypt
+let pinnedAssignment = null;
+let assignmentHistory = [];
+let activeAnnouncement = null;
+
+function scryptHash(password, salt) {
+  return crypto.scryptSync(String(password), salt, 64).toString("hex");
+}
+
+function verifyPasswordHash(password, record) {
+  if (!record || !record.salt || !record.hash) return false;
+  const derived = crypto.scryptSync(String(password), record.salt, 64);
+  const stored = Buffer.from(record.hash, "hex");
+  if (derived.length !== stored.length) return false;
+  return crypto.timingSafeEqual(derived, stored);
+}
+
+function getEnvAdminPassword() {
+  return String(process.env.ADMIN_PASSWORD || "").trim();
+}
+
+function getAuthMode() {
+  return getEnvAdminPassword() ? "env" : "local";
+}
+
+function pruneExpiredSessions() {
+  const now = Date.now();
+  for (const [tok, sess] of adminSessions.entries()) {
+    if (!sess || sess.expiresAt <= now) {
+      adminSessions.delete(tok);
+    }
+  }
+}
+
+function extractBearer(req) {
+  const raw = String(req.headers.authorization || "").trim();
+  if (!raw.toLowerCase().startsWith("bearer ")) return "";
+  return raw.slice(7).trim();
+}
+
+function getValidSession(req) {
+  pruneExpiredSessions();
+  const token = extractBearer(req);
+  if (!token) return null;
+  const sess = adminSessions.get(token);
+  if (!sess) return null;
+  return { token, ...sess };
+}
+
+function requireAdmin(req, res, next) {
+  const sess = getValidSession(req);
+  if (!sess) {
+    return res.status(401).json({ ok: false, error: "Unauthorized" });
+  }
+  req.adminSession = sess;
+  return next();
+}
+
+function createAdminSession() {
+  pruneExpiredSessions();
+  const token = crypto.randomBytes(32).toString("hex");
+  const now = Date.now();
+  adminSessions.set(token, {
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  });
+  return token;
+}
+
+// ── Health & Room Lookup ────────────────────────────────────────────────────
 app.get("/health", (_req, res) => {
   res.json({
     ok: true,
-    phase: 4,
-    service: "mrsheyhaki-multiplayer",
+    service: "mrsheyhaki-web",
     time: new Date().toISOString(),
     rooms: roomManager.stats().rooms,
-    supabaseConfigured: !!(
-      config.supabaseUrl &&
-      config.supabaseAnonKey &&
-      !config.supabaseAnonKey.includes("your_anon")
-    ),
+    supabaseConfigured: Boolean(getSupabase()),
+    geminiConfigured: Boolean(String(process.env.GEMINI_API_KEY || "").trim()),
   });
 });
 
@@ -57,254 +176,269 @@ app.get("/api/rooms/:code", (req, res) => {
   return res.json({
     ok: true,
     code: room.code,
-    gameType: room.gameType,
+    gameType: room.gameType || "a-an-swipe",
     status: room.status,
-    playerCount: room.players.length,
+    players: room.players ? room.players.length : 0,
     maxPlayers: room.maxPlayers,
   });
 });
 
-// ── Teacher Admin API (/api/admin/*) ───────────────────────────────────────
-
-const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
-const adminSessions = new Map();
-let adminPasswordHash = null;
-
-function hashPassword(password, saltHex) {
-  const salt = saltHex || crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
-  return `${salt}:${derived}`;
-}
-
-function verifyPassword(password, storedHash) {
-  if (!storedHash || !storedHash.includes(":")) return false;
-  const [salt, expectedHex] = storedHash.split(":");
-  const actualBuf = crypto.scryptSync(String(password), salt, 64);
-  const expectedBuf = Buffer.from(expectedHex, "hex");
-  if (actualBuf.length !== expectedBuf.length) return false;
-  return crypto.timingSafeEqual(actualBuf, expectedBuf);
-}
-
-if (process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length > 0) {
-  adminPasswordHash = hashPassword(process.env.ADMIN_PASSWORD.trim());
-}
-
-function issueAdminToken() {
-  const token = crypto.randomBytes(32).toString("hex");
-  adminSessions.set(token, Date.now() + ADMIN_TOKEN_TTL_MS);
-  return token;
-}
-
-function extractBearer(req) {
-  const raw = String(req.headers.authorization || "");
-  if (raw.toLowerCase().startsWith("bearer ")) {
-    return raw.slice(7).trim();
-  }
-  return "";
-}
-
-function isAdminAuthenticated(req) {
-  const token = extractBearer(req);
-  if (!token) return false;
-  const expiresAt = adminSessions.get(token);
-  if (!expiresAt) return false;
-  if (Date.now() > expiresAt) {
-    adminSessions.delete(token);
-    return false;
-  }
-  return true;
-}
-
-app.get("/api/admin/status", (req, res) => {
-  res.json({
-    ok: true,
-    needsSetup: !adminPasswordHash,
-    authenticated: isAdminAuthenticated(req),
-  });
+// Support short room invite links: /j/:code
+app.get(["/j/:code", "/j/:code/"], (_req, res) => {
+  res.sendFile(path.join(__dirname, "j", "index.html"));
 });
 
-app.post("/api/admin/setup", (req, res) => {
-  if (adminPasswordHash) {
-    return res
-      .status(409)
-      .json({ ok: false, error: "Admin password is already configured." });
-  }
-  const password = String(req.body?.password || "");
-  if (password.length < 8) {
-    return res
-      .status(400)
-      .json({ ok: false, error: "Password must be at least 8 characters." });
-  }
-  adminPasswordHash = hashPassword(password);
-  const token = issueAdminToken();
-  return res.json({ ok: true, token });
-});
+// ── Existing AI & Exam Routes ───────────────────────────────────────────────
+app.use(createIsHeSheRouter());
+app.use(createStarterExamRouter());
+app.use(createUnit1ExamRouter());
 
-app.post("/api/admin/login", (req, res) => {
-  if (!adminPasswordHash) {
-    return res.status(400).json({
+// ── AI Writing Coach (/api/writing/feedback) ────────────────────────────────
+app.post("/api/writing/feedback", async (req, res) => {
+  const text = String(req.body?.text || "").trim();
+  const targetLevel = String(req.body?.targetLevel || "A2").trim().slice(0, 12);
+  const promptTitle = String(req.body?.promptTitle || "Free Writing").trim().slice(0, 120);
+  const promptDescription = String(req.body?.promptDescription || "").trim().slice(0, 500);
+
+  if (text.length < 15) {
+    return res.status(400).json({ ok: false, error: "Please write at least 15 characters." });
+  }
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(503).json({
       ok: false,
-      needsSetup: true,
-      error: "Admin password has not been configured yet.",
+      error: "AI Writing Coach requires GEMINI_API_KEY to be configured on the server.",
     });
   }
-  const password = String(req.body?.password || "");
-  if (!verifyPassword(password, adminPasswordHash)) {
-    return res.status(401).json({ ok: false, error: "Incorrect password." });
+
+  const prompt = `You are an encouraging, precise CEFR English writing teacher evaluating a student's short draft.
+Target CEFR Level: ${targetLevel}
+Task Title: ${promptTitle}
+Task Prompt: ${promptDescription}
+
+Student Draft:
+"""
+${text.slice(0, 4000)}
+"""
+
+Evaluate the writing strictly and constructively for a ${targetLevel} learner.
+Return ONLY valid JSON matching this exact structure:
+{
+  "estimatedCefr": "A1" | "A2" | "B1" | "B2",
+  "overallScore": integer from 0 to 100,
+  "summary": "2-3 encouraging, clear sentences summarizing strengths and main next step",
+  "rubric": {
+    "grammar": { "score": 1-5, "comment": "short comment" },
+    "vocabulary": { "score": 1-5, "comment": "short comment" },
+    "organization": { "score": 1-5, "comment": "short comment" },
+    "mechanics": { "score": 1-5, "comment": "short comment" }
+  },
+  "grammarMistakes": [
+    { "original": "exact short phrase from student text", "correction": "corrected phrase", "explanation": "simple learner-friendly rule" }
+  ],
+  "spellingErrors": [
+    { "misspelled": "exact misspelled word from text", "correction": "correct word", "context": "short snippet around it" }
+  ],
+  "vocabularySuggestions": [
+    { "original": "word or phrase from text", "suggestion": "better/natural alternative", "reason": "why it fits better", "example": "short example sentence" }
+  ],
+  "organizationFeedback": {
+    "strengths": ["short point"],
+    "improvements": ["short point"],
+    "linkingWordsSuggested": ["e.g. However", "For example"]
+  },
+  "improvedVersion": "Natural revised version of the student's text at ${targetLevel} level preserving their ideas"
+}`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-4-hydrogen",
+      contents: prompt,
+      config: { responseMimeType: "application/json" },
+    });
+    const raw = response?.text;
+    if (!raw) {
+      return res.status(502).json({ ok: false, error: "Empty response from AI Writing Coach." });
+    }
+    const parsed = JSON.parse(raw);
+    return res.json({ ok: true, feedback: parsed });
+  } catch (err) {
+    console.error("[writing/feedback] Gemini error:", err?.message || err);
+    return res.status(502).json({ ok: false, error: "Could not analyze writing right now." });
   }
-  const token = issueAdminToken();
-  return res.json({ ok: true, token });
 });
 
-app.post("/api/admin/logout", (req, res) => {
-  const token = extractBearer(req);
-  if (token) adminSessions.delete(token);
-  res.json({ ok: true });
-});
-
-// ── Homework / Assigned Games (/api/assignments) ───────────────────────────
-
-const DATA_DIR = path.join(__dirname, ".data");
-const ASSIGNMENTS_FILE = path.join(DATA_DIR, "assignments.json");
-
-function loadStoredAssignment() {
-  try {
-    if (fs.existsSync(ASSIGNMENTS_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(ASSIGNMENTS_FILE, "utf8"));
-      if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-        return parsed;
-      }
-    }
-  } catch (_err) {}
-  return null;
-}
-
-function persistAssignment(data) {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    if (!data) {
-      if (fs.existsSync(ASSIGNMENTS_FILE)) fs.unlinkSync(ASSIGNMENTS_FILE);
-    } else {
-      fs.writeFileSync(ASSIGNMENTS_FILE, JSON.stringify(data, null, 2), "utf8");
-    }
-  } catch (_err) {}
-}
-
-let currentAssignment = loadStoredAssignment();
-
+// ── Public Assignments & Announcements ──────────────────────────────────────
 app.get("/api/assignments", (_req, res) => {
   res.json({
     ok: true,
-    assignment: currentAssignment || null,
+    assignment: pinnedAssignment,
+    assignmentHistory,
   });
 });
 
-app.post("/api/assignments", (req, res) => {
-  if (!isAdminAuthenticated(req)) {
-    return res.status(401).json({ ok: false, error: "Unauthorized" });
-  }
-  if (req.body && req.body.clear) {
-    currentAssignment = null;
-    persistAssignment(null);
-    return res.json({ ok: true, assignment: null });
+app.post("/api/assignments", requireAdmin, (req, res) => {
+  const body = req.body || {};
+  if (body.clear) {
+    pinnedAssignment = null;
+    return res.json({ ok: true, assignment: null, assignmentHistory });
   }
 
-  const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
-  const cleanItems = [];
-  const seen = new Set();
-  for (const item of rawItems) {
-    if (!item || typeof item !== "object") continue;
-    const id = String(item.id || "").trim().slice(0, 120);
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    cleanItems.push({
-      id,
-      title: String(item.title || id).trim().slice(0, 120),
-      category: String(item.category || "General").trim().slice(0, 48),
-      course: String(item.course || "").trim().slice(0, 80),
-      url: String(item.url || "").trim().slice(0, 260),
-    });
-    if (cleanItems.length >= 24) break;
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  if (!rawItems.length) {
+    return res.status(400).json({ ok: false, error: "Select at least 1 game." });
   }
+
+  const cleanItems = rawItems
+    .slice(0, 24)
+    .map((it) => {
+      if (typeof it === "string") return { id: it.trim() };
+      if (!it || typeof it !== "object" || !it.id) return null;
+      return {
+        id: String(it.id).trim(),
+        title: it.title ? String(it.title).slice(0, 100) : undefined,
+        category: it.category ? String(it.category).slice(0, 40) : undefined,
+        course: it.course ? String(it.course).slice(0, 60) : undefined,
+        url: it.url ? String(it.url).slice(0, 200) : undefined,
+      };
+    })
+    .filter(Boolean);
 
   if (!cleanItems.length) {
-    return res.status(400).json({ ok: false, error: "Select at least 1 game to assign." });
+    return res.status(400).json({ ok: false, error: "No valid games provided." });
   }
 
-  const next = {
-    id: crypto.randomBytes(6).toString("hex"),
-    title: String(req.body?.title || "This Week's Assigned Games").trim().slice(0, 80) || "This Week's Assigned Games",
-    note: String(req.body?.note || "").trim().slice(0, 180),
+  pinnedAssignment = {
+    id: "hw-" + Date.now(),
+    title: String(body.title || "This Week's Assigned Games").trim().slice(0, 80),
+    note: String(body.note || "").trim().slice(0, 180),
     updatedAt: Date.now(),
     items: cleanItems,
   };
-  currentAssignment = next;
-  persistAssignment(next);
-  return res.json({ ok: true, assignment: currentAssignment });
+
+  const sig = pinnedAssignment.title + "|" + pinnedAssignment.items.map((i) => i.id).join(",");
+  assignmentHistory = [
+    pinnedAssignment,
+    ...assignmentHistory.filter(
+      (h) => h && h.title + "|" + (h.items || []).map((i) => i.id).join(",") !== sig
+    ),
+  ].slice(0, 10);
+
+  return res.json({
+    ok: true,
+    assignment: pinnedAssignment,
+    assignmentHistory,
+  });
 });
 
-let adminSupabase = null;
-function getAdminSupabase() {
-  if (adminSupabase) return adminSupabase;
-  if (!config.supabaseUrl || !config.supabaseAnonKey) return null;
-  adminSupabase = createClient(config.supabaseUrl, config.supabaseAnonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  return adminSupabase;
+app.get("/api/announcement", (_req, res) => {
+  res.json({ ok: true, announcement: activeAnnouncement });
+});
+
+// ── Supabase Activity & Leaderboard Aggregation ─────────────────────────────
+const LB_CACHE_TTL_MS = 60 * 1000;
+let lbCache = { at: 0, data: null };
+
+function parseMs(val) {
+  if (val == null || val === "") return 0;
+  if (typeof val === "number" && Number.isFinite(val)) return val > 1e12 ? val : val * 1000;
+  const n = Number(val);
+  if (Number.isFinite(n) && n > 0) return n > 1e12 ? n : n * 1000;
+  const parsed = Date.parse(String(val));
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function toMs(val) {
-  if (!val) return 0;
-  if (typeof val === "number" && Number.isFinite(val)) return val;
-  const ms = new Date(val).getTime();
-  return Number.isFinite(ms) ? ms : 0;
+function splitNameAndClass(raw) {
+  const clean = String(raw || "").trim();
+  const idx = clean.indexOf(" · ");
+  if (idx > 0) {
+    return {
+      name: clean.slice(0, idx).trim(),
+      classCode: clean.slice(idx + 3).trim().slice(0, 16),
+    };
+  }
+  return { name: clean, classCode: "" };
 }
 
-function dayKeyFromMs(ms) {
-  if (!ms) return "";
-  const d = new Date(ms);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toISOString().slice(0, 10);
+function prettyGameTitle(gid, gname) {
+  if (gname && String(gname).trim()) return String(gname).trim();
+  return String(gid || "Game")
+    .replace(/[-_]+/g, " ")
+    .replace(/\b[a-z]/g, (c) => c.toUpperCase());
 }
 
-function prevDayKey(dayKey) {
-  const parts = String(dayKey || "").split("-");
-  if (parts.length !== 3) return "";
-  const d = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
+function inferCategory(gid, cat) {
+  if (cat && cat !== "General") return cat;
+  const id = String(gid || "").toLowerCase();
+  if (id.includes("grammar") || id.startsWith("be") || id.includes("present") || id.includes("past") || id.includes("wh-") || id.includes("nouns") || id.includes("phrasal")) {
+    return "Grammar";
+  }
+  if (id.includes("vocab") || id.includes("food") || id.includes("clothes") || id.includes("color") || id.includes("family")) {
+    return "Vocabulary";
+  }
+  if (id.includes("listen")) return "Listening";
+  if (id.includes("read")) return "Reading";
+  if (id.includes("writ")) return "Writing";
+  if (id.includes("speak")) return "Speaking";
+  return "General";
 }
 
-function computeStreakFromDays(daySet) {
-  const days = Array.from(daySet || []).sort();
-  const today = new Date().toISOString().slice(0, 10);
-  const yesterday = prevDayKey(today);
+function computeStreak(timestamps) {
+  if (!timestamps || !timestamps.length) return { current: 0, best: 0 };
+  const daysSet = new Set();
+  for (const ms of timestamps) {
+    if (ms > 0) daysSet.add(new Date(ms).toISOString().slice(0, 10));
+  }
+  const sorted = Array.from(daysSet).sort();
+  if (!sorted.length) return { current: 0, best: 0 };
+  let best = 1;
+  let run = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    if (Date.parse(sorted[i] + "T00:00:00Z") - Date.parse(sorted[i - 1] + "T00:00:00Z") === 86400000) {
+      run += 1;
+      if (run > best) best = run;
+    } else {
+      run = 1;
+    }
+  }
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const yestStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const lastDay = sorted[sorted.length - 1];
   let current = 0;
-  let cursor = daySet.has(today) ? today : (daySet.has(yesterday) ? yesterday : "");
-  while (cursor && daySet.has(cursor)) {
-    current += 1;
-    cursor = prevDayKey(cursor);
+  if (lastDay === todayStr || lastDay === yestStr) {
+    current = 1;
+    for (let j = sorted.length - 1; j > 0; j--) {
+      if (Date.parse(sorted[j] + "T00:00:00Z") - Date.parse(sorted[j - 1] + "T00:00:00Z") === 86400000) {
+        current += 1;
+      } else {
+        break;
+      }
+    }
   }
-  let best = 0;
-  let run = 0;
-  let prev = "";
-  for (const d of days) {
-    if (prev && prevDayKey(d) === prev) run += 1;
-    else run = 1;
-    if (run > best) best = run;
-    prev = d;
-  }
-  return { current, best: Math.max(best, current), activeDays: days.length };
+  return { current, best };
 }
 
-app.get("/api/admin/activity", async (req, res) => {
-  if (!isAdminAuthenticated(req)) {
-    return res.status(401).json({ ok: false, error: "Unauthorized" });
+function rankForXp(xp) {
+  const tiers = [
+    { tier: 1, name: "Bronze Novice", icon: "🥉", minXp: 0 },
+    { tier: 2, name: "Silver Explorer", icon: "🥈", minXp: 150 },
+    { tier: 3, name: "Gold Challenger", icon: "🥇", minXp: 450 },
+    { tier: 4, name: "Platinum Scholar", icon: "💠", minXp: 1000 },
+    { tier: 5, name: "Diamond Legend", icon: "👑", minXp: 2000 },
+  ];
+  let cur = tiers[0];
+  for (const r of tiers) {
+    if (xp >= r.minXp) cur = r;
   }
+  return cur;
+}
 
-  const sb = getAdminSupabase();
+async function fetchSupabaseActivityData() {
+  const sb = getSupabase();
+  const now = Date.now();
+  const DAY_MS = 86400000;
+  const WEEK_MS = 7 * DAY_MS;
   const warnings = [];
   let profiles = [];
   let progressRows = [];
@@ -313,182 +447,230 @@ app.get("/api/admin/activity", async (req, res) => {
   if (!sb) {
     warnings.push("Supabase is not configured.");
   } else {
-    const [profRes, progRes, scoreRes] = await Promise.all([
+    const [pRes, gRes, sRes] = await Promise.all([
       sb
         .from("profiles")
         .select("id,username,display_name,created_at")
         .order("created_at", { ascending: false })
-        .limit(1000),
+        .limit(500)
+        .then((r) => {
+          if (r.error) warnings.push("profiles: " + r.error.message);
+          return r.data || [];
+        })
+        .catch(() => {
+          warnings.push("Could not query profiles.");
+          return [];
+        }),
       sb
         .from("game_progress")
         .select("*")
         .order("last_at", { ascending: false })
-        .limit(3000),
+        .limit(2000)
+        .then((r) => {
+          if (r.error) warnings.push("game_progress: " + r.error.message);
+          return r.data || [];
+        })
+        .catch(() => {
+          warnings.push("Could not query game_progress.");
+          return [];
+        }),
       sb
         .from("scores")
         .select("*")
         .order("at", { ascending: false })
-        .limit(1500),
+        .limit(1000)
+        .then((r) => {
+          if (r.error) warnings.push("scores: " + r.error.message);
+          return r.data || [];
+        })
+        .catch(() => {
+          warnings.push("Could not query scores.");
+          return [];
+        }),
     ]);
-
-    if (profRes.error) warnings.push(`profiles: ${profRes.error.message}`);
-    else profiles = profRes.data || [];
-
-    if (progRes.error) warnings.push(`game_progress: ${progRes.error.message}`);
-    else progressRows = progRes.data || [];
-
-    if (scoreRes.error) warnings.push(`scores: ${scoreRes.error.message}`);
-    else scoreRows = scoreRes.data || [];
+    profiles = pRes;
+    progressRows = gRes;
+    scoreRows = sRes;
   }
 
-  const now = Date.now();
-  const DAY_MS = 24 * 60 * 60 * 1000;
-  const WEEK_MS = 7 * DAY_MS;
-
   const studentMap = new Map();
-  const gameStatsMap = new Map();
-
   function ensureStudent(key, defaults) {
     if (!studentMap.has(key)) {
       studentMap.set(key, {
         key,
-        registered: Boolean(defaults.registered),
+        userId: defaults.userId || null,
+        displayName: defaults.displayName || defaults.username || "Student",
         username: defaults.username || "",
-        displayName: defaults.displayName || defaults.username || "Player",
+        classCode: defaults.classCode || "",
+        registered: Boolean(defaults.registered),
         joinedAt: defaults.joinedAt || 0,
         lastActiveAt: 0,
-        active24h: false,
-        active7d: false,
-        totalStars: 0,
-        gamesPlayed: 0,
-        completedGames: 0,
-        totalPlays: 0,
-        avgAccuracy: 0,
-        totalScore: 0,
-        games: [],
+        gamesMap: new Map(),
         recentScores: [],
-        streak: { current: 0, best: 0, activeDays: 0 },
-        _gamesMap: new Map(),
-        _daySet: new Set(),
+        activityDates: [],
       });
+    } else if (defaults.classCode && !studentMap.get(key).classCode) {
+      studentMap.get(key).classCode = defaults.classCode;
     }
     return studentMap.get(key);
   }
 
+  function ensureGameEntry(st, gid, gname, cat) {
+    const id = String(gid || "game");
+    if (!st.gamesMap.has(id)) {
+      st.gamesMap.set(id, {
+        id,
+        name: prettyGameTitle(id, gname),
+        category: inferCategory(id, cat),
+        stars: 0,
+        bestScore: 0,
+        maxScore: 0,
+        bestTimeMs: 0,
+        accuracy: 0,
+        plays: 0,
+        completed: false,
+        lastAt: 0,
+      });
+    } else {
+      const g = st.gamesMap.get(id);
+      if (gname && (!g.name || g.name === id)) g.name = prettyGameTitle(id, gname);
+      if (cat && g.category === "General") g.category = inferCategory(id, cat);
+    }
+    return st.gamesMap.get(id);
+  }
+
   for (const p of profiles) {
-    const key = `user:${p.id}`;
-    ensureStudent(key, {
-      registered: true,
+    if (!p || !p.id) continue;
+    const parsed = splitNameAndClass(p.display_name || p.username || "Student");
+    ensureStudent("reg:" + p.id, {
+      userId: p.id,
+      displayName: parsed.name || p.username || "Student",
       username: p.username || "",
-      displayName: p.display_name || p.username || "Student",
-      joinedAt: toMs(p.created_at),
+      classCode: parsed.classCode,
+      registered: true,
+      joinedAt: parseMs(p.created_at),
     });
   }
 
   for (const r of progressRows) {
-    const key = r.user_id ? `user:${r.user_id}` : `guest:${r.game_id}`;
-    const student = ensureStudent(key, {
-      registered: Boolean(r.user_id),
-      displayName: r.user_id ? "Student" : "Guest",
+    if (!r || !r.user_id) continue;
+    const st = ensureStudent("reg:" + r.user_id, {
+      userId: r.user_id,
+      displayName: "Student " + String(r.user_id).slice(0, 6),
+      username: "",
+      classCode: "",
+      registered: true,
       joinedAt: 0,
     });
-    const lastAt = toMs(r.last_at);
-    if (lastAt > student.lastActiveAt) student.lastActiveAt = lastAt;
-    const dayStr = dayKeyFromMs(lastAt);
-    if (dayStr) student._daySet.add(dayStr);
-
-    const gid = r.game_id || "game";
-    const gname = r.game_name || gid;
-    const cat = r.category || "General";
-    const stars = Math.max(0, Math.min(3, Number(r.stars) || 0));
-    const plays = Number(r.plays) || 0;
-    const bestScore = Number(r.best_score) || 0;
-    const maxScore = Number(r.max_score) || 0;
-    const acc = Number(r.best_accuracy) || 0;
-
-    student._gamesMap.set(gid, {
-      id: gid,
-      name: gname,
-      category: cat,
-      stars,
-      bestScore,
-      maxScore,
-      bestTimeMs: 0,
-      accuracy: acc,
-      plays,
-      lastAt,
-      completed: Boolean(r.completed) || stars > 0,
-    });
-
-    if (!gameStatsMap.has(gid)) {
-      gameStatsMap.set(gid, {
-        id: gid,
-        name: gname,
-        category: cat,
-        totalPlays: 0,
-        accSum: 0,
-        accCount: 0,
-      });
-    }
-    const gs = gameStatsMap.get(gid);
-    gs.totalPlays += plays;
-    if (acc > 0) {
-      gs.accSum += acc;
-      gs.accCount += 1;
-    }
+    const lastAt = parseMs(r.last_at);
+    if (lastAt > 0) st.activityDates.push(lastAt);
+    if (lastAt > st.lastActiveAt) st.lastActiveAt = lastAt;
+    const g = ensureGameEntry(st, r.game_id, r.game_name, r.category);
+    g.stars = Math.max(g.stars, Math.min(3, Number(r.stars) || 0));
+    g.bestScore = Math.max(g.bestScore, Number(r.best_score) || 0);
+    g.maxScore = Math.max(g.maxScore, Number(r.max_score) || 0);
+    g.accuracy = Math.max(g.accuracy, Number(r.best_accuracy) || 0);
+    g.plays = Math.max(g.plays, Number(r.plays) || 0);
+    g.completed = Boolean(g.completed || r.completed || g.stars > 0);
+    if (lastAt > g.lastAt) g.lastAt = lastAt;
   }
 
   const recentActivity = [];
-
   for (const s of scoreRows) {
-    const key = s.user_id
-      ? `user:${s.user_id}`
-      : `guest:${String(s.name || "Guest").toLowerCase()}`;
-    const student = ensureStudent(key, {
-      registered: Boolean(s.user_id),
-      displayName: s.name || "Guest",
-      joinedAt: 0,
-    });
-    const at = toMs(s.at) || toMs(s.created_at);
-    if (at > student.lastActiveAt) student.lastActiveAt = at;
-    const scoreDay = dayKeyFromMs(at);
-    if (scoreDay) student._daySet.add(scoreDay);
-
+    if (!s) continue;
+    const at = parseMs(s.at) || parseMs(s.created_at);
+    const gid = s.game_id || "game";
+    const gname = prettyGameTitle(gid, s.game_name);
     const score = Number(s.score) || 0;
     const maxScore = s.max_score != null ? Number(s.max_score) : 0;
     const timeMs = s.time_ms != null ? Number(s.time_ms) : 0;
-    const acc = maxScore > 0 ? Math.round((score / maxScore) * 100) : null;
-    const gid = s.game_id || "game";
-    const gname = s.game_name || gid;
-
-    student.totalScore += score;
-    student.recentScores.push({
+    const accuracy =
+      maxScore > 0 ? Math.max(0, Math.min(100, Math.round((score / maxScore) * 100))) : null;
+    const parsedScore = splitNameAndClass(s.name);
+    let st;
+    if (s.user_id) {
+      st = ensureStudent("reg:" + s.user_id, {
+        userId: s.user_id,
+        displayName: parsedScore.name || "Student",
+        username: "",
+        classCode: parsedScore.classCode,
+        registered: true,
+        joinedAt: at,
+      });
+    } else {
+      const cleanName = parsedScore.name || "Guest";
+      const gKey =
+        "guest:" +
+        cleanName.toLowerCase() +
+        (parsedScore.classCode ? "|" + parsedScore.classCode.toLowerCase() : "");
+      st = ensureStudent(gKey, {
+        displayName: cleanName,
+        username: "",
+        classCode: parsedScore.classCode,
+        registered: false,
+        joinedAt: at,
+      });
+    }
+    if (at > 0) st.activityDates.push(at);
+    if (at > st.lastActiveAt) st.lastActiveAt = at;
+    const g = ensureGameEntry(st, gid, gname, null);
+    if (score >= g.bestScore) {
+      g.bestScore = score;
+      if (maxScore > 0) g.maxScore = maxScore;
+    } else if (maxScore > g.maxScore) {
+      g.maxScore = maxScore;
+    }
+    if (timeMs > 0 && (g.bestTimeMs === 0 || timeMs < g.bestTimeMs)) g.bestTimeMs = timeMs;
+    if (accuracy != null && accuracy > g.accuracy) g.accuracy = accuracy;
+    if (!st.registered) g.plays += 1;
+    else if (g.plays === 0) g.plays = 1;
+    if (at > g.lastAt) g.lastAt = at;
+    st.recentScores.push({ gameId: gid, gameName: gname, score, maxScore, timeMs, accuracy, at });
+    recentActivity.push({
+      studentKey: st.key,
+      studentName: st.displayName,
+      classCode: st.classCode || "",
       gameId: gid,
       gameName: gname,
+      category: g.category,
       score,
       maxScore,
       timeMs,
-      at,
-    });
-
-    const existingGame = student._gamesMap.get(gid);
-    if (existingGame) {
-      if (timeMs > 0 && (!existingGame.bestTimeMs || timeMs < existingGame.bestTimeMs)) {
-        existingGame.bestTimeMs = timeMs;
-      }
-      if (at > existingGame.lastAt) existingGame.lastAt = at;
-    }
-
-    recentActivity.push({
-      studentName: student.displayName || s.name || "Player",
-      gameId: gid,
-      gameName: gname,
-      score,
-      maxScore,
-      accuracy: acc,
+      accuracy,
       at,
     });
   }
+
+  recentActivity.sort((a, b) => b.at - a.at);
+
+  const pulseDays = new Map();
+  const pulseOrder = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now - i * DAY_MS);
+    const dk = d.toISOString().slice(0, 10);
+    pulseOrder.push(dk);
+    pulseDays.set(dk, {
+      date: dk,
+      label: d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+      submissions: 0,
+      activeKeys: new Set(),
+    });
+  }
+  for (const act of recentActivity) {
+    if (!act.at) continue;
+    const dk = new Date(act.at).toISOString().slice(0, 10);
+    if (pulseDays.has(dk)) {
+      const b = pulseDays.get(dk);
+      b.submissions += 1;
+      b.activeKeys.add(act.studentKey);
+    }
+  }
+
+  const gameAgg = new Map();
+  const skillAgg = new Map();
+  const classSet = new Set();
+  const gamesLeaderboardMap = {};
+  const overall = [];
 
   let registeredCount = 0;
   let guestCount = 0;
@@ -502,61 +684,271 @@ app.get("/api/admin/activity", async (req, res) => {
 
   const students = [];
   for (const st of studentMap.values()) {
-    st.games = Array.from(st._gamesMap.values()).sort((a, b) => b.lastAt - a.lastAt);
-    st.streak = computeStreakFromDays(st._daySet);
-    delete st._gamesMap;
-    delete st._daySet;
+    const games = Array.from(st.gamesMap.values()).sort((a, b) => b.lastAt - a.lastAt);
+    st.recentScores.sort((a, b) => b.at - a.at);
+    if (st.classCode) classSet.add(st.classCode);
+    for (const ms of st.activityDates) {
+      if (!ms) continue;
+      const dk = new Date(ms).toISOString().slice(0, 10);
+      if (pulseDays.has(dk)) pulseDays.get(dk).activeKeys.add(st.key);
+    }
 
-    st.gamesPlayed = st.games.length;
-    st.completedGames = st.games.filter((g) => g.completed).length;
-    st.totalStars = st.games.reduce((sum, g) => sum + g.stars, 0);
-    st.totalPlays = st.games.reduce((sum, g) => sum + g.plays, 0) || st.recentScores.length;
+    let stStars = 0;
+    let stPlays = 0;
+    let stCompleted = 0;
+    let stScore = 0;
+    let threeStar = 0;
+    let accSum = 0;
+    let accCnt = 0;
 
-    const accGames = st.games.filter((g) => g.accuracy > 0);
-    st.avgAccuracy = accGames.length
-      ? Math.round(accGames.reduce((sum, g) => sum + g.accuracy, 0) / accGames.length)
-      : 0;
+    for (const g of games) {
+      stStars += g.stars;
+      stPlays += g.plays;
+      if (g.stars >= 3) threeStar += 1;
+      if (g.completed || g.stars > 0) stCompleted += 1;
+      const effectivePoints = g.bestScore > 0 ? g.bestScore : g.stars * 10 + (g.completed ? 5 : 0);
+      stScore += effectivePoints;
+      if (g.accuracy > 0) {
+        accSum += g.accuracy;
+        accCnt += 1;
+        classAccSum += g.accuracy;
+        classAccCount += 1;
+      }
 
-    st.active24h = st.lastActiveAt > 0 && now - st.lastActiveAt <= DAY_MS;
-    st.active7d = st.lastActiveAt > 0 && now - st.lastActiveAt <= WEEK_MS;
+      if (!gamesLeaderboardMap[g.id]) gamesLeaderboardMap[g.id] = [];
+      gamesLeaderboardMap[g.id].push({
+        key: st.key,
+        userId: st.userId,
+        name: st.displayName,
+        username: st.username,
+        classCode: st.classCode,
+        registered: st.registered,
+        score: g.bestScore > 0 ? g.bestScore : effectivePoints,
+        rawScore: g.bestScore,
+        maxScore: g.maxScore,
+        accuracy: g.accuracy,
+        stars: g.stars,
+        plays: g.plays,
+        timeMs: g.bestTimeMs || null,
+        lastAt: g.lastAt,
+      });
+
+      if (!gameAgg.has(g.id)) {
+        gameAgg.set(g.id, {
+          id: g.id,
+          name: g.name,
+          category: g.category,
+          players: 0,
+          completedPlayers: 0,
+          totalPlays: 0,
+          totalStars: 0,
+          accSum: 0,
+          accCnt: 0,
+          lastAt: 0,
+        });
+      }
+      const ga = gameAgg.get(g.id);
+      ga.players += 1;
+      if (g.completed || g.stars > 0) ga.completedPlayers += 1;
+      ga.totalPlays += g.plays || 1;
+      ga.totalStars += g.stars || 0;
+      if (g.lastAt > ga.lastAt) ga.lastAt = g.lastAt;
+      if (g.accuracy > 0) {
+        ga.accSum += g.accuracy;
+        ga.accCnt += 1;
+      }
+
+      const sk = g.category || "General";
+      if (!skillAgg.has(sk)) {
+        skillAgg.set(sk, {
+          skill: sk,
+          gamesSet: new Set(),
+          playersSet: new Set(),
+          totalPlays: 0,
+          totalStars: 0,
+          accSum: 0,
+          accCnt: 0,
+        });
+      }
+      const sa = skillAgg.get(sk);
+      sa.gamesSet.add(g.id);
+      sa.playersSet.add(st.key);
+      sa.totalPlays += g.plays || 1;
+      sa.totalStars += g.stars || 0;
+      if (g.accuracy > 0) {
+        sa.accSum += g.accuracy;
+        sa.accCnt += 1;
+      }
+    }
+
+    const active24h = st.lastActiveAt > 0 && now - st.lastActiveAt <= DAY_MS;
+    const active7d = st.lastActiveAt > 0 && now - st.lastActiveAt <= WEEK_MS;
+    const streak = computeStreak(st.activityDates);
+    const avgAccuracy = accCnt ? Math.round(accSum / accCnt) : 0;
+    const xp =
+      stPlays * 12 +
+      games.length * 40 +
+      (stStars * 25 + threeStar * 35) +
+      (accCnt >= 2 ? (avgAccuracy >= 90 ? 140 : avgAccuracy >= 80 ? 80 : avgAccuracy >= 70 ? 40 : 0) : 0) +
+      (streak.best || 0) * 15;
+    const rank = rankForXp(xp);
 
     if (st.registered) {
       registeredCount += 1;
-      if (!st.active7d) inactiveCount += 1;
+      if (!active7d) inactiveCount += 1;
     } else {
       guestCount += 1;
     }
-    if (st.active24h) active24hCount += 1;
-    if (st.active7d) active7dCount += 1;
+    if (active24h) active24hCount += 1;
+    if (active7d) active7dCount += 1;
+    totalPlays += stPlays;
+    totalStars += stStars;
 
-    totalPlays += st.totalPlays;
-    totalStars += st.totalStars;
-    if (st.avgAccuracy > 0) {
-      classAccSum += st.avgAccuracy;
-      classAccCount += 1;
+    students.push({
+      key: st.key,
+      displayName: st.displayName,
+      username: st.username,
+      classCode: st.classCode,
+      registered: st.registered,
+      active24h,
+      active7d,
+      lastActiveAt: st.lastActiveAt,
+      joinedAt: st.joinedAt,
+      xp,
+      rankTier: rank.tier,
+      rankName: rank.name,
+      rankIcon: rank.icon,
+      totalStars: stStars,
+      gamesPlayed: games.length,
+      completedGames: stCompleted,
+      totalPlays: stPlays,
+      avgAccuracy,
+      totalScore: stScore,
+      streak,
+      games,
+      recentScores: st.recentScores.slice(0, 12),
+    });
+
+    if (games.length > 0) {
+      overall.push({
+        key: st.key,
+        userId: st.userId,
+        name: st.displayName,
+        username: st.username,
+        classCode: st.classCode,
+        registered: st.registered,
+        xp,
+        rankTier: rank.tier,
+        rankName: rank.name,
+        rankIcon: rank.icon,
+        totalStars: stStars,
+        gamesPlayed: games.length,
+        totalPlays: stPlays,
+        avgAccuracy,
+        totalScore: stScore,
+        streakCurrent: streak.current,
+        streakBest: streak.best,
+        lastActiveAt: st.lastActiveAt,
+      });
     }
-
-    st.recentScores.sort((a, b) => b.at - a.at);
-    st.recentScores = st.recentScores.slice(0, 10);
-    students.push(st);
   }
 
-  const topGames = Array.from(gameStatsMap.values())
+  overall.sort(
+    (a, b) =>
+      b.xp - a.xp ||
+      b.totalStars - a.totalStars ||
+      b.gamesPlayed - a.gamesPlayed ||
+      b.avgAccuracy - a.avgAccuracy ||
+      a.name.localeCompare(b.name)
+  );
+
+  const gameList = [];
+  for (const gid of Object.keys(gamesLeaderboardMap)) {
+    const rows = gamesLeaderboardMap[gid];
+    rows.sort(
+      (a, b) =>
+        b.stars - a.stars ||
+        b.accuracy - a.accuracy ||
+        b.score - a.score ||
+        (a.timeMs || 1e9) - (b.timeMs || 1e9) ||
+        b.plays - a.plays ||
+        a.name.localeCompare(b.name)
+    );
+    gamesLeaderboardMap[gid] = rows.slice(0, 100);
+    const ga = gameAgg.get(gid);
+    gameList.push({
+      id: gid,
+      title: ga ? ga.name : prettyGameTitle(gid),
+      category: ga ? ga.category : inferCategory(gid),
+      players: rows.length,
+      totalPlays: rows.reduce((acc, r) => acc + (r.plays || 0), 0),
+    });
+  }
+  gameList.sort((a, b) => b.players - a.players || b.totalPlays - a.totalPlays || a.title.localeCompare(b.title));
+
+  const gameStats = Array.from(gameAgg.values())
     .map((g) => ({
       id: g.id,
       name: g.name,
       category: g.category,
+      players: g.players,
+      completedPlayers: g.completedPlayers,
       totalPlays: g.totalPlays,
-      avgAccuracy: g.accCount ? Math.round(g.accSum / g.accCount) : 0,
+      totalStars: g.totalStars,
+      avgAccuracy: g.accCnt ? Math.round(g.accSum / g.accCnt) : 0,
+      lastAt: g.lastAt,
     }))
-    .sort((a, b) => b.totalPlays - a.totalPlays)
-    .slice(0, 10);
+    .sort((a, b) => b.totalPlays - a.totalPlays);
 
-  recentActivity.sort((a, b) => b.at - a.at);
+  const skillStats = Array.from(skillAgg.values())
+    .map((s) => ({
+      skill: s.skill,
+      gamesCount: s.gamesSet.size,
+      activeStudents: s.playersSet.size,
+      totalPlays: s.totalPlays,
+      totalStars: s.totalStars,
+      avgAccuracy: s.accCnt ? Math.round(s.accSum / s.accCnt) : 0,
+    }))
+    .sort((a, b) => b.totalPlays - a.totalPlays);
 
-  return res.json({
+  const dailyPulse = pulseOrder.map((dk) => {
+    const b = pulseDays.get(dk);
+    return {
+      date: b.date,
+      label: b.label,
+      submissions: b.submissions,
+      activeStudents: b.activeKeys.size,
+    };
+  });
+
+  const rooms = roomManager.listRooms();
+  const livePlayersCount = rooms.reduce((acc, r) => acc + (r.players ? r.players.length : 0), 0);
+  const classes = Array.from(classSet).sort();
+
+  const leaderboard = {
     ok: true,
     generatedAt: now,
+    overall: overall.slice(0, 150),
+    games: gamesLeaderboardMap,
+    gameList,
+    classes,
+    summary: {
+      players: overall.length,
+      games: gameList.length,
+      totalPlays,
+      totalStars,
+    },
+  };
+
+  const activity = {
+    ok: true,
+    generatedAt: now,
+    warnings,
+    assignment: pinnedAssignment,
+    assignmentHistory,
+    announcement: activeAnnouncement,
+    classes,
+    rooms,
     summary: {
       totalStudents: students.length,
       registeredCount,
@@ -569,42 +961,229 @@ app.get("/api/admin/activity", async (req, res) => {
       totalStars,
       avgAccuracy: classAccCount ? Math.round(classAccSum / classAccCount) : 0,
       scoreSubmissions: scoreRows.length,
+      liveRoomsCount: rooms.length,
+      livePlayersCount,
     },
     students,
-    topGames,
-    recentActivity: recentActivity.slice(0, 40),
-    assignment: currentAssignment || null,
-    warnings,
+    topGames: gameStats.slice(0, 10),
+    gameStats,
+    skillStats,
+    dailyPulse,
+    recentActivity: recentActivity.slice(0, 120),
+  };
+
+  return { leaderboard, activity };
+}
+
+app.get("/api/leaderboard", async (req, res) => {
+  const force = req.query.refresh === "1";
+  const now = Date.now();
+  if (!force && lbCache.data && now - lbCache.at < LB_CACHE_TTL_MS) {
+    return res.json(lbCache.data);
+  }
+  try {
+    const { leaderboard } = await fetchSupabaseActivityData();
+    lbCache = { at: Date.now(), data: leaderboard };
+    return res.json(leaderboard);
+  } catch (err) {
+    console.error("[leaderboard] Error:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not load leaderboard." });
+  }
+});
+
+// ── Teacher Admin API ───────────────────────────────────────────────────────
+app.get("/api/admin/status", (req, res) => {
+  const authMode = getAuthMode();
+  const needsSetup = authMode === "local" && !localAdminPasswordRecord;
+  const sess = getValidSession(req);
+  res.json({
+    ok: true,
+    authMode,
+    needsSetup,
+    authenticated: Boolean(sess),
+    sessionExpiresAt: sess ? sess.expiresAt : null,
+    activeSessionCount: adminSessions.size,
   });
 });
 
-// ── Short invite links (/j/:code) & Static Site ────────────────────────────
-
-app.get("/j/:code", (_req, res) => {
-  res.sendFile(path.join(__dirname, "j", "index.html"));
+app.post("/api/admin/setup", (req, res) => {
+  if (getAuthMode() === "env") {
+    return res.status(409).json({ ok: false, error: "Admin password is managed by ADMIN_PASSWORD." });
+  }
+  if (localAdminPasswordRecord) {
+    return res.status(409).json({ ok: false, error: "Admin password is already configured." });
+  }
+  const pw = String(req.body?.password || "");
+  if (pw.length < 8) {
+    return res.status(400).json({ ok: false, error: "Password must be at least 8 characters." });
+  }
+  const salt = crypto.randomBytes(16).toString("hex");
+  localAdminPasswordRecord = { salt, hash: scryptHash(pw, salt) };
+  const token = createAdminSession();
+  return res.json({ ok: true, token });
 });
 
-app.use(createIsHeSheRouter());
-app.use(createUnit1ExamRouter());
-app.use(createStarterExamRouter());
+app.post("/api/admin/login", (req, res) => {
+  const authMode = getAuthMode();
+  if (authMode === "local" && !localAdminPasswordRecord) {
+    return res.status(409).json({ ok: false, needsSetup: true, error: "Admin setup required." });
+  }
+  const pw = String(req.body?.password || "");
+  if (!pw) {
+    return res.status(400).json({ ok: false, error: "Password is required." });
+  }
 
-app.use(express.static(__dirname));
+  let valid = false;
+  if (authMode === "env") {
+    const expected = getEnvAdminPassword();
+    const a = Buffer.from(pw);
+    const b = Buffer.from(expected);
+    valid = a.length === b.length && crypto.timingSafeEqual(a, b);
+  } else {
+    valid = verifyPasswordHash(pw, localAdminPasswordRecord);
+  }
 
-// ── HTTP + Socket.IO Server ────────────────────────────────────────────────
+  if (!valid) {
+    return res.status(401).json({ ok: false, error: "Incorrect password." });
+  }
 
-const server = http.createServer(app);
+  const token = createAdminSession();
+  return res.json({ ok: true, token });
+});
 
-const io = new Server(server, {
+app.post("/api/admin/logout", (req, res) => {
+  const token = extractBearer(req);
+  if (token) adminSessions.delete(token);
+  res.json({ ok: true });
+});
+
+app.get("/api/admin/activity", requireAdmin, async (_req, res) => {
+  try {
+    const { activity, leaderboard } = await fetchSupabaseActivityData();
+    lbCache = { at: Date.now(), data: leaderboard };
+    return res.json(activity);
+  } catch (err) {
+    console.error("[admin/activity] Error:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Failed to load activity." });
+  }
+});
+
+app.post("/api/admin/announcement", requireAdmin, (req, res) => {
+  const body = req.body || {};
+  if (body.clear) {
+    activeAnnouncement = null;
+    return res.json({ ok: true, announcement: null });
+  }
+  const title = String(body.title || "").trim().slice(0, 120);
+  const message = String(body.message || "").trim().slice(0, 400);
+  if (!title && !message) {
+    return res.status(400).json({ ok: false, error: "Enter a headline or message." });
+  }
+  const level = ["info", "reminder", "alert"].includes(body.level) ? body.level : "info";
+  activeAnnouncement = {
+    id: "ann-" + Date.now(),
+    level,
+    title: title || "Class Update",
+    message,
+    linkUrl: String(body.linkUrl || "").trim().slice(0, 240),
+    linkText: String(body.linkText || "").trim().slice(0, 40),
+    updatedAt: Date.now(),
+  };
+  return res.json({ ok: true, announcement: activeAnnouncement });
+});
+
+app.get("/api/admin/rooms", requireAdmin, (_req, res) => {
+  res.json({ ok: true, rooms: roomManager.listRooms() });
+});
+
+app.post("/api/admin/rooms/:code/close", requireAdmin, (req, res) => {
+  const code = String(req.params.code || "").trim().toUpperCase();
+  const result = roomManager.closeRoomByCode(code);
+  if (!result.ok) {
+    return res.status(404).json({ ok: false, error: result.error || "Room not found." });
+  }
+  io.to(`room:${result.code}`).emit("room:error", { error: "Room closed by teacher." });
+  io.in(`room:${result.code}`).socketsLeave(`room:${result.code}`);
+  return res.json({ ok: true, rooms: roomManager.listRooms() });
+});
+
+app.post("/api/admin/cache/clear", requireAdmin, (_req, res) => {
+  lbCache = { at: 0, data: null };
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/sessions/revoke-others", requireAdmin, (req, res) => {
+  const current = req.adminSession.token;
+  for (const tok of Array.from(adminSessions.keys())) {
+    if (tok !== current) adminSessions.delete(tok);
+  }
+  res.json({ ok: true, activeSessionCount: adminSessions.size });
+});
+
+app.post("/api/admin/change-password", requireAdmin, (req, res) => {
+  if (getAuthMode() === "env") {
+    return res.status(400).json({ ok: false, error: "Password is controlled by ADMIN_PASSWORD secret." });
+  }
+  const curPw = String(req.body?.currentPassword || "");
+  const newPw = String(req.body?.newPassword || "");
+  if (newPw.length < 8) {
+    return res.status(400).json({ ok: false, error: "New password must be at least 8 characters." });
+  }
+  if (localAdminPasswordRecord && !verifyPasswordHash(curPw, localAdminPasswordRecord)) {
+    return res.status(401).json({ ok: false, error: "Current password is incorrect." });
+  }
+  const salt = crypto.randomBytes(16).toString("hex");
+  localAdminPasswordRecord = { salt, hash: scryptHash(newPw, salt) };
+  const current = req.adminSession.token;
+  for (const tok of Array.from(adminSessions.keys())) {
+    if (tok !== current) adminSessions.delete(tok);
+  }
+  return res.json({ ok: true });
+});
+
+// ── Static Assets & Clean Fallbacks ─────────────────────────────────────────
+// Serve static files across root, /learningarcade, /multiplayer, /resources, /about, /contact, /j
+app.use(express.static(__dirname, { extensions: ["html"] }));
+
+// Fallback mappings for root-referenced shared assets if omitted from root
+const fallbackAssetMap = {
+  "/style.css": path.join(__dirname, "home-cards.css"),
+  "/theme.css": path.join(__dirname, "learningarcade", "theme.css"),
+  "/theme.js": path.join(__dirname, "learningarcade", "theme.js"),
+  "/script.js": path.join(__dirname, "learningarcade", "script.js"),
+};
+
+for (const [routePath, targetPath] of Object.entries(fallbackAssetMap)) {
+  app.get(routePath, (_req, res, next) => {
+    if (fs.existsSync(targetPath)) {
+      return res.sendFile(targetPath);
+    }
+    return next();
+  });
+}
+
+app.get("/visit-counter.js", (_req, res) => {
+  res.type("application/javascript").send("// visit-counter disabled in standalone runtime\n");
+});
+
+// ── HTTP + Socket.IO Server ─────────────────────────────────────────────────
+const httpServer = http.createServer(app);
+
+const io = new Server(httpServer, {
   cors: {
-    origin: true,
+    origin(origin, cb) {
+      if (isAllowedOrigin(origin)) return cb(null, true);
+      return cb(new Error("Not allowed by CORS"));
+    },
     methods: ["GET", "POST"],
-    credentials: true,
   },
   transports: ["websocket", "polling"],
 });
 
 attachSocket(io);
 
-server.listen(PORT, HOST, () => {
-  console.log(`[server] Mr. Sheyhaki web + multiplayer listening on http://${HOST}:${PORT}`);
+httpServer.listen(PORT, HOST, () => {
+  console.log(`[server] Mr. Sheyhaki web + multiplayer server listening on http://${HOST}:${PORT}`);
+  console.log(`[server] Supabase: ${getSupabase() ? "configured" : "not configured"}`);
+  console.log(`[server] Gemini: ${process.env.GEMINI_API_KEY ? "configured" : "not set"}`);
 });
