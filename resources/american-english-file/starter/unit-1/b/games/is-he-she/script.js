@@ -499,10 +499,16 @@
     return false;
   }
 
-  /* ---------- Voice & TTS (matches Unit 1A Chat) ---------- */
+  /* ---------- Voice & TTS (matches Unit 1A Chat + Browser Reliability) ---------- */
 
   var AUTOPLAY_TIP = "Tap 🔊 or Speak/Ask to hear Sam.";
+  var SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   var cachedEnglishVoice = null;
+  var activeUtterance = null;
+  var sharedAudio = null;
+  var audioUnlocked = false;
+  var serverTtsDisabled = false;
+  var micSessionSeq = 0;
 
   function setSpeakingUi(isSpeaking) {
     var charImg = document.getElementById("ish-char");
@@ -518,18 +524,75 @@
     }
   }
 
+  function ensureSharedAudio() {
+    if (sharedAudio) return sharedAudio;
+    try {
+      sharedAudio = new Audio();
+      sharedAudio.preload = "auto";
+    } catch (e) {
+      sharedAudio = null;
+    }
+    return sharedAudio;
+  }
+
+  function unlockAudioGesture() {
+    if (audioUnlocked) return;
+    var el = ensureSharedAudio();
+    if (!el) return;
+    try {
+      el.muted = true;
+      el.src = SILENT_WAV;
+      var p = el.play();
+      if (p && typeof p.then === "function") {
+        p.then(function () {
+          try {
+            el.pause();
+            el.currentTime = 0;
+          } catch (e) {}
+          el.muted = false;
+          audioUnlocked = true;
+        }).catch(function () {
+          el.muted = false;
+        });
+      } else {
+        el.muted = false;
+        audioUnlocked = true;
+      }
+    } catch (e) {
+      el.muted = false;
+    }
+  }
+
+  document.addEventListener("pointerdown", unlockAudioGesture, { passive: true });
+  document.addEventListener("keydown", unlockAudioGesture, { passive: true });
+
   function stopSpeech() {
     speakRequestSeq += 1;
     setSpeakingUi(false);
     if (activeAudio) {
       try {
+        activeAudio.onplay = null;
+        activeAudio.onended = null;
+        activeAudio.onerror = null;
         activeAudio.pause();
         activeAudio.currentTime = 0;
       } catch (e) {}
       activeAudio = null;
     }
+    if (activeUtterance) {
+      try {
+        activeUtterance.onstart = null;
+        activeUtterance.onend = null;
+        activeUtterance.onerror = null;
+      } catch (e) {}
+      activeUtterance = null;
+    }
     if ("speechSynthesis" in window) {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
+      try {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
     }
   }
 
@@ -571,11 +634,14 @@
     } catch (e) {}
   }
 
-  function speakBrowserFallback(text, seq) {
+  function startUtterance(text, seq) {
     if (seq !== speakRequestSeq || !("speechSynthesis" in window)) return;
     try {
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       var u = new SpeechSynthesisUtterance(String(text || ""));
+      activeUtterance = u; // Retain reference to prevent Chrome/Safari GC drop
       var best = pickBestEnglishVoice() || cachedEnglishVoice;
       if (best) u.voice = best;
       u.lang = (best && best.lang) || "en-US";
@@ -586,12 +652,31 @@
         if (seq === speakRequestSeq) setSpeakingUi(true);
       };
       u.onend = function () {
-        setSpeakingUi(false);
+        if (activeUtterance === u) activeUtterance = null;
+        if (seq === speakRequestSeq) setSpeakingUi(false);
       };
       u.onerror = function () {
-        setSpeakingUi(false);
+        if (activeUtterance === u) activeUtterance = null;
+        if (seq === speakRequestSeq) setSpeakingUi(false);
       };
       window.speechSynthesis.speak(u);
+    } catch (e) {
+      activeUtterance = null;
+      setSpeakingUi(false);
+    }
+  }
+
+  function speakBrowserFallback(text, seq) {
+    if (seq !== speakRequestSeq || !("speechSynthesis" in window)) return;
+    try {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+        setTimeout(function () {
+          startUtterance(text, seq);
+        }, 45);
+      } else {
+        startUtterance(text, seq);
+      }
     } catch (e) {
       setSpeakingUi(false);
     }
@@ -600,21 +685,23 @@
   function playWavDataUrl(dataUrl, seq, fallbackText) {
     if (seq !== speakRequestSeq) return;
     try {
-      var audio = new Audio(dataUrl);
+      var audio = ensureSharedAudio() || new Audio();
       activeAudio = audio;
+      audio.muted = false;
       audio.onplay = function () {
         clearAutoplayTip();
         if (seq === speakRequestSeq) setSpeakingUi(true);
       };
       audio.onended = function () {
         if (activeAudio === audio) activeAudio = null;
-        setSpeakingUi(false);
+        if (seq === speakRequestSeq) setSpeakingUi(false);
       };
       audio.onerror = function () {
         if (activeAudio === audio) activeAudio = null;
-        setSpeakingUi(false);
+        if (seq === speakRequestSeq) setSpeakingUi(false);
         speakBrowserFallback(fallbackText, seq);
       };
+      audio.src = dataUrl;
       var p = audio.play();
       if (p && typeof p.catch === "function") {
         p.catch(function (err) {
@@ -651,6 +738,13 @@
       return;
     }
 
+    if (serverTtsDisabled) {
+      speakBrowserFallback(clean, mySeq);
+      return;
+    }
+
+    unlockAudioGesture();
+
     try {
       var resp = await fetch(getEndpointUrl("/api/unit1a/tts"), {
         method: "POST",
@@ -665,8 +759,12 @@
         playWavDataUrl(dataUrl, mySeq, clean);
         return;
       }
+      if (data && data.useBrowserTts && resp.ok) {
+        serverTtsDisabled = true;
+      }
     } catch (e) {}
 
+    if (mySeq !== speakRequestSeq) return;
     speakBrowserFallback(clean, mySeq);
   }
 
@@ -818,11 +916,30 @@
     });
   }
 
+  function abortMic() {
+    micSessionSeq += 1;
+    if (recognition) {
+      try {
+        recognition.onstart = null;
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.onend = null;
+        recognition.abort();
+      } catch (e) {}
+      recognition = null;
+    }
+    if (isListening) {
+      isListening = false;
+      syncFormDisabled(isBusy);
+    }
+  }
+
   function setupMicHandler(onTranscript) {
     var micBtn = document.getElementById("ish-mic-btn");
     if (!micBtn) return;
     if (!SpeechRecognition) {
       micBtn.disabled = true;
+      micBtn.title = "Voice recognition requires Chrome, Edge, or Safari";
       var lbl = document.getElementById("ish-mic-label");
       if (lbl) lbl.textContent = "Mic N/A";
       return;
@@ -830,26 +947,28 @@
     micBtn.onclick = function () {
       if (isBusy) return;
       if (isListening && recognition) {
-        try { recognition.stop(); } catch (e) {}
+        try { recognition.stop(); } catch (e) { abortMic(); }
         return;
       }
       try {
         stopSpeech();
-        if (recognition) {
-          try { recognition.abort(); } catch (e) {}
-        }
-        recognition = new SpeechRecognition();
-        recognition.lang = "en-US";
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 3;
-        recognition.continuous = false;
+        abortMic();
+        var myMicSeq = ++micSessionSeq;
+        var rec = new SpeechRecognition();
+        recognition = rec;
+        rec.lang = "en-US";
+        rec.interimResults = false;
+        rec.maxAlternatives = 3;
+        rec.continuous = false;
 
-        recognition.onstart = function () {
+        rec.onstart = function () {
+          if (myMicSeq !== micSessionSeq) return;
           isListening = true;
           showBanner(null, "");
           syncFormDisabled(false);
         };
-        recognition.onresult = function (event) {
+        rec.onresult = function (event) {
+          if (myMicSeq !== micSessionSeq) return;
           var transcript = "";
           if (event && event.results && event.results[0] && event.results[0][0]) {
             transcript = String(event.results[0][0].transcript || "").trim();
@@ -862,25 +981,34 @@
             showBanner("warn", "I didn't hear clear English words. Try again or type below.");
           }
         };
-        recognition.onerror = function (e) {
+        rec.onerror = function (e) {
+          if (myMicSeq !== micSessionSeq) return;
           isListening = false;
           syncFormDisabled(isBusy);
-          if (e && e.error === "not-allowed") {
-            showBanner("err", "Microphone blocked. Allow mic permission or type below.");
-          } else if (e && e.error === "no-speech") {
+          var code = e && e.error ? e.error : "";
+          if (code === "not-allowed" || code === "service-not-allowed") {
+            showBanner("err", "Microphone blocked. Allow mic permission in your browser or type below.");
+          } else if (code === "audio-capture") {
+            showBanner("err", "No microphone found. Check your mic device or type below.");
+          } else if (code === "no-speech") {
             showBanner("warn", "No voice detected. Tap Speak and talk right away, or type below.");
-          } else {
+          } else if (code !== "aborted") {
             showBanner("warn", "Could not recognize voice. Try speaking again or type below.");
           }
         };
-        recognition.onend = function () {
+        rec.onend = function () {
+          if (myMicSeq !== micSessionSeq) return;
           if (isListening) {
             isListening = false;
             syncFormDisabled(isBusy);
           }
         };
-        recognition.start();
-      } catch (e) {}
+        rec.start();
+      } catch (e) {
+        isListening = false;
+        syncFormDisabled(isBusy);
+        showBanner("err", "Microphone could not start. Allow mic permission or type below.");
+      }
     };
   }
 
@@ -960,6 +1088,7 @@
 
   function showStart() {
     mode = "start";
+    abortMic();
     stopSpeech();
     isBusy = false;
     isListening = false;
@@ -1027,6 +1156,7 @@
 
   function startPart1() {
     mode = "part1";
+    abortMic();
     stopSpeech();
     if (window.LAFinish) LAFinish.startTimer();
     pickSecret();
@@ -1202,6 +1332,7 @@
 
   async function submitPart1(rawText, requestClue) {
     if (isBusy) return;
+    abortMic();
     isBusy = true;
     showBanner(null, "");
     syncFormDisabled(true);
@@ -1297,6 +1428,7 @@
 
   function startPart2Pick() {
     mode = "part2-pick";
+    abortMic();
     stopSpeech();
     isBusy = false;
     playerRole = null;
@@ -1440,6 +1572,8 @@
 
   function beginPart2(subMode, chosenCeleb, initialGender) {
     mode = "part2";
+    abortMic();
+    stopSpeech();
     part2SubMode = subMode;
     playerRole = chosenCeleb || null;
     genderHint = chosenCeleb ? chosenCeleb.gender : (initialGender || "");
@@ -1549,10 +1683,12 @@
 
     document.getElementById("ish-back").onclick = function (e) {
       e.preventDefault();
+      abortMic();
       stopSpeech();
       startPart2Pick();
     };
     document.getElementById("ish-switch-star").onclick = function () {
+      abortMic();
       stopSpeech();
       startPart2Pick();
     };
@@ -1812,6 +1948,7 @@
 
   async function submitPart2(action, rawAnswer) {
     if (isBusy) return;
+    abortMic();
     isBusy = true;
     waitingForAnswer = false;
     showBanner(null, "");
