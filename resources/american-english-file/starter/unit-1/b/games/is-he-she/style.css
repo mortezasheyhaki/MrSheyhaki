@@ -2,38 +2,54 @@
   --ish-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ish-display: "Fredoka", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ish-bg: #f4f6fc;
-  --ish-bg-wash: radial-gradient(ellipse 85% 45% at 50% -8%, rgba(79, 70, 229, 0.12), transparent 70%);
+  --ish-bg-wash: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(79, 70, 229, 0.12), transparent 72%);
   --ish-surface: #ffffff;
   --ish-surface-soft: #eef2ff;
-  --ish-ink: #181a2f;
-  --ish-muted: #5c637e;
-  --ish-line: rgba(24, 26, 47, 0.11);
-  --ish-line-strong: rgba(79, 70, 229, 0.3);
+  --ish-surface-2: #f8faff;
+  --ish-ink: #171a2e;
+  --ish-muted: #5a627c;
+  --ish-line: rgba(23, 26, 46, 0.11);
+  --ish-line-strong: rgba(79, 70, 229, 0.32);
   --ish-accent: #4f46e5;
   --ish-accent-2: #6366f1;
   --ish-accent-soft: rgba(79, 70, 229, 0.1);
+  --ish-ok: #059669;
+  --ish-ok-soft: rgba(5, 150, 105, 0.11);
   --ish-bad: #dc2626;
   --ish-bad-bg: #fee2e2;
-  --ish-shadow-sm: 0 2px 8px rgba(24, 26, 47, 0.06);
-  --ish-shadow-md: 0 12px 30px rgba(24, 26, 47, 0.09);
+  --ish-warn-bg: rgba(245, 158, 11, 0.14);
+  --ish-she: #db2777;
+  --ish-she-soft: rgba(219, 39, 119, 0.1);
+  --ish-he: #2563eb;
+  --ish-he-soft: rgba(37, 99, 235, 0.1);
+  --ish-shadow-sm: 0 2px 8px rgba(23, 26, 46, 0.05);
+  --ish-shadow-md: 0 12px 32px rgba(23, 26, 46, 0.08);
 }
 
 html[data-theme="dark"] {
-  --ish-bg: #0e111a;
-  --ish-bg-wash: radial-gradient(ellipse 85% 45% at 50% -8%, rgba(129, 140, 248, 0.16), transparent 70%);
-  --ish-surface: #161b28;
-  --ish-surface-soft: #1e2538;
+  --ish-bg: #0c101a;
+  --ish-bg-wash: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(129, 140, 248, 0.18), transparent 72%);
+  --ish-surface: #151b29;
+  --ish-surface-soft: #1d2538;
+  --ish-surface-2: #192030;
   --ish-ink: #f1f5f9;
-  --ish-muted: #9aa6be;
+  --ish-muted: #9aa7bf;
   --ish-line: rgba(148, 163, 184, 0.18);
-  --ish-line-strong: rgba(129, 140, 248, 0.38);
+  --ish-line-strong: rgba(129, 140, 248, 0.4);
   --ish-accent: #818cf8;
   --ish-accent-2: #a5b4fc;
   --ish-accent-soft: rgba(129, 140, 248, 0.16);
+  --ish-ok: #34d399;
+  --ish-ok-soft: rgba(52, 211, 153, 0.15);
   --ish-bad: #f87171;
-  --ish-bad-bg: rgba(220, 38, 38, 0.2);
+  --ish-bad-bg: rgba(220, 38, 38, 0.22);
+  --ish-warn-bg: rgba(245, 158, 11, 0.18);
+  --ish-she: #f472b6;
+  --ish-she-soft: rgba(244, 114, 182, 0.16);
+  --ish-he: #60a5fa;
+  --ish-he-soft: rgba(96, 165, 250, 0.16);
   --ish-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
-  --ish-shadow-md: 0 14px 34px rgba(0, 0, 0, 0.42);
+  --ish-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.44);
 }
 
 /* === Hide outer platform chrome === */
@@ -74,6 +90,12 @@ body > nav.sidebar,
   display: none !important;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body {
   height: auto !important;
@@ -100,23 +122,27 @@ body[data-type="game"] {
 .ish-game,
 #game-app.ish-game {
   width: 100%;
-  max-width: 720px;
+  max-width: 1080px;
   min-height: 100dvh;
-  height: auto;
   margin: 0 auto;
-  padding: max(10px, env(safe-area-inset-top, 10px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
+  padding: max(12px, env(safe-area-inset-top, 12px)) 24px max(24px, env(safe-area-inset-bottom, 24px));
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
+  gap: 14px;
   color: var(--ish-ink);
+}
+
+#game-app button,
+#game-app a {
+  touch-action: manipulation;
 }
 
 /* ---------- Top bar ---------- */
 .ish-topbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 0 10px;
+  gap: 12px;
+  padding: 2px 0 4px;
   flex-shrink: 0;
 }
 
@@ -124,17 +150,18 @@ body[data-type="game"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   border: 1px solid var(--ish-line);
   background: var(--ish-surface);
   color: var(--ish-ink);
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-weight: 800;
   text-decoration: none;
   box-shadow: var(--ish-shadow-sm);
   flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
 }
 
 .ish-back:hover {
@@ -142,13 +169,33 @@ body[data-type="game"] {
   background: var(--ish-surface-soft);
 }
 
-.ish-title {
+.ish-back:active {
+  transform: scale(0.96);
+}
+
+.ish-title-group {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ish-title {
   font-family: var(--ish-display);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: clamp(1.02rem, 2.2vw, 1.24rem);
   color: var(--ish-ink);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ish-subtitle {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ish-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -165,19 +212,20 @@ body[data-type="game"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 38px;
-  height: 38px;
-  padding: 0 9px;
-  border-radius: 10px;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 11px;
+  border-radius: 12px;
   border: 1px solid var(--ish-line);
   background: var(--ish-surface);
   color: var(--ish-ink);
   font: inherit;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 800;
   cursor: pointer;
   box-shadow: var(--ish-shadow-sm);
   white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .ish-icon-btn:hover {
@@ -185,13 +233,13 @@ body[data-type="game"] {
   background: var(--ish-surface-soft);
 }
 
-.ish-icon-btn[aria-pressed="false"] {
+.ish-icon-btn[aria-pressed="false"]#ish-voice-btn {
   opacity: 0.54;
 }
 
 .ish-speed-btn {
-  font-size: 0.76rem;
-  opacity: 1 !important;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .ish-speed-btn[aria-pressed="true"] {
@@ -200,58 +248,210 @@ body[data-type="game"] {
   color: var(--ish-accent);
 }
 
-.ish-badge {
-  height: 36px;
-  display: inline-flex;
+/* ---------- Start Screen (Balanced 2-column desktop, stacked mobile) ---------- */
+.ish-start {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 24px;
   align-items: center;
-  justify-content: center;
-  padding: 0 11px;
-  border-radius: 10px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--ish-accent);
-  background: var(--ish-surface);
-  border: 1px solid var(--ish-line);
-  box-shadow: var(--ish-shadow-sm);
-  flex-shrink: 0;
-  white-space: nowrap;
+  padding: 12px 0 20px;
 }
 
-/* ---------- Play stage (char + bubble + celebrity card) ---------- */
-.ish-stage {
-  flex: 1 1 auto;
-  min-height: 0;
+.ish-start-hero {
+  background: var(--ish-surface);
+  border: 1px solid var(--ish-line);
+  border-radius: 24px;
+  padding: 28px 26px;
+  box-shadow: var(--ish-shadow-md);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 6px 4px 10px;
+  text-align: center;
+  gap: 14px;
 }
 
-.ish-stage-main {
+.ish-start-hero .ish-char-img {
+  width: 156px;
+  max-height: 190px;
+}
+
+.ish-start-hero h1 {
+  font-family: var(--ish-display);
+  font-size: clamp(1.55rem, 3.2vw, 2.05rem);
+  margin: 0;
+  color: var(--ish-ink);
+  text-wrap: balance;
+  line-height: 1.15;
+}
+
+.ish-desc {
+  color: var(--ish-muted);
+  max-width: 400px;
+  line-height: 1.5;
+  font-size: 0.96rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.ish-start-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
   width: 100%;
+  margin-top: 4px;
+}
+
+.ish-start-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ish-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ish-part-card {
+  background: var(--ish-surface);
+  border: 1px solid var(--ish-line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  box-shadow: var(--ish-shadow-sm);
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
+}
+
+.ish-part-card:hover {
+  border-color: var(--ish-accent);
+  transform: translateY(-2px);
+  box-shadow: var(--ish-shadow-md);
+}
+
+.ish-part-card strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ish-ink);
+}
+
+.ish-part-card p {
+  margin: 3px 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ish-muted);
+  line-height: 1.38;
+}
+
+.ish-part-num {
+  background: linear-gradient(135deg, var(--ish-accent), var(--ish-accent-2));
+  color: #ffffff;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  flex-shrink: 0;
+  font-size: 0.96rem;
+}
+
+.ish-grammar-box {
+  background: var(--ish-surface-2);
+  border: 1px solid var(--ish-line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ish-grammar-col {
+  background: var(--ish-surface);
+  border: 1px solid var(--ish-line);
+  border-radius: 13px;
+  padding: 12px 13px;
+}
+
+.ish-grammar-head {
+  font-family: var(--ish-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.ish-grammar-head.is-he {
+  color: var(--ish-he);
+}
+
+.ish-grammar-head.is-she {
+  color: var(--ish-she);
+}
+
+.ish-grammar-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ish-muted);
+}
+
+/* ---------- Workspace (Part 1 & Part 2 Play) ---------- */
+.ish-workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.ish-stage-card,
+.ish-deck-card {
+  background: var(--ish-surface);
+  border: 1px solid var(--ish-line);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: var(--ish-shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ish-stage-pair {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 4vw, 34px);
-  flex-wrap: wrap;
+  gap: 16px;
 }
 
 .ish-char-side {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .ish-char-img {
-  width: min(160px, 36vw);
+  width: 144px;
   height: auto;
-  max-height: min(30dvh, 210px);
+  max-height: 190px;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 8px 18px rgba(79, 70, 229, 0.22));
+  filter: drop-shadow(0 8px 18px rgba(79, 70, 229, 0.2));
 }
 
 .ish-char-img.is-speaking {
@@ -263,79 +463,29 @@ body[data-type="game"] {
   to { transform: translateY(-3px) scale(1.03); }
 }
 
-.ish-bubble-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 520px;
-}
-
-.ish-bubble {
-  position: relative;
-  background: var(--ish-surface);
-  border: 2px solid var(--ish-line-strong);
-  color: var(--ish-ink);
-  padding: 11px 16px;
-  border-radius: 18px;
-  font-size: clamp(0.9rem, 2.4vw, 1.04rem);
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-  max-width: 100%;
-  box-shadow: var(--ish-shadow-md);
-}
-
-.ish-bubble em {
-  font-style: normal;
-  color: var(--ish-accent);
-}
-
-.ish-replay-btn {
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  border: 1px solid var(--ish-line);
-  background: var(--ish-surface);
-  color: var(--ish-accent);
-  font-size: 0.95rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: var(--ish-shadow-sm);
-}
-
-.ish-replay-btn:hover {
-  border-color: var(--ish-accent);
-  background: var(--ish-surface-soft);
-}
-
 .ish-card {
-  background: var(--ish-surface);
+  background: var(--ish-surface-2);
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: var(--ish-shadow-md);
-  width: min(176px, 42vw);
-  border: 2px solid var(--ish-line);
+  box-shadow: var(--ish-shadow-sm);
+  width: 164px;
+  border: 1.5px solid var(--ish-line);
   position: relative;
   flex-shrink: 0;
 }
 
 .ish-card-num {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 7px;
+  left: 7px;
   z-index: 1;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.78);
   color: #ffffff;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   font-variant-numeric: tabular-nums;
@@ -362,27 +512,104 @@ body[data-type="game"] {
   font-weight: 700;
 }
 
-.ish-card-name {
-  text-align: center;
-  padding: 8px 6px;
-  font-weight: 800;
-  font-size: clamp(0.8rem, 2.2vw, 0.92rem);
+.ish-card-foot {
+  padding: 8px 8px 9px;
   background: var(--ish-surface);
-  color: var(--ish-ink);
   border-top: 1px solid var(--ish-line);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ish-card-name {
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: var(--ish-ink);
+  line-height: 1.2;
+}
+
+.ish-card-sub {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ish-muted);
+}
+
+.ish-card-sub.is-she {
+  color: var(--ish-she);
+}
+
+.ish-card-sub.is-he {
+  color: var(--ish-he);
+}
+
+/* ---------- Bubble & Tip ---------- */
+.ish-bubble-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+
+.ish-bubble {
+  flex: 1;
+  min-width: 0;
+  background: var(--ish-surface-2);
+  border: 1.5px solid var(--ish-line-strong);
+  color: var(--ish-ink);
+  padding: 13px 15px;
+  border-radius: 16px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.42;
+  text-align: left;
+  box-shadow: var(--ish-shadow-sm);
+}
+
+.ish-bubble em {
+  font-style: normal;
+  color: var(--ish-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ish-replay-btn {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--ish-line);
+  background: var(--ish-surface-2);
+  color: var(--ish-accent);
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--ish-shadow-sm);
+}
+
+.ish-replay-btn:hover {
+  border-color: var(--ish-accent);
+  background: var(--ish-surface-soft);
+}
+
+.ish-replay-btn.is-speaking {
+  border-color: var(--ish-accent);
+  background: var(--ish-accent-soft);
+  animation: ishSpeakBounce 0.52s ease-in-out infinite alternate;
 }
 
 .ish-tip {
-  padding: 8px 14px;
-  border-radius: 12px;
+  padding: 10px 13px;
+  border-radius: 13px;
   background: var(--ish-accent-soft);
   border: 1px solid var(--ish-line-strong);
   color: var(--ish-ink);
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  line-height: 1.38;
-  text-align: center;
-  max-width: min(96%, 540px);
+  line-height: 1.4;
+  text-align: left;
 }
 
 .ish-tip[hidden] {
@@ -390,15 +617,12 @@ body[data-type="game"] {
 }
 
 .ish-banner {
-  margin: 0 auto 8px;
-  padding: 8px 12px;
+  padding: 10px 13px;
   border-radius: 12px;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 700;
   text-align: center;
   width: 100%;
-  max-width: 520px;
-  box-sizing: border-box;
 }
 
 .ish-banner[hidden] {
@@ -406,8 +630,8 @@ body[data-type="game"] {
 }
 
 .ish-banner.is-warn {
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: var(--ish-warn-bg);
+  border: 1px solid rgba(245, 158, 11, 0.42);
   color: var(--ish-ink);
 }
 
@@ -417,23 +641,81 @@ body[data-type="game"] {
   color: var(--ish-bad);
 }
 
-/* ---------- Bottom interactive zone ---------- */
-.ish-bottom {
-  flex-shrink: 0;
-  padding: 6px 0 4px;
+/* ---------- Trail / Deduction Log ---------- */
+.ish-trail {
+  border-top: 1px solid var(--ish-line);
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 8px;
-  width: 100%;
 }
 
-.ish-util-row {
+.ish-trail-head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ish-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ish-trail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.ish-trail-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--ish-surface-2);
+  border: 1px solid var(--ish-line);
+}
+
+.ish-trail-ans {
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ish-trail-ans.is-yes {
+  color: var(--ish-ok);
+}
+
+.ish-trail-ans.is-no {
+  color: var(--ish-bad);
+}
+
+/* ---------- Action Deck ---------- */
+.ish-deck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.ish-deck-title {
+  font-family: var(--ish-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ish-ink);
+}
+
+.ish-deck-meta {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ish-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .ish-clue-btn {
@@ -442,11 +724,11 @@ body[data-type="game"] {
   background: var(--ish-accent-soft);
   color: var(--ish-accent);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 800;
-  min-height: 38px;
-  padding: 6px 13px;
-  border-radius: 10px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 11px;
   cursor: pointer;
 }
 
@@ -460,43 +742,46 @@ body[data-type="game"] {
   cursor: not-allowed;
 }
 
-.ish-chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: center;
-  width: 100%;
-  max-width: 600px;
-  overflow: visible;
+/* Country Grid (Part 1) */
+.ish-country-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .ish-chip {
   appearance: none;
-  background: var(--ish-surface);
-  border: 1.5px solid var(--ish-line-strong);
-  color: var(--ish-accent);
-  border-radius: 11px;
-  min-height: 38px;
-  padding: 6px 11px;
+  background: var(--ish-surface-2);
+  border: 1.5px solid var(--ish-line);
+  color: var(--ish-ink);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 8px 10px;
   font: inherit;
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   cursor: pointer;
-  line-height: 1.2;
-  white-space: nowrap;
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
   box-shadow: var(--ish-shadow-sm);
-  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+  transition: transform 0.13s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.ish-chip:hover:not(:disabled) {
+.ish-chip:hover:not(:disabled):not(.is-ruled-out) {
   background: var(--ish-surface-soft);
   border-color: var(--ish-accent);
+  color: var(--ish-accent);
   transform: translateY(-1px);
 }
 
 .ish-chip.is-ruled-out {
-  opacity: 0.38;
+  opacity: 0.36;
   text-decoration: line-through;
+  background: var(--ish-surface);
 }
 
 .ish-chip:disabled {
@@ -505,35 +790,138 @@ body[data-type="game"] {
   transform: none;
 }
 
-.ish-ans {
-  background: var(--ish-accent-soft);
-  min-height: 44px;
-  padding: 8px 16px;
-  font-size: 0.9rem;
-  font-weight: 800;
+/* Part 2 Answer Buttons (Yes / No + Gender Selection) */
+.ish-ans-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
+.ish-ans {
+  appearance: none;
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1.5px solid var(--ish-line-strong);
+  background: var(--ish-surface-2);
+  color: var(--ish-ink);
+  box-shadow: var(--ish-shadow-sm);
+  transition: transform 0.13s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.ish-ans.is-yes {
+  border-color: rgba(5, 150, 105, 0.35);
+  background: var(--ish-ok-soft);
+  color: var(--ish-ok);
+}
+
+.ish-ans.is-no {
+  border-color: rgba(220, 38, 38, 0.3);
+  background: var(--ish-bad-bg);
+  color: var(--ish-bad);
+}
+
+.ish-ans.is-he {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: var(--ish-he-soft);
+  color: var(--ish-he);
+}
+
+.ish-ans.is-she {
+  border-color: rgba(219, 39, 119, 0.35);
+  background: var(--ish-she-soft);
+  color: var(--ish-she);
+}
+
+.ish-ans:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(0.98);
+}
+
+.ish-ans:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Classic Mini-Board Tracker (Part 2) */
+.ish-board-mini {
+  border-top: 1px solid var(--ish-line);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ish-board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.ish-mini-card {
+  background: var(--ish-surface-2);
+  border: 1px solid var(--ish-line);
+  border-radius: 11px;
+  overflow: hidden;
+  text-align: center;
+  transition: opacity 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
+}
+
+.ish-mini-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.ish-mini-card span {
+  display: block;
+  padding: 4px 4px 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ish-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ish-mini-card.is-out {
+  opacity: 0.26;
+  filter: grayscale(1);
+}
+
+.ish-mini-card.is-target {
+  border-color: var(--ish-accent);
+  box-shadow: 0 0 0 2px var(--ish-accent-soft);
+}
+
+/* Speak & Type Form */
 .ish-form {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  max-width: 520px;
 }
 
 .ish-mic-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   min-height: 46px;
-  padding: 0 13px;
+  padding: 0 14px;
   border-radius: 13px;
   border: 1.5px solid var(--ish-accent);
   background: var(--ish-accent-soft);
   color: var(--ish-accent);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 800;
   cursor: pointer;
   flex-shrink: 0;
@@ -561,10 +949,9 @@ body[data-type="game"] {
   font: inherit;
   font-size: 16px;
   font-weight: 600;
-  background: var(--ish-surface);
+  background: var(--ish-surface-2);
   color: var(--ish-ink);
   outline: none;
-  box-sizing: border-box;
 }
 
 .ish-input:focus {
@@ -574,7 +961,6 @@ body[data-type="game"] {
 
 .ish-input:disabled {
   opacity: 0.55;
-  background: var(--ish-surface-soft);
 }
 
 .ish-send {
@@ -584,7 +970,7 @@ body[data-type="game"] {
   border: none;
   border-radius: 13px;
   min-height: 46px;
-  padding: 10px 18px;
+  padding: 10px 20px;
   font: inherit;
   font-weight: 800;
   font-size: 0.94rem;
@@ -601,11 +987,29 @@ body[data-type="game"] {
 }
 
 .ish-hint {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--ish-muted);
-  text-align: center;
-  margin: 2px 0 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ish-link-btn {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ish-accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .ish-soft {
@@ -614,84 +1018,7 @@ body[data-type="game"] {
   font-weight: 600;
 }
 
-/* ---------- Start & Win ---------- */
-.ish-start,
-.ish-win {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 4px 18px;
-  text-align: center;
-  gap: 12px;
-}
-
-.ish-start h1,
-.ish-win h1 {
-  font-family: var(--ish-display);
-  font-size: clamp(1.45rem, 4vw, 1.9rem);
-  margin: 0;
-  color: var(--ish-ink);
-  text-wrap: balance;
-}
-
-.ish-desc {
-  color: var(--ish-muted);
-  max-width: 380px;
-  line-height: 1.45;
-  font-size: 0.95rem;
-  font-weight: 600;
-  margin: 0;
-}
-
-.ish-parts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  max-width: 560px;
-}
-
-.ish-part-card {
-  background: var(--ish-surface);
-  border: 1px solid var(--ish-line);
-  border-radius: 16px;
-  padding: 13px 14px;
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  box-shadow: var(--ish-shadow-sm);
-  text-align: left;
-}
-
-.ish-part-card strong {
-  display: block;
-  font-size: 0.94rem;
-  color: var(--ish-ink);
-}
-
-.ish-part-card p {
-  margin: 3px 0 0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--ish-muted);
-  line-height: 1.35;
-}
-
-.ish-part-num {
-  background: linear-gradient(135deg, var(--ish-accent), var(--ish-accent-2));
-  color: #ffffff;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  flex-shrink: 0;
-  font-size: 0.86rem;
-}
-
+/* ---------- Buttons ---------- */
 .ish-btn {
   appearance: none;
   background: linear-gradient(135deg, var(--ish-accent), var(--ish-accent-2));
@@ -699,92 +1026,128 @@ body[data-type="game"] {
   border: none;
   border-radius: 14px;
   min-height: 48px;
-  padding: 12px 28px;
+  padding: 12px 24px;
   font: inherit;
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.26);
+  transition: transform 0.13s ease, filter 0.14s ease;
+}
+
+.ish-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
 }
 
 .ish-btn.secondary {
-  background: var(--ish-surface);
+  background: var(--ish-surface-2);
   color: var(--ish-accent);
   border: 1.5px solid var(--ish-line-strong);
   box-shadow: var(--ish-shadow-sm);
 }
 
-.ish-stars {
-  font-size: 1.7rem;
-  letter-spacing: 4px;
-}
-
-/* ---------- Part 2 pick screen ---------- */
+/* ---------- Part 2 Pick Screen ---------- */
 .ish-pick-screen {
   flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 10px;
+  gap: 16px;
 }
 
-.ish-pick-header {
+.ish-pick-hero {
+  background: var(--ish-surface);
+  border: 1px solid var(--ish-line);
+  border-radius: 20px;
+  padding: 16px 20px;
+  box-shadow: var(--ish-shadow-md);
   display: flex;
   align-items: center;
-  gap: 12px;
-  justify-content: center;
-  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
-.ish-pick-header .ish-char-img {
-  width: 86px;
-  max-height: 110px;
+.ish-pick-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 240px;
 }
 
-.ish-freestyle-cta {
-  width: 100%;
-  max-width: 680px;
-  min-height: 46px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 1.5px dashed var(--ish-accent);
+.ish-pick-hero-left .ish-char-img {
+  width: 78px;
+  max-height: 98px;
+}
+
+.ish-pick-hero-copy h2 {
+  font-family: var(--ish-display);
+  font-size: 1.15rem;
+  margin: 0 0 3px;
+  color: var(--ish-ink);
+}
+
+.ish-pick-hero-copy p {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ish-muted);
+}
+
+.ish-freestyle-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ish-freestyle-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--ish-line-strong);
   background: var(--ish-accent-soft);
   color: var(--ish-accent);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 800;
   cursor: pointer;
-  flex-shrink: 0;
 }
 
-.ish-freestyle-cta:hover {
-  background: var(--ish-surface-soft);
+.ish-freestyle-btn.is-he {
+  background: var(--ish-he-soft);
+  border-color: rgba(37, 99, 235, 0.35);
+  color: var(--ish-he);
+}
+
+.ish-freestyle-btn.is-she {
+  background: var(--ish-she-soft);
+  border-color: rgba(219, 39, 119, 0.35);
+  color: var(--ish-she);
+}
+
+.ish-freestyle-btn:hover {
+  transform: translateY(-1px);
 }
 
 .ish-pick-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  max-width: 680px;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  align-content: start;
-  padding-bottom: 6px;
 }
 
 .ish-pick {
   background: var(--ish-surface);
   border: 1.5px solid var(--ish-line);
-  border-radius: 13px;
+  border-radius: 16px;
   padding: 0;
   overflow: hidden;
   cursor: pointer;
-  text-align: center;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
   box-shadow: var(--ish-shadow-sm);
   display: flex;
   flex-direction: column;
@@ -793,7 +1156,8 @@ body[data-type="game"] {
 .ish-pick:hover,
 .ish-pick:active {
   border-color: var(--ish-accent);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: var(--ish-shadow-md);
 }
 
 .ish-pick-photo-wrap {
@@ -803,7 +1167,7 @@ body[data-type="game"] {
 
 .ish-pick img {
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 350 / 302;
   object-fit: cover;
   object-position: center top;
   display: block;
@@ -811,23 +1175,79 @@ body[data-type="game"] {
 }
 
 .ish-pick-info {
-  padding: 7px 5px 8px;
+  padding: 10px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .ish-pick-info strong {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--ish-ink);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
-.ish-pick-info span {
-  display: block;
-  font-size: 0.7rem;
-  font-weight: 600;
+.ish-pick-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
   color: var(--ish-muted);
-  margin-top: 2px;
+}
+
+.ish-pronoun-tag {
+  font-weight: 800;
+}
+
+.ish-pronoun-tag.is-she {
+  color: var(--ish-she);
+}
+
+.ish-pronoun-tag.is-he {
+  color: var(--ish-he);
+}
+
+/* ---------- Win Screen ---------- */
+.ish-win {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  text-align: center;
+  gap: 12px;
+  background: var(--ish-surface);
+  border: 1px solid var(--ish-line);
+  border-radius: 24px;
+  box-shadow: var(--ish-shadow-md);
+  max-width: 560px;
+  width: 100%;
+  margin: auto;
+}
+
+.ish-win h1 {
+  font-family: var(--ish-display);
+  font-size: clamp(1.5rem, 3.6vw, 2rem);
+  margin: 0;
+  color: var(--ish-ink);
+}
+
+.ish-win-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.ish-stars {
+  font-size: 1.75rem;
+  letter-spacing: 4px;
 }
 
 #game-app button:focus-visible,
@@ -837,24 +1257,65 @@ body[data-type="game"] {
   outline-offset: 2px;
 }
 
-@media (max-width: 600px) {
-  .ish-game,
-  #game-app.ish-game {
-    padding: max(8px, env(safe-area-inset-top, 8px)) 12px max(14px, env(safe-area-inset-bottom, 14px));
-  }
-  .ish-parts {
+/* ---------- Responsive: Tablet & Mobile ---------- */
+@media (max-width: 900px) {
+  .ish-start {
     grid-template-columns: 1fr;
+    gap: 14px;
+    padding-top: 4px;
+  }
+  .ish-workspace {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
   .ish-pick-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .ish-game,
+  #game-app.ish-game {
+    padding: max(8px, env(safe-area-inset-top, 8px)) 12px max(18px, env(safe-area-inset-bottom, 18px));
+    gap: 10px;
+  }
+  .ish-topbar {
     gap: 8px;
   }
+  .ish-back,
+  .ish-icon-btn {
+    height: 40px;
+    min-width: 40px;
+  }
+  .ish-start-hero {
+    padding: 20px 16px;
+  }
+  .ish-start-hero .ish-char-img {
+    width: 118px;
+  }
+  .ish-grammar-box {
+    grid-template-columns: 1fr;
+  }
+  .ish-stage-card,
+  .ish-deck-card {
+    padding: 14px;
+    border-radius: 18px;
+    gap: 11px;
+  }
   .ish-char-img {
-    width: min(118px, 32vw);
-    max-height: 22dvh;
+    width: min(108px, 30vw);
+    max-height: 145px;
   }
   .ish-card {
-    width: min(142px, 38vw);
+    width: min(138px, 38vw);
+  }
+  .ish-country-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .ish-pick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
   }
   .ish-form {
     flex-wrap: wrap;
@@ -870,6 +1331,9 @@ body[data-type="game"] {
   .ish-send {
     order: 3;
     flex: 1 1 0;
+  }
+  .ish-board-grid {
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
   }
 }
 
