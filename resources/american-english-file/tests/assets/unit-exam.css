@@ -70,10 +70,9 @@ body.exam-page *::after {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: color-mix(in srgb, var(--ex-paper) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--ex-paper);
   border-bottom: 1px solid var(--ex-line);
+  box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.08);
 }
 
 .ex-topbar-inner {
@@ -109,6 +108,7 @@ body.exam-page *::after {
 }
 
 .ex-brand-center {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -161,6 +161,7 @@ body.exam-page *::after {
 
 .ex-icon-btn {
   appearance: none;
+  flex-shrink: 0;
   min-width: 40px;
   height: 40px;
   padding: 0 10px;
@@ -694,6 +695,7 @@ html[data-theme="dark"] .ex-btn-primary {
 }
 
 .ex-q-content {
+  min-width: 0;
   font-size: 1rem;
   line-height: 1.6;
   color: var(--ex-ink);
@@ -723,6 +725,7 @@ html[data-theme="dark"] .ex-btn-primary {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  max-width: 100%;
   gap: 4px;
   padding: 2px;
   border-radius: 8px;
@@ -884,6 +887,7 @@ html[data-theme="dark"] .ex-chip-opt.is-picked {
 
 .ex-bank-chip {
   appearance: none;
+  max-width: 100%;
   min-height: 40px;
   padding: 6px 14px;
   border-radius: 8px;
@@ -893,6 +897,7 @@ html[data-theme="dark"] .ex-chip-opt.is-picked {
   font: inherit;
   font-size: 0.92rem;
   font-weight: 700;
+  text-align: left;
   cursor: pointer;
   transition: border-color 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
 }
@@ -924,9 +929,10 @@ html[data-theme="dark"] .ex-bank-chip.is-selected {
 
 .ex-slot-btn {
   appearance: none;
-  min-width: 132px;
+  max-width: 100%;
+  min-width: 120px;
   min-height: 40px;
-  padding: 4px 12px;
+  padding: 5px 12px;
   margin: 2px 4px;
   border-radius: 8px;
   border: 1.5px dashed var(--ex-line-strong);
@@ -935,6 +941,9 @@ html[data-theme="dark"] .ex-bank-chip.is-selected {
   font: inherit;
   font-size: 0.92rem;
   font-weight: 700;
+  line-height: 1.3;
+  white-space: normal;
+  word-break: break-word;
   cursor: pointer;
   vertical-align: baseline;
   display: inline-flex;
@@ -1171,21 +1180,29 @@ html[data-theme="dark"] .ex-order-tile.is-placed {
 
 .ex-opt-btn {
   appearance: none;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   border-radius: 10px;
   border: 1.5px solid var(--ex-line);
   background: var(--ex-paper-alt);
   color: var(--ex-ink);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   text-align: left;
   transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.ex-opt-btn > span:last-child {
+  min-width: 0;
 }
 
 .ex-opt-btn:hover {
@@ -1230,6 +1247,8 @@ html[data-theme="dark"] .ex-opt-btn.is-picked .ex-opt-letter {
 
 .ex-check-btn {
   appearance: none;
+  width: 100%;
+  min-width: 0;
   min-height: 48px;
   padding: 10px 14px;
   border-radius: 11px;
@@ -1239,6 +1258,7 @@ html[data-theme="dark"] .ex-opt-btn.is-picked .ex-opt-letter {
   font: inherit;
   font-size: 0.94rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1743,7 +1763,8 @@ html[data-theme="dark"] .ex-rev-tab.is-active {
 
   .ex-booking-grid,
   .ex-check-grid,
-  .ex-mcq-opts {
+  .ex-mcq-opts,
+  .ex-mcq-opts.two-col {
     grid-template-columns: 1fr;
   }
 
@@ -1756,13 +1777,134 @@ html[data-theme="dark"] .ex-rev-tab.is-active {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   .ex-topbar-inner {
-    padding: 8px 12px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .ex-back-link {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    justify-content: center;
   }
 
   .ex-back-link span {
     display: none;
+  }
+
+  .ex-brand-eyebrow {
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+  }
+
+  .ex-brand-title {
+    font-size: 0.88rem;
+    line-height: 1.2;
+  }
+
+  .ex-top-controls {
+    gap: 6px;
+  }
+
+  .ex-counter-box {
+    min-height: 36px;
+    padding: 5px 9px;
+    font-size: 0.78rem;
+  }
+
+  .ex-icon-btn {
+    min-width: 38px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+  }
+
+  .ex-mobile-nav {
+    padding: 7px 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ex-mob-tab {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+
+  .ex-shell {
+    padding: 12px 10px 56px;
+    gap: 14px;
+  }
+
+  .ex-paper-banner {
+    padding: 14px 14px;
+    gap: 6px;
+  }
+
+  .ex-section-body {
+    padding: 14px 12px 18px;
+    gap: 22px;
+  }
+
+  .ex-q-row {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 8px;
+    padding: 11px 11px;
+  }
+
+  .ex-block-head {
+    gap: 10px;
+    padding-bottom: 8px;
+  }
+
+  .ex-audio-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .ex-audio-play {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ex-speed-btn {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  .ex-audio-track {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .ex-blank-input {
+    min-width: 92px;
+    max-width: 100%;
+  }
+
+  .ex-paper-foot {
+    padding: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ex-paper-foot .ex-btn-secondary,
+  .ex-paper-foot .ex-btn-primary {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 12px;
+    font-size: 0.88rem;
+  }
+
+  .ex-results-actions {
+    flex-direction: column;
+  }
+
+  .ex-results-actions > * {
+    width: 100% !important;
   }
 }
 

@@ -435,6 +435,11 @@
 
     updateProgressUI();
     saveDraft();
+
+    var mBtn = document.querySelector('#mobileSectionNav [data-sec="' + idx + '"]');
+    if (mBtn && typeof mBtn.scrollIntoView === "function") {
+      try { mBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); } catch (e) {}
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
