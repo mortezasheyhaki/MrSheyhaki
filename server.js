@@ -12,6 +12,8 @@ import { config } from "./multiplayer-server/src/config.js";
 import { attachSocket } from "./multiplayer-server/src/socket.js";
 import { roomManager } from "./multiplayer-server/src/rooms/roomManager.js";
 import { createIsHeSheRouter } from "./multiplayer-server/src/api/isHeSheRoutes.js";
+import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
+import { createStarterExamRouter } from "./multiplayer-server/src/api/starterExamRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -583,6 +585,8 @@ app.get("/j/:code", (_req, res) => {
 });
 
 app.use(createIsHeSheRouter());
+app.use(createUnit1ExamRouter());
+app.use(createStarterExamRouter());
 
 app.use(express.static(__dirname));
 
