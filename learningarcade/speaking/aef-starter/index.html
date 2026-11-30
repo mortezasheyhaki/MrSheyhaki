@@ -952,22 +952,46 @@
       font-weight: 700;
     }
 
+    .sp-unit-strip {
+      scroll-snap-type: x proximity;
+    }
+
+    .sp-unit-btn,
+    .sp-q-pill,
+    .sp-mini-btn,
+    .sp-mic-btn,
+    .sp-btn,
+    .sp-tab-btn,
+    .sp-cefr-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     @media (max-width: 980px) {
       .sp-workspace { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 640px) {
-      .sp-stage { padding: 14px 12px 48px; }
-      .sp-header, .sp-panel { padding: 16px; border-radius: 18px; }
+      .sp-stage { padding: 12px 10px calc(54px + env(safe-area-inset-bottom)); }
+      .sp-crumb-row { gap: 8px; margin-bottom: 12px; }
+      .sp-stars-meta { font-size: 0.78rem; gap: 6px; }
+      .sp-header, .sp-panel { padding: 15px 14px; border-radius: 18px; }
+      .sp-unit-bar { padding: 10px 12px; border-radius: 16px; }
+      .sp-unit-btn { min-height: 44px; padding: 8px 12px; scroll-snap-align: start; }
       .sp-controls-grid { grid-template-columns: 1fr; }
+      .sp-select, .sp-textarea { font-size: 16px; }
+      .sp-q-pill { padding: 9px 11px; font-size: 0.85rem; }
+      .sp-booth-card { padding: 14px 12px; }
+      .sp-booth-nav { width: 100%; justify-content: space-between; }
+      .sp-mini-btn { flex: 1 1 auto; min-height: 40px; }
       .sp-rubric-grid { grid-template-columns: 1fr; }
       .sp-score-banner { grid-template-columns: 1fr; }
       .sp-cefr-badge { flex-direction: row; gap: 10px; justify-content: flex-start; }
       .sp-mic-row { flex-direction: column; align-items: stretch; }
-      .sp-mic-btn { width: 100%; }
+      .sp-mic-btn { width: 100%; min-height: 50px; }
       .sp-editor-actions { flex-direction: column; align-items: stretch; }
       .sp-secondary-actions, .sp-primary-actions { width: 100%; }
-      .sp-secondary-actions .sp-btn, .sp-primary-actions .sp-btn { flex: 1 1 135px; }
+      .sp-secondary-actions .sp-btn, .sp-primary-actions .sp-btn { flex: 1 1 135px; min-height: 46px; }
     }
   </style>
 </head>
@@ -2053,6 +2077,9 @@
         inspectorEmpty.hidden = true;
         inspectorResults.hidden = true;
         inspectorLoading.hidden = false;
+        if (window.innerWidth <= 980 && typeof inspectorLoading.scrollIntoView === "function") {
+          inspectorLoading.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
 
         try {
           var feedback = await callCoachApi({
@@ -2063,6 +2090,9 @@
           });
           renderFeedback(feedback, text);
           showBanner("info", "Speaking feedback ready for " + u.title + "!");
+          if (window.innerWidth <= 980 && typeof inspectorResults.scrollIntoView === "function") {
+            inspectorResults.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
         } catch (err) {
           inspectorLoading.hidden = true;
           if (lastFeedback) inspectorResults.hidden = false;

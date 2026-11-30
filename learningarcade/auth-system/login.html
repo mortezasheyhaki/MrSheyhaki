@@ -32,6 +32,40 @@
       background:
         radial-gradient(ellipse 68% 44% at 50% -12%, var(--site-glow-a), transparent 60%),
         radial-gradient(ellipse 42% 30% at 92% 14%, var(--site-glow-b), transparent 54%);
+      animation: authGlowFloat 11s ease-in-out infinite alternate;
+    }
+
+    @keyframes authGlowFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.9; }
+      100% { transform: translate3d(0, 12px, 0) scale(1.04); opacity: 1; }
+    }
+
+    @keyframes authShellIn {
+      from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    @keyframes authPanelIn {
+      from { opacity: 0; transform: translate3d(0, 10px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes authShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes authPopSuccess {
+      0% { transform: scale(0.96); opacity: 0; }
+      65% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes authSpin {
+      to { transform: rotate(360deg); }
     }
 
     .auth-main {
@@ -41,7 +75,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 2rem 1.25rem 3.25rem;
+      padding: 2rem 1.25rem calc(3.25rem + env(safe-area-inset-bottom));
     }
 
     .auth-shell {
@@ -49,6 +83,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.9rem;
+      animation: authShellIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .auth-back {
@@ -56,8 +91,8 @@
       display: inline-flex;
       align-items: center;
       gap: 0.45rem;
-      min-height: 36px;
-      padding: 0.35rem 0.8rem;
+      min-height: 40px;
+      padding: 0.35rem 0.85rem;
       border-radius: 10px;
       border: 1px solid var(--site-border);
       background: var(--site-surface);
@@ -65,6 +100,7 @@
       text-decoration: none;
       font-size: 0.84rem;
       font-weight: 600;
+      touch-action: manipulation;
       transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
     }
     .auth-back:hover {
@@ -83,6 +119,22 @@
       box-shadow:
         0 1px 2px rgba(15, 23, 42, 0.04),
         0 18px 42px var(--site-shadow);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .auth-card.is-shake {
+      animation: authShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    .auth-card.is-success {
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow:
+        0 0 0 3px rgba(16, 185, 129, 0.12),
+        0 18px 42px var(--site-shadow);
+    }
+
+    .auth-panel-anim {
+      animation: authPanelIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .auth-card::before {
@@ -351,9 +403,13 @@
     .auth-error:empty {
       display: none;
     }
+    .auth-error:not(:empty) {
+      animation: authPanelIn 0.22s ease both;
+    }
     .auth-error.auth-success {
       color: #059669;
       background: rgba(5, 150, 105, 0.11);
+      animation: authPopSuccess 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     html[data-theme="dark"] .auth-error.auth-success {
       color: #34d399;
@@ -362,7 +418,7 @@
 
     .auth-btn {
       width: 100%;
-      min-height: 46px;
+      min-height: 48px;
       border: 0;
       background: var(--hm-accent);
       color: #ffffff;
@@ -370,20 +426,36 @@
       font-weight: 700;
       font-size: 0.96rem;
       padding: 0.75rem 1.15rem;
-      border-radius: 11px;
+      border-radius: 12px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      touch-action: manipulation;
       box-shadow: 0 6px 18px rgba(109, 40, 217, 0.22);
-      transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+      transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease, box-shadow 0.18s ease;
     }
     .auth-btn:hover:not(:disabled) {
       background: var(--hm-accent-hover);
+      box-shadow: 0 8px 22px rgba(109, 40, 217, 0.3);
+      transform: translateY(-1px);
     }
     .auth-btn:active:not(:disabled) {
-      transform: translateY(1px);
+      transform: translateY(1px) scale(0.99);
     }
     .auth-btn:disabled {
-      opacity: 0.58;
+      opacity: 0.68;
       cursor: not-allowed;
+    }
+    .auth-btn-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: authSpin 0.65s linear infinite;
+      flex-shrink: 0;
     }
 
     .auth-already {
@@ -649,13 +721,56 @@
 
     .hidden { display: none !important; }
 
+    @media (max-width: 640px) {
+      html .auth-field input {
+        font-size: 16px;
+        min-height: 48px;
+      }
+      .auth-tab {
+        min-height: 42px;
+      }
+      .auth-forgot-link {
+        padding: 4px 2px;
+        font-size: 0.82rem;
+      }
+    }
+
     @media (max-width: 480px) {
       .auth-main {
         align-items: flex-start;
-        padding: 1.15rem 0.95rem 2.25rem;
+        padding: 1rem 0.85rem calc(2.25rem + env(safe-area-inset-bottom));
       }
       .auth-card {
-        padding: 1.55rem 1.25rem 1.45rem;
+        padding: 1.45rem 1.15rem 1.35rem;
+        border-radius: 18px;
+      }
+      .auth-title {
+        font-size: 1.52rem;
+      }
+      .auth-step-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .auth-btn-back {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body.auth-page::before,
+      .auth-shell,
+      .auth-panel-anim,
+      .auth-card.is-shake,
+      .auth-error,
+      .auth-btn-spinner {
+        animation: none !important;
+      }
+      .auth-card,
+      .auth-btn,
+      .auth-choice,
+      .auth-back {
+        transition: none !important;
       }
     }
   </style>
@@ -1166,15 +1281,41 @@
         { num: 4, name: "Studying Book", title: "Choose your book", sub: "Pick the book you study—or choose Not a student." }
       ];
 
+      var authCard = document.querySelector(".auth-card");
+
+      function animateEl(el) {
+        if (!el) return;
+        el.classList.remove("auth-panel-anim");
+        void el.offsetWidth;
+        el.classList.add("auth-panel-anim");
+      }
+
+      function shakeCard() {
+        if (!authCard) return;
+        authCard.classList.remove("is-shake");
+        void authCard.offsetWidth;
+        authCard.classList.add("is-shake");
+      }
+
+      function setBtnLoading(btn, label) {
+        if (!btn) return;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="auth-btn-spinner" aria-hidden="true"></span><span>' + label + "</span>";
+      }
+
       function renderStepUI() {
         var isFlow = mode === "register" || onboardingExistingUser;
         if (authTabs) authTabs.classList.toggle("hidden", onboardingExistingUser || forgotMode);
         if (authStepper) authStepper.classList.toggle("hidden", !isFlow || forgotMode);
         if (forgotPasswordBtn) forgotPasswordBtn.classList.toggle("hidden", isFlow || upgrading || forgotMode);
+        if (authCard) authCard.classList.remove("is-success");
 
         if (forgotMode) {
           if (form) form.classList.add("hidden");
-          if (forgotForm) forgotForm.classList.remove("hidden");
+          if (forgotForm) {
+            forgotForm.classList.remove("hidden");
+            animateEl(forgotForm);
+          }
           title.textContent = "Reset password";
           sub.textContent = "Enter your email address and we’ll send you a link to reset your password.";
           return;
@@ -1183,10 +1324,17 @@
         if (form) form.classList.remove("hidden");
         if (forgotForm) forgotForm.classList.add("hidden");
 
+        var activeStepEl = null;
         stepCredentials.classList.toggle("hidden", isFlow && regStep !== 1);
         stepBirthdate.classList.toggle("hidden", !(isFlow && regStep === 2));
         stepRole.classList.toggle("hidden", !(isFlow && regStep === 3));
         stepBook.classList.toggle("hidden", !(isFlow && regStep === 4));
+
+        if (!isFlow || regStep === 1) activeStepEl = stepCredentials;
+        else if (regStep === 2) activeStepEl = stepBirthdate;
+        else if (regStep === 3) activeStepEl = stepRole;
+        else if (regStep === 4) activeStepEl = stepBook;
+        animateEl(activeStepEl);
 
         var minBackStep = onboardingExistingUser ? 2 : 1;
         stepBackBtn.classList.toggle("hidden", !(isFlow && regStep > minBackStep));
@@ -1407,11 +1555,13 @@
           var cleanU = uname.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9._-]/g, "");
           if (cleanU.length < 3) {
             msg.textContent = "Username must be at least 3 characters.";
+            shakeCard();
             return;
           }
           var minPw = (window.LAAuth && LAAuth.MIN_PASSWORD) ? LAAuth.MIN_PASSWORD : 8;
           if (pw.length < minPw) {
             msg.textContent = "Password must be at least " + minPw + " characters.";
+            shakeCard();
             return;
           }
           regStep = 2;
@@ -1425,6 +1575,7 @@
           var bcheck = validateBirthdateClient(bval);
           if (!bcheck.ok) {
             msg.textContent = bcheck.error;
+            shakeCard();
             return;
           }
           draftBirthdate = bcheck.value;
@@ -1436,6 +1587,7 @@
         if (inFlow && regStep === 3) {
           if (!draftRole) {
             msg.textContent = "Please choose your role to continue.";
+            shakeCard();
             return;
           }
           regStep = 4;
@@ -1446,14 +1598,17 @@
         if (inFlow && regStep === 4) {
           if (!draftBook) {
             msg.textContent = "Please choose your studying book (or Not a student).";
+            shakeCard();
             return;
           }
         }
 
-        submitBtn.disabled = true;
-        submitBtn.textContent = onboardingExistingUser
-          ? "Saving profile…"
-          : (mode === "login" ? "Signing in…" : "Creating account…");
+        setBtnLoading(
+          submitBtn,
+          onboardingExistingUser
+            ? "Saving profile…"
+            : (mode === "login" ? "Signing in…" : "Creating account…")
+        );
 
         var username = document.getElementById("username").value;
         var password = document.getElementById("password").value;
@@ -1494,6 +1649,7 @@
             msg.textContent = "Signed in! Just a quick profile setup before you enter.";
             return;
           }
+          if (authCard) authCard.classList.add("is-success");
           msg.className = "auth-error auth-success";
           msg.textContent = onboardingExistingUser
             ? "Profile saved! Entering your profile…"
@@ -1509,6 +1665,7 @@
             renderStepUI();
           }
           msg.textContent = errText;
+          shakeCard();
         }
       };
 
@@ -1572,13 +1729,13 @@
           var email = String(resetEmailInput ? resetEmailInput.value : "").trim();
           if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             forgotMsg.textContent = "Please enter a valid email address.";
+            shakeCard();
             if (resetEmailInput) resetEmailInput.focus();
             return;
           }
 
           if (forgotSubmit) {
-            forgotSubmit.disabled = true;
-            forgotSubmit.textContent = "Sending reset link…";
+            setBtnLoading(forgotSubmit, "Sending reset link…");
           }
 
           try {
@@ -1598,11 +1755,13 @@
               throw new Error("Password reset service is still loading. Please try again in a moment.");
             }
             await window.LAFirebasePasswordReset(email);
+            if (authCard) authCard.classList.add("is-success");
             forgotMsg.className = "auth-error auth-success";
             forgotMsg.textContent = "Password reset email sent to " + email + ". Check your inbox and spam folder.";
           } catch (err) {
             forgotMsg.className = "auth-error";
             forgotMsg.textContent = mapFirebaseResetError(err);
+            shakeCard();
           } finally {
             if (forgotSubmit) {
               forgotSubmit.disabled = false;

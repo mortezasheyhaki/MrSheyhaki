@@ -1019,21 +1019,44 @@
       font-weight: 700;
     }
 
+    .wc-unit-strip {
+      scroll-snap-type: x proximity;
+    }
+
+    .wc-unit-btn,
+    .wc-btn,
+    .wc-tab-btn,
+    .wc-part-btn,
+    .wc-mode-btn,
+    .wc-cefr-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     @media (max-width: 980px) {
       .wc-workspace { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 640px) {
-      .wc-stage { padding: 14px 12px 48px; }
-      .wc-header, .wc-panel { padding: 16px; border-radius: 18px; }
+      .wc-stage { padding: 12px 10px calc(54px + env(safe-area-inset-bottom)); }
+      .wc-crumb-row { gap: 8px; margin-bottom: 12px; }
+      .wc-stars-meta { font-size: 0.78rem; gap: 6px; }
+      .wc-header, .wc-panel { padding: 15px 14px; border-radius: 18px; }
+      .wc-unit-bar { padding: 10px 12px; border-radius: 16px; }
+      .wc-unit-btn { min-height: 44px; padding: 8px 12px; scroll-snap-align: start; }
+      .wc-mode-toggle { width: 100%; }
+      .wc-mode-btn { flex: 1 1 50%; min-height: 40px; }
       .wc-controls-grid { grid-template-columns: 1fr; }
+      .wc-select, .wc-q-input, .wc-textarea { font-size: 16px; }
+      .wc-q-input { min-height: 48px; }
+      .wc-textarea { min-height: 200px; }
       .wc-rubric-grid { grid-template-columns: 1fr; }
       .wc-score-banner { grid-template-columns: 1fr; }
       .wc-cefr-badge { flex-direction: row; gap: 10px; justify-content: flex-start; }
       .wc-editor-actions { flex-direction: column; align-items: stretch; }
       .wc-secondary-actions { width: 100%; }
       .wc-secondary-actions .wc-btn { flex: 1 1 130px; }
-      .wc-btn-primary { width: 100%; }
+      .wc-btn-primary { width: 100%; min-height: 48px; }
     }
   </style>
 </head>
@@ -2328,6 +2351,9 @@
         inspectorEmpty.hidden = true;
         inspectorResults.hidden = true;
         inspectorLoading.hidden = false;
+        if (window.innerWidth <= 980 && typeof inspectorLoading.scrollIntoView === "function") {
+          inspectorLoading.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
 
         try {
           var feedback = await callCoachApi({
@@ -2338,6 +2364,9 @@
           });
           renderFeedback(feedback, text);
           showBanner("info", "AI Coach feedback ready for " + u.title + "!");
+          if (window.innerWidth <= 980 && typeof inspectorResults.scrollIntoView === "function") {
+            inspectorResults.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
         } catch (err) {
           inspectorLoading.hidden = true;
           if (lastFeedback) inspectorResults.hidden = false;
