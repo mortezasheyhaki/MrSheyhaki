@@ -76,6 +76,11 @@
     .wb-brand { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.25rem; letter-spacing: 0.01em; display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); }
     .wb-brand i { font-style: normal; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg, var(--teal), var(--sky)); color: #fff; font-size: 1rem; box-shadow: 0 6px 14px rgba(13, 148, 136, 0.35); }
     .wb-top-actions { display: flex; align-items: center; gap: 6px; }
+    .wb-back { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 7px 13px 7px 10px; font-weight: 800; font-size: 0.85rem; text-decoration: none; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); white-space: nowrap; }
+    .wb-back:hover { border-color: var(--teal); color: var(--teal2); }
+    .wb-back svg { width: 16px; height: 16px; }
+    .wb-topbar-mid { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .wb-brand { min-width: 0; }
     .wb-chip-btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 0.82rem; }
     .wb-conn { font-size: 0.75rem; font-weight: 700; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .wb-conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
@@ -83,12 +88,14 @@
     .wb-conn.err::before { background: var(--bad); }
 
     /* panels */
-    .wb-panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; }
+    .wb-panel { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 18px; position: relative; }
+    .wb-panel.accented::before { content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 4px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, var(--teal), var(--sky), var(--amber)); }
     .wb-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal2); }
     h1, h2, h3 { font-family: "Fredoka", sans-serif; margin: 0; }
     .wb-muted { color: var(--muted); font-size: 0.92rem; line-height: 1.5; margin: 6px 0 0; }
     .wb-status { min-height: 1.2em; font-size: 0.9rem; font-weight: 700; margin-top: 10px; }
     .wb-status.error { color: var(--bad); }
+    .wb-status:empty { display: none; }
     .wb-status.ok { color: var(--ok); }
 
     .wb-btn { border: none; border-radius: 16px; padding: 13px 18px; font-weight: 800; font-size: 0.98rem; color: #fff; background: linear-gradient(135deg, var(--teal), var(--teal2)); box-shadow: 0 8px 18px rgba(13, 148, 136, 0.3); transition: transform 0.08s ease; }
@@ -102,10 +109,21 @@
 
     /* home + lobby */
     .wb-center { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
-    .wb-home { width: min(420px, 100%); text-align: center; }
-    .wb-home .wb-hero-mark { font-size: 2.6rem; margin-bottom: 4px; }
+    .wb-home { width: min(480px, 100%); text-align: center; padding: 26px 26px 24px; }
+    .wb-hero { display: block; width: min(300px, 80%); height: auto; margin: 0 auto 4px; }
+    .wb-pill-kicker { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: rgba(13, 148, 136, 0.12); color: var(--teal2); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    .wb-pill-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+    html[data-theme="dark"] .wb-pill-kicker { color: var(--teal); }
+    .wb-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 4px; }
+    .wb-step { background: var(--card2); border: 1px solid var(--line); border-radius: 16px; padding: 10px 8px; display: grid; gap: 4px; justify-items: center; }
+    .wb-step b { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-family: "Fredoka", sans-serif; font-size: 0.95rem; color: #fff; background: linear-gradient(135deg, var(--teal), var(--sky)); }
+    .wb-step span { font-size: 0.74rem; font-weight: 700; color: var(--muted); line-height: 1.25; }
+    .wb-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
+    .wb-meta span { font-size: 0.72rem; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: rgba(245, 158, 11, 0.15); color: #92400e; }
+    html[data-theme="dark"] .wb-meta span { color: var(--amber); }
+    .wb-home h1 { font-size: 2.3rem; margin-top: 10px; letter-spacing: -0.01em; }
     .wb-home h1 { font-size: 2.1rem; margin-top: 4px; }
-    .wb-home-grid { display: grid; gap: 10px; margin-top: 16px; }
+    .wb-home-grid { display: grid; gap: 10px; margin-top: 18px; }
     .wb-divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.8rem; font-weight: 700; margin: 6px 0; }
     .wb-divider::before, .wb-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
     .wb-row { display: flex; gap: 8px; }
@@ -213,7 +231,13 @@
 <body>
   <div class="wb-app">
     <header class="wb-top">
-      <a class="wb-brand" href="/multiplayer/"><i>W</i><span>Word Bridge</span></a>
+      <div class="wb-topbar-mid">
+        <a class="wb-back" id="backBtn" href="/multiplayer/" aria-label="Back to Multiplayer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          Multiplayer
+        </a>
+        <span class="wb-brand"><i>W</i><span>Word Bridge</span></span>
+      </div>
       <div class="wb-top-actions">
         <span class="wb-conn" id="connBadge">Connecting…</span>
         <button type="button" class="wb-chip-btn" id="soundBtn" aria-pressed="false">🔊 Sound</button>
@@ -234,16 +258,57 @@
 
     <!-- Home: create or join -->
     <section class="wb-center hidden" id="screenHome">
-      <div class="wb-panel wb-home">
-        <div class="wb-hero-mark">🌉</div>
-        <div class="wb-kicker">Vocabulary · Online</div>
+      <div class="wb-panel accented wb-home">
+        <svg class="wb-hero" viewBox="0 0 320 170" role="img" aria-label="A bridge of letter tiles from START to GOAL">
+          <defs>
+            <linearGradient id="wbSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ccfbf1"/><stop offset="1" stop-color="#e0f2fe"/>
+            </linearGradient>
+            <linearGradient id="wbArc" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#0d9488"/><stop offset="1" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="320" height="170" rx="22" fill="url(#wbSky)"/>
+          <circle cx="262" cy="34" r="16" fill="#fde68a" opacity="0.9"/>
+          <path d="M 84 98 Q 160 18 236 98" fill="none" stroke="url(#wbArc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+          <g transform="translate(28 84)">
+            <rect width="44" height="50" rx="12" fill="#fff" stroke="#0d9488" stroke-width="2.5"/>
+            <rect x="50" width="44" height="50" rx="12" fill="#fff" stroke="#0d9488" stroke-width="2.5"/>
+            <rect x="100" width="44" height="50" rx="12" fill="#fff" stroke="#0d9488" stroke-width="2.5"/>
+            <rect x="150" width="44" height="50" rx="12" fill="#fde68a" stroke="#d97706" stroke-width="2.5"/>
+            <text x="22" y="34" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="24" font-weight="700" fill="#0f766e">S</text>
+            <text x="72" y="34" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="24" font-weight="700" fill="#0f766e">T</text>
+            <text x="122" y="34" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="24" font-weight="700" fill="#0f766e">A</text>
+            <text x="172" y="34" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="24" font-weight="700" fill="#92400e">C</text>
+          </g>
+          <g transform="translate(40 14)" opacity="0.9">
+            <rect width="40" height="44" rx="11" fill="#0d9488"/>
+            <text x="20" y="31" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" font-weight="700" fill="#fff">G</text>
+          </g>
+          <g transform="translate(226 30)">
+            <rect width="40" height="44" rx="11" fill="#f59e0b"/>
+            <text x="20" y="31" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" font-weight="700" fill="#1c1917">O</text>
+          </g>
+        </svg>
+
+        <div class="wb-pill-kicker">Vocabulary · Online</div>
         <h1>Word Bridge</h1>
-        <p class="wb-muted">Build a bridge from the start word to the goal word. Change one letter per turn, and help each other reach the goal.</p>
+        <p class="wb-muted">Turn the start word into the goal word, one letter at a time. Take turns and help each other build the bridge.</p>
+
+        <div class="wb-steps" aria-label="How to play">
+          <div class="wb-step"><b>1</b><span>Change one letter</span></div>
+          <div class="wb-step"><b>2</b><span>Take turns each round</span></div>
+          <div class="wb-step"><b>3</b><span>Reach the goal together</span></div>
+        </div>
+        <div class="wb-meta">
+          <span>A1 – B2 levels</span><span>4 to 6 letters</span><span>2 – 6 players</span>
+        </div>
+
         <div class="wb-home-grid">
           <button type="button" class="wb-btn block" id="createBtn">Create a room</button>
           <div class="wb-divider">or join a friend</div>
           <div class="wb-row">
-            <input class="wb-input" id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Room code" />
+            <input class="wb-input" id="joinCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code" />
             <button type="button" class="wb-btn alt" id="joinBtn">Join</button>
           </div>
         </div>
@@ -253,7 +318,7 @@
 
     <!-- Lobby -->
     <section class="wb-center hidden" id="screenLobby">
-      <div class="wb-panel wb-lobby">
+      <div class="wb-panel accented wb-lobby">
         <div class="wb-code">
           <div>
             <div class="wb-kicker">Room code</div>
@@ -928,6 +993,16 @@
       }
       return true;
     }
+
+    /* Back to the Multiplayer page. If you are in a room, leave it first. */
+    $("backBtn").addEventListener("click", function (e) {
+      if (!room || !socket || !socket.connected) return; // plain link: goes to /multiplayer/
+      e.preventDefault();
+      if (!window.confirm("Leave this room and go back to Multiplayer?")) return;
+      var go = function () { location.href = "/multiplayer/"; };
+      socket.emit("room:leave", {}, function () { go(); });
+      setTimeout(go, 800); // never leave the player stuck if the server is slow
+    });
 
     $("soundBtn").addEventListener("click", function () {
       ensureAudio();
