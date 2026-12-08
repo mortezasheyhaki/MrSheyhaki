@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Word Bridge · Vocabulary | Mr. Sheyhaki</title>
+  <meta name="description" content="Online vocabulary game. Change one letter at a time to turn the start word into the goal word, taking turns with your team." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f0fdfa;
+      --bg2: #e0f2fe;
+      --card: #ffffff;
+      --card2: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --line: rgba(15, 23, 42, 0.12);
+      --teal: #0d9488;
+      --teal2: #0f766e;
+      --sky: #0284c7;
+      --amber: #f59e0b;
+      --amber2: #d97706;
+      --ok: #059669;
+      --bad: #e11d48;
+      --tile: #ffffff;
+      --tile-edge: #99f6e4;
+      --tile-sel: #fde68a;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+    html[data-theme="dark"] {
+      --bg: #071a1c;
+      --bg2: #0b1f33;
+      --card: #0f2327;
+      --card2: #132c31;
+      --text: #ecfeff;
+      --muted: #94b8bd;
+      --line: rgba(255, 255, 255, 0.1);
+      --teal: #2dd4bf;
+      --teal2: #14b8a6;
+      --sky: #38bdf8;
+      --amber: #fbbf24;
+      --amber2: #f59e0b;
+      --ok: #34d399;
+      --bad: #fb7185;
+      --tile: #0b1f22;
+      --tile-edge: #115e59;
+      --tile-sel: #854d0e;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(45, 212, 191, 0.25), transparent 60%),
+        radial-gradient(800px 500px at 110% 110%, rgba(251, 191, 36, 0.2), transparent 60%),
+        linear-gradient(160deg, var(--bg), var(--bg2));
+    }
+    body { height: 100dvh; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+    .hidden { display: none !important; }
+    button { font: inherit; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .wb-app { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 12px; gap: 10px; max-width: 760px; margin: 0 auto; width: 100%; }
+
+    /* top bar */
+    .wb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wb-brand { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.25rem; letter-spacing: 0.01em; display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); }
+    .wb-brand i { font-style: normal; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg, var(--teal), var(--sky)); color: #fff; font-size: 1rem; box-shadow: 0 6px 14px rgba(13, 148, 136, 0.35); }
+    .wb-top-actions { display: flex; align-items: center; gap: 6px; }
+    .wb-chip-btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 0.82rem; }
+    .wb-conn { font-size: 0.75rem; font-weight: 700; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .wb-conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .wb-conn.live::before { background: var(--ok); box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18); }
+    .wb-conn.err::before { background: var(--bad); }
+
+    /* panels */
+    .wb-panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; }
+    .wb-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal2); }
+    h1, h2, h3 { font-family: "Fredoka", sans-serif; margin: 0; }
+    .wb-muted { color: var(--muted); font-size: 0.92rem; line-height: 1.5; margin: 6px 0 0; }
+    .wb-status { min-height: 1.2em; font-size: 0.9rem; font-weight: 700; margin-top: 10px; }
+    .wb-status.error { color: var(--bad); }
+    .wb-status.ok { color: var(--ok); }
+
+    .wb-btn { border: none; border-radius: 16px; padding: 13px 18px; font-weight: 800; font-size: 0.98rem; color: #fff; background: linear-gradient(135deg, var(--teal), var(--teal2)); box-shadow: 0 8px 18px rgba(13, 148, 136, 0.3); transition: transform 0.08s ease; }
+    .wb-btn:active { transform: translateY(1px) scale(0.99); }
+    .wb-btn.alt { background: linear-gradient(135deg, var(--amber), var(--amber2)); box-shadow: 0 8px 18px rgba(245, 158, 11, 0.3); color: #1c1917; }
+    .wb-btn.ghost { background: var(--card2); color: var(--text); box-shadow: none; border: 1px solid var(--line); }
+    .wb-btn.block { width: 100%; }
+
+    .wb-input { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card2); color: var(--text); font: inherit; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; text-align: center; font-size: 1.15rem; }
+    .wb-input:focus { outline: 3px solid rgba(45, 212, 191, 0.45); border-color: var(--teal); }
+
+    /* home + lobby */
+    .wb-center { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+    .wb-home { width: min(420px, 100%); text-align: center; }
+    .wb-home .wb-hero-mark { font-size: 2.6rem; margin-bottom: 4px; }
+    .wb-home h1 { font-size: 2.1rem; margin-top: 4px; }
+    .wb-home-grid { display: grid; gap: 10px; margin-top: 16px; }
+    .wb-divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.8rem; font-weight: 700; margin: 6px 0; }
+    .wb-divider::before, .wb-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .wb-row { display: flex; gap: 8px; }
+    .wb-row .wb-input { flex: 1; }
+
+    .wb-lobby { width: min(560px, 100%); display: grid; gap: 12px; }
+    .wb-code { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .wb-code strong { font-family: "Fredoka", sans-serif; font-size: 2rem; letter-spacing: 0.2em; color: var(--teal2); }
+    .wb-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .wb-player { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); font-weight: 700; font-size: 0.9rem; min-width: 0; }
+    .wb-player span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wb-avatar { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--sky), var(--teal)); flex: 0 0 auto; }
+    .wb-tag { margin-left: auto; font-size: 0.68rem; font-weight: 800; padding: 3px 7px; border-radius: 999px; background: var(--amber); color: #1c1917; flex: 0 0 auto; }
+    .wb-opt-label { font-size: 0.78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .wb-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wb-opt { border: 1.5px solid var(--line); background: var(--card2); color: var(--text); border-radius: 12px; padding: 8px 12px; font-weight: 800; font-size: 0.9rem; }
+    .wb-opt.on { border-color: var(--teal); background: rgba(45, 212, 191, 0.16); color: var(--teal2); }
+    html[data-theme="dark"] .wb-opt.on { color: var(--teal); }
+    .wb-opt:disabled { opacity: 0.7; }
+    .wb-level-help { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+    .wb-lobby-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* game */
+    .wb-game { flex: 1; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 10px; }
+    .wb-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; font-weight: 800; color: var(--muted); }
+    .wb-hud b { color: var(--text); font-family: "Fredoka", sans-serif; font-size: 0.95rem; }
+    .wb-pill { padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); white-space: nowrap; }
+
+    .wb-goal { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 10px 12px; box-shadow: var(--shadow); }
+    .wb-goal-side { display: grid; gap: 4px; justify-items: center; }
+    .wb-goal-side small { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .wb-goal-arrow { font-size: 1.4rem; color: var(--amber2); font-weight: 800; }
+    .wb-mini { display: flex; gap: 3px; }
+    .wb-mini span { width: 24px; height: 28px; border-radius: 7px; display: grid; place-items: center; font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 0.95rem; background: var(--card2); border: 1px solid var(--line); }
+    .wb-goal-side.target .wb-mini span { background: linear-gradient(135deg, var(--amber), var(--amber2)); color: #1c1917; border: none; }
+
+    .wb-trail { min-height: 0; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
+    .wb-trail-step { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); font-size: 0.82rem; font-weight: 700; animation: wbPop 0.35s ease both; }
+    .wb-trail-step .w { font-family: "Fredoka", sans-serif; letter-spacing: 0.06em; }
+    .wb-trail-step .who { color: var(--muted); font-size: 0.7rem; font-weight: 700; }
+    .wb-trail-step.pass { opacity: 0.7; font-style: italic; }
+    .wb-trail-step.start { background: rgba(45, 212, 191, 0.15); border-color: transparent; }
+    .wb-trail-arrow { color: var(--muted); font-weight: 800; }
+    @keyframes wbPop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .wb-stage { display: grid; gap: 10px; justify-items: center; align-content: center; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 12px; box-shadow: var(--shadow); }
+    .wb-turn { font-weight: 800; font-size: 0.95rem; text-align: center; }
+    .wb-turn.mine { color: var(--ok); }
+    .wb-tiles { display: flex; gap: 8px; }
+    .wb-tile { width: clamp(46px, 13vw, 62px); height: clamp(54px, 15vh, 70px); border-radius: 14px; border: 2px solid var(--tile-edge); background: var(--tile); color: var(--text); font-family: "Fredoka", sans-serif; font-weight: 700; font-size: clamp(1.5rem, 4.4vw, 2.05rem); display: grid; place-items: center; box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12); transition: transform 0.12s ease, background 0.15s ease; position: relative; padding: 0; }
+    .wb-tile:disabled { cursor: default; }
+    .wb-tile.mine { cursor: pointer; }
+    .wb-tile.mine:hover { transform: translateY(-2px); }
+    .wb-tile.sel { background: var(--tile-sel); border-color: var(--amber); transform: translateY(-3px); }
+    .wb-tile.changed { animation: wbFlip 0.5s ease; border-color: var(--teal); }
+    .wb-tile.typed::after { content: ""; position: absolute; inset: -5px; border-radius: 18px; border: 2px dashed var(--amber); pointer-events: none; }
+    @keyframes wbFlip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+    .wb-tile.shake { animation: wbShake 0.4s ease; }
+    @keyframes wbShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    .wb-hint { font-size: 0.82rem; color: var(--muted); font-weight: 700; min-height: 1.2em; text-align: center; }
+    .wb-hint.error { color: var(--bad); }
+
+    .wb-keys { display: grid; gap: 5px; }
+    .wb-keyrow { display: flex; justify-content: center; gap: 5px; }
+    .wb-keyrow .wb-key { flex: 1 1 0; max-width: 46px; min-width: 0; }
+    .wb-keyrow .wb-key.wide { flex: 0 1 auto; max-width: none; padding: 0 16px; }
+    .wb-key { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: clamp(0.95rem, 2.8vw, 1.15rem); height: clamp(34px, 6.4vh, 42px); padding: 0; box-shadow: 0 3px 0 var(--line); }
+    .wb-key:active { transform: translateY(2px); box-shadow: none; }
+    .wb-key.wide { grid-column: span 2; font-size: 0.8rem; font-family: "Plus Jakarta Sans", sans-serif; }
+    .wb-keys-wrap { display: grid; gap: 6px; }
+
+    .wb-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .wb-actions .wb-btn { padding: 12px 8px; font-size: 0.92rem; border-radius: 14px; }
+
+    /* end overlay */
+    .wb-overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(2, 6, 23, 0.55); backdrop-filter: blur(4px); padding: 16px; z-index: 50; }
+    .wb-end { width: min(420px, 100%); text-align: center; display: grid; gap: 12px; }
+    .wb-end .wb-big { font-size: 3rem; line-height: 1; }
+    .wb-end h2 { font-size: 1.8rem; }
+    .wb-end-chain { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 0.95rem; max-height: 96px; overflow-y: auto; }
+    .wb-end-chain span { padding: 3px 7px; border-radius: 8px; background: var(--card2); border: 1px solid var(--line); }
+    .wb-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+    .wb-confetti i { position: absolute; top: -10px; width: 9px; height: 14px; border-radius: 3px; animation: wbFall linear forwards; }
+    @keyframes wbFall { to { transform: translateY(105vh) rotate(720deg); } }
+
+    .wb-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: 0.9rem; z-index: 60; max-width: calc(100% - 24px); text-align: center; animation: wbPop 0.25s ease both; }
+    .wb-toast.error { border-color: rgba(225, 29, 72, 0.4); color: var(--bad); }
+
+    /* short screens */
+    @media (max-height: 640px) {
+      .wb-app { padding-top: 6px; gap: 6px; }
+      .wb-goal { padding: 6px 10px; }
+      .wb-tile { height: 48px; }
+      .wb-stage { padding: 8px; gap: 6px; }
+    }
+    @media (min-width: 900px) {
+      .wb-app { max-width: 920px; }
+      .wb-game { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wb-app">
+    <header class="wb-top">
+      <a class="wb-brand" href="/multiplayer/"><i>W</i><span>Word Bridge</span></a>
+      <div class="wb-top-actions">
+        <span class="wb-conn" id="connBadge">Connecting…</span>
+        <button type="button" class="wb-chip-btn" id="soundBtn" aria-pressed="false">🔊 Sound</button>
+      </div>
+    </header>
+
+    <!-- Login gate -->
+    <section class="wb-center hidden" id="loginGate">
+      <div class="wb-panel wb-home">
+        <div class="wb-hero-mark">🔐</div>
+        <h1>Sign in to play</h1>
+        <p class="wb-muted">Word Bridge is an online game. Sign in to create or join a room with your team.</p>
+        <div class="wb-home-grid">
+          <a class="wb-btn block" id="loginLink" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/word-bridge/">Sign in</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Home: create or join -->
+    <section class="wb-center hidden" id="screenHome">
+      <div class="wb-panel wb-home">
+        <div class="wb-hero-mark">🌉</div>
+        <div class="wb-kicker">Vocabulary · Online</div>
+        <h1>Word Bridge</h1>
+        <p class="wb-muted">Build a bridge from the start word to the goal word. Change one letter per turn, and help each other reach the goal.</p>
+        <div class="wb-home-grid">
+          <button type="button" class="wb-btn block" id="createBtn">Create a room</button>
+          <div class="wb-divider">or join a friend</div>
+          <div class="wb-row">
+            <input class="wb-input" id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Room code" />
+            <button type="button" class="wb-btn alt" id="joinBtn">Join</button>
+          </div>
+        </div>
+        <div class="wb-status" id="homeStatus"></div>
+      </div>
+    </section>
+
+    <!-- Lobby -->
+    <section class="wb-center hidden" id="screenLobby">
+      <div class="wb-panel wb-lobby">
+        <div class="wb-code">
+          <div>
+            <div class="wb-kicker">Room code</div>
+            <strong id="roomCode">------</strong>
+          </div>
+          <button type="button" class="wb-chip-btn" id="copyBtn">Copy</button>
+        </div>
+        <div>
+          <div class="wb-opt-label">Players <span id="playerCount"></span></div>
+          <div class="wb-players" id="playerList"></div>
+        </div>
+        <div>
+          <div class="wb-opt-label">Level</div>
+          <div class="wb-opts" id="levelOpts"></div>
+          <div class="wb-level-help" id="levelHelp"></div>
+        </div>
+        <div>
+          <div class="wb-opt-label">Word length</div>
+          <div class="wb-opts" id="lengthOpts"></div>
+        </div>
+        <div class="wb-lobby-actions">
+          <button type="button" class="wb-btn" id="startBtn">Start game</button>
+          <button type="button" class="wb-btn ghost" id="leaveLobbyBtn">Leave room</button>
+        </div>
+        <p class="wb-muted" id="lobbyHint"></p>
+        <div class="wb-status" id="lobbyStatus"></div>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section class="wb-game hidden" id="screenGame">
+      <div class="wb-hud">
+        <span class="wb-pill">Round <b id="roundNum">1</b></span>
+        <span class="wb-pill"><span id="levelTag">A1</span> · <span id="lengthTag">4</span> letters</span>
+        <span class="wb-pill">Moves <b id="moveNum">0</b></span>
+      </div>
+
+      <div class="wb-goal" aria-label="Start word and goal word">
+        <div class="wb-goal-side">
+          <small>Start</small>
+          <div class="wb-mini" id="startTiles"></div>
+        </div>
+        <div class="wb-goal-arrow" aria-hidden="true">➜</div>
+        <div class="wb-goal-side target">
+          <small>Goal</small>
+          <div class="wb-mini" id="targetTiles"></div>
+        </div>
+      </div>
+
+      <div class="wb-trail" id="trail" aria-live="polite"></div>
+
+      <div class="wb-stage">
+        <div class="wb-turn" id="turnText"></div>
+        <div class="wb-tiles" id="tiles"></div>
+        <div class="wb-hint" id="hintText"></div>
+      </div>
+
+      <div class="wb-keys-wrap">
+        <div class="wb-keys" id="keys"></div>
+        <div class="wb-actions">
+          <button type="button" class="wb-btn ghost" id="clearBtn">Clear</button>
+          <button type="button" class="wb-btn ghost" id="passBtn">Pass</button>
+          <button type="button" class="wb-btn" id="submitBtn">Submit</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-overlay hidden" id="endOverlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="wb-panel wb-end">
+      <div class="wb-big" id="endIcon">🎉</div>
+      <h2 id="endTitle">Goal reached!</h2>
+      <p class="wb-muted" id="endText"></p>
+      <div class="wb-end-chain" id="endChain"></div>
+      <div class="wb-lobby-actions">
+        <button type="button" class="wb-btn" id="againBtn">New round</button>
+        <button type="button" class="wb-btn ghost" id="lobbyBtn">Back to lobby</button>
+      </div>
+      <button type="button" class="wb-btn ghost block" id="endLeaveBtn">Leave room</button>
+      <p class="wb-muted" id="endWait"></p>
+    </div>
+  </div>
+
+  <script src="/theme.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin
+      : "https://mrsheyhaki-multiplayer.onrender.com";
+    var LEVELS = [
+      { id: "A1", label: "A1", help: "Beginner · the most common everyday words" },
+      { id: "A2", label: "A2", help: "Elementary · common words you already know" },
+      { id: "B1", label: "B1", help: "Intermediate · wider vocabulary" },
+      { id: "B2", label: "B2", help: "Upper-intermediate · richer, less common words" }
+    ];
+    var LENGTHS = [4, 5, 6];
+    var ROWS = [
+      "qwertyuiop".split(""),
+      "asdfghjkl".split(""),
+      ["z", "x", "c", "v", "b", "n", "m"]
+    ];
+    var COLORS = ["#0d9488", "#0284c7", "#f59e0b", "#e11d48", "#7c3aed", "#059669"];
+
+    var $ = function (id) { return document.getElementById(id); };
+    var socket = null, accessToken = null, myId = null;
+    var room = null, game = null;
+    var level = "A1", length = 4;
+    var selected = 0, typed = null;
+    var lastState = null;
+    var busy = false;
+    var connAuthRetried = false;
+
+    /* ================= sound effects (no files, made in the browser) ================= */
+    var audioCtx = null, muted = false;
+    try { muted = localStorage.getItem("wb-muted") === "1"; } catch (e) {}
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function tone(freq, dur, type, vol, delay) {
+      if (muted) return;
+      var c = ensureAudio();
+      if (!c) return;
+      var t = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    }
+    var SFX = {
+      tap: function () { tone(640, 0.05, "triangle", 0.1); },
+      type: function () { tone(520, 0.04, "triangle", 0.09); },
+      move: function () { tone(523, 0.1, "sine", 0.18); tone(784, 0.16, "sine", 0.18, 0.08); },
+      pass: function () { tone(330, 0.2, "sine", 0.1); },
+      wrong: function () { tone(190, 0.2, "sawtooth", 0.08); tone(150, 0.24, "sawtooth", 0.08, 0.12); },
+      turn: function () { tone(880, 0.1, "sine", 0.13); tone(1175, 0.14, "sine", 0.13, 0.09); },
+      join: function () { tone(620, 0.1, "sine", 0.12); },
+      win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.3, "triangle", 0.18, i * 0.12); }); }
+    };
+    function setMuted(v) {
+      muted = !!v;
+      try { localStorage.setItem("wb-muted", muted ? "1" : "0"); } catch (e) {}
+      renderSound();
+    }
+    function renderSound() {
+      var b = $("soundBtn");
+      b.textContent = muted ? "🔇 Muted" : "🔊 Sound";
+      b.setAttribute("aria-pressed", muted ? "true" : "false");
+    }
+
+    /* ================= helpers ================= */
+    function show(id) {
+      ["loginGate", "screenHome", "screenLobby", "screenGame"].forEach(function (s) { $(s).classList.toggle("hidden", s !== id); });
+    }
+    function setStatus(el, msg, kind) {
+      el.textContent = msg || "";
+      el.className = "wb-status" + (kind ? " " + kind : "");
+    }
+    function toast(msg, kind) {
+      var old = document.querySelector(".wb-toast");
+      if (old) old.remove();
+      var t = document.createElement("div");
+      t.className = "wb-toast" + (kind ? " " + kind : "");
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(function () { t.remove(); }, 2600);
+    }
+    function initials(name) {
+      var parts = String(name || "P").trim().split(/\s+/);
+      return ((parts[0] || "P")[0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+    }
+    function colorFor(id) {
+      var n = 0, s = String(id || "");
+      for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) >>> 0;
+      return COLORS[n % COLORS.length];
+    }
+    function playerName(id) {
+      if (!room) return "Player";
+      var p = (room.players || []).find(function (x) { return x.id === id; });
+      return p ? (p.displayName || p.username || "Player") : "Player";
+    }
+    function isHost() { return room && room.hostId === myId; }
+
+    function setConn(state, text) {
+      var b = $("connBadge");
+      b.className = "wb-conn" + (state ? " " + state : "");
+      b.textContent = text;
+    }
+
+    /* ================= auth + socket (same pattern as the other online games) ================= */
+    async function getAccessToken(forceRefresh) {
+      if (!window.LAAuth) return null;
+      if (typeof window.LAAuth.getAccessToken === "function") return await window.LAAuth.getAccessToken(forceRefresh);
+      if (typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
+      if (!window.LAAuth.getClient) return null;
+      var client = window.LAAuth.getClient();
+      if (!client) return null;
+      for (var i = 0; i < 4; i++) {
+        try {
+          var res = forceRefresh ? await client.auth.refreshSession() : await client.auth.getSession();
+          if (res.data && res.data.session && res.data.session.access_token) {
+            if (res.data.session.user && res.data.session.user.id) myId = res.data.session.user.id;
+            return res.data.session.access_token;
+          }
+        } catch (e) {}
+        await new Promise(function (r) { setTimeout(r, 300 + i * 200); });
+      }
+      return null;
+    }
+
+    async function ensureLoggedIn() {
+      if (window.LAAuth && typeof window.LAAuth.waitReady === "function") {
+        await window.LAAuth.waitReady(8000);
+      } else {
+        await new Promise(function (resolve) {
+          if (window.LAAuth && window.supabase) return resolve();
+          document.addEventListener("supabase-ready", function () { setTimeout(resolve, 50); }, { once: true });
+          setTimeout(resolve, 5000);
+        });
+      }
+      if (!window.LAAuth) return false;
+      accessToken = await getAccessToken(false);
+      var session = window.LAAuth.getSession();
+      if (!session || !accessToken) {
+        try { session = await window.LAAuth.verify(); } catch (e) {}
+        if (!accessToken) accessToken = await getAccessToken(true);
+      }
+      if (!session) session = window.LAAuth.getSession();
+      if (!accessToken) return false;
+      if (session && session.id && !myId) myId = session.id;
+      return true;
+    }
+
+    function connectSocket() {
+      if (socket) { socket.disconnect(); socket = null; }
+      setConn("", "Connecting…");
+      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["polling", "websocket"] });
+      socket.on("connect", function () { setConn("live", "Connected"); });
+      socket.on("disconnect", function () { setConn("err", "Disconnected"); });
+      socket.on("connect_error", async function (err) {
+        var msg = err && err.message ? err.message : "error";
+        if (!connAuthRetried && /expired|invalid|token|unauthori/i.test(msg)) {
+          connAuthRetried = true;
+          var fresh = await getAccessToken(true);
+          if (fresh && fresh !== accessToken) { accessToken = fresh; connectSocket(); return; }
+        }
+        setConn("err", "Disconnected");
+        setStatus($("homeStatus"), "Connection failed: " + msg, "error");
+      });
+      socket.on("server:hello", function (d) {
+        if (d && d.player) myId = d.player.id;
+        var ok = d && d.features && d.features.indexOf("word-bridge") > -1;
+        if (!ok) setStatus($("homeStatus"), "The game server needs an update before Word Bridge can run.", "error");
+        if (room) applyRoom(room);
+      });
+      socket.on("room:error", function (d) {
+        var msg = d && d.error ? d.error : "Something went wrong.";
+        SFX.wrong();
+        if (game && game.status === "playing") {
+          shake();
+          setHint(msg, true);
+        } else if (room) {
+          setStatus($("lobbyStatus"), msg, "error");
+        } else {
+          setStatus($("homeStatus"), msg, "error");
+        }
+      });
+      socket.on("room:update", function (r) { applyRoom(r); });
+    }
+
+    function emit(event, payload, onDone) {
+      if (!socket || !socket.connected) {
+        toast("Still connecting to the server…", "error");
+        return;
+      }
+      busy = true;
+      socket.emit(event, payload || {}, function (res) {
+        busy = false;
+        if (onDone) onDone(res);
+      });
+    }
+
+    /* ================= room + state ================= */
+    function applyRoom(r) {
+      var previousGame = lastState;
+      room = r;
+      game = r && r.game && r.game.type === "word-bridge" ? r.game : null;
+
+      if (!room) { show("screenHome"); return; }
+      if (!game || r.status === "lobby") {
+        game = null;
+        renderLobby();
+        show("screenLobby");
+        hideEnd();
+        lastState = null;
+        return;
+      }
+
+      // Sounds on changes
+      if (previousGame) {
+        var added = game.chain.length - previousGame.chain.length;
+        if (added > 0) {
+          var last = game.chain[game.chain.length - 1];
+          if (last.type === "move") SFX.move();
+          else if (last.type === "pass" || last.type === "skip") SFX.pass();
+        }
+        if (game.status === "finished" && previousGame.status !== "finished") {
+          SFX.win();
+          startConfetti();
+        }
+        if (game.turnId === myId && previousGame.turnId !== myId && game.status === "playing") {
+          SFX.turn();
+          toast("Your turn! Change one letter.");
+        }
+      } else if (game.turnId === myId && game.status === "playing") {
+        SFX.join();
+      }
+      lastState = game;
+
+      if (game.status === "playing" || game.status === "finished") {
+        renderGame();
+        show("screenGame");
+      }
+      if (game.status === "finished") {
+        showEnd();
+      } else {
+        hideEnd();
+      }
+    }
+
+    /* ================= lobby ================= */
+    function renderLobby() {
+      $("roomCode").textContent = room.code;
+      var ps = room.players || [];
+      $("playerCount").textContent = "(" + ps.length + "/" + (room.maxPlayers || 6) + ")";
+      $("playerList").innerHTML = "";
+      ps.forEach(function (p) {
+        var el = document.createElement("div");
+        el.className = "wb-player";
+        var av = document.createElement("div");
+        av.className = "wb-avatar";
+        av.style.background = colorFor(p.id);
+        av.textContent = initials(p.displayName || p.username);
+        var nm = document.createElement("span");
+        nm.textContent = (p.displayName || p.username || "Player") + (p.id === myId ? " (you)" : "");
+        el.appendChild(av); el.appendChild(nm);
+        if (p.id === room.hostId) {
+          var tag = document.createElement("span");
+          tag.className = "wb-tag";
+          tag.textContent = "HOST";
+          el.appendChild(tag);
+        }
+        $("playerList").appendChild(el);
+      });
+
+      renderOptions();
+      var host = isHost();
+      $("startBtn").disabled = !host || ps.length < 2;
+      $("startBtn").textContent = host ? "Start game" : "Waiting for host…";
+      $("lobbyHint").textContent = host
+        ? (ps.length < 2 ? "Share the code. You need at least 2 players to start." : "Pick a level and length, then start.")
+        : "The host chooses the level and word length, then starts the game.";
+      $("levelHelp").textContent = (LEVELS.find(function (l) { return l.id === level; }) || LEVELS[0]).help;
+    }
+
+    function renderOptions() {
+      var lv = $("levelOpts"), ln = $("lengthOpts");
+      var host = isHost();
+      lv.innerHTML = ""; ln.innerHTML = "";
+      LEVELS.forEach(function (l) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "wb-opt" + (l.id === level ? " on" : "");
+        b.textContent = l.label;
+        b.disabled = !host;
+        b.addEventListener("click", function () { SFX.tap(); level = l.id; renderOptions(); $("levelHelp").textContent = l.help; });
+        lv.appendChild(b);
+      });
+      LENGTHS.forEach(function (n) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "wb-opt" + (n === length ? " on" : "");
+        b.textContent = n + " letters";
+        b.disabled = !host;
+        b.addEventListener("click", function () { SFX.tap(); length = n; renderOptions(); });
+        ln.appendChild(b);
+      });
+    }
+
+    /* ================= game board ================= */
+    function letters(word) { return String(word || "").split(""); }
+
+    function renderMini(el, word) {
+      el.innerHTML = "";
+      letters(word).forEach(function (ch) {
+        var s = document.createElement("span");
+        s.textContent = ch.toUpperCase();
+        el.appendChild(s);
+      });
+    }
+
+    function renderGame() {
+      var mine = game.status === "playing" && game.turnId === myId;
+      var word = game.currentWord;
+      if (selected >= word.length) selected = 0;
+
+      $("roundNum").textContent = game.round;
+      $("moveNum").textContent = game.moves;
+      $("levelTag").textContent = game.level;
+      $("lengthTag").textContent = game.length;
+      renderMini($("startTiles"), game.startWord);
+      renderMini($("targetTiles"), game.targetWord);
+
+      renderTrail();
+      renderTurn(mine);
+      renderTiles(mine);
+      renderKeys(mine);
+
+      var disabled = !mine || busy;
+      $("passBtn").disabled = disabled;
+      $("submitBtn").disabled = disabled || !typed || typed === word[selected];
+      $("clearBtn").disabled = disabled || !typed;
+      if (game.status === "playing" && !mine) {
+        setHint("Waiting for " + playerName(game.turnId) + "…", false);
+      } else if (mine && !typed) {
+        setHint("Tap a letter, then type or tap a key to change it.", false);
+      }
+    }
+
+    function renderTurn(mine) {
+      var t = $("turnText");
+      t.className = "wb-turn" + (mine ? " mine" : "");
+      if (game.status !== "playing") {
+        t.textContent = "Game over";
+      } else if (mine) {
+        t.textContent = "🎯 Your turn — change one letter";
+      } else {
+        t.textContent = "⏳ " + playerName(game.turnId) + " is playing";
+      }
+    }
+
+    function renderTrail() {
+      var trail = $("trail");
+      trail.innerHTML = "";
+      game.chain.forEach(function (step, i) {
+        if (i > 0) {
+          var a = document.createElement("span");
+          a.className = "wb-trail-arrow";
+          a.textContent = "→";
+          trail.appendChild(a);
+        }
+        var chip = document.createElement("span");
+        chip.className = "wb-trail-step" + (step.type === "start" ? " start" : "") + (step.type === "pass" || step.type === "skip" ? " pass" : "");
+        var w = document.createElement("span");
+        w.className = "w";
+        w.textContent = step.type === "pass" || step.type === "skip" ? "pass" : step.word.toUpperCase();
+        chip.appendChild(w);
+        if (step.type !== "start" && step.playerName) {
+          var who = document.createElement("span");
+          who.className = "who";
+          who.textContent = step.playerName;
+          chip.appendChild(who);
+        }
+        trail.appendChild(chip);
+      });
+      trail.scrollTop = trail.scrollHeight;
+    }
+
+    function renderTiles(mine) {
+      var el = $("tiles");
+      el.innerHTML = "";
+      var word = game.currentWord;
+      letters(word).forEach(function (ch, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "wb-tile";
+        var shown = ch;
+        if (mine && typed && i === selected) shown = typed;
+        b.textContent = shown.toUpperCase();
+        b.disabled = !mine;
+        b.classList.toggle("mine", mine);
+        b.classList.toggle("sel", mine && i === selected);
+        b.classList.toggle("typed", mine && typed && i === selected && typed !== ch);
+        if (game.lastChange === i && game.chain.length > 1) b.classList.add("changed");
+        b.setAttribute("aria-label", "Letter " + (i + 1) + ": " + shown.toUpperCase());
+        b.addEventListener("click", function () {
+          if (!mine) return;
+          SFX.tap();
+          selected = i;
+          typed = null;
+          renderGame();
+        });
+        el.appendChild(b);
+      });
+    }
+
+    function renderKeys(mine) {
+      var wrap = $("keys");
+      wrap.innerHTML = "";
+      ROWS.forEach(function (row) {
+        var line = document.createElement("div");
+        line.className = "wb-keyrow";
+        row.forEach(function (ch) { line.appendChild(makeKey(ch, mine)); });
+        wrap.appendChild(line);
+      });
+      var undoLine = document.createElement("div");
+      undoLine.className = "wb-keyrow";
+      var back = document.createElement("button");
+      back.type = "button";
+      back.className = "wb-key wide";
+      back.textContent = "⌫ Undo letter";
+      back.disabled = !mine || !typed;
+      back.addEventListener("click", function () { SFX.tap(); typed = null; renderGame(); });
+      undoLine.appendChild(back);
+      wrap.appendChild(undoLine);
+    }
+
+    function makeKey(ch, mine) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "wb-key";
+      b.textContent = ch.toUpperCase();
+      b.disabled = !mine;
+      b.setAttribute("aria-label", "Letter " + ch.toUpperCase());
+      b.addEventListener("click", function () { pressLetter(ch); });
+      return b;
+    }
+
+    function pressLetter(ch) {
+      if (!game || game.status !== "playing" || game.turnId !== myId || busy) return;
+      SFX.type();
+      typed = ch;
+      if (ch === game.currentWord[selected]) typed = null;
+      // Move selection to the next tile so repeated taps feel natural
+      renderGame();
+    }
+
+    function candidateWord() {
+      if (!typed) return null;
+      var w = letters(game.currentWord);
+      w[selected] = typed;
+      return w.join("");
+    }
+
+    function setHint(msg, isError) {
+      var h = $("hintText");
+      h.textContent = msg || "";
+      h.className = "wb-hint" + (isError ? " error" : "");
+    }
+
+    function shake() {
+      var tiles = document.querySelectorAll(".wb-tile");
+      tiles.forEach(function (t) {
+        t.classList.remove("shake");
+        void t.offsetWidth;
+        t.classList.add("shake");
+      });
+    }
+
+    function submitMove() {
+      if (!game || game.status !== "playing" || game.turnId !== myId) return;
+      var word = candidateWord();
+      if (!word || word === game.currentWord) {
+        setHint("Change one letter first.", true);
+        return;
+      }
+      emit("wb:move", { word: word }, function (res) {
+        if (res && res.ok !== false) {
+          typed = null;
+          setHint("");
+        }
+      });
+    }
+
+    function passTurn() {
+      if (!game || game.turnId !== myId) return;
+      typed = null;
+      emit("wb:pass", {}, function () {});
+    }
+
+    /* keyboard support on desktop */
+    document.addEventListener("keydown", function (e) {
+      if (!game || game.status !== "playing" || game.turnId !== myId) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = e.key;
+      if (/^[a-zA-Z]$/.test(k)) {
+        e.preventDefault();
+        pressLetter(k.toLowerCase());
+      } else if (k === "Backspace" || k === "Delete") {
+        e.preventDefault();
+        typed = null; renderGame();
+      } else if (k === "ArrowLeft") {
+        e.preventDefault();
+        selected = (selected - 1 + game.currentWord.length) % game.currentWord.length; typed = null; renderGame();
+      } else if (k === "ArrowRight" || k === "Tab") {
+        e.preventDefault();
+        selected = (selected + 1) % game.currentWord.length; typed = null; renderGame();
+      } else if (k === "Enter") {
+        e.preventDefault();
+        submitMove();
+      } else if (k === "Escape") {
+        typed = null; renderGame();
+      }
+    });
+
+    /* ================= end overlay ================= */
+    function showEnd() {
+      var won = !!game.winnerId;
+      $("endIcon").textContent = won ? "🏆" : "⏹️";
+      $("endTitle").textContent = won ? "Goal reached!" : "Game over";
+      var best = game.minSteps ? " The shortest bridge is " + game.minSteps + " steps." : "";
+      $("endText").textContent = "You built a bridge from " + game.startWord.toUpperCase() + " to " + game.targetWord.toUpperCase() +
+        " in " + game.moves + " moves over " + game.round + " round" + (game.round === 1 ? "" : "s") + "." + best;
+      var chain = $("endChain");
+      chain.innerHTML = "";
+      game.chain.forEach(function (c, i) {
+        if (i > 0) { var a = document.createElement("span"); a.textContent = "→"; a.style.border = "none"; a.style.background = "none"; chain.appendChild(a); }
+        var s = document.createElement("span");
+        s.textContent = c.word.toUpperCase();
+        chain.appendChild(s);
+      });
+      var host = isHost();
+      $("againBtn").classList.toggle("hidden", !host);
+      $("lobbyBtn").classList.toggle("hidden", !host);
+      $("endWait").textContent = host ? "" : "Waiting for the host to start a new round…";
+      $("endOverlay").classList.remove("hidden");
+    }
+    function hideEnd() {
+      $("endOverlay").classList.add("hidden");
+      document.querySelectorAll(".wb-confetti").forEach(function (c) { c.remove(); });
+    }
+    function startConfetti() {
+      var wrap = document.createElement("div");
+      wrap.className = "wb-confetti";
+      for (var i = 0; i < 70; i++) {
+        var p = document.createElement("i");
+        p.style.left = Math.random() * 100 + "%";
+        p.style.background = COLORS[i % COLORS.length];
+        p.style.animationDuration = (2.2 + Math.random() * 2) + "s";
+        p.style.animationDelay = (Math.random() * 0.6) + "s";
+        wrap.appendChild(p);
+      }
+      document.body.appendChild(wrap);
+      setTimeout(function () { wrap.remove(); }, 5000);
+    }
+
+    /* ================= wiring ================= */
+    function requireSocket(statusEl) {
+      if (!socket || !socket.connected) {
+        setStatus(statusEl, "Still connecting to the server…", "error");
+        return false;
+      }
+      return true;
+    }
+
+    $("soundBtn").addEventListener("click", function () {
+      ensureAudio();
+      setMuted(!muted);
+      if (!muted) SFX.tap();
+    });
+
+    $("createBtn").addEventListener("click", function () {
+      if (!requireSocket($("homeStatus"))) return;
+      setStatus($("homeStatus"), "");
+      ensureAudio(); SFX.tap();
+      emit("room:create", { gameType: "word-bridge" }, function (res) {
+        if (res && res.ok === false) setStatus($("homeStatus"), res.error, "error");
+        else if (res && res.room) applyRoom(res.room);
+      });
+    });
+
+    function joinByCode(code) {
+      if (!requireSocket($("homeStatus"))) return;
+      var c = String(code || "").trim().toUpperCase();
+      if (!c) { setStatus($("homeStatus"), "Enter the room code first.", "error"); return; }
+      ensureAudio(); SFX.tap();
+      emit("room:join", { code: c }, function (res) {
+        if (res && res.ok === false) { setStatus($("homeStatus"), res.error || "Could not join that room.", "error"); return; }
+        if (res && res.room) { SFX.join(); applyRoom(res.room); }
+      });
+    }
+    $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
+    $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
+
+    $("copyBtn").addEventListener("click", function () {
+      if (!room) return;
+      var text = room.code;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast("Code copied: " + text); }, function () { toast("Code: " + text); });
+      } else {
+        toast("Code: " + text);
+      }
+    });
+
+    $("startBtn").addEventListener("click", function () {
+      ensureAudio(); SFX.tap();
+      emit("wb:start", { level: level, length: length }, function (res) {
+        if (res && res.ok === false) setStatus($("lobbyStatus"), res.error, "error");
+      });
+    });
+
+    function leaveRoom() {
+      emit("room:leave", {}, function () {
+        room = null; game = null; lastState = null; typed = null; selected = 0;
+        hideEnd();
+        show("screenHome");
+      });
+    }
+    $("leaveLobbyBtn").addEventListener("click", leaveRoom);
+    $("endLeaveBtn").addEventListener("click", leaveRoom);
+
+    $("againBtn").addEventListener("click", function () {
+      emit("wb:rematch", {}, function (res) { if (res && res.ok === false) toast(res.error, "error"); });
+    });
+    $("lobbyBtn").addEventListener("click", function () {
+      emit("game:backToLobby", {}, function (res) { if (res && res.ok === false) toast(res.error, "error"); });
+    });
+
+    $("submitBtn").addEventListener("click", submitMove);
+    $("passBtn").addEventListener("click", passTurn);
+    $("clearBtn").addEventListener("click", function () { SFX.tap(); typed = null; renderGame(); });
+
+    /* ================= start ================= */
+    renderSound();
+    (async function init() {
+      var ok = await ensureLoggedIn();
+      if (!ok) { show("loginGate"); return; }
+      show("screenHome");
+      connectSocket();
+
+      var params = new URLSearchParams(location.search);
+      var roomParam = params.get("room");
+      if (roomParam) {
+        $("joinCode").value = roomParam;
+        // Join once the socket is connected
+        var tries = 0;
+        var timer = setInterval(function () {
+          tries += 1;
+          if (socket && socket.connected) {
+            clearInterval(timer);
+            joinByCode(roomParam);
+          } else if (tries > 60) {
+            clearInterval(timer);
+            setStatus($("homeStatus"), "Could not connect. Try again.", "error");
+          }
+        }, 200);
+      }
+    })();
+  })();
+  </script>
+</body>
+</html>

@@ -76,7 +76,7 @@ export function attachSocket(io) {
     socket.emit("server:hello", {
       ok: true,
       phase: 4,
-      features: ["family-words", "tictactoe-should"],
+      features: ["family-words", "tictactoe-should", "word-bridge"],
       message: "Authenticated multiplayer server — A or An + Snakes & Ladders + Family Words + Tic-Tac-Toe ready",
       player: {
         id: player.id,
@@ -338,6 +338,67 @@ socket.on("game:start", (payload, ack) => {
       if (typeof ack === "function") ack(result);
     });
 
+
+    // ── Word Bridge (online word ladder) ───────────────────────────
+
+    socket.on("wb:start", (payload, ack) => {
+      const result = roomManager.wbStart(player.id, {
+        level: payload?.level,
+        length: payload?.length,
+      });
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      console.log(`[game] ${brief} started Word Bridge in ${result.room.code}`);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("wb:move", (payload, ack) => {
+      const result = roomManager.wbMove(player.id, payload?.word);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("wb:pass", (_payload, ack) => {
+      const result = roomManager.wbPass(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("wb:skip", (_payload, ack) => {
+      const result = roomManager.wbSkip(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("wb:rematch", (_payload, ack) => {
+      const result = roomManager.wbRematch(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
 
     // ── Family Words (Picture Match) ───────────────────────────────
 

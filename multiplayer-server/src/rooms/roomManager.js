@@ -44,6 +44,16 @@ import {
   cantAnswer as tttCantAnswer,
   markCell as tttMarkCell,
 } from "../games/tictactoeShould.js";
+import {
+  WB_MAX_PLAYERS,
+  createWordBridgeState,
+  applyWordMove,
+  passWordTurn,
+  skipWordTurn,
+  publicWordBridgeState,
+  normalizeLevel,
+  normalizeLength,
+} from "../games/wordBridge.js";
 
 /** @type {Map<string, object>} */
 const rooms = new Map();
@@ -82,6 +92,11 @@ function publicRoom(room) {
 
   if (room.game && room.game.type === "tictactoe-should") {
     base.game = publicTttState(room.game);
+    return base;
+  }
+
+  if (room.game && room.game.type === "word-bridge") {
+    base.game = publicWordBridgeState(room.game, room.players);
     return base;
   }
 
@@ -300,6 +315,7 @@ export const roomManager = {
     room.gameType = gameType || "a-an-swipe";
     if (gameType === "snakes-ladders") room.maxPlayers = 4;
     else if (gameType === "tictactoe-should") room.maxPlayers = 2;
+    else if (gameType === "word-bridge") room.maxPlayers = WB_MAX_PLAYERS;
     else room.maxPlayers = config.maxPlayersPerRoom;
     return { ok: true, room: publicRoom(room) };
   },
@@ -701,6 +717,72 @@ export const roomManager = {
     const ids = room.players.map((p) => p.id);
     room.game = createTttShouldState(ids);
     room.gameType = "tictactoe-should";
+    room.status = "playing";
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  // ─── Word Bridge ─────────────────────────────────────────────────
+
+  wbStart(playerId, settings = {}) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the game" };
+    if (room.status !== "lobby") return { ok: false, error: "Game already started" };
+    if (room.players.length < 2) return { ok: false, error: "You need at least 2 players to start." };
+
+    const level = normalizeLevel(settings.level);
+    const length = normalizeLength(settings.length);
+    const ids = room.players.map((p) => p.id);
+    room.game = createWordBridgeState(ids, { level, length });
+    room.gameType = "word-bridge";
+    room.maxPlayers = WB_MAX_PLAYERS;
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  wbMove(playerId, word) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "word-bridge") {
+      return { ok: false, error: "No Word Bridge game running" };
+    }
+    const res = applyWordMove(room.game, playerId, word);
+    if (!res.ok) return res;
+    if (res.reached) room.status = "ended";
+    return { ok: true, room: publicRoom(room), reached: res.reached, word: res.word, changedAt: res.changedAt };
+  },
+
+  wbPass(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "word-bridge") {
+      return { ok: false, error: "No Word Bridge game running" };
+    }
+    const res = passWordTurn(room.game, playerId);
+    if (!res.ok) return res;
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  wbSkip(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "word-bridge") {
+      return { ok: false, error: "No Word Bridge game running" };
+    }
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can skip a turn" };
+    const res = skipWordTurn(room.game);
+    if (!res.ok) return res;
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  wbRematch(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start a new round" };
+    if (room.players.length < 2) return { ok: false, error: "You need at least 2 players." };
+    const previous = room.game && room.game.type === "word-bridge" ? room.game : {};
+    const ids = room.players.map((p) => p.id);
+    room.game = createWordBridgeState(ids, { level: previous.level, length: previous.length });
+    room.gameType = "word-bridge";
+    room.maxPlayers = WB_MAX_PLAYERS;
     room.status = "playing";
     return { ok: true, room: publicRoom(room) };
   },
