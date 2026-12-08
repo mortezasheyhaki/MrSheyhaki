@@ -370,6 +370,7 @@
     var selected = 0, typed = null;
     var lastState = null;
     var busy = false;
+    var pendingFlip = null; // tile index to flip, set only when a new move arrives
     var connAuthRetried = false;
 
     /* ================= sound effects (no files, made in the browser) ================= */
@@ -588,7 +589,12 @@
       lastState = game;
 
       if (game.status === "playing" || game.status === "finished") {
+        // Flip only the tile that changed, and only for a move that just arrived
+        var newMove = previousGame && game.chain.length > previousGame.chain.length &&
+          game.chain[game.chain.length - 1].type === "move";
+        pendingFlip = newMove ? game.lastChange : null;
         renderGame();
+        pendingFlip = null;
         show("screenGame");
       }
       if (game.status === "finished") {
@@ -751,7 +757,7 @@
         b.classList.toggle("mine", mine);
         b.classList.toggle("sel", mine && i === selected);
         b.classList.toggle("typed", mine && typed && i === selected && typed !== ch);
-        if (game.lastChange === i && game.chain.length > 1) b.classList.add("changed");
+        if (pendingFlip === i) b.classList.add("changed");
         b.setAttribute("aria-label", "Letter " + (i + 1) + ": " + shown.toUpperCase());
         b.addEventListener("click", function () {
           if (!mine) return;
