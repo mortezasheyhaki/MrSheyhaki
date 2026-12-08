@@ -193,6 +193,46 @@ app.use(createIsHeSheRouter());
 app.use(createStarterExamRouter());
 app.use(createUnit1ExamRouter());
 
+// ── Gemini retry + fallback helpers ─────────────────────────────────────────
+// Models to try in order. The first is the main model; the rest are backups
+// used only when the main one is busy (503) or rate-limited (429).
+const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-2.0-flash"];
+const GEMINI_RETRIES_PER_MODEL = 2;
+
+function geminiErrorCode(err) {
+  return Number(err?.status || err?.code || err?.error?.code || 0);
+}
+
+function isBusyGeminiError(err) {
+  const code = geminiErrorCode(err);
+  const msg = String(err?.message || "");
+  return code === 503 || code === 429 || /UNAVAILABLE|high demand|RESOURCE_EXHAUSTED/i.test(msg);
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Tries each model in order, retrying busy errors briefly before moving on.
+// Non-busy errors (bad key, bad request) are thrown immediately.
+async function generateWithFallback(ai, request) {
+  let lastErr;
+  for (const model of GEMINI_MODELS) {
+    for (let attempt = 0; attempt <= GEMINI_RETRIES_PER_MODEL; attempt++) {
+      try {
+        return await ai.models.generateContent({ ...request, model });
+      } catch (err) {
+        lastErr = err;
+        if (!isBusyGeminiError(err)) throw err;
+        console.warn(`[gemini] ${model} busy (attempt ${attempt + 1})`);
+        if (attempt < GEMINI_RETRIES_PER_MODEL) await sleep(1500 * (attempt + 1));
+      }
+    }
+    console.warn(`[gemini] ${model} still busy, trying next model`);
+  }
+  throw lastErr;
+}
+
 // ── AI Writing Coach (/api/writing/feedback) ────────────────────────────────
 app.post("/api/writing/feedback", async (req, res) => {
   const text = String(req.body?.text || "").trim();
@@ -252,8 +292,7 @@ Return ONLY valid JSON matching this exact structure:
 }`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-4-hydrogen",
+    const response = await generateWithFallback(ai, {
       contents: prompt,
       config: { responseMimeType: "application/json" },
     });
@@ -265,6 +304,12 @@ Return ONLY valid JSON matching this exact structure:
     return res.json({ ok: true, feedback: parsed });
   } catch (err) {
     console.error("[writing/feedback] Gemini error:", err?.message || err);
+    if (isBusyGeminiError(err)) {
+      return res.status(503).json({
+        ok: false,
+        error: "The AI Writing Coach is busy right now. Please try again in a minute.",
+      });
+    }
     return res.status(502).json({ ok: false, error: "Could not analyze writing right now." });
   }
 });

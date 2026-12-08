@@ -1007,6 +1007,19 @@ COURSE_DATA["american-english-file"].levels.starter.units[9].lessons.a.audio = (
     { track: "9.1", url: "https://cdn.imgurl.ir/uploads/u013901_.mp3", title: "Unit 9 practice", label: "Workbook" },
 ]);
 
+// Unit 9A – Student's Book audio (lesson a)
+COURSE_DATA["american-english-file"].levels.starter.units[9].lessons.a.audio = (COURSE_DATA["american-english-file"].levels.starter.units[9].lessons.a.audio || []).concat([
+    { track: "9.1", url: "https://cdn.imgurl.ir/uploads/q627439_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+    { track: "9.2", url: "https://cdn.imgurl.ir/uploads/o605714_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+    { track: "9.3", url: "https://cdn.imgurl.ir/uploads/j904268_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+    { track: "9.4", url: "https://cdn.imgurl.ir/uploads/373841_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+    { track: "9.5", url: "https://cdn.imgurl.ir/uploads/n763294_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+    { track: "9.6", url: "https://cdn.imgurl.ir/uploads/m498510_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+    { track: "9.7", url: "https://cdn.imgurl.ir/uploads/10858_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+    { track: "9.8", url: "https://cdn.imgurl.ir/uploads/g12552_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+    { track: "9.9", url: "https://cdn.imgurl.ir/uploads/h25882_.mp3", title: "Unit 9A Student's Book", label: "Student's Book" },
+]);
+
 // Unit 9B (lesson b)
 COURSE_DATA["american-english-file"].levels.starter.units[9].lessons.b.audio = (COURSE_DATA["american-english-file"].levels.starter.units[9].lessons.b.audio || []).concat([
     { track: "9.2", url: "https://cdn.imgurl.ir/uploads/j53100_.mp3", title: "Unit 9 practice", label: "Workbook" },
