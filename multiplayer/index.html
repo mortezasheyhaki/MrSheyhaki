@@ -283,6 +283,14 @@
       --stage-cell: rgba(15, 23, 42, 0.56);
     }
 
+    /* Quick match: a button under each game card */
+    .mp-card-wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .mp-card-wrap > .mp-game-card { flex: 1 1 auto; }
+    .mp-quick-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 14px; border-radius: 14px; text-decoration: none; font-weight: 800; font-size: 0.92rem; color: var(--mp-accent-ink, #fff); background: linear-gradient(135deg, #7c3aed, #db2777); box-shadow: 0 8px 18px rgba(124, 58, 237, 0.28); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .mp-quick-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 22px rgba(124, 58, 237, 0.34); }
+    .mp-quick-btn:focus-visible { outline: 3px solid rgba(124, 58, 237, 0.45); outline-offset: 2px; }
+    .mp-quick-btn span { font-size: 1rem; }
+
     .mp-game-card.accent-amber {
       --card-ink: #b45309;
       --card-soft: rgba(245, 158, 11, 0.13);
@@ -747,7 +755,8 @@
     <div class="mp-games-grid" id="gamesGrid">
 
       <!-- 1. Snakes & Ladders -->
-      <a class="mp-game-card accent-cyan" href="/multiplayer/snakes-ladders/" data-game="snakes-ladders" data-offline="true" data-base="/multiplayer/snakes-ladders/">
+      <div class="mp-card-wrap">
+        <a class="mp-game-card accent-cyan" href="/multiplayer/snakes-ladders/" data-game="snakes-ladders" data-offline="true" data-base="/multiplayer/snakes-ladders/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <!-- Mini Board Tiles -->
@@ -844,9 +853,12 @@
           </div>
         </div>
       </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=snakes-ladders" data-quick="snakes-ladders"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
 
       <!-- 2. Penalty Shootout -->
-      <a class="mp-game-card accent-emerald" href="/multiplayer/penalty-shootout/" data-game="penalty-shootout" data-offline="true" data-base="/multiplayer/penalty-shootout/">
+      <div class="mp-card-wrap">
+        <a class="mp-game-card accent-emerald" href="/multiplayer/penalty-shootout/" data-game="penalty-shootout" data-offline="true" data-base="/multiplayer/penalty-shootout/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <!-- Turf Stripes & Penalty Box -->
@@ -928,9 +940,12 @@
           </div>
         </div>
       </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=penalty-shootout" data-quick="penalty-shootout"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
 
       <!-- 3. Tic-Tac-Toe -->
-      <a class="mp-game-card accent-rose" href="/multiplayer/tic-tac-toe/" data-game="tic-tac-toe" data-offline="false" data-base="/multiplayer/tic-tac-toe/">
+      <div class="mp-card-wrap">
+        <a class="mp-game-card accent-rose" href="/multiplayer/tic-tac-toe/" data-game="tic-tac-toe" data-offline="false" data-base="/multiplayer/tic-tac-toe/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <!-- 3x3 Board -->
@@ -997,9 +1012,12 @@
           </div>
         </div>
       </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=tic-tac-toe" data-quick="tic-tac-toe"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
 
       <!-- 5. Word Bridge (Vocabulary, online) -->
-      <a class="mp-game-card accent-amber" href="/multiplayer/word-bridge/" data-game="word-bridge" data-offline="false" data-base="/multiplayer/word-bridge/">
+      <div class="mp-card-wrap">
+        <a class="mp-game-card accent-amber" href="/multiplayer/word-bridge/" data-game="word-bridge" data-offline="false" data-base="/multiplayer/word-bridge/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <!-- Start word tiles -->
@@ -1043,9 +1061,12 @@
           </div>
         </div>
       </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=word-bridge" data-quick="word-bridge"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
 
       <!-- 4. Match Making -->
-      <a class="mp-game-card accent-violet" href="/multiplayer/match-making/" data-game="match-making" data-offline="false" data-base="/multiplayer/match-making/">
+      <div class="mp-card-wrap">
+        <a class="mp-game-card accent-violet" href="/multiplayer/match-making/" data-game="match-making" data-offline="false" data-base="/multiplayer/match-making/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <!-- Timer / Race Progress Bar at top -->
@@ -1105,6 +1126,8 @@
           </div>
         </div>
       </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=family-words" data-quick="family-words"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
 
     </div>
 
@@ -1174,6 +1197,7 @@
         modeSubLabel.textContent = isOnline ? "Live rooms & invite codes" : "Same-device play";
 
         joinBox.hidden = !isOnline;
+        document.querySelectorAll(".mp-quick-btn").forEach(function (b) { b.hidden = !isOnline; });
         offlineBanner.hidden = isOnline;
         if (!isOnline) setMsg("", false);
         if (authNote) authNote.hidden = !isOnline;

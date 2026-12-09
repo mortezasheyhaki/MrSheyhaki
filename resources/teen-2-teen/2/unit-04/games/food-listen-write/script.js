@@ -84,6 +84,7 @@
       if (attempts === 0) firstTryCorrect += 1;
       locked = true;
       U4.SFX.ok();
+      U4.burst();
       answerBox.classList.add("ok");
       feedback.className = "u4-hint good";
       feedback.textContent = "Yes! " + phrase(it) + ".";

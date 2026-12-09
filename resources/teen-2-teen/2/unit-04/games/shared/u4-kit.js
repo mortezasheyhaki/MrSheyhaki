@@ -24,8 +24,7 @@
     { id: "egg", word: "egg", article: "an", emoji: "🥚", image: IMG + "r19398_.png", audio: IMG + "s94970_.mp3" },
     { id: "onion", word: "onion", article: "an", emoji: "🧅", image: IMG + "d147102_.png", audio: IMG + "u053678_.mp3" },
     { id: "orange", word: "orange", article: "an", emoji: "🍊", image: IMG + "s191238_.png", audio: IMG + "w0394_.mp3" },
-    // No picture was supplied for "tomato": the emoji is shown instead.
-    { id: "tomato", word: "tomato", article: "a", emoji: "🍅", image: null, audio: IMG + "m64633_.mp3" }
+    { id: "tomato", word: "tomato", article: "a", emoji: "🍅", image: IMG + "f523011_.png", audio: IMG + "m64633_.mp3" }
   ];
 
   /* ---------- helpers ---------- */
@@ -70,6 +69,20 @@
       img.replaceWith(el("span", { class: (cls || "") + " u4-emoji", "aria-hidden": "true", text: item.emoji }));
     });
     return img;
+  }
+
+  // Small celebration: emoji sparkles that float up over the stage and fade out.
+  function burst(symbols) {
+    var stage = document.querySelector(".u4-stage");
+    if (!stage || (global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    var list = symbols || ["✨", "⭐", "🎉"];
+    for (var i = 0; i < 7; i++) {
+      var s = el("span", { class: "u4-burst", "aria-hidden": "true", text: list[i % list.length] });
+      s.style.left = (18 + Math.random() * 64) + "%";
+      s.style.animationDelay = (Math.random() * 0.15) + "s";
+      stage.appendChild(s);
+      setTimeout(function (node) { return function () { node.remove(); }; }(s), 1100);
+    }
   }
 
   /* ---------- sound effects (synthesised, no files) ---------- */
@@ -207,8 +220,28 @@
     return Date.now() - startedAt;
   }
 
+  /* ---------- celebration (confetti burst, respects reduced motion) ---------- */
+
+  function celebrate() {
+    if (global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var colors = ["#f97316", "#e11d48", "#facc15", "#22c55e", "#38bdf8", "#a855f7"];
+    var layer = el("div", { class: "u4-confetti", "aria-hidden": "true" });
+    for (var i = 0; i < 60; i++) {
+      var p = el("i", {});
+      p.style.left = (Math.random() * 100) + "%";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 0.4) + "s";
+      p.style.animationDuration = (1.8 + Math.random() * 1.4) + "s";
+      p.style.transform = "rotate(" + Math.floor(Math.random() * 360) + "deg)";
+      layer.appendChild(p);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 3600);
+  }
+
   // o: { gameId, correct, total, timeMs, onAgain, backHref }
   function finish(o) {
+    celebrate();
     if (global.LAFinish && typeof global.LAFinish.show === "function") {
       try {
         global.LAFinish.show({
@@ -256,6 +289,8 @@
     startTimer: startTimer,
     stopTimer: stopTimer,
     finish: finish,
-    audio: audioCtx
+    celebrate: celebrate,
+    audio: audioCtx,
+    burst: burst
   };
 })(window);

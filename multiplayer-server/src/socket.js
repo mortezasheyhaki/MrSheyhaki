@@ -1,5 +1,6 @@
 import { verifyAccessToken } from "./auth/verifyPlayer.js";
 import { roomManager } from "./rooms/roomManager.js";
+import { enqueue, removeFromQueues, roomGameTypeFor, QUICK_TIMEOUT_MS } from "./rooms/quickMatch.js";
 
 /**
  * Phase 3 socket API
@@ -64,6 +65,7 @@ export function attachSocket(io) {
     const player = socket.data.player;
     const brief = player.username || socket.id.slice(0, 8);
     console.log(`[socket] ${brief} connected (${socket.id.slice(0, 8)})`);
+    socket.join(`user:${player.id}`);
 
     // Auto-reconnect into existing room if any
     const recon = roomManager.reconnect(player, socket.id);
@@ -339,6 +341,70 @@ socket.on("game:start", (payload, ack) => {
     });
 
 
+    // ── Quick Match (pair two players for one game) ───────────────
+
+    socket.on("quick:join", (payload, ack) => {
+      const reply = (obj) => { if (typeof ack === "function") ack(obj); };
+      const fail = (error) => {
+        socket.emit("room:error", { error });
+        reply({ ok: false, error });
+      };
+      const quickId = String(payload?.game || "");
+      const gameType = roomGameTypeFor(quickId);
+      if (!gameType) return fail("Unknown game for quick match.");
+      if (roomManager.getRawRoomForPlayer(player.id)) {
+        return fail("Leave your current room before using quick match.");
+      }
+
+      const res = enqueue(quickId, player, socket.id, (entry) => {
+        io.to(`user:${entry.player.id}`).emit("quick:timeout", { game: quickId });
+      });
+
+      if (res.status === "waiting") {
+        io.to(`user:${player.id}`).emit("quick:waiting", {
+          game: quickId,
+          position: res.position,
+          timeoutMs: QUICK_TIMEOUT_MS,
+        });
+        return reply({ ok: true, status: "waiting" });
+      }
+
+      // Paired: the player who waited longest hosts the new room.
+      const host = res.partner.player;
+      if (roomManager.getRawRoomForPlayer(host.id)) {
+        // The waiting player has since joined another room: drop them and keep this player waiting.
+        removeFromQueues(host.id);
+        const again = enqueue(quickId, player, socket.id, (entry) => {
+          io.to(`user:${entry.player.id}`).emit("quick:timeout", { game: quickId });
+        });
+        io.to(`user:${player.id}`).emit("quick:waiting", {
+          game: quickId,
+          position: again.position || 1,
+          timeoutMs: QUICK_TIMEOUT_MS,
+        });
+        return reply({ ok: true, status: "waiting" });
+      }
+      const created = roomManager.createRoom(host, res.partner.socketId);
+      if (!created.ok) return fail(created.error);
+      roomManager.setGameType(host.id, gameType);
+      const joined = roomManager.joinRoom(created.room.code, player, socket.id);
+      if (!joined.ok) {
+        roomManager.leaveRoom(host.id);
+        return fail(joined.error);
+      }
+      const code = created.room.code;
+      io.to(`user:${host.id}`).emit("quick:matched", { game: quickId, code });
+      io.to(`user:${player.id}`).emit("quick:matched", { game: quickId, code });
+      console.log(`[quick] ${host.username || host.id} + ${brief} matched for ${quickId} in ${code}`);
+      reply({ ok: true, status: "matched", code });
+    });
+
+    socket.on("quick:leave", (_payload, ack) => {
+      removeFromQueues(player.id);
+      io.to(`user:${player.id}`).emit("quick:cancelled", {});
+      if (typeof ack === "function") ack({ ok: true });
+    });
+
     // ── Word Bridge (online word ladder) ───────────────────────────
 
     socket.on("wb:start", (payload, ack) => {
@@ -534,6 +600,7 @@ socket.on("game:start", (payload, ack) => {
 
     socket.on("disconnect", (reason) => {
       console.log(`[socket] ${brief} disconnected (${reason})`);
+      removeFromQueues(player.id);
       const info = roomManager.markDisconnected(socket.id);
       if (info?.room) emitRoom(io, info.room);
     });

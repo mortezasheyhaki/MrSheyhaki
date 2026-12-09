@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Quick match · Multiplayer | Mr. Sheyhaki</title>
+  <meta name="description" content="Press quick match to be paired with another player online and jump straight into a game room." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f3ff; --bg2: #e0e7ff; --card: #ffffff; --card2: #f8fafc;
+      --text: #0f172a; --muted: #475569; --line: rgba(15, 23, 42, 0.12);
+      --accent: #7c3aed; --accent2: #6d28d9; --ok: #059669; --bad: #e11d48;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+    html[data-theme="dark"] {
+      --bg: #0b0a1f; --bg2: #111a33; --card: #141233; --card2: #1b1842;
+      --text: #f5f3ff; --muted: #a5b4fc; --line: rgba(255, 255, 255, 0.1);
+      --accent: #a78bfa; --accent2: #8b5cf6; --ok: #34d399; --bad: #fb7185;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--text);
+      background: radial-gradient(900px 500px at 10% -10%, rgba(124, 58, 237, 0.22), transparent 60%),
+                  radial-gradient(800px 500px at 110% 110%, rgba(236, 72, 153, 0.18), transparent 60%),
+                  linear-gradient(160deg, var(--bg), var(--bg2)); }
+    body { height: 100dvh; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+    button, a { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    .qm-app { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px; max-width: 640px; margin: 0 auto; width: 100%; }
+    .qm-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .qm-back { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-weight: 800; font-size: 0.86rem; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px 7px 10px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
+    .qm-back:hover { color: var(--accent); border-color: var(--accent); }
+    .qm-back svg { width: 16px; height: 16px; }
+    .qm-conn { font-size: 0.76rem; font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+    .qm-conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .qm-conn.live::before { background: var(--ok); box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18); }
+    .qm-conn.err::before { background: var(--bad); }
+
+    .qm-center { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+    .qm-card { width: min(460px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); padding: 26px 24px; text-align: center; position: relative; overflow: hidden; }
+    .qm-card::before { content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 4px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, var(--accent), #ec4899, #f59e0b); }
+    .qm-kicker { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: rgba(124, 58, 237, 0.12); color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    .qm-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    h1, h2 { font-family: "Fredoka", sans-serif; margin: 10px 0 0; }
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.5rem; }
+    .qm-muted { color: var(--muted); font-size: 0.95rem; line-height: 1.5; margin: 8px 0 0; }
+
+    /* searching animation */
+    .qm-radar { position: relative; width: 170px; height: 170px; margin: 18px auto 8px; }
+    .qm-radar i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(124, 58, 237, 0.35); animation: qmPing 2.2s ease-out infinite; }
+    .qm-radar i:nth-child(2) { animation-delay: 0.7s; }
+    .qm-radar i:nth-child(3) { animation-delay: 1.4s; }
+    .qm-radar .core { position: absolute; inset: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 2.1rem; background: linear-gradient(135deg, var(--accent), #ec4899); box-shadow: 0 10px 24px rgba(124, 58, 237, 0.35); animation: qmBob 1.8s ease-in-out infinite; }
+    @keyframes qmPing { 0% { transform: scale(0.35); opacity: 0.9; } 100% { transform: scale(1.1); opacity: 0; } }
+    @keyframes qmBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+    .qm-timer { font-family: "Fredoka", sans-serif; font-size: 1.1rem; color: var(--accent); font-weight: 600; margin-top: 4px; min-height: 1.4em; }
+    .qm-bar { height: 8px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); overflow: hidden; margin: 12px auto 0; max-width: 300px; }
+    .qm-bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #ec4899); transition: width 1s linear; }
+
+    .qm-matched .qm-radar .core { background: linear-gradient(135deg, #10b981, #059669); animation: none; }
+    .qm-matched .qm-radar i { display: none; }
+    .qm-code { font-family: "Fredoka", sans-serif; font-size: 1.6rem; letter-spacing: 0.22em; color: var(--ok); margin-top: 10px; }
+
+    .qm-btns { display: grid; gap: 10px; margin-top: 20px; }
+    .qm-btn { border: none; border-radius: 16px; padding: 14px 18px; font-weight: 800; font-size: 1rem; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 8px 18px rgba(124, 58, 237, 0.3); }
+    .qm-btn.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+    .qm-status { min-height: 1.2em; font-weight: 700; font-size: 0.9rem; margin-top: 12px; }
+    .qm-status.error { color: var(--bad); }
+
+    @media (max-height: 640px) {
+      .qm-radar { width: 120px; height: 120px; margin: 8px auto; }
+      .qm-radar .core { inset: 36px; font-size: 1.6rem; }
+      .qm-card { padding: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="qm-app">
+    <header class="qm-top">
+      <a class="qm-back" id="backBtn" href="/multiplayer/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        Multiplayer
+      </a>
+      <span class="qm-conn" id="connBadge">Connecting…</span>
+    </header>
+
+    <!-- Sign in -->
+    <section class="qm-center hidden" id="loginGate">
+      <div class="qm-card">
+        <div class="qm-kicker">Quick match</div>
+        <h2>Sign in to play</h2>
+        <p class="qm-muted">Quick match pairs you with another signed-in player.</p>
+        <div class="qm-btns"><a class="qm-btn" id="loginLink" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/">Sign in</a></div>
+      </div>
+    </section>
+
+    <!-- Searching / matched -->
+    <section class="qm-center hidden" id="screenMatch">
+      <div class="qm-card" id="matchCard">
+        <div class="qm-kicker" id="gameKicker">Quick match</div>
+        <h1 id="gameTitle">Game</h1>
+
+        <div class="qm-radar" aria-hidden="true">
+          <i></i><i></i><i></i>
+          <div class="core" id="coreIcon">🎮</div>
+        </div>
+
+        <h2 id="stateTitle">Looking for an opponent…</h2>
+        <p class="qm-muted" id="stateText">Stay on this page. When another player presses quick match, you'll be paired and taken to the room.</p>
+        <div class="qm-timer" id="timerText"></div>
+        <div class="qm-bar hidden" id="barWrap"><span id="bar"></span></div>
+        <div class="qm-code hidden" id="codeText"></div>
+
+        <div class="qm-btns" id="btnsSearching">
+          <button type="button" class="qm-btn ghost" id="cancelBtn">Cancel search</button>
+        </div>
+        <div class="qm-btns hidden" id="btnsTimeout">
+          <button type="button" class="qm-btn" id="retryBtn">Try again</button>
+          <a class="qm-btn ghost" id="otherGamesBtn" href="/multiplayer/" style="text-decoration:none;text-align:center">Back to Multiplayer</a>
+        </div>
+        <div class="qm-status" id="status"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/theme.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin
+      : "https://mrsheyhaki-multiplayer.onrender.com";
+
+    // Each quick-match game: title, icon, and the page that hosts its room.
+    var GAMES = {
+      "word-bridge":      { title: "Word Bridge",      icon: "🌉", route: "/multiplayer/word-bridge/" },
+      "family-words":     { title: "Family Words",     icon: "🖼️", route: "/multiplayer/family-words/" },
+      "tic-tac-toe":      { title: "Tic-Tac-Toe",      icon: "❌", route: "/multiplayer/tic-tac-toe/should/" },
+      "snakes-ladders":   { title: "Snakes & Ladders", icon: "🐍", route: "/multiplayer/snakes-ladders/" },
+      "penalty-shootout": { title: "Penalty Shootout", icon: "⚽", route: "/multiplayer/penalty-shootout/online/" }
+    };
+
+    var $ = function (id) { return document.getElementById(id); };
+    var params = new URLSearchParams(location.search);
+    var gameId = params.get("game") || "";
+    var game = GAMES[gameId] || null;
+
+    var socket = null, accessToken = null, myId = null;
+    var searching = false, timerId = null, startedAt = 0, timeoutMs = 60000;
+    var connAuthRetried = false;
+    var matched = false;
+
+    /* ---------- sound (made in the browser, no files) ---------- */
+    var ctx = null, muted = false;
+    try { muted = localStorage.getItem("qm-muted") === "1"; } catch (e) {}
+    function tone(f, d, type, v, delay) {
+      if (muted) return;
+      try {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === "suspended") ctx.resume();
+        var t = ctx.currentTime + (delay || 0);
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v || 0.15, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d + 0.03);
+      } catch (e) {}
+    }
+    function sfxMatch() { [660, 880, 1100].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.18, i * 0.1); }); }
+    function sfxWait() { tone(520, 0.08, "sine", 0.08); }
+
+    /* ---------- helpers ---------- */
+    function setStatus(msg, isError) {
+      $("status").textContent = msg || "";
+      $("status").className = "qm-status" + (isError ? " error" : "");
+    }
+    function setConn(state, text) {
+      $("connBadge").className = "qm-conn" + (state ? " " + state : "");
+      $("connBadge").textContent = text;
+    }
+    function fmt(sec) {
+      var m = Math.floor(sec / 60), s = sec % 60;
+      return m + ":" + (s < 10 ? "0" : "") + s;
+    }
+    function startTimer() {
+      stopTimer();
+      startedAt = Date.now();
+      $("barWrap").classList.remove("hidden");
+      timerId = setInterval(function () {
+        var elapsed = Math.floor((Date.now() - startedAt) / 1000);
+        var left = Math.max(0, Math.ceil(timeoutMs / 1000) - elapsed);
+        $("timerText").textContent = "Waiting " + fmt(elapsed) + " · " + fmt(left) + " left";
+        $("bar").style.width = Math.min(100, (elapsed * 1000 / timeoutMs) * 100) + "%";
+      }, 250);
+    }
+    function stopTimer() { if (timerId) clearInterval(timerId); timerId = null; }
+
+    function showState(kind) {
+      $("matchCard").classList.toggle("qm-matched", kind === "matched");
+      $("btnsSearching").classList.toggle("hidden", kind !== "searching");
+      $("btnsTimeout").classList.toggle("hidden", kind !== "timeout");
+      $("codeText").classList.toggle("hidden", kind !== "matched");
+      if (kind !== "searching") $("barWrap").classList.add("hidden");
+      if (kind === "searching") {
+        $("coreIcon").textContent = game.icon;
+        $("stateTitle").textContent = "Looking for an opponent…";
+        $("stateText").textContent = "Stay on this page. When another player presses quick match, you'll be paired and taken to the room.";
+      } else if (kind === "timeout") {
+        stopTimer();
+        $("timerText").textContent = "";
+        $("stateTitle").textContent = "No one joined yet";
+        $("stateText").textContent = "Nobody else was searching for this game. Try again in a moment, or play with a friend using a room code.";
+        $("coreIcon").textContent = "⏳";
+      } else if (kind === "matched") {
+        stopTimer();
+        $("timerText").textContent = "";
+        $("stateTitle").textContent = "Opponent found!";
+        $("stateText").textContent = "Taking you to the room…";
+        $("coreIcon").textContent = "✅";
+      }
+    }
+
+    /* ---------- searching ---------- */
+    function startSearch() {
+      if (!game) { setStatus("Unknown game. Go back and pick a game.", true); return; }
+      if (!socket || !socket.connected) { setStatus("Still connecting to the server…", true); return; }
+      setStatus("");
+      showState("searching");
+      searching = true;
+      socket.emit("quick:join", { game: gameId }, function (res) {
+        if (res && res.ok === false) {
+          searching = false;
+          stopTimer();
+          setStatus(res.error || "Could not start quick match.", true);
+        }
+      });
+    }
+
+    function cancelSearch() {
+      searching = false;
+      stopTimer();
+      if (socket && socket.connected) socket.emit("quick:leave", {}, function () {});
+      location.href = "/multiplayer/";
+    }
+
+    /* ---------- auth + socket (same pattern as the other online games) ---------- */
+    async function getAccessToken(force) {
+      if (!window.LAAuth) return null;
+      if (typeof window.LAAuth.getAccessToken === "function") return await window.LAAuth.getAccessToken(force);
+      if (typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
+      if (!window.LAAuth.getClient) return null;
+      var client = window.LAAuth.getClient();
+      if (!client) return null;
+      for (var i = 0; i < 4; i++) {
+        try {
+          var res = force ? await client.auth.refreshSession() : await client.auth.getSession();
+          if (res.data && res.data.session && res.data.session.access_token) {
+            if (res.data.session.user && res.data.session.user.id) myId = res.data.session.user.id;
+            return res.data.session.access_token;
+          }
+        } catch (e) {}
+        await new Promise(function (r) { setTimeout(r, 300 + i * 200); });
+      }
+      return null;
+    }
+
+    async function ensureLoggedIn() {
+      if (window.LAAuth && typeof window.LAAuth.waitReady === "function") {
+        await window.LAAuth.waitReady(8000);
+      } else {
+        await new Promise(function (resolve) {
+          if (window.LAAuth && window.supabase) return resolve();
+          document.addEventListener("supabase-ready", function () { setTimeout(resolve, 50); }, { once: true });
+          setTimeout(resolve, 5000);
+        });
+      }
+      if (!window.LAAuth) return false;
+      accessToken = await getAccessToken(false);
+      var session = window.LAAuth.getSession();
+      if (!session || !accessToken) {
+        try { session = await window.LAAuth.verify(); } catch (e) {}
+        if (!accessToken) accessToken = await getAccessToken(true);
+      }
+      if (!session) session = window.LAAuth.getSession();
+      if (!accessToken) return false;
+      if (session && session.id && !myId) myId = session.id;
+      return true;
+    }
+
+    function connectSocket() {
+      if (socket) { socket.disconnect(); socket = null; }
+      setConn("", "Connecting…");
+      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["polling", "websocket"] });
+      socket.on("connect", function () {
+        setConn("live", "Connected");
+        // Rejoin the queue after a reconnect, unless we already have a match
+        if (!matched) startSearch();
+      });
+      socket.on("disconnect", function () { setConn("err", "Disconnected"); });
+      socket.on("connect_error", async function (err) {
+        var msg = err && err.message ? err.message : "error";
+        if (!connAuthRetried && /expired|invalid|token|unauthori/i.test(msg)) {
+          connAuthRetried = true;
+          var fresh = await getAccessToken(true);
+          if (fresh && fresh !== accessToken) { accessToken = fresh; connectSocket(); return; }
+        }
+        setConn("err", "Disconnected");
+        setStatus("Connection failed: " + msg, true);
+      });
+      socket.on("server:hello", function (d) {
+        if (d && d.player) myId = d.player.id;
+        var ok = d && d.features && d.features.indexOf("word-bridge") > -1;
+        if (!ok) setStatus("The game server needs an update before quick match can run.", true);
+      });
+      socket.on("quick:waiting", function (d) {
+        if (d && d.timeoutMs) timeoutMs = d.timeoutMs;
+        startTimer();
+        sfxWait();
+      });
+      socket.on("quick:matched", function (d) {
+        matched = true;
+        searching = false;
+        stopTimer();
+        showState("matched");
+        $("codeText").textContent = d && d.code ? d.code : "";
+        sfxMatch();
+        setTimeout(function () {
+          var target = game.route + "?room=" + encodeURIComponent(d.code);
+          location.href = target;
+        }, 1400);
+      });
+      socket.on("quick:timeout", function () {
+        searching = false;
+        showState("timeout");
+        setStatus("");
+      });
+      socket.on("quick:cancelled", function () { searching = false; });
+      socket.on("room:error", function (d) {
+        searching = false;
+        stopTimer();
+        setStatus(d && d.error ? d.error : "Something went wrong.", true);
+        showState("timeout");
+      });
+    }
+
+    /* ---------- wiring ---------- */
+    $("cancelBtn").addEventListener("click", cancelSearch);
+    $("retryBtn").addEventListener("click", startSearch);
+    $("backBtn").addEventListener("click", function (e) {
+      if (searching && socket && socket.connected) {
+        e.preventDefault();
+        cancelSearch();
+      }
+    });
+
+    (async function init() {
+      if (!game) {
+        $("screenMatch").classList.remove("hidden");
+        $("gameTitle").textContent = "Pick a game";
+        $("stateTitle").textContent = "Choose a game first";
+        $("stateText").textContent = "Open quick match from a game card in the Multiplayer lobby.";
+        $("coreIcon").textContent = "🎮";
+        $("btnsSearching").classList.add("hidden");
+        $("btnsTimeout").classList.remove("hidden");
+        $("retryBtn").classList.add("hidden");
+        return;
+      }
+      $("gameTitle").textContent = game.title;
+      $("gameKicker").textContent = "Quick match · Multiplayer";
+      $("coreIcon").textContent = game.icon;
+      var ok = await ensureLoggedIn();
+      if (!ok) { $("loginGate").classList.remove("hidden"); return; }
+      $("screenMatch").classList.remove("hidden");
+      connectSocket();
+    })();
+  })();
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-/* Unit 4 · Food typing with letter boxes (type the word, without a/an) */
+/* Unit 4 · Type the phrase with letter boxes: article (a / an) first, then the word */
 (function () {
   "use strict";
 
@@ -6,24 +6,24 @@
   if (!U4) return;
   var GAME = "food-typing";
 
-  var app = U4.mount({ title: "Type the word", eyebrow: "Unit 4 · Vocabulary", backHref: "../" });
+  var app = U4.mount({ title: "Type the phrase", eyebrow: "Unit 4 · a / an + word", backHref: "../" });
   var stage = app.stage;
 
   var deck = [];
   var index = 0;
-  var typed = "";          // letters entered for the current word
-  var attempts = 0;        // wrong tries on the current word
-  var hintUsed = false;    // the first letter was given as a hint
-  var locked = false;      // waiting between words
+  var typed = "";        // letters entered for the current phrase (article + word, no spaces)
+  var attempts = 0;      // wrong tries on the current item
+  var hintUsed = false;  // the first letter was given as a hint
+  var locked = false;    // waiting between items
   var firstTryCorrect = 0;
   var finished = false;
 
   var input = null;
   var boxesWrap = null;
-  var hintEl = null;
-  var counter = null;
+  var feedback = null;
 
   function current() { return deck[index]; }
+  function target(it) { return it.article + it.word; }
 
   function render() {
     stage.innerHTML = "";
@@ -31,37 +31,34 @@
     var it = current();
     U4.setProgress(index / deck.length);
 
-    counter = U4.el("span", { class: "fc-count", text: (index + 1) + " / " + deck.length });
-
     var speak = U4.el("button", {
       class: "u4-speak", type: "button", "aria-label": "Listen",
-      onclick: function () {
-        U4.SFX.tap();
-        U4.playClip(it.audio);
-        focusInput();
-      }
+      onclick: function () { U4.SFX.tap(); U4.playClip(it.audio); focusInput(); }
     }, ["🔊"]);
 
     boxesWrap = U4.el("div", { class: "ty-boxes", onclick: focusInput });
+
     input = U4.el("input", {
       class: "ty-input", type: "text", autocomplete: "off", autocapitalize: "none",
-      spellcheck: "false", "aria-label": "Type the word", maxlength: String(it.word.length)
+      spellcheck: "false", "aria-label": "Type the phrase", maxlength: String(target(it).length)
     });
     input.addEventListener("input", onInput);
-    input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { e.preventDefault(); }
-    });
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
 
-    hintEl = U4.el("p", { class: "u4-hint", "aria-live": "polite" });
+    feedback = U4.el("p", { class: "u4-hint", "aria-live": "polite" });
     var hintBtn = U4.el("button", {
-      class: "u4-btn ghost", type: "button", disabled: hintUsed || locked,
-      onclick: useHint
+      class: "u4-btn ghost", type: "button", disabled: hintUsed || locked, onclick: useHint
     }, ["💡 Hint"]);
 
     stage.appendChild(U4.el("div", { class: "ty-picture" }, [U4.media(it, "")]));
+    stage.appendChild(U4.el("p", { class: "ty-prompt", text: "Type a / an and the word" }));
     stage.appendChild(boxesWrap);
-    stage.appendChild(U4.el("div", { class: "ty-tools" }, [speak, hintBtn, counter]));
-    stage.appendChild(hintEl);
+    stage.appendChild(U4.el("div", { class: "ty-tools" }, [
+      speak,
+      hintBtn,
+      U4.el("span", { class: "fc-count", text: (index + 1) + " / " + deck.length })
+    ]));
+    stage.appendChild(feedback);
     stage.appendChild(input);
 
     paintBoxes();
@@ -69,14 +66,17 @@
     U4.playClip(it.audio);
   }
 
-  // Shows the boxes: typed letters, the hint letter, and the current position.
+  // One box per letter. Article boxes come first (dashed), then a gap, then the word boxes.
   function paintBoxes(revealed) {
     if (!boxesWrap) return;
-    var word = current().word;
+    var it = current();
+    var t = target(it);
+    var artLen = it.article.length;
     boxesWrap.innerHTML = "";
-    for (var i = 0; i < word.length; i++) {
-      var ch = revealed ? word[i] : (typed[i] || "");
-      var cls = "ty-box";
+    for (var i = 0; i < t.length; i++) {
+      if (i === artLen) boxesWrap.appendChild(U4.el("span", { class: "ty-gap", "aria-hidden": "true" }));
+      var ch = revealed ? t[i] : (typed[i] || "");
+      var cls = "ty-box" + (i < artLen ? " article" : "");
       if (revealed) cls += " reveal";
       else if (i === typed.length && !locked) cls += " current";
       if (!revealed && hintUsed && i === 0) cls += " ok";
@@ -85,61 +85,64 @@
   }
 
   function focusInput() {
-    if (input && !locked) {
-      try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
-    }
+    if (!input || locked) return;
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
   }
 
   function onInput() {
     if (locked || !input) return;
-    var word = current().word;
-    var prefix = hintUsed ? word[0] : "";           // the hint letter is already shown
-    var body = input.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, word.length - prefix.length);
+    var t = target(current());
+    var prefix = hintUsed ? t[0] : "";          // the hint letter is already on screen
+    var body = input.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, t.length - prefix.length);
     input.value = body;
     typed = prefix + body;
     paintBoxes();
-    if (typed.length === word.length) check();
+    if (typed.length === t.length) check();
   }
 
   function useHint() {
     if (locked || hintUsed) return;
     hintUsed = true;
     U4.SFX.pop();
-    typed = current().word[0];
+    typed = target(current())[0];
     input.value = "";
-    hintEl.className = "u4-hint";
-    hintEl.textContent = "The first letter is " + current().word[0].toUpperCase() + ".";
+    var hintBtn = stage.querySelector(".ty-tools .u4-btn");
+    if (hintBtn) hintBtn.disabled = true;
     paintBoxes();
+    feedback.className = "u4-hint";
+    feedback.textContent = "The first letter is " + typed.toUpperCase() + ".";
     focusInput();
   }
 
   function check() {
-    var word = current().word;
+    var it = current();
+    var t = target(it);
     locked = true;
-    if (typed === word) {
+    if (typed === t) {
       if (attempts === 0 && !hintUsed) firstTryCorrect += 1;
       U4.SFX.ok();
+      U4.burst();
       boxesWrap.querySelectorAll(".ty-box").forEach(function (b) { b.classList.add("ok"); });
-      hintEl.className = "u4-hint good";
-      hintEl.textContent = "Great! " + current().article + " " + word + ".";
+      feedback.className = "u4-hint good";
+      feedback.textContent = "Yes! " + it.article + " " + it.word + ".";
       setTimeout(next, 1000);
       return;
     }
 
     attempts += 1;
     U4.SFX.wrong();
-    hintEl.className = "u4-hint bad";
+    feedback.className = "u4-hint bad";
     if (attempts >= 2) {
-      hintEl.textContent = "The word is " + word + ".";
+      feedback.textContent = "The answer is " + it.article + " " + it.word + ".";
       paintBoxes(true);
-      setTimeout(next, 1600);
+      setTimeout(next, 1700);
       return;
     }
-    hintEl.textContent = "Not quite. Try again!";
+    feedback.textContent = "Not quite. Check the article and try again!";
     boxesWrap.classList.add("u4-shake");
     setTimeout(function () {
       boxesWrap.classList.remove("u4-shake");
-      typed = hintUsed ? current().word[0] : "";
+      typed = hintUsed ? t[0] : "";
       input.value = "";
       locked = false;
       paintBoxes();
@@ -177,9 +180,6 @@
     render();
   }
 
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && !locked && typed.length === current().word.length) check();
-  });
   document.addEventListener("click", function (e) {
     if (!stage.contains(e.target)) return;
     if (e.target.tagName !== "BUTTON") focusInput();

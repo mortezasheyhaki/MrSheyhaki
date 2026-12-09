@@ -196,6 +196,24 @@ body.u4-game {
 .u4-done h2 { font-family: "Fredoka", sans-serif; margin: 0; font-size: 2rem; }
 .u4-trophy { font-size: 4rem; }
 
+.u4-stage { position: relative; }
+.u4-burst {
+  position: absolute;
+  bottom: 30%;
+  font-size: 1.8rem;
+  pointer-events: none;
+  z-index: 5;
+  animation: u4Float 1s ease-out forwards;
+}
+@keyframes u4Float {
+  0% { transform: translateY(0) scale(0.6); opacity: 1; }
+  100% { transform: translateY(-140px) scale(1.2) rotate(18deg); opacity: 0; }
+}
+/* Gap between the article boxes and the word boxes */
+.ty-prompt { margin: 0; font-weight: 700; color: var(--u4-muted); font-size: 0.92rem; }
+.ty-gap { width: 10px; flex: 0 0 auto; }
+.ty-box.article { border-style: dashed; }
+
 @keyframes u4Pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 @keyframes u4Shake {
   0%, 100% { transform: translateX(0); }
@@ -449,3 +467,55 @@ html[data-theme="dark"] .ty-box.reveal { color: var(--u4-gold); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Polish: confetti, focus rings, press states, stacked cards */
+.u4-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
+.u4-confetti i {
+  position: absolute;
+  top: -12px;
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  opacity: 0.95;
+  animation-name: u4Fall;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes u4Fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0.2; } }
+
+.u4-btn:focus-visible,
+.u4-back:focus-visible,
+.u4-mute:focus-visible,
+.u4-speak:focus-visible,
+.fc-card:focus-visible,
+.m-tile:focus-visible,
+.lw-input:focus-visible,
+.ty-input:focus-visible {
+  outline: 3px solid rgba(249, 115, 22, 0.55);
+  outline-offset: 3px;
+}
+.u4-btn:not(:disabled):hover { filter: brightness(1.05); }
+.u4-speak:not(:disabled):hover { filter: brightness(1.08); }
+.u4-speak:active { transform: scale(0.94); }
+.u4-speak.playing { box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.25); }
+
+/* Swipe card: a stacked look behind the top card */
+.sw-stage { position: relative; display: grid; place-items: center; }
+.sw-stack {
+  position: absolute;
+  width: min(78vw, 320px);
+  height: min(48dvh, 364px);
+  border-radius: 28px;
+  background: var(--u4-card-2);
+  border: 1px solid var(--u4-line);
+  transform: translateY(12px) scale(0.96) rotate(3deg);
+  opacity: 0.8;
+}
+.sw-card { z-index: 1; }
+
+/* Typing: article boxes come first, then the word */
+.ty-groups { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; max-width: 94vw; }
+.ty-group { display: flex; gap: 6px; align-items: center; }
+.ty-group.article .ty-box { color: var(--u4-accent-2); }
+.ty-group.article .ty-box.ok { color: var(--u4-good); }
+.ty-picture img, .ty-picture .u4-emoji { max-height: 100%; }

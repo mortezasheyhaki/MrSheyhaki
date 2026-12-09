@@ -133,6 +133,7 @@
     stage.innerHTML = "";
     var last = setIndex === SETS.length - 1;
     U4.SFX.ok();
+    U4.burst(["🎉", "⭐", "✨"]);
     stage.appendChild(U4.el("section", { class: "m-result" }, [
       U4.el("div", { class: "u4-trophy", "aria-hidden": "true", text: last ? "🏆" : "⭐" }),
       U4.el("h2", { text: last ? "All sets done!" : "Set complete!" }),

@@ -48,8 +48,12 @@
       U4.el("button", { class: "u4-btn right", type: "button", onclick: function () { decide("a"); } }, ["A →"])
     ]);
 
+    var pile = U4.el("div", { class: "sw-stage" }, [
+      index < deck.length - 1 ? U4.el("div", { class: "sw-stack", "aria-hidden": "true" }) : null,
+      card
+    ]);
     stage.appendChild(U4.el("span", { class: "fc-count", text: (index + 1) + " / " + deck.length }));
-    stage.appendChild(card);
+    stage.appendChild(pile);
     stage.appendChild(feedback);
     stage.appendChild(pad);
     stage.appendChild(U4.el("p", { class: "sw-legend", text: "Swipe left for AN · Swipe right for A" }));
@@ -101,6 +105,7 @@
     if (isRight) {
       correct += 1;
       U4.SFX.swipe();
+      U4.burst(["⭐", "✨"]);
       feedback.className = "u4-hint good";
       feedback.textContent = "Yes! " + it.article + " " + it.word + ".";
     } else {
