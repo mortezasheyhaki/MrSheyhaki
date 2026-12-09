@@ -1,34 +1,20 @@
-/* Home Spelling – Teen2Teen 1 Unit 7.
-   Look at the picture and type the word, one letter per box. */
+/* Home Spelling – Teen2Teen 1 Unit 7 (Upgraded with audio, 0.75x speed, hints, streak & mistake review) */
 (function () {
   "use strict";
 
   var GAME_ID = "t2t1-u07-home-spelling";
-  var CDN = "https://cdn.imgurl.ir/uploads/";
-
-  // label = the answer (with the article), image = the picture shown
-  var ITEMS = [
-    { label: "a bedroom", image: CDN + "b675450_.png" },
-    { label: "a bathroom", image: CDN + "u826722_.png" },
-    { label: "a living room", image: CDN + "h26585_.png" },
-    { label: "a kitchen", image: CDN + "9661_.png" },
-    { label: "a desk", image: CDN + "o870838_.png" },
-    { label: "a bed", image: CDN + "x024426_.png" },
-    { label: "a shower", image: CDN + "s184435_.png" },
-    { label: "a bathtub", image: CDN + "u55311_.png" },
-    { label: "a toilet", image: CDN + "f858165_.png" },
-    { label: "a sofa", image: CDN + "i534106_.png" },
-    { label: "a chair", image: CDN + "u926536_.png" },
-    { label: "a fridge", image: CDN + "j3521_.png" },
-    { label: "a sink", image: CDN + "t86808_.png" }
-  ];
+  var ITEMS = (window.U7 && window.U7.ITEMS) ? window.U7.ITEMS : [];
 
   var app = document.getElementById("game-app");
-  if (!app) return;
+  if (!app || !ITEMS.length) return;
 
   /* ---------- sound effects ---------- */
-  var ctx = null, muted = false;
-  try { muted = localStorage.getItem("ua-muted") === "1"; } catch (e) {}
+  var ctx = null, muted = false, slowMode = false;
+  try {
+    muted = localStorage.getItem("u7-muted") === "1" || localStorage.getItem("ua-muted") === "1";
+    slowMode = localStorage.getItem("u7-slow") === "1";
+  } catch (e) {}
+
   function audioCtx() {
     if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
     if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
@@ -71,8 +57,10 @@
   }
 
   /* ---------- state ---------- */
-  var order = [], idx = 0, score = 0, misses = 0, locked = false, stageTimer = null;
-  var letters = [];            // the answer letters of the current picture, no spaces
+  var order = [], idx = 0, score = 0, streak = 0, misses = 0, locked = false, stageTimer = null;
+  var letters = [];
+  var mistakes = [];
+  var usedHintThisItem = false;
 
   function setProgress(pct) { $("sh-fill").style.width = pct + "%"; }
   function setFeedback(text, kind) {
@@ -81,12 +69,31 @@
     fb.style.color = kind === "ok" ? "#d9ffe6" : kind === "no" ? "#ffd6d6" : "#fff";
   }
 
+  function updateHud() {
+    var hud = $("sh-hud");
+    if (!hud) return;
+    hud.innerHTML =
+      '<span class="sh-pill">Word ' + Math.min(idx + 1, order.length) + " / " + order.length + "</span>" +
+      '<span class="sh-pill">Score: ' + score + "</span>" +
+      '<span class="sh-pill">Streak: ' + streak + "🔥</span>";
+  }
+
+  function speakCurrent() {
+    var it = order[idx];
+    if (!it || !window.U7 || !window.U7.playClip) return;
+    window.U7.playClip(it.audio, { rate: slowMode ? 0.75 : 1, fallbackText: it.label });
+  }
+
   /* ---------- the letter boxes ---------- */
   function boxes() { return Array.prototype.slice.call(document.querySelectorAll("#hs-row .hs-box")); }
   function allFilled() { return boxes().every(function (b) { return b.value.length > 0; }); }
-  function updateCheck() { var c = $("hs-check"); if (c) c.disabled = locked || !allFilled(); }
+  function updateButtons() {
+    var c = $("hs-check");
+    if (c) c.disabled = locked || !allFilled();
+    var h = $("hs-hint");
+    if (h) h.disabled = locked || boxes().every(function (b) { return b.readOnly; });
+  }
   function focusBox(b) { if (!b) return; b.focus({ preventScroll: true }); try { b.select(); } catch (e) {} }
-  // next / previous box that can still be typed in (skips the ones already right)
   function stepFrom(i, dir) {
     var bs = boxes();
     for (var k = i + dir; k >= 0 && k < bs.length; k += dir) { if (!bs[k].readOnly) return bs[k]; }
@@ -97,6 +104,7 @@
     var it = order[idx];
     locked = false;
     misses = 0;
+    usedHintThisItem = false;
     letters = it.label.replace(/ /g, "").split("");
     var n = 0;
     var rowHTML = it.label.split(" ").map(function (w) {
@@ -107,24 +115,53 @@
       }).join("");
       return '<div class="hs-word">' + inner + "</div>";
     }).join("");
+
     $("sh-card").className = "sh-card" + (animateIn ? " pc-enter" : "");
     $("sh-card").innerHTML =
-      '<p class="hs-label">' + (idx + 1) + " / " + order.length + " · What is it? Type the word.</p>" +
-      '<div class="hs-pic" id="hs-pic"><img class="hs-img" id="hs-img" src="' + esc(it.image) + '" alt="Picture to name" draggable="false">' +
-      '<span class="hs-pic-fallback" aria-hidden="true">🖼️</span></div>' +
+      '<div class="hs-head">' +
+      '<p class="hs-label">' + (idx + 1) + " / " + order.length + " · Type the word (include \"a\")</p>" +
+      '<button type="button" class="hs-listen" id="hs-listen" aria-label="Listen to word">🔊 Listen</button>' +
+      "</div>" +
+      '<div class="hs-pic" id="hs-pic"><img class="hs-img" id="hs-img" src="' + esc(it.image) + '" alt="Picture to spell" draggable="false" referrerpolicy="no-referrer">' +
+      '<span class="hs-pic-fallback" aria-hidden="true">' + (it.emoji || "🖼️") + "</span></div>" +
       '<div class="hs-row" id="hs-row">' + rowHTML + "</div>" +
-      '<button class="hs-check" id="hs-check" disabled>Check ✓</button>';
+      '<div class="hs-actions">' +
+      '<button class="hs-hint" id="hs-hint" type="button">💡 Hint</button>' +
+      '<button class="hs-check" id="hs-check" type="button" disabled>Check ✓</button>' +
+      "</div>";
+
     $("hs-img").addEventListener("error", function () { $("hs-pic").classList.add("is-broken"); });
     setProgress(Math.round((idx / order.length) * 100));
+    updateHud();
     setFeedback("", "");
-    updateCheck();
+    updateButtons();
     var first = boxes()[0];
-    if (first) setTimeout(function () { focusBox(first); }, animateIn ? 450 : 50);
+    if (first) setTimeout(function () { focusBox(first); }, animateIn ? 420 : 50);
+  }
+
+  function revealHint() {
+    if (locked) return;
+    var bs = boxes();
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i];
+      if (!b.readOnly && b.value.toLowerCase() !== letters[i]) {
+        b.value = letters[i];
+        b.classList.remove("is-wrong");
+        b.classList.add("is-right");
+        b.readOnly = true;
+        usedHintThisItem = true;
+        sfx("tap");
+        focusBox(stepFrom(i, 1));
+        updateButtons();
+        return;
+      }
+    }
   }
 
   function check() {
     if (locked || !allFilled()) return;
     var bs = boxes(), wrong = 0;
+    var typedWord = bs.map(function (b) { return b.value || "_"; }).join("");
     bs.forEach(function (b, i) {
       if (b.readOnly) return;
       b.classList.remove("is-wrong");
@@ -133,16 +170,33 @@
     });
     if (wrong === 0) {
       locked = true;
-      if (misses === 0) score++;
+      if (misses === 0 && !usedHintThisItem) {
+        score++;
+        streak++;
+      } else {
+        streak = 0;
+      }
       sfx("correct");
+      setTimeout(speakCurrent, 180);
       setFeedback("Yes! " + order[idx].label + " 🎉", "ok");
-      updateCheck();
+      updateHud();
+      updateButtons();
       clearTimeout(stageTimer);
-      stageTimer = setTimeout(next, 1200);
+      stageTimer = setTimeout(next, 1600);
     } else {
       misses++;
+      streak = 0;
+      if (misses === 1) {
+        mistakes.push({
+          prompt: "Spell: " + (order[idx].clue || order[idx].label),
+          yours: typedWord,
+          answer: order[idx].label
+        });
+      }
       sfx("wrong");
-      setFeedback("Check the red boxes 💪", "no");
+      setTimeout(speakCurrent, 180);
+      updateHud();
+      setFeedback("Listen & check the red boxes 💪", "no");
       var firstWrong = bs.filter(function (b) { return b.classList.contains("is-wrong"); })[0];
       focusBox(firstWrong);
     }
@@ -156,7 +210,7 @@
       idx++;
       if (idx >= order.length) finish();
       else renderItem(true);
-    }, 300);
+    }, 280);
   }
 
   /* ---------- events ---------- */
@@ -173,7 +227,7 @@
       sfx("type");
       focusBox(stepFrom(boxes().indexOf(b), 1));
     }
-    updateCheck();
+    updateButtons();
   });
 
   card.addEventListener("keydown", function (ev) {
@@ -187,7 +241,7 @@
     } else if (ev.key === "Backspace" && !b.value) {
       ev.preventDefault();
       var prev = stepFrom(i, -1);
-      if (prev) { prev.value = ""; prev.classList.remove("is-wrong"); focusBox(prev); updateCheck(); }
+      if (prev) { prev.value = ""; prev.classList.remove("is-wrong"); focusBox(prev); updateButtons(); }
     } else if (ev.key === "ArrowLeft") {
       ev.preventDefault(); focusBox(stepFrom(i, -1));
     } else if (ev.key === "ArrowRight") {
@@ -195,7 +249,6 @@
     }
   });
 
-  // pasting a whole word fills the boxes from the one you are in
   card.addEventListener("paste", function (ev) {
     var b = ev.target;
     if (!isBox(b)) return;
@@ -207,17 +260,20 @@
       bs[i].value = text[k++]; bs[i].classList.remove("is-wrong"); last = bs[i];
     }
     focusBox(last);
-    updateCheck();
+    updateButtons();
   });
 
   card.addEventListener("focusin", function (ev) { if (isBox(ev.target)) { try { ev.target.select(); } catch (e) {} } });
 
   card.addEventListener("click", function (ev) {
     if (ev.target.closest("#hs-check")) { audioCtx(); sfx("tap"); check(); }
+    else if (ev.target.closest("#hs-hint")) { audioCtx(); revealHint(); }
+    else if (ev.target.closest("#hs-listen")) { audioCtx(); speakCurrent(); }
   });
 
-  /* ---------- finish (shared end screen) ---------- */
+  /* ---------- finish ---------- */
   function finish() {
+    setProgress(100);
     sfx("win");
     var total = order.length;
     var stars = score === total ? 3 : score / total >= 0.6 ? 2 : 1;
@@ -225,8 +281,15 @@
       try {
         var timeMs = LAFinish.stopTimer();
         LAFinish.show({
-          gameId: GAME_ID, score: score, total: total, stars: stars, timeMs: timeMs,
-          onAgain: start, onModes: start, backHref: "../"
+          gameId: GAME_ID,
+          score: score,
+          total: total,
+          stars: stars,
+          timeMs: timeMs,
+          mistakes: mistakes.length ? mistakes : undefined,
+          onAgain: start,
+          onModes: start,
+          backHref: "../"
         });
         return;
       } catch (e) { console.warn(e); }
@@ -236,10 +299,28 @@
     card.innerHTML = '<p style="text-align:center;font-size:24px;font-weight:700;margin:0">You scored ' + score + " / " + total + " 🎉</p>";
   }
 
-  /* ---------- dark / light switch ---------- */
+  /* ---------- speed + dark/light switch ---------- */
+  var speedBtn = $("sh-speed");
+  function paintSpeed() {
+    if (!speedBtn) return;
+    speedBtn.textContent = slowMode ? "0.75×" : "1×";
+    speedBtn.setAttribute("aria-pressed", slowMode ? "true" : "false");
+  }
+  if (speedBtn) {
+    speedBtn.addEventListener("click", function () {
+      slowMode = !slowMode;
+      try { localStorage.setItem("u7-slow", slowMode ? "1" : "0"); } catch (e) {}
+      sfx("tap");
+      paintSpeed();
+    });
+    paintSpeed();
+  }
+
+  var themeBtn = $("sh-theme");
   function currentTheme() { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; }
-  function paintSwitch() { $("sh-theme").setAttribute("aria-checked", currentTheme() === "dark" ? "true" : "false"); }
-  $("sh-theme").addEventListener("click", function () {
+  function paintSwitch() { themeBtn.setAttribute("aria-checked", currentTheme() === "dark" ? "true" : "false"); }
+  themeBtn.dataset.themeBound = "1";
+  themeBtn.addEventListener("click", function () {
     var nextTheme = currentTheme() === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", nextTheme);
     try { localStorage.setItem("mrsheyhaki-theme", nextTheme); } catch (e) {}
@@ -249,9 +330,11 @@
 
   /* ---------- start ---------- */
   function start() {
+    if (window.U7 && window.U7.stopClip) window.U7.stopClip();
     if (window.LAFinish) { try { LAFinish.startTimer(); } catch (e) {} }
     clearTimeout(stageTimer);
-    order = shuffle(ITEMS); idx = 0; score = 0; misses = 0; locked = false;
+    order = shuffle(ITEMS);
+    idx = 0; score = 0; streak = 0; misses = 0; locked = false; mistakes = [];
     renderItem(false);
   }
 

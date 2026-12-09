@@ -119,6 +119,11 @@
 
     // Teen 2 Teen 1
     "t2t1-u07-home-flashcards": { label: "Vocabulary", title: "Home Flashcards", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/home-flashcards/" },
+    "t2t1-u07-room-sorter": { label: "Vocabulary", title: "Room Sorter", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/room-sorter/" },
+    "t2t1-u07-home-match": { label: "Vocabulary", title: "Home Match", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/home-match/" },
+    "t2t1-u07-listen-find": { label: "Listening", title: "Listen & Find", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/listen-find/" },
+    "t2t1-u07-design-room": { label: "Reading", title: "Design the Room", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/design-room/" },
+    "t2t1-u07-whats-missing": { label: "Vocabulary", title: "What's Missing?", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/whats-missing/" },
     "t2t1-u07-home-spelling": { label: "Vocabulary", title: "Home Spelling", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/home-spelling/" },
 
     "t2t1-u10-clothes-flashcards": { label: "Vocabulary", title: "Clothes Flashcards", course: "Teen2Teen 1 · Unit 10", url: "/resources/teen-2-teen/1/unit-10/games/clothes-flashcards/" },
