@@ -1,191 +1,25 @@
-/* ===== Arcade FX: progress bar, combo, milestone celebration ===== */
-(function () {
-  if (window.ArcadeFX) return;
-  var streak = 0, best = 0, count = 0, lastPct = 0, ctx = null;
-  var CHEERS = [["🌟","Awesome!","10 correct answers!"],["🚀","Superstar!","20 correct — unstoppable!"],["👑","Legend!","30 correct — the best of the best!"]];
-  function tone(f, d, type, v, when) {
-    try {
-      if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); }
-      if (ctx.state === "suspended") ctx.resume();
-      var t = ctx.currentTime + (when || 0), o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type || "sine"; o.frequency.value = f;
-      g.gain.setValueAtTime(v || 0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d + 0.03);
-    } catch (e) {}
-  }
-  function label(n) { return n >= 10 ? "UNSTOPPABLE" : n >= 7 ? "ON FIRE" : n >= 5 ? "HOT STREAK" : n >= 3 ? "NICE" : ""; }
-  function chip() {
-    var el = document.getElementById("afx-combo");
-    if (!el) { el = document.createElement("div"); el.id = "afx-combo"; el.className = "afx-combo"; document.body.appendChild(el); }
-    return el;
-  }
-  function place(el) {
-    el = el || document.getElementById("afx-combo");
-    var app = (document.getElementById("game-app") || document.getElementById("app"));
-    if (!el || !app) return;
-    var a = app.querySelector(".afx-bar") || app.querySelector("header") || app.firstElementChild;
-    if (!a) return;
-    if (a.offsetParent === null) a = app;
-    var r = a.getBoundingClientRect();
-    el.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
-    el.style.top = Math.max(8, a === app ? r.top + 64 : r.bottom + 8) + "px";
-  }
-  function showCombo() {
-    var el = chip(); place(el);
-    el.className = "afx-combo is-on" + (streak >= 5 ? " is-hot" : "");
-    el.innerHTML = '<span class="afx-fire">🔥</span> x' + streak + " <em>" + label(streak) + "</em>";
-    void el.offsetWidth; el.classList.add("is-bump");
-  }
-  function celebrate(n) {
-    var c = CHEERS[Math.min(Math.floor(n / 10) - 1, 2)];
-    [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.1, i * 0.09); });
-    tone(1568, 0.6, "sine", 0.08, 0.5);
-    var ov = document.createElement("div"); ov.className = "afx-burst";
-    var cols = ["#f59e0b", "#ec4899", "#8b5cf6", "#22c55e", "#3b82f6", "#ef4444"], h = "";
-    for (var i = 0; i < 44; i++) h += '<i style="left:' + Math.random() * 100 + "%;background:" + cols[i % 6] + ";animation-delay:" + (Math.random() * 0.35).toFixed(2) + "s;animation-duration:" + (1.3 + Math.random() * 0.9).toFixed(2) + 's"></i>';
-    ov.innerHTML = h + '<div class="afx-card"><div class="afx-emoji">' + c[0] + '</div><div class="afx-title">' + c[1] + '</div><div class="afx-sub">' + c[2] + "</div></div>";
-    document.body.appendChild(ov);
-    setTimeout(function () { ov.classList.add("is-out"); }, 1900);
-    setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 2300);
-  }
-  function hookRestart() {
-    var L = window.LAFinish;
-    if (L && L.startTimer && !L.__afx) { var st = L.startTimer; L.__afx = 1; L.startTimer = function () { api.reset(); return st.apply(this, arguments); }; }
-  }
-  var api = window.ArcadeFX = {
-    ok: function () {
-      var nw = Date.now(); if (nw - (api._o || 0) < 90) return; api._o = nw;
-      hookRestart(); streak++; count++; if (streak > best) best = streak;
-      if (streak >= 2) { var b = 660 * Math.pow(1.0595, Math.min(streak, 12)); tone(b, 0.09, "triangle", 0.08, 0); tone(b * 1.5, 0.14, "triangle", 0.07, 0.07); showCombo(); }
-      if (count % 10 === 0) setTimeout(function () { celebrate(count); }, 250);
-    },
-    bad: function () {
-      var nw = Date.now(); if (nw - (api._b || 0) < 90) return; api._b = nw;
-      hookRestart();
-      if (streak >= 3) { tone(300, 0.12, "sawtooth", 0.05, 0); tone(200, 0.2, "sawtooth", 0.05, 0.09); }
-      if (streak >= 2) { var el = chip(); el.className = "afx-combo is-lost"; el.textContent = "Combo lost"; setTimeout(function () { el.className = "afx-combo"; }, 1200); }
-      streak = 0;
-    },
-    reset: function () { streak = 0; best = 0; count = 0; lastPct = 0; var el = document.getElementById("afx-combo"); if (el) el.className = "afx-combo"; }
-  };
-  function sync() {
-    var app = (document.getElementById("game-app") || document.getElementById("app")); if (!app) return;
-    place();
-    var bar = app.querySelector(".afx-bar");
-    if (bar && bar.offsetParent === null) { bar.parentNode.removeChild(bar); bar = null; }
-    var badge = null, hasBar = false, els = app.querySelectorAll('[class*="-badge"],[class*="-progress"]');
-    for (var i = 0; i < els.length; i++) {
-      var t = els[i].textContent.trim(); if (els[i].offsetParent === null) continue;
-      if (/^\d+\s*\/\s*\d+$/.test(t)) { if (!badge) badge = els[i]; }
-      else if (!t && /progress/.test(els[i].className) && !els[i].classList.contains("afx-bar")) hasBar = true;
-    }
-    if (!badge || hasBar) return;
-    var m = badge.textContent.trim().match(/^(\d+)\s*\/\s*(\d+)$/), pct = Math.min(100, Math.round(m[1] / m[2] * 100));
-    if (!bar) {
-      var host = badge.closest("header") || badge.parentElement;
-      bar = document.createElement("div"); bar.className = "afx-bar"; bar.innerHTML = '<i style="width:' + lastPct + '%"></i>';
-      host.parentNode.insertBefore(bar, host.nextSibling);
-    }
-    var fill = bar.firstChild; lastPct = pct;
-    requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct + "%"; }); });
-  }
-  var q = 0;
-  function start() {
-    var app = (document.getElementById("game-app") || document.getElementById("app")); if (!app) return;
-    new MutationObserver(function () { if (q) return; q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(app, { childList: true, subtree: true, characterData: true });
-    window.addEventListener("resize", function () { place(); });
-    window.addEventListener("scroll", function () { place(); }, { passive: true });
-    sync();
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-})();
-
 /* Fix the Mistake — correct the present simple / continuous error · Starter Unit 9B */
 (function () {
   "use strict";
 
-  
+  var GAME_ID = "starter-9b-fix-the-mistake";
 
-/* === Shared UI sound effects (Web Audio) === */
-(function () {
-  if (window.__laUiSfx) return;
-  var ctx = null;
-  function getCtx() {
-    if (!ctx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    if (ctx.state === "suspended") ctx.resume().catch(function () {});
-    return ctx;
-  }
-  function tone(freq, dur, type, vol, when) {
-    var c = getCtx();
-    if (!c) return;
-    var t0 = (when || 0) + c.currentTime;
-    var osc = c.createOscillator();
-    var gain = c.createGain();
-    osc.type = type || "sine";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(vol || 0.12, t0);
-    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(gain);
-    gain.connect(c.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
-  }
-  function sfxTap() { tone(520, 0.06, "triangle", 0.08); }
-  function sfxCorrect() { window.ArcadeFX && ArcadeFX.ok();
-    tone(523, 0.1, "sine", 0.12, 0);
-    tone(659, 0.12, "sine", 0.12, 0.08);
-    tone(784, 0.18, "sine", 0.1, 0.16);
-  }
-  function sfxWrong() { window.ArcadeFX && ArcadeFX.bad();
-    tone(220, 0.14, "sawtooth", 0.07, 0);
-    tone(180, 0.18, "sawtooth", 0.06, 0.1);
-  }
-  function sfxCelebrate() {
-    [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.15, "sine", 0.1, i * 0.07); });
-  }
-  window.__laUiSfx = { tap: sfxTap, correct: sfxCorrect, wrong: sfxWrong, celebrate: sfxCelebrate };
-  window.sfxTap = sfxTap; window.sfxCorrect = sfxCorrect; window.sfxWrong = sfxWrong; window.sfxCelebrate = sfxCelebrate;
-  var lastAt = 0, lastKind = "";
-  function fire(kind, fn) {
-    var now = Date.now();
-    if (kind === lastKind && now - lastAt < 80) return;
-    lastKind = kind; lastAt = now;
-    try { fn(); } catch (e) {}
-  }
-  try {
-    var origAdd = DOMTokenList.prototype.add;
-    DOMTokenList.prototype.add = function () {
-      var tokens = Array.prototype.slice.call(arguments);
-      var r = origAdd.apply(this, tokens);
-      if (tokens.indexOf("correct") >= 0 || tokens.indexOf("is-correct") >= 0 || tokens.indexOf("picked-ok") >= 0) fire("correct", sfxCorrect);
-      else if (tokens.indexOf("wrong") >= 0 || tokens.indexOf("is-wrong") >= 0) fire("wrong", sfxWrong);
-      return r;
-    };
-  } catch (e) {}
-})();
-
-const GAME_ID = "starter-9b-fix-the-mistake";
-
-  const ITEMS = [
+  var ITEMS = [
     {
       wrong: "She is usually going to work by bus.",
       answers: [
         "She usually goes to work by bus.",
-        "She usually goes to work by bus",
+        "She usually goes to work by bus"
       ],
-      display: "She usually goes to work by bus.",
+      display: "She usually goes to work by bus."
     },
     {
       wrong: "I am drink coffee every morning.",
       answers: [
         "I drink coffee every morning.",
-        "I drink coffee every morning",
+        "I drink coffee every morning"
       ],
-      display: "I drink coffee every morning.",
+      display: "I drink coffee every morning."
     },
     {
       wrong: "They play football now.",
@@ -195,9 +29,9 @@ const GAME_ID = "starter-9b-fix-the-mistake";
         "They're playing football now.",
         "They're playing football now",
         "They are playing soccer now.",
-        "They are playing soccer now",
+        "They are playing soccer now"
       ],
-      display: "They are playing football now.",
+      display: "They are playing football now."
     },
     {
       wrong: "He is watching TV every evening.",
@@ -205,9 +39,9 @@ const GAME_ID = "starter-9b-fix-the-mistake";
         "He watches TV every evening.",
         "He watches TV every evening",
         "He watches television every evening.",
-        "He watches television every evening",
+        "He watches television every evening"
       ],
-      display: "He watches TV every evening.",
+      display: "He watches TV every evening."
     },
     {
       wrong: "We are study English at the moment.",
@@ -215,42 +49,61 @@ const GAME_ID = "starter-9b-fix-the-mistake";
         "We are studying English at the moment.",
         "We are studying English at the moment",
         "We're studying English at the moment.",
-        "We're studying English at the moment",
+        "We're studying English at the moment"
       ],
-      display: "We are studying English at the moment.",
+      display: "We are studying English at the moment."
     },
     {
       wrong: "My mother cook dinner every day.",
       answers: [
         "My mother cooks dinner every day.",
-        "My mother cooks dinner every day",
+        "My mother cooks dinner every day"
       ],
-      display: "My mother cooks dinner every day.",
-    },
+      display: "My mother cooks dinner every day."
+    }
   ];
 
-  const startScreen = document.getElementById("startScreen");
-  const playScreen = document.getElementById("playScreen");
-  const wrongText = document.getElementById("wrongText");
-  const sentenceCard = document.getElementById("sentenceCard");
-  const answerInput = document.getElementById("answerInput");
-  const checkBtn = document.getElementById("checkBtn");
-  const feedback = document.getElementById("feedback");
-  const progressLabel = document.getElementById("progressLabel");
-  const scorePill = document.getElementById("scorePill");
-  const inputRow = document.querySelector(".fm-input-row");
+  var startScreen = document.getElementById("startScreen");
+  var playScreen = document.getElementById("playScreen");
+  var wrongText = document.getElementById("wrongText");
+  var sentenceCard = document.getElementById("sentenceCard");
+  var answerInput = document.getElementById("answerInput");
+  var checkBtn = document.getElementById("checkBtn");
+  var feedback = document.getElementById("feedback");
+  var progressLabel = document.getElementById("progressLabel");
+  var progressFill = document.getElementById("progressFill");
+  var scorePill = document.getElementById("scorePill");
+  var inputRow = document.querySelector(".fm-input-row");
 
-  let order = [];
-  let index = 0;
-  let score = 0;
-  let locked = false;
-  let advanceTimer = null;
+  var order = [];
+  var index = 0;
+  var score = 0;
+  var mistakes = [];
+  var locked = false;
+  var advanceTimer = null;
+
+  function sfx(kind) {
+    var U = window.U9B && window.U9B.sfx;
+    if (U) {
+      if (kind === "ok") return U.ok();
+      if (kind === "bad") return U.bad();
+      if (kind === "win") return U.win();
+      return U.tap();
+    }
+    try {
+      if (window.LASfx) {
+        if (kind === "ok" && LASfx.correct) LASfx.correct();
+        else if (kind === "bad" && LASfx.wrong) LASfx.wrong();
+        else if (kind === "win" && LASfx.win) LASfx.win();
+      }
+    } catch (_) {}
+  }
 
   function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = a[i];
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i];
       a[i] = a[j];
       a[j] = t;
     }
@@ -278,13 +131,12 @@ const GAME_ID = "starter-9b-fix-the-mistake";
       .replace(/[\u2018\u2019]/g, "'")
       .replace(/[\u201C\u201D]/g, '"')
       .replace(/\s+/g, " ")
-      // ignore final . ! ? so answers work with or without a period
       .replace(/[.!?]+\s*$/g, "")
       .trim();
   }
 
   function isCorrect(input, item) {
-    const n = normalize(input);
+    var n = normalize(input);
     if (!n) return false;
     return item.answers.some(function (a) {
       return normalize(a) === n;
@@ -303,6 +155,7 @@ const GAME_ID = "starter-9b-fix-the-mistake";
     order = shuffle(ITEMS.map(function (_, i) { return i; }));
     index = 0;
     score = 0;
+    mistakes = [];
     locked = false;
     scorePill.textContent = "0";
     startScreen.classList.add("hidden");
@@ -314,8 +167,9 @@ const GAME_ID = "starter-9b-fix-the-mistake";
   function loadItem() {
     locked = false;
     clearTimer();
-    const item = ITEMS[order[index]];
-    progressLabel.textContent = index + 1 + " / " + order.length;
+    var item = ITEMS[order[index]];
+    progressLabel.textContent = (index + 1) + " / " + order.length;
+    if (progressFill) progressFill.style.width = Math.round(((index + 1) / order.length) * 100) + "%";
     scorePill.textContent = String(score);
 
     sentenceCard.className = "fm-card";
@@ -333,14 +187,14 @@ const GAME_ID = "starter-9b-fix-the-mistake";
     if (inputRow) restartAnim(inputRow, "anim-in");
 
     setTimeout(function () {
-      try { answerInput.focus(); } catch (e) {}
+      try { answerInput.focus({ preventScroll: true }); } catch (e) {}
     }, 80);
   }
 
   function check() {
     if (locked) return;
-    const item = ITEMS[order[index]];
-    const val = answerInput.value;
+    var item = ITEMS[order[index]];
+    var val = answerInput.value;
     if (!val.trim()) return;
 
     locked = true;
@@ -348,9 +202,10 @@ const GAME_ID = "starter-9b-fix-the-mistake";
     checkBtn.disabled = true;
     restartAnim(checkBtn, "opt-pop");
 
-    const ok = isCorrect(val, item);
+    var ok = isCorrect(val, item);
 
-    if (ok) { try{sfxCorrect();}catch(e){}
+    if (ok) {
+      sfx("ok");
       score += 1;
       scorePill.textContent = String(score);
       restartAnim(scorePill, "score-bump");
@@ -358,10 +213,15 @@ const GAME_ID = "starter-9b-fix-the-mistake";
       sentenceCard.classList.add("is-correct");
       feedback.innerHTML = '<span class="fm-answer-label">Correct!</span>';
       feedback.className = "fm-feedback ok feedback-in";
-      if (window.LASfx) LASfx.correct();
-      advanceTimer = setTimeout(next, 800);
+      if (window.U9B && U9B.burst) U9B.burst(sentenceCard, ["✨", "🔧", "⭐"]);
+      advanceTimer = setTimeout(next, 850);
     } else {
-      // Keep player's text; show answer below only
+      sfx("bad");
+      mistakes.push({
+        prompt: item.wrong,
+        yours: val.trim(),
+        answer: item.display
+      });
       answerInput.className = "fm-input is-bad";
       sentenceCard.classList.add("is-wrong");
       feedback.innerHTML =
@@ -369,8 +229,7 @@ const GAME_ID = "starter-9b-fix-the-mistake";
         escapeHtml(item.display) +
         "</span>";
       feedback.className = "fm-feedback bad feedback-in";
-      if (window.LASfx) LASfx.wrong();
-      advanceTimer = setTimeout(next, 1600);
+      advanceTimer = setTimeout(next, 1650);
     }
   }
 
@@ -386,7 +245,8 @@ const GAME_ID = "starter-9b-fix-the-mistake";
 
   function finish() {
     clearTimer();
-    if (window.LASfx) LASfx.win();
+    sfx("win");
+    if (window.U9B && U9B.celebrate) U9B.celebrate();
     var total = order.length;
     if (window.LAFinish) {
       var timeMs = LAFinish.stopTimer();
@@ -395,10 +255,11 @@ const GAME_ID = "starter-9b-fix-the-mistake";
         score: score,
         total: Math.max(total, 1),
         timeMs: timeMs,
+        mistakes: mistakes,
         onAgain: start,
         onModes: showStart,
         backHref: "../",
-        save: true,
+        save: true
       });
       return;
     }
@@ -409,8 +270,9 @@ const GAME_ID = "starter-9b-fix-the-mistake";
         LAStars.saveFromAccuracy(GAME_ID, acc);
       } catch (e) {}
     }
-    alert("Done! Score: " + score + " / " + total);
-    showStart();
+    feedback.innerHTML = '<span class="fm-answer-label">Complete! Score:</span> <span class="fm-answer-word">' + score + " / " + total + "</span>";
+    feedback.className = "fm-feedback ok feedback-in";
+    advanceTimer = setTimeout(showStart, 2200);
   }
 
   function escapeHtml(s) {

@@ -240,7 +240,17 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
   }
 
   function sfx(name) {
-    if (window.ArcadeFX) { if (name === "correct") ArcadeFX.ok(); else if (name === "wrong") ArcadeFX.bad(); }
+    if (window.ArcadeFX) {
+      if (name === "correct") ArcadeFX.ok();
+      else if (name === "wrong") ArcadeFX.bad();
+    }
+    if (window.U9B && U9B.sfx) {
+      if (name === "correct") return U9B.sfx.ok();
+      if (name === "wrong") return U9B.sfx.bad();
+      if (name === "win") return U9B.sfx.win();
+      if (name === "pop") return U9B.sfx.pop();
+      return U9B.sfx.tap();
+    }
     if (!window.LASfx) return;
     try {
       if (name === "correct" && LASfx.correct) LASfx.correct();
@@ -251,35 +261,16 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
     } catch (_) {}
   }
 
-  /** Heart-break SFX — short crack + descending tone */
+  /** Heart-break SFX — mute-aware via U9B */
   function sfxHeartBreak() {
+    if (window.U9B && U9B.sfx && U9B.sfx.heartBreak) {
+      U9B.sfx.heartBreak();
+      return;
+    }
     var ctx = getSfxCtx();
     if (!ctx) return;
     try {
       var t0 = ctx.currentTime;
-      // Soft crack (noise burst)
-      var bufferSize = Math.floor(ctx.sampleRate * 0.08);
-      var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      var data = buffer.getChannelData(0);
-      for (var i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.5);
-      }
-      var noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-      var noiseGain = ctx.createGain();
-      var noiseFilter = ctx.createBiquadFilter();
-      noiseFilter.type = "bandpass";
-      noiseFilter.frequency.value = 1200;
-      noiseFilter.Q.value = 0.8;
-      noiseGain.gain.setValueAtTime(0.18, t0);
-      noiseGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
-      noise.connect(noiseFilter);
-      noiseFilter.connect(noiseGain);
-      noiseGain.connect(ctx.destination);
-      noise.start(t0);
-      noise.stop(t0 + 0.1);
-
-      // Descending glass-like tones
       function drop(freq, delay, dur, vol) {
         var o = ctx.createOscillator();
         var g = ctx.createGain();
@@ -300,6 +291,7 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
   }
 
   function stopAudio() {
+    if (window.U9B && U9B.stopAudio) U9B.stopAudio();
     if (currentAudio) {
       try {
         currentAudio.pause();
@@ -315,18 +307,32 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
   function playAudioFor(leftIndex) {
     var id = leftOrder[leftIndex];
     var c = byId(id);
-    if (!c || !c.audio) return;
+    if (!c) return;
 
     if (playingLeft === leftIndex && currentAudio && !currentAudio.paused) {
       stopAudio();
       return;
     }
     stopAudio();
-    var a = new Audio(c.audio);
-    currentAudio = a;
     playingLeft = leftIndex;
     var btn = app.querySelector('.mc-play[data-i="' + leftIndex + '"]');
     if (btn) btn.classList.add("playing");
+
+    if (window.U9B && U9B.playClip) {
+      currentAudio = U9B.playClip(c.audio, {
+        fallbackText: c.label,
+        onEnd: function () {
+          var b = app.querySelector('.mc-play[data-i="' + leftIndex + '"]');
+          if (b) b.classList.remove("playing");
+          if (playingLeft === leftIndex) playingLeft = null;
+          currentAudio = null;
+        }
+      });
+      return;
+    }
+    if (!c.audio) return;
+    var a = new Audio(c.audio);
+    currentAudio = a;
     a.play().catch(function () {
       if (btn) btn.classList.remove("playing");
       playingLeft = null;
@@ -533,6 +539,7 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
           } else {
             // Last part finished → finish screen
             sfx("win");
+            if (window.U9B && U9B.celebrate) U9B.celebrate();
             if (window.ArcadeFX) ArcadeFX.cheer(modeIndex, MODES.length);
             phase = "done";
             render();
@@ -706,10 +713,10 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
         '<header class="mc-topbar">' +
         '<a class="mc-back" href="../" aria-label="Back">←</a>' +
         '<span class="mc-title">Clothes Match</span>' +
-        '<span class="mc-badge">Unit 10</span>' +
+        '<span class="mc-badge">Unit 9B</span>' +
         "</header>" +
         '<section class="mc-start">' +
-        '<div class="mc-hero" aria-hidden="true">🏙️</div>' +
+        '<div class="mc-hero" aria-hidden="true">👕</div>' +
         "<h1>Clothes Match</h1>" +
         '<p class="mc-desc">3 parts · 10 items each · 3 hearts</p>' +
         '<ol class="mc-part-list">' +
@@ -736,7 +743,7 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
         '<header class="mc-topbar">' +
         '<a class="mc-back" href="../" aria-label="Back">←</a>' +
         '<span class="mc-title">Clothes Match</span>' +
-        '<span class="mc-badge">Unit 10</span>' +
+        '<span class="mc-badge">Unit 9B</span>' +
         "</header>" +
         '<section class="mc-start mc-between">' +
         '<div class="mc-hero" aria-hidden="true">✨</div>' +

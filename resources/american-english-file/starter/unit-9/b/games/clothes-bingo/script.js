@@ -276,26 +276,18 @@
 
   function playSfx(name) {
     try {
-      if (name === "select") {
-        tone(420, 0.04, "triangle", 0.08);
-      } else if (name === "correct") {
-        tone(480, 0.07, "triangle", 0.14);
-        tone(720, 0.11, "sine", 0.12, 0.035);
-        tone(960, 0.14, "sine", 0.07, 0.07);
-      } else if (name === "wrong") {
-        tone(220, 0.1, "square", 0.08);
-        tone(165, 0.16, "square", 0.06, 0.05);
-      } else if (name === "bingo") {
-        tone(523.25, 0.14, "triangle", 0.14);
-        tone(659.25, 0.14, "triangle", 0.13, 0.09);
-        tone(783.99, 0.16, "triangle", 0.14, 0.18);
-        tone(1046.5, 0.28, "sine", 0.12, 0.28);
-        tone(1318.5, 0.18, "sine", 0.07, 0.38);
-        tone(1568, 0.22, "sine", 0.05, 0.48);
-      } else if (name === "listen") {
-        tone(640, 0.05, "sine", 0.07);
-        tone(880, 0.06, "sine", 0.04, 0.03);
+      if (window.U9B && U9B.sfx) {
+        if (name === "select") return U9B.sfx.tap();
+        if (name === "correct") { window.ArcadeFX && ArcadeFX.ok(); return U9B.sfx.ok(); }
+        if (name === "wrong") { window.ArcadeFX && ArcadeFX.bad(); return U9B.sfx.bad(); }
+        if (name === "bingo") { window.ArcadeFX && ArcadeFX.ok(); return U9B.sfx.win(); }
+        if (name === "listen") return U9B.sfx.pop();
       }
+      if (name === "select") tone(420, 0.04, "triangle", 0.08);
+      else if (name === "correct") { tone(480, 0.07, "triangle", 0.14); tone(720, 0.11, "sine", 0.12, 0.035); }
+      else if (name === "wrong") { tone(220, 0.1, "square", 0.08); tone(165, 0.16, "square", 0.06, 0.05); }
+      else if (name === "bingo") { tone(523.25, 0.14, "triangle", 0.14); tone(659.25, 0.14, "triangle", 0.13, 0.09); tone(783.99, 0.16, "triangle", 0.14, 0.18); tone(1046.5, 0.28, "sine", 0.12, 0.28); }
+      else if (name === "listen") { tone(640, 0.05, "sine", 0.07); }
     } catch (_) {}
   }
 
@@ -325,6 +317,7 @@
   }
 
   function stopAudio() {
+    if (window.U9B && U9B.stopAudio) U9B.stopAudio();
     if (currentAudio) {
       try {
         currentAudio.pause();
@@ -336,8 +329,23 @@
   }
 
   function playClip(item) {
-    if (!item || !item.audio) return;
+    if (!item) return;
     stopAudio();
+    if (window.U9B && U9B.playClip) {
+      playing = true;
+      var btn = document.getElementById("cb-listen");
+      if (btn) btn.classList.add("is-playing");
+      U9B.playClip(item.audio, {
+        fallbackText: item.label || item.word,
+        onEnd: function () {
+          playing = false;
+          var b = document.getElementById("cb-listen");
+          if (b) b.classList.remove("is-playing");
+        }
+      });
+      return;
+    }
+    if (!item.audio) return;
     try {
       currentAudio = new Audio(item.audio);
       playing = true;
@@ -346,12 +354,8 @@
         const btn = document.getElementById("cb-listen");
         if (btn) btn.classList.remove("is-playing");
       };
-      currentAudio.onerror = function () {
-        playing = false;
-      };
-      currentAudio.play().catch(function () {
-        playing = false;
-      });
+      currentAudio.onerror = function () { playing = false; };
+      currentAudio.play().catch(function () { playing = false; });
       const btn = document.getElementById("cb-listen");
       if (btn) btn.classList.add("is-playing");
     } catch (_) {
@@ -415,6 +419,7 @@
       phase = "bingo";
       stopAudio();
       playSfx("bingo");
+      if (window.U9B && U9B.celebrate) U9B.celebrate();
       const stars = 3; // always 3 — call order is not skill-based
       const markedCount = marked.filter(Boolean).length;
       if (window.LAStars) {
@@ -615,6 +620,20 @@
       };
     });
   }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (phase === "play") {
+      if (e.key >= "1" && e.key <= "9") {
+        onCell(Number(e.key) - 1);
+      } else if (e.key === " " || e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        playSfx("listen");
+        if (current) playClip(current);
+        else callNext();
+      }
+    }
+  });
 
   render();
 })();

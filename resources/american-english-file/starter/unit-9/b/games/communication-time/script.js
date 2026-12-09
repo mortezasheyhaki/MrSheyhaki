@@ -1,61 +1,6 @@
-/* Communication Time – AEF Starter Unit 9B (polished) */
+/* Communication Time – AEF Starter Unit 9B */
 (function () {
   "use strict";
-
-  /* === Shared UI sound effects (Web Audio) === */
-  (function () {
-    if (window.__laUiSfx) return;
-    var ctx = null;
-    function getCtx() {
-      if (!ctx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        ctx = new AC();
-      }
-      if (ctx.state === "suspended") ctx.resume().catch(function () {});
-      return ctx;
-    }
-    function tone(freq, dur, type, vol, when) {
-      var c = getCtx();
-      if (!c) return;
-      var t0 = (when || 0) + c.currentTime;
-      var osc = c.createOscillator();
-      var gain = c.createGain();
-      osc.type = type || "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(vol || 0.12, t0);
-      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-      osc.connect(gain);
-      gain.connect(c.destination);
-      osc.start(t0);
-      osc.stop(t0 + dur + 0.02);
-    }
-    function sfxTap() { tone(520, 0.06, "triangle", 0.08); }
-    function sfxCorrect() {
-      tone(523, 0.1, "sine", 0.12, 0);
-      tone(659, 0.12, "sine", 0.12, 0.08);
-      tone(784, 0.18, "sine", 0.1, 0.16);
-    }
-    function sfxWrong() {
-      tone(220, 0.14, "sawtooth", 0.07, 0);
-      tone(180, 0.18, "sawtooth", 0.06, 0.1);
-    }
-    function sfxCelebrate() {
-      [523, 659, 784, 1047].forEach(function (f, i) {
-        tone(f, 0.15, "sine", 0.1, i * 0.07);
-      });
-    }
-    window.__laUiSfx = {
-      tap: sfxTap,
-      correct: sfxCorrect,
-      wrong: sfxWrong,
-      celebrate: sfxCelebrate
-    };
-    window.sfxTap = sfxTap;
-    window.sfxCorrect = sfxCorrect;
-    window.sfxWrong = sfxWrong;
-    window.sfxCelebrate = sfxCelebrate;
-  })();
 
   var GAME_ID = "starter-9b-communication-time";
   var ASKING_IMAGE = "https://cdn.imgurl.ir/uploads/a276511_asking2.png";
@@ -107,6 +52,8 @@
   var responseTitle = document.getElementById("responseTitle");
   var responseText = document.getElementById("responseText");
 
+  var hearQuestionBtn = document.getElementById("hearQuestionBtn");
+
   var index = 0;
   var recognition = null;
   var listening = false;
@@ -115,19 +62,27 @@
   var answers = [];
 
   function sfx(name) {
+    var U = window.U9B && window.U9B.sfx;
+    if (U) {
+      if (name === "correct" || name === "ok") return U.ok();
+      if (name === "wrong" || name === "bad") return U.bad();
+      if (name === "win") return U.win();
+      if (name === "micOn") return U.micOn();
+      if (name === "micOff") return U.micOff();
+      return U.tap();
+    }
     try {
       if (window.LASfx && typeof LASfx.play === "function") LASfx.play(name);
-      else if (name === "correct" && window.sfxCorrect) sfxCorrect();
-      else if (name === "wrong" && window.sfxWrong) sfxWrong();
-      else if (name === "click" && window.sfxTap) sfxTap();
     } catch (_) {}
   }
 
-  function stopRecognition() {
+  function stopRecognition(silent) {
+    var wasListening = listening;
     if (recognition) {
       try { recognition.stop(); } catch (_) {}
     }
     listening = false;
+    if (wasListening && !silent) sfx("micOff");
     if (micButton) {
       micButton.classList.remove("is-listening");
       micButton.setAttribute("aria-pressed", "false");
@@ -152,6 +107,7 @@
 
     recognition.onstart = function () {
       listening = true;
+      sfx("micOn");
       micButton.classList.add("is-listening");
       micButton.setAttribute("aria-pressed", "true");
       micLabel.textContent = "Listening";
@@ -281,7 +237,7 @@
   }
 
   function renderQuestion() {
-    stopRecognition();
+    stopRecognition(true);
     submitted = false;
     answerInput.value = "";
     answerInput.disabled = false;
@@ -344,11 +300,12 @@
     }
 
     submitted = true;
-    stopRecognition();
+    stopRecognition(true);
     answerInput.disabled = true;
     submitButton.disabled = true;
     micButton.disabled = true;
     sfx("correct");
+    if (window.U9B && U9B.burst) U9B.burst(submitButton, ["✨", "💬", "⭐"]);
 
     answers.push(answer);
 
@@ -385,17 +342,15 @@
   }
 
   function showAppreciation() {
-    stopRecognition();
+    stopRecognition(true);
     var img = appreciationScreen.querySelector("img");
     if (img) {
       img.src = APPRECIATION_IMAGE;
       img.alt = "Character appreciating the player";
     }
     showOnly(appreciationScreen);
-    sfx("correct");
-    try {
-      if (window.sfxCelebrate) sfxCelebrate();
-    } catch (_) {}
+    sfx("win");
+    if (window.U9B && U9B.celebrate) U9B.celebrate();
     responseTimer = window.setTimeout(finishGame, 1600);
   }
 
@@ -409,12 +364,14 @@
     } catch (_) {}
     try {
       if (window.LAFinish) {
+        var elapsed = 0;
+        try { elapsed = LAFinish.stopTimer(); } catch (_) {}
         LAFinish.show({
           gameId: GAME_ID,
           score: QUESTIONS.length,
           total: QUESTIONS.length,
           stars: 3,
-          timeMs: 0,
+          timeMs: elapsed,
           onAgain: startGame,
           onModes: function () {
             location.href = "../";
@@ -449,6 +406,12 @@
   if (micButton) micButton.addEventListener("click", startListening);
   if (submitButton) submitButton.addEventListener("click", submitAnswer);
   if (nextButton) nextButton.addEventListener("click", goNext);
+
+  if (hearQuestionBtn) {
+    hearQuestionBtn.addEventListener("click", function () {
+      if (window.U9B && U9B.speakText) U9B.speakText(QUESTIONS[index]);
+    });
+  }
 
   if (answerInput) {
     answerInput.addEventListener("input", updateCharCount);

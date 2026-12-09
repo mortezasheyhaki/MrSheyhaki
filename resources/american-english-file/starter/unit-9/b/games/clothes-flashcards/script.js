@@ -150,6 +150,7 @@
   }
 
   function stopAudio() {
+    if (window.U9B && U9B.stopAudio) U9B.stopAudio();
     if (currentAudio) {
       try {
         currentAudio.pause();
@@ -163,11 +164,23 @@
 
   function playCurrent() {
     var card = deck[index];
-    if (!card || !card.audio) return;
+    if (!card) return;
     stopAudio();
+    var btn = app.querySelector(".fc-audio-btn");
+    if (window.U9B && U9B.playClip) {
+      if (btn) btn.classList.add("playing");
+      U9B.playClip(card.audio, {
+        fallbackText: card.label,
+        onEnd: function () {
+          var b = app.querySelector(".fc-audio-btn");
+          if (b) b.classList.remove("playing");
+        }
+      });
+      return;
+    }
+    if (!card.audio) return;
     var a = new Audio(card.audio);
     currentAudio = a;
-    var btn = app.querySelector(".fc-audio-btn");
     if (btn) btn.classList.add("playing");
     a.play().catch(function () {
       if (btn) btn.classList.remove("playing");
@@ -185,6 +198,7 @@
       finish();
       return;
     }
+    if (window.U9B && U9B.sfx) U9B.sfx.tap();
     stopAudio();
     flipped = false;
     index = next;
@@ -194,12 +208,17 @@
 
   function flip() {
     flipped = !flipped;
+    if (window.U9B && U9B.sfx) U9B.sfx.flip();
     var card = app.querySelector(".fc-card");
-    if (card) card.classList.toggle("is-flipped", flipped);
+    if (card) {
+      card.classList.toggle("is-flipped", flipped);
+      card.setAttribute("aria-pressed", flipped ? "true" : "false");
+    }
   }
 
   function toggleShuffle() {
     shuffled = !shuffled;
+    if (window.U9B && U9B.sfx) U9B.sfx.pop();
     stopAudio();
     deck = shuffled ? shuffle(CARDS) : CARDS.slice();
     index = 0;
@@ -220,6 +239,8 @@
 
   function finish() {
     stopAudio();
+    if (window.U9B && U9B.sfx) U9B.sfx.win();
+    if (window.U9B && U9B.celebrate) U9B.celebrate();
     phase = "done";
     render();
   }
@@ -467,12 +488,19 @@
   // bound on the card itself so buttons keep their native behavior).
   document.addEventListener("keydown", function (e) {
     if (phase !== "play") return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === "ArrowRight") {
       e.preventDefault();
       go(1, true);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       go(-1, true);
+    } else if (e.key.toLowerCase() === "a" || e.key.toLowerCase() === "r") {
+      e.preventDefault();
+      playCurrent();
+    } else if (e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      toggleShuffle();
     }
   });
 
