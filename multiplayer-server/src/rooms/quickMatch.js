@@ -15,6 +15,7 @@ export const QUICK_GAMES = {
   "tic-tac-toe": "tictactoe-should",
   "family-words": "family-words",
   "word-bridge": "word-bridge",
+  "question-pickup": "question-pickup",
 };
 
 export const QUICK_TIMEOUT_MS = 60_000;

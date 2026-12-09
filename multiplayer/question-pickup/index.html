@@ -318,6 +318,48 @@
       .qp-card { padding: 16px; gap: 10px; }
       .qp-actions .qp-btn { min-height: 50px; }
     }
+    /* ---------- phone layout: everything fits on screen, no page scroll ---------- */
+    @media (max-width: 860px) {
+      .qp-app { padding: 8px 10px 10px; gap: 8px; }
+      .qp-brand-text small { display: none; }
+      .qp-game { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+      .qp-track { padding: 10px; gap: 6px; border-radius: 18px; }
+      .qp-track-head, .qp-log { display: none; }
+      .qp-lanes { gap: 6px; overflow: visible; }
+      .qp-lane { padding: 6px 8px; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; border-radius: 12px; }
+      .qp-av { width: 28px; height: 28px; font-size: .8rem; border-radius: 10px; }
+      .qp-lane-top { font-size: .82rem; }
+      .qp-lane-main { gap: 3px; }
+      .qp-path { height: 16px; }
+      .qp-path::before, .qp-path .fill { height: 4px; }
+      .qp-path .cell { width: 6px; height: 6px; margin-left: -3px; }
+      .qp-path .tok { width: 16px; height: 16px; margin-left: -8px; border-width: 2px; }
+      .qp-path .goal { font-size: 11px; }
+      .qp-turnhint { font-size: .75rem; min-height: 0; }
+      .qp-stagecard { min-height: 0; overflow: hidden; }
+      .qp-deck { width: 100%; height: 100%; }
+      .qp-card { min-height: 0; padding: 14px; gap: 8px; justify-content: flex-start; overflow-y: auto; border-radius: 22px; }
+      .qp-card-top { gap: 6px; }
+      .qp-num { font-size: 1.6rem; }
+      .qp-card .qp-question { font-size: clamp(1.15rem, 5vw, 1.5rem); margin: 4px 0; }
+      .qp-card.move .qp-move-art { font-size: 2.6rem; }
+      .qp-card-foot { font-size: .78rem; }
+      .qp-answer { gap: 8px; }
+      .qp-input { padding: 10px 12px; font-size: .95rem; }
+      textarea.qp-input { min-height: 58px; }
+      .qp-speak { width: 48px; font-size: 1.2rem; border-radius: 14px; }
+      .qp-note { display: none; }
+      .qp-verdict { padding: 8px 10px; font-size: .85rem; }
+      .qp-mistakes { max-height: 96px; }
+      .qp-footer { gap: 6px; }
+      .qp-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .qp-actions .qp-btn { min-height: 46px; padding: 8px 10px; flex-direction: row; font-size: .9rem; border-radius: 14px; }
+      .qp-draw { min-height: 52px; font-size: 1rem; }
+    }
+    @media (max-width: 860px) and (max-height: 640px) {
+      .qp-lane { padding: 4px 8px; }
+      .qp-deck-art { height: 100px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
@@ -1223,6 +1265,19 @@
       renderOfflineSetup();
       show("screenHome");
       await ensureSession();
+
+      // Opened from quick match (or a room link): join the room straight away
+      var roomParam = new URLSearchParams(location.search).get("room");
+      if (roomParam && accessToken) {
+        mode = "online";
+        connectIfNeeded();
+        var tries = 0;
+        var timer = setInterval(function () {
+          tries += 1;
+          if (socket && socket.connected) { clearInterval(timer); joinByCode(roomParam); }
+          else if (tries > 60) { clearInterval(timer); show("screenOnlineHome"); setMsg("onlineHomeMsg", "Could not connect. Try again.", "bad"); }
+        }, 200);
+      }
     })();
   })();
   </script>

@@ -328,6 +328,7 @@ export const roomManager = {
     if (gameType === "snakes-ladders") room.maxPlayers = 4;
     else if (gameType === "tictactoe-should") room.maxPlayers = 2;
     else if (gameType === "word-bridge") room.maxPlayers = WB_MAX_PLAYERS;
+    else if (gameType === "question-pickup") room.maxPlayers = QP_MAX_PLAYERS;
     else room.maxPlayers = config.maxPlayersPerRoom;
     return { ok: true, room: publicRoom(room) };
   },
