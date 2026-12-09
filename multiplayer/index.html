@@ -298,11 +298,7 @@
       --stage-bg-a: #fef3c7;
       --stage-bg-b: #ccfbf1;
       --stage-card-bg: #ffffff;
-      --stage-card-border: rgba(13, 148, 136, 0.35);
-      --stage-tile-ink: #0f766e;
-      --stage-hi-bg: #fde68a;
-      --stage-hi-border: #d97706;
-      --stage-hi-ink: #92400e;
+      --stage-card-border: rgba(217, 119, 6, 0.22);
     }
     html[data-theme="dark"] .mp-game-card.accent-amber {
       --card-ink: #fbbf24;
@@ -310,12 +306,6 @@
       --card-border: rgba(251, 191, 36, 0.4);
       --stage-bg-a: #2a1f08;
       --stage-bg-b: #0b2e2c;
-      --stage-card-bg: #132c31;
-      --stage-card-border: rgba(45, 212, 191, 0.36);
-      --stage-tile-ink: #5eead4;
-      --stage-hi-bg: rgba(245, 158, 11, 0.28);
-      --stage-hi-border: #fbbf24;
-      --stage-hi-ink: #fde68a;
     }
 
     .mp-game-card.accent-violet {
@@ -547,44 +537,6 @@
     .mp-mm-tile-b { transform-box: fill-box; transform-origin: center; animation: mpMmPulse2 4.2s ease-out infinite; }
     .mp-mm-bar { transform-box: fill-box; transform-origin: left center; animation: mpMmBarFill 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
 
-    /* 5. Word Bridge Animations */
-    @keyframes mpWbSourcePulse {
-      0%, 10% { transform: translateY(0) scale(1); }
-      20%, 36% { transform: translateY(-4px) scale(1.06); }
-      50%, 100% { transform: translateY(0) scale(1); }
-    }
-    @keyframes mpWbArcDraw {
-      0%, 14% { stroke-dashoffset: 185; opacity: 0; }
-      18% { opacity: 1; }
-      46%, 84% { stroke-dashoffset: 0; opacity: 1; }
-      94%, 100% { stroke-dashoffset: 0; opacity: 0; }
-    }
-    @keyframes mpWbOrbLeap {
-      0%, 14% { opacity: 0; transform: translate(0px, 0px) scale(0.7); }
-      20% { opacity: 1; transform: translate(24px, -16px) scale(1); }
-      32% { opacity: 1; transform: translate(68px, -18px) scale(1.1); }
-      44% { opacity: 1; transform: translate(112px, 18px) scale(1); }
-      52% { opacity: 0; transform: translate(136px, 58px) scale(0.6); }
-      100% { opacity: 0; transform: translate(136px, 58px) scale(0.6); }
-    }
-    @keyframes mpWbTargetPop {
-      0%, 42% { opacity: 0.35; transform: scale(0.88); }
-      52% { opacity: 1; transform: scale(1.1); }
-      62%, 86% { opacity: 1; transform: scale(1); }
-      95%, 100% { opacity: 0.35; transform: scale(0.88); }
-    }
-    @keyframes mpWbBadgePop {
-      0%, 50% { opacity: 0; transform: scale(0.5); }
-      60%, 84% { opacity: 1; transform: scale(1); }
-      94%, 100% { opacity: 0; transform: scale(0.7); }
-    }
-
-    .mp-wb-src { transform-box: fill-box; transform-origin: center; animation: mpWbSourcePulse 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-    .mp-wb-arc { stroke-dasharray: 185; animation: mpWbArcDraw 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-    .mp-wb-orb { transform-box: fill-box; transform-origin: center; animation: mpWbOrbLeap 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-    .mp-wb-dst { transform-box: fill-box; transform-origin: center; animation: mpWbTargetPop 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-    .mp-wb-badge { transform-box: fill-box; transform-origin: center; animation: mpWbBadgePop 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-
     /* Card Content Area */
     .mp-game-content {
       display: flex;
@@ -683,21 +635,11 @@
       .mp-mm-beam-2,
       .mp-mm-tile-a,
       .mp-mm-tile-b,
-      .mp-mm-bar,
-      .mp-wb-src,
-      .mp-wb-arc,
-      .mp-wb-orb,
-      .mp-wb-dst,
-      .mp-wb-badge {
+      .mp-mm-bar {
         animation: none !important;
       }
-      .mp-ttt-win,
-      .mp-wb-arc {
+      .mp-ttt-win {
         stroke-dashoffset: 0 !important;
-        opacity: 1 !important;
-      }
-      .mp-wb-dst,
-      .mp-wb-badge {
         opacity: 1 !important;
       }
     }
@@ -1078,44 +1020,28 @@
         <a class="mp-game-card accent-amber" href="/multiplayer/word-bridge/" data-game="word-bridge" data-offline="false" data-base="/multiplayer/word-bridge/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
-            <!-- Start word tiles: W O R D -->
+            <!-- Start word tiles -->
             <g>
-              <rect x="28" y="26" width="38" height="44" rx="10" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
-              <rect x="72" y="26" width="38" height="44" rx="10" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
-              <rect x="116" y="26" width="38" height="44" rx="10" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
-              <text x="47" y="55" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="var(--stage-tile-ink)">W</text>
-              <text x="91" y="55" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="var(--stage-tile-ink)">O</text>
-              <text x="135" y="55" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="var(--stage-tile-ink)">R</text>
-              <g class="mp-wb-src">
-                <rect x="160" y="26" width="38" height="44" rx="10" fill="var(--stage-hi-bg)" stroke="var(--stage-hi-border)" stroke-width="2.2" />
-                <text x="179" y="55" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="var(--stage-hi-ink)">D</text>
-              </g>
+              <rect x="34" y="50" width="38" height="46" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
+              <rect x="78" y="50" width="38" height="46" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
+              <rect x="122" y="50" width="38" height="46" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
+              <rect x="166" y="50" width="38" height="46" rx="10" fill="#fde68a" stroke="#d97706" stroke-width="2" />
             </g>
-
-            <!-- Bridge track & animated arc -->
-            <path d="M 198 34 Q 262 2 316 84" fill="none" stroke="rgba(13, 148, 136, 0.2)" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 6" />
-            <path class="mp-wb-arc" d="M 198 34 Q 262 2 316 84" fill="none" stroke="#0d9488" stroke-width="4.2" stroke-linecap="round" />
-            <circle class="mp-wb-orb" cx="180" cy="30" r="6.5" fill="#f59e0b" stroke="#ffffff" stroke-width="2" />
-
-            <!-- Goal word tiles: W O R K -->
+            <!-- Bridge arc -->
+            <path d="M 196 40 Q 236 4 276 40" fill="none" stroke="#0d9488" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 7" />
+            <!-- Goal word tiles -->
             <g>
-              <rect x="166" y="88" width="38" height="44" rx="10" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
-              <rect x="210" y="88" width="38" height="44" rx="10" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
-              <rect x="254" y="88" width="38" height="44" rx="10" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
-              <text x="185" y="117" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="var(--stage-tile-ink)">W</text>
-              <text x="229" y="117" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="var(--stage-tile-ink)">O</text>
-              <text x="273" y="117" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="var(--stage-tile-ink)">R</text>
-              <g class="mp-wb-dst">
-                <rect x="298" y="88" width="38" height="44" rx="10" fill="var(--stage-hi-bg)" stroke="#10b981" stroke-width="2.4" />
-                <text x="317" y="117" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#059669">K</text>
-              </g>
+              <rect x="222" y="90" width="38" height="46" rx="10" fill="#ffffff" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
+              <rect x="266" y="90" width="38" height="46" rx="10" fill="#ffffff" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
+              <rect x="310" y="90" width="38" height="46" rx="10" fill="#ffffff" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
             </g>
-
-            <!-- Completed step badge -->
-            <g class="mp-wb-badge">
-              <circle cx="348" cy="110" r="10" fill="#10b981" />
-              <path d="M 343.5 110 L 346.5 113 L 352.5 107" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-            </g>
+            <text x="53" y="82" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">S</text>
+            <text x="97" y="82" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">T</text>
+            <text x="141" y="82" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">A</text>
+            <text x="185" y="82" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#92400e">C</text>
+            <text x="241" y="122" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">G</text>
+            <text x="285" y="122" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">O</text>
+            <text x="329" y="122" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">D</text>
           </svg>
         </div>
 
@@ -1137,6 +1063,36 @@
       </a>
         <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=word-bridge" data-quick="word-bridge"><span aria-hidden="true">⚡</span> Quick match</a>
       </div>
+
+      <!-- 6. Question Pickup (Speaking, offline + online) -->
+      <a class="mp-game-card accent-violet" href="/multiplayer/question-pickup/" data-game="question-pickup" data-offline="true" data-base="/multiplayer/question-pickup/">
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <rect x="26" y="36" width="120" height="78" rx="22" fill="var(--stage-card-bg, #fff)" stroke="rgba(124,58,237,0.45)" stroke-width="2.5"/>
+            <text x="86" y="82" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="15" font-weight="600" fill="#5b21b6">Why are you</text>
+            <text x="86" y="102" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="15" font-weight="600" fill="#5b21b6">studying?</text>
+            <rect x="200" y="58" width="150" height="60" rx="20" fill="#fde68a" stroke="#d97706" stroke-width="2.5"/>
+            <text x="275" y="84" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#92400e">Move forward</text>
+            <text x="275" y="103" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#92400e">one space →</text>
+            <circle cx="186" cy="130" r="5" fill="#db2777"/><circle cx="196" cy="130" r="5" fill="#7c3aed" opacity="0.5"/>
+          </svg>
+        </div>
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Question Pickup</h2>
+            <div class="mp-game-meta">
+              <span>Speaking</span>
+              <span aria-hidden="true">·</span>
+              <span>2–4 players</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Draw a question, answer it out loud in class, and race to the finish. Play on one device, or online with an AI answer check.</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note is-supported" data-mode-note>Offline and online</span>
+            <span class="mp-game-cta" data-cta>Play →</span>
+          </div>
+        </div>
+      </a>
 
       <!-- 4. Match Making -->
       <div class="mp-card-wrap">
@@ -1232,6 +1188,7 @@
         "plural-forms": "/multiplayer/family-words/",
         "tictactoe-should": "/multiplayer/tic-tac-toe/should/",
         "word-bridge": "/multiplayer/word-bridge/",
+        "question-pickup": "/multiplayer/question-pickup/",
         "snakes-ladders": "/multiplayer/snakes-ladders/",
         "penalty-shootout": "/multiplayer/penalty-shootout/online/"
       };

@@ -78,7 +78,7 @@ export function attachSocket(io) {
     socket.emit("server:hello", {
       ok: true,
       phase: 4,
-      features: ["family-words", "tictactoe-should", "word-bridge"],
+      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup"],
       message: "Authenticated multiplayer server — A or An + Snakes & Ladders + Family Words + Tic-Tac-Toe ready",
       player: {
         id: player.id,
@@ -403,6 +403,42 @@ socket.on("game:start", (payload, ack) => {
       removeFromQueues(player.id);
       io.to(`user:${player.id}`).emit("quick:cancelled", {});
       if (typeof ack === "function") ack({ ok: true });
+    });
+
+    // ── Question Pickup (online classroom game) ────────────────────
+
+    socket.on("qp:start", (_payload, ack) => {
+      const result = roomManager.qpStart(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("qp:draw", (_payload, ack) => {
+      const result = roomManager.qpDraw(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    // outcome: "answered" | "pass" | "skip" | "stuck". "answered" is sent only after the AI accepted it.
+    socket.on("qp:resolve", (payload, ack) => {
+      const result = roomManager.qpResolve(player.id, String(payload?.outcome || ""));
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
     });
 
     // ── Word Bridge (online word ladder) ───────────────────────────

@@ -54,6 +54,13 @@ import {
   normalizeLevel,
   normalizeLength,
 } from "../games/wordBridge.js";
+import {
+  QP_MAX_PLAYERS,
+  createQuestionPickupState,
+  drawCard,
+  resolveCard,
+  publicQuestionPickupState,
+} from "../games/questionPickup.js";
 
 /** @type {Map<string, object>} */
 const rooms = new Map();
@@ -97,6 +104,11 @@ function publicRoom(room) {
 
   if (room.game && room.game.type === "word-bridge") {
     base.game = publicWordBridgeState(room.game, room.players);
+    return base;
+  }
+
+  if (room.game && room.game.type === "question-pickup") {
+    base.game = publicQuestionPickupState(room.game, room.players);
     return base;
   }
 
@@ -722,6 +734,46 @@ export const roomManager = {
   },
 
   // ─── Word Bridge ─────────────────────────────────────────────────
+
+  // ─── Question Pickup ─────────────────────────────────────────────
+
+  qpStart(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the game" };
+    if (room.status !== "lobby") return { ok: false, error: "Game already started" };
+    if (room.players.length < 2) return { ok: false, error: "You need at least 2 players to start." };
+    if (room.players.length > QP_MAX_PLAYERS) return { ok: false, error: "Question Pickup allows up to 4 players." };
+    room.game = createQuestionPickupState(room.players.map((p) => p.id));
+    room.gameType = "question-pickup";
+    room.maxPlayers = QP_MAX_PLAYERS;
+    room.status = "playing";
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  qpDraw(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "question-pickup") {
+      return { ok: false, error: "No Question Pickup game running" };
+    }
+    const me = room.players.find((p) => p.id === playerId);
+    const res = drawCard(room.game, playerId, me?.displayName || me?.username);
+    if (!res.ok) return res;
+    if (room.game.status === "finished") room.status = "ended";
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  qpResolve(playerId, outcome) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "question-pickup") {
+      return { ok: false, error: "No Question Pickup game running" };
+    }
+    const me = room.players.find((p) => p.id === playerId);
+    const res = resolveCard(room.game, playerId, outcome, me?.displayName || me?.username);
+    if (!res.ok) return res;
+    if (room.game.status === "finished") room.status = "ended";
+    return { ok: true, room: publicRoom(room) };
+  },
 
   wbStart(playerId, settings = {}) {
     const room = findRoomByPlayerId(playerId);

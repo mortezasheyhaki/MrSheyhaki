@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Question Pickup · Speaking | Mr. Sheyhaki</title>
+  <meta name="description" content="Classroom speaking game for 2 to 4 players. Draw a question, answer it, and race to the finish. Offline on one device or online with an AI answer check." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f3ff; --bg2: #fdf2f8; --card: #ffffff; --card2: #faf5ff;
+      --text: #1e1b4b; --muted: #5b5b7a; --line: rgba(30, 27, 75, 0.12);
+      --accent: #7c3aed; --accent2: #db2777; --gold: #f59e0b;
+      --ok: #059669; --bad: #e11d48;
+      --shadow: 0 16px 38px rgba(30, 27, 75, 0.14);
+    }
+    html[data-theme="dark"] {
+      --bg: #0f0b24; --bg2: #1a0f25; --card: #1b1636; --card2: #231c45;
+      --text: #f5f3ff; --muted: #b9b4e0; --line: rgba(255, 255, 255, 0.1);
+      --accent: #a78bfa; --accent2: #f472b6; --gold: #fbbf24;
+      --ok: #34d399; --bad: #fb7185;
+      --shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body {
+      height: 100dvh;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 520px at -5% -10%, rgba(124, 58, 237, 0.22), transparent 60%),
+        radial-gradient(800px 520px at 105% 110%, rgba(219, 39, 119, 0.18), transparent 60%),
+        linear-gradient(160deg, var(--bg), var(--bg2));
+      padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    .qp-app { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; max-width: 880px; margin: 0 auto; width: 100%; }
+    .qp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .qp-back { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-weight: 800; font-size: 0.86rem; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px 7px 10px; box-shadow: 0 4px 12px rgba(30, 27, 75, 0.06); }
+    .qp-back:hover { color: var(--accent); border-color: var(--accent); }
+    .qp-title { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.1rem; }
+    .qp-top-right { display: flex; gap: 6px; align-items: center; }
+    .qp-chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 0.8rem; }
+    .qp-conn { font-size: 0.74rem; font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+    .qp-conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .qp-conn.live::before { background: var(--ok); }
+    .qp-conn.err::before { background: var(--bad); }
+
+    .qp-stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+    .qp-panel { width: min(640px, 100%); max-height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); padding: 20px; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+    .qp-panel::before { content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 4px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, var(--accent), var(--accent2), var(--gold)); }
+    .qp-kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+    h1, h2, h3 { font-family: "Fredoka", sans-serif; margin: 0; }
+    h1 { font-size: 2.2rem; line-height: 1.05; }
+    h2 { font-size: 1.5rem; }
+    .qp-muted { color: var(--muted); margin: 0; line-height: 1.5; font-size: 0.95rem; }
+    .qp-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .qp-grow { flex: 1; }
+
+    .qp-btn { border: none; border-radius: 16px; padding: 13px 18px; font-weight: 800; font-size: 0.98rem; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 8px 18px rgba(124, 58, 237, 0.28); min-height: 48px; }
+    .qp-btn:active { transform: translateY(1px); }
+    .qp-btn.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+    .qp-btn.ok { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 8px 18px rgba(5, 150, 105, 0.28); }
+    .qp-btn.warn { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 18px rgba(217, 119, 6, 0.28); color: #1c1917; }
+    .qp-btn.block { width: 100%; }
+    .qp-btn.small { min-height: 40px; padding: 9px 14px; font-size: 0.88rem; }
+    .qp-input { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card2); color: var(--text); font-weight: 700; }
+    .qp-input:focus { outline: 3px solid rgba(124, 58, 237, 0.3); border-color: var(--accent); }
+    textarea.qp-input { resize: none; min-height: 84px; font-weight: 600; line-height: 1.4; }
+    .qp-label { font-size: 0.78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* setup */
+    .qp-opts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .qp-opt { border: 1.5px solid var(--line); background: var(--card2); color: var(--text); border-radius: 14px; padding: 10px 16px; font-weight: 800; }
+    .qp-opt.on { border-color: var(--accent); background: rgba(124, 58, 237, 0.14); color: var(--accent); }
+    .qp-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .qp-mode { text-align: left; border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 20px; padding: 16px; display: grid; gap: 6px; box-shadow: 0 6px 16px rgba(30, 27, 75, 0.06); }
+    .qp-mode:hover { border-color: var(--accent); }
+    .qp-mode .icon { font-size: 1.8rem; }
+    .qp-mode b { font-family: "Fredoka", sans-serif; font-size: 1.15rem; }
+    .qp-mode span { font-size: 0.86rem; color: var(--muted); line-height: 1.4; }
+
+    /* game */
+    .qp-game { position: relative; flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
+    .qp-track { display: grid; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); }
+    .qp-track-row { display: grid; grid-template-columns: minmax(70px, 110px) 1fr auto; align-items: center; gap: 8px; font-weight: 800; font-size: 0.86rem; }
+    .qp-track-row.active .qp-name { color: var(--accent); }
+    .qp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qp-dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+    .qp-dot { height: 12px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); }
+    .qp-dot.on { background: linear-gradient(90deg, var(--accent), var(--accent2)); border-color: transparent; }
+    .qp-dot.end { border-color: var(--gold); }
+    .qp-pos { font-family: "Fredoka", sans-serif; font-size: 0.95rem; color: var(--muted); min-width: 40px; text-align: right; }
+
+    .qp-card-area { min-height: 0; display: grid; place-items: center; overflow: hidden; }
+    .qp-card { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); padding: 20px; display: grid; gap: 12px; justify-items: center; text-align: center; position: relative; overflow: hidden; max-height: 100%; }
+    .qp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .qp-card.move { background: linear-gradient(160deg, #fef3c7, #fde68a); color: #1c1917; }
+    .qp-card.move::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
+    .qp-question { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: clamp(1.45rem, 4.8vw, 2.2rem); line-height: 1.2; margin: 6px 0; }
+    .qp-who { font-weight: 800; color: var(--accent); font-size: 0.95rem; }
+    .qp-empty { font-size: 3.2rem; line-height: 1; }
+    .qp-message { font-weight: 800; color: var(--muted); font-size: 0.92rem; min-height: 1.3em; margin: 0; text-align: center; }
+    .qp-message.good { color: var(--ok); }
+    .qp-message.bad { color: var(--bad); }
+    .qp-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; }
+    .qp-actions .qp-btn { min-height: 50px; }
+    .qp-log { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin: 0; max-height: 52px; overflow: hidden; text-align: left; width: 100%; }
+
+    /* AI result */
+    .qp-ai { width: 100%; display: grid; gap: 8px; text-align: left; }
+    .qp-ai-head { font-weight: 800; padding: 10px 12px; border-radius: 14px; }
+    .qp-ai-head.ok { background: rgba(5, 150, 105, 0.14); color: var(--ok); }
+    .qp-ai-head.no { background: rgba(225, 29, 72, 0.12); color: var(--bad); }
+    .qp-mistake { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--card2); font-size: 0.9rem; line-height: 1.45; }
+    .qp-mistake .wrong { text-decoration: line-through; color: var(--bad); }
+    .qp-mistake .fix { color: var(--ok); font-weight: 800; }
+    .qp-mistake .tip { color: var(--muted); }
+    .qp-speak { border: none; width: 52px; height: 52px; border-radius: 50%; font-size: 1.4rem; color: #fff; background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 8px 18px rgba(99, 102, 241, 0.3); flex: 0 0 auto; }
+    .qp-speak.on { animation: qpPulse 0.9s ease-in-out infinite; background: linear-gradient(135deg, #e11d48, #db2777); }
+    @keyframes qpPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    .qp-pass-screen { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(15, 11, 36, 0.92); color: #fff; z-index: 10; padding: 20px; text-align: center; }
+    .qp-pass-screen h2 { color: #fff; font-size: 2rem; }
+
+    /* end */
+    .qp-podium { display: grid; gap: 8px; width: 100%; }
+    .qp-rank { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); font-weight: 800; }
+    .qp-rank .pos { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: var(--accent); font-family: "Fredoka", sans-serif; }
+    .qp-rank.first .pos { background: linear-gradient(135deg, #facc15, #f59e0b); color: #1c1917; }
+
+    .qp-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-weight: 800; box-shadow: var(--shadow); z-index: 50; max-width: calc(100% - 24px); text-align: center; }
+    .qp-toast.error { color: var(--bad); }
+
+    @media (max-height: 680px) {
+      .qp-panel { padding: 14px; gap: 8px; }
+      .qp-question { font-size: 1.4rem; }
+      h1 { font-size: 1.7rem; }
+    }
+    @media (max-width: 560px) {
+      .qp-modes { grid-template-columns: 1fr; }
+      .qp-names { grid-template-columns: 1fr; }
+      .qp-track-row { grid-template-columns: 70px 1fr auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="qp-app">
+    <header class="qp-top">
+      <a class="qp-back" id="backBtn" href="/multiplayer/">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        Multiplayer
+      </a>
+      <span class="qp-title">Question Pickup</span>
+      <div class="qp-top-right">
+        <span class="qp-conn hidden" id="connBadge">Connecting…</span>
+        <button type="button" class="qp-chip" id="soundBtn" aria-pressed="false">🔊</button>
+      </div>
+    </header>
+
+    <!-- Home -->
+    <section class="qp-stage" id="screenHome">
+      <div class="qp-panel">
+        <span class="qp-kicker">Speaking · 2 to 4 players</span>
+        <h1>Question Pickup</h1>
+        <p class="qp-muted">Draw a card, answer the question, and race your friends to the finish. Answer out loud or in writing, depending on the mode.</p>
+        <div class="qp-modes">
+          <button type="button" class="qp-mode" id="modeOffline">
+            <span class="icon" aria-hidden="true">🏫</span>
+            <b>Offline · one device</b>
+            <span>Play in class on one phone or tablet. Answer out loud, then tap the result. Pass the device between players.</span>
+          </button>
+          <button type="button" class="qp-mode" id="modeOnline">
+            <span class="icon" aria-hidden="true">🌐</span>
+            <b>Online · each on own device</b>
+            <span>Join a room with a code. Answer by typing or speaking, and the AI checks it and shows your mistakes.</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Offline setup -->
+    <section class="qp-stage hidden" id="screenOfflineSetup">
+      <div class="qp-panel">
+        <span class="qp-kicker">Offline · one device</span>
+        <h2>Who is playing?</h2>
+        <div>
+          <div class="qp-label">Number of players</div>
+          <div class="qp-opts" id="countOpts"></div>
+        </div>
+        <div>
+          <div class="qp-label">Names</div>
+          <div class="qp-names" id="nameInputs"></div>
+        </div>
+        <div class="qp-row">
+          <button type="button" class="qp-btn ghost" id="offlineBack">Back</button>
+          <button type="button" class="qp-btn qp-grow" id="offlineStart">Start game</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Login gate (online only) -->
+    <section class="qp-stage hidden" id="screenLogin">
+      <div class="qp-panel">
+        <span class="qp-kicker">Online</span>
+        <h2>Sign in to play online</h2>
+        <p class="qp-muted">Online rooms need a signed-in account. Offline play works without signing in.</p>
+        <a class="qp-btn" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/question-pickup/">Sign in</a>
+      </div>
+    </section>
+
+    <!-- Online home: create or join -->
+    <section class="qp-stage hidden" id="screenOnlineHome">
+      <div class="qp-panel">
+        <span class="qp-kicker">Online · each on own device</span>
+        <h2>Create or join a room</h2>
+        <button type="button" class="qp-btn block" id="createBtn">Create a room</button>
+        <div class="qp-row">
+          <input class="qp-input qp-grow" id="joinCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center" />
+          <button type="button" class="qp-btn" id="joinBtn">Join</button>
+        </div>
+        <p class="qp-message" id="onlineHomeMsg"></p>
+      </div>
+    </section>
+
+    <!-- Online lobby -->
+    <section class="qp-stage hidden" id="screenLobby">
+      <div class="qp-panel">
+        <span class="qp-kicker">Room code</span>
+        <h2 id="roomCode" style="letter-spacing:.2em">------</h2>
+        <div class="qp-label" id="playerCount">Players</div>
+        <div class="qp-podium" id="lobbyPlayers"></div>
+        <p class="qp-muted" id="lobbyHint"></p>
+        <div class="qp-row">
+          <button type="button" class="qp-btn ghost" id="leaveLobbyBtn">Leave room</button>
+          <button type="button" class="qp-btn qp-grow" id="startOnlineBtn">Start game</button>
+        </div>
+        <p class="qp-message" id="lobbyMsg"></p>
+      </div>
+    </section>
+
+    <!-- Game (offline and online share this board) -->
+    <section class="qp-game hidden" id="screenGame">
+      <div class="qp-track" id="track"></div>
+      <div class="qp-card-area" id="cardArea"></div>
+      <div class="qp-row" id="gameFooter" style="justify-content:space-between"></div>
+    </section>
+  </div>
+
+  <div class="qp-toast hidden" id="toast"></div>
+
+  <script src="/theme.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin
+      : "https://mrsheyhaki-multiplayer.onrender.com";
+    var FINISH = 10;
+    var MOVE_TEXT = ["Move forward one space.", "Go back one space."];
+    var QUESTIONS = [
+      "Why are you studying English?",
+      "When do you usually do your English homework?",
+      "What color pen are you writing with?",
+      "What time do you start work / school?",
+      "What do you usually have in your bag?",
+      "Who's sitting on your right?",
+      "What do you do in your free time?",
+      "What's the teacher doing now?",
+      "Think of one person in your family. What's he / she doing now?",
+      "What book are you reading right now?",
+      "Do you know anybody who is in college? What are they studying?",
+      "When do you usually go on vacation?",
+      "How do you relax on vacation?",
+      "What do you usually do after work / school?",
+      "What's the person on your left doing now?",
+      "What language are you speaking now?",
+      "What language do you usually speak at home?",
+      "How do you usually go to class?",
+      "What are you wearing?"
+    ];
+    var COLORS = ["#7c3aed", "#db2777", "#0ea5e9", "#f59e0b"];
+
+    var $ = function (id) { return document.getElementById(id); };
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+    function btn(label, cls, onClick, disabled) {
+      var b = el("button", "qp-btn " + (cls || ""), label);
+      b.type = "button";
+      if (disabled) b.disabled = true;
+      b.addEventListener("click", onClick);
+      return b;
+    }
+
+    /* ---------- sound ---------- */
+    var muted = false, ctx = null;
+    try { muted = localStorage.getItem("qp-muted") === "1"; } catch (e) {}
+    function tone(f, d, type, v, delay) {
+      if (muted) return;
+      try {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === "suspended") ctx.resume();
+        var t = ctx.currentTime + (delay || 0);
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v || 0.14, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d + 0.03);
+      } catch (e) {}
+    }
+    var SFX = {
+      draw: function () { tone(520, 0.1, "triangle", 0.14); tone(780, 0.14, "triangle", 0.12, 0.08); },
+      step: function () { tone(660, 0.1, "sine", 0.14); tone(880, 0.14, "sine", 0.12, 0.08); },
+      back: function () { tone(300, 0.16, "sawtooth", 0.07); },
+      pass: function () { tone(330, 0.18, "sine", 0.1); },
+      turn: function () { tone(880, 0.1, "sine", 0.12); tone(1175, 0.14, "sine", 0.12, 0.09); },
+      ok: function () { tone(660, 0.12, "sine", 0.14); tone(990, 0.18, "sine", 0.14, 0.1); },
+      bad: function () { tone(190, 0.2, "sawtooth", 0.07); tone(150, 0.24, "sawtooth", 0.07, 0.12); },
+      win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.3, "triangle", 0.16, i * 0.12); }); }
+    };
+    function renderSound() { $("soundBtn").textContent = muted ? "🔇" : "🔊"; $("soundBtn").setAttribute("aria-pressed", muted ? "true" : "false"); }
+    $("soundBtn").addEventListener("click", function () {
+      muted = !muted;
+      try { localStorage.setItem("qp-muted", muted ? "1" : "0"); } catch (e) {}
+      renderSound();
+      if (!muted) SFX.draw();
+    });
+    renderSound();
+
+    /* ---------- screens + helpers ---------- */
+    var SCREENS = ["screenHome", "screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
+    function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); }); }
+    var toastTimer = null;
+    function toast(msg, isError) {
+      var t = $("toast");
+      t.textContent = msg;
+      t.className = "qp-toast" + (isError ? " error" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.add("hidden"); }, 2600);
+    }
+    function setMsg(id, msg, good) { var n = $(id); n.textContent = msg || ""; n.className = "qp-message" + (good === true ? " good" : good === false ? " bad" : ""); }
+
+    /* ---------- the board (shared by offline and online) ---------- */
+    // view = { players:[{id,name,pos}], turnId, round, status, winnerId, current:{id,text,playerId}|null, log:[], message, me, inputAllowed }
+    var view = null;
+    var mode = null;          // "offline" | "online"
+    var pendingAi = null;     // AI result shown on the answering device
+
+    function renderBoard() {
+      var track = $("track");
+      track.innerHTML = "";
+      view.players.forEach(function (p, i) {
+        var row = el("div", "qp-track-row" + (p.id === view.turnId && view.status === "playing" ? " active" : ""));
+        var name = el("span", "qp-name", p.name + (p.id === view.me ? " (you)" : ""));
+        name.style.color = p.id === view.turnId ? COLORS[i % COLORS.length] : "";
+        var dots = el("div", "qp-dots");
+        for (var s = 1; s <= FINISH; s++) {
+          var d = el("span", "qp-dot" + (s <= p.pos ? " on" : "") + (s === FINISH ? " end" : ""));
+          dots.appendChild(d);
+        }
+        row.appendChild(name); row.appendChild(dots); row.appendChild(el("span", "qp-pos", p.pos + " / " + FINISH));
+        track.appendChild(row);
+      });
+      renderCard();
+      renderFooter();
+    }
+
+    function renderCard() {
+      var area = $("cardArea");
+      area.innerHTML = "";
+      if (view.status === "finished") { area.appendChild(renderEnd()); return; }
+
+      var turnName = nameOf(view.turnId);
+      var panel = el("div", "qp-card");
+      if (view.current) {
+        var isMove = MOVE_TEXT.indexOf(view.current.text) !== -1;
+        panel.appendChild(el("div", "qp-kicker", "Question · round " + view.round));
+        panel.appendChild(el("div", "qp-who", view.current.playerName ? view.current.playerName + "'s question" : turnName + "'s question"));
+        panel.appendChild(el("p", "qp-question", view.current.text));
+        panel.appendChild(el("p", "qp-message", view.current.playerId === view.me ? "Answer it, then choose an option below." : "Everyone listens. " + nameOf(view.current.playerId) + " answers."));
+      } else {
+        panel.appendChild(el("div", "qp-empty", "🃏"));
+        panel.appendChild(el("p", "qp-question", view.turnId === view.me || mode === "offline" ? "Your turn" : turnName + "'s turn"));
+        panel.appendChild(el("p", "qp-message", view.message || "Draw a card to begin."));
+      }
+      if (view.log && view.log.length) panel.appendChild(el("p", "qp-log", view.log.slice(-3).join("  ·  ")));
+      area.appendChild(panel);
+
+      if (view.current && view.current.playerId === view.me && mode === "online") renderAnswerBox(panel);
+    }
+
+    function renderFooter() {
+      var f = $("gameFooter");
+      f.innerHTML = "";
+      if (view.status === "finished") {
+        f.appendChild(btn(mode === "online" && !view.isHost ? "Waiting for the host…" : "Play again", "", playAgain, mode === "online" && !view.isHost));
+        f.appendChild(btn("Back to menu", "ghost", goMenu));
+        return;
+      }
+      var myTurn = view.turnId === view.me;
+      if (!view.current) {
+        f.appendChild(btn("🃏 Draw a card", "", onDraw, !myTurn));
+        f.appendChild(el("span", "qp-muted", myTurn ? "" : "Waiting for " + nameOf(view.turnId) + "."));
+        return;
+      }
+      if (view.current.playerId !== view.me && mode === "online") {
+        f.appendChild(el("span", "qp-muted", "Waiting for " + nameOf(view.current.playerId) + " to answer."));
+        return;
+      }
+      // Offline: the current player answers in real life and then taps one option
+      var canAnswer = mode === "offline" || (mode === "online" && pendingAi && pendingAi.accepted);
+      var row = el("div", "qp-actions");
+      row.appendChild(btn("✓ Answered", "ok", onAnswered, !canAnswer));
+      row.appendChild(btn("Pass", "ghost", function () { onResolve("pass"); }));
+      row.appendChild(btn("Skip", "ghost", function () { onResolve("skip"); }));
+      row.appendChild(btn("I'm stuck", "warn", function () { onResolve("stuck"); }));
+      f.appendChild(row);
+    }
+
+    function nameOf(id) {
+      var p = view.players.find(function (x) { return x.id === id; });
+      return p ? p.name : "Player";
+    }
+
+    function renderEnd() {
+      var wrap = el("div", "qp-card");
+      var winner = nameOf(view.winnerId);
+      wrap.appendChild(el("div", "qp-empty", "🏆"));
+      wrap.appendChild(el("p", "qp-question", winner + " wins!"));
+      var list = el("div", "qp-podium");
+      var sorted = view.players.slice().sort(function (a, b) { return b.pos - a.pos; });
+      sorted.forEach(function (p, i) {
+        var r = el("div", "qp-rank" + (i === 0 ? " first" : ""));
+        r.appendChild(el("span", "pos", String(i + 1)));
+        r.appendChild(el("span", "", p.name));
+        r.appendChild(el("span", "qp-pos", p.pos + " steps"));
+        list.appendChild(r);
+      });
+      wrap.appendChild(list);
+      return wrap;
+    }
+
+    /* ---------- offline game (runs in the browser, same rules as the server) ---------- */
+    var off = null;
+
+    function offlineStart(names) {
+      mode = "offline";
+      off = { names: names, pos: names.map(function () { return 0; }), seen: names.map(function () { return []; }),
+              turn: 0, round: 1, current: null, status: "playing", winner: null, log: [], message: "Draw a card to begin." };
+      syncOfflineView();
+      showPassScreen();
+      show("screenGame");
+    }
+
+    function syncOfflineView() {
+      view = {
+        players: off.names.map(function (n, i) { return { id: "o" + i, name: n, pos: off.pos[i] }; }),
+        turnId: "o" + off.turn, round: off.round, status: off.status,
+        winnerId: off.winner === null ? null : "o" + off.winner,
+        current: off.current ? { id: off.current.id, text: off.current.text, playerId: "o" + off.turn, playerName: off.names[off.turn] } : null,
+        log: off.log, message: off.message, me: "o" + off.turn, isHost: true
+      };
+      renderBoard();
+    }
+
+    function offlineAdvance() {
+      off.turn = (off.turn + 1) % off.names.length;
+      if (off.turn === 0) off.round += 1;
+      off.current = null;
+    }
+
+    function offlineCheckWin(i) {
+      if (off.pos[i] >= FINISH) { off.status = "finished"; off.winner = i; off.current = null; off.message = "We have a winner!"; SFX.win(); return true; }
+      return false;
+    }
+
+    function offlineDraw() {
+      var i = off.turn;
+      var seen = off.seen[i];
+      var free = [];
+      QUESTIONS.forEach(function (q, n) { if (seen.indexOf(n) === -1) free.push({ id: n, text: q, move: 0 }); });
+      MOVE_TEXT.forEach(function (t, n) { free.push({ id: "m" + n, text: t, move: n === 0 ? 1 : -1 }); });
+      var card = free[Math.floor(Math.random() * free.length)];
+      if (card.move !== 0) {
+        off.pos[i] = Math.max(0, off.pos[i] + card.move);
+        off.log.push(off.names[i] + ": " + card.text);
+        SFX.step();
+        if (offlineCheckWin(i)) return syncOfflineView();
+        offlineAdvance();
+        off.message = "Next player, draw a card.";
+        showPassScreenIfNeeded();
+        return syncOfflineView();
+      }
+      off.current = card;
+      off.message = "Answer the question, then choose an option.";
+      SFX.draw();
+      syncOfflineView();
+    }
+
+    function offlineResolve(outcome) {
+      var i = off.turn;
+      var card = off.current;
+      if (!card) return;
+      if (off.seen[i].indexOf(card.id) === -1) off.seen[i].push(card.id);
+      if (outcome === "answered") {
+        off.pos[i] += 1;
+        off.log.push(off.names[i] + " answered.");
+        SFX.ok();
+        if (offlineCheckWin(i)) return syncOfflineView();
+        offlineAdvance();
+        off.message = "Next player, draw a card.";
+      } else if (outcome === "skip") {
+        off.log.push(off.names[i] + " skipped.");
+        off.current = null;
+        var left = QUESTIONS.filter(function (q, n) { return off.seen[i].indexOf(n) === -1; });
+        if (left.length === 0) { offlineAdvance(); off.message = "No questions left for you."; }
+        else { return offlineDraw(); }
+      } else {
+        off.log.push(off.names[i] + (outcome === "pass" ? " passed." : " couldn't answer."));
+        SFX.pass();
+        offlineAdvance();
+        off.message = "Next player, draw a card.";
+      }
+      showPassScreenIfNeeded();
+      syncOfflineView();
+    }
+
+    var lastOfflineTurn = -1;
+    function showPassScreenIfNeeded() {
+      if (off.status !== "playing") return;
+      if (off.turn !== lastOfflineTurn) { lastOfflineTurn = off.turn; showPassScreen(); }
+    }
+    function showPassScreen() {
+      document.querySelectorAll(".qp-pass-screen").forEach(function (n) { n.remove(); });
+      var cover = el("div", "qp-pass-screen");
+      cover.appendChild(el("div", "qp-kicker", "Pass the device"));
+      cover.appendChild(el("h2", "", nameOf("o" + off.turn) + ", your turn"));
+      cover.appendChild(el("p", "qp-muted", "Only " + nameOf("o" + off.turn) + " should look at the screen."));
+      var b = btn("I'm ready", "", function () { cover.remove(); SFX.turn(); });
+      cover.appendChild(b);
+      $("screenGame").appendChild(cover);
+      SFX.turn();
+    }
+
+    /* ---------- online ---------- */
+    var socket = null, accessToken = null, myId = null, room = null, roomState = null;
+    var answerText = "";
+    var recognition = null, listening = false;
+    var checking = false;
+
+    function setup() {
+      renderOfflineSetup();
+    }
+
+    var countChoice = 2;
+    function renderOfflineSetup() {
+      var opts = $("countOpts");
+      opts.innerHTML = "";
+      [2, 3, 4].forEach(function (n) {
+        var b = el("button", "qp-opt" + (n === countChoice ? " on" : ""), n + " players");
+        b.type = "button";
+        b.addEventListener("click", function () { countChoice = n; renderOfflineSetup(); });
+        opts.appendChild(b);
+      });
+      var names = $("nameInputs");
+      var prev = Array.prototype.map.call(names.querySelectorAll("input"), function (i) { return i.value; });
+      names.innerHTML = "";
+      for (var i = 0; i < countChoice; i++) {
+        var inp = el("input", "qp-input");
+        inp.placeholder = "Player " + (i + 1) + " name";
+        inp.maxLength = 18;
+        inp.value = prev[i] || "";
+        inp.setAttribute("aria-label", "Player " + (i + 1) + " name");
+        names.appendChild(inp);
+      }
+    }
+
+    $("offlineStart").addEventListener("click", function () {
+      var inputs = $("nameInputs").querySelectorAll("input");
+      var names = Array.prototype.map.call(inputs, function (i, n) { return i.value.trim() || ("Player " + (n + 1)); });
+      var clean = names.filter(function (n, i, a) { return a.indexOf(n) === i; });
+      if (clean.length !== names.length) { toast("Each player needs a different name.", true); return; }
+      SFX.turn();
+      offlineStart(names);
+    });
+    $("offlineBack").addEventListener("click", function () { show("screenHome"); });
+
+    $("modeOffline").addEventListener("click", function () { mode = "offline"; renderOfflineSetup(); show("screenOfflineSetup"); });
+    $("modeOnline").addEventListener("click", function () {
+      mode = "online";
+      if (!accessToken) { show("screenLogin"); return; }
+      show("screenOnlineHome");
+      connectIfNeeded();
+    });
+
+    function playAgain() {
+      if (mode === "offline") { offlineStart(off.names); return; }
+      // The finished room goes back to the lobby first, then the host starts a new game
+      socket.emit("game:backToLobby", {}, function () {
+        socket.emit("qp:start", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+      });
+    }
+    function goMenu() {
+      if (mode === "online" && room) {
+        socket.emit("room:leave", {}, function () {});
+        room = null; roomState = null;
+      }
+      mode = null; view = null;
+      show("screenHome");
+    }
+    function onDraw() {
+      if (mode === "offline") return offlineDraw();
+      setPending(null);
+      socket.emit("qp:draw", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function onResolve(outcome) {
+      if (mode === "offline") return offlineResolve(outcome);
+      pendingAi = null;
+      answerText = "";
+      socket.emit("qp:resolve", { outcome: outcome }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function onAnswered() {
+      if (mode === "offline") return offlineResolve("answered");
+      // Online: only after the AI accepted the answer
+      if (!pendingAi || !pendingAi.accepted) { toast("Check your answer first.", true); return; }
+      pendingAi = null;
+      answerText = "";
+      socket.emit("qp:resolve", { outcome: "answered" }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+
+    function setPending(v) { pendingAi = v; }
+
+    /* answer box: type or speak, then the AI check */
+    function renderAnswerBox(panel) {
+      if (pendingAi && pendingAi.accepted) {
+        panel.appendChild(renderAiResult(pendingAi));
+        return;
+      }
+      var wrap = el("div", "qp-ai");
+      var row = el("div", "qp-row");
+      var ta = el("textarea", "qp-input qp-grow");
+      ta.placeholder = "Type your answer, or tap the mic and speak…";
+      ta.value = answerText;
+      ta.setAttribute("aria-label", "Your answer");
+      ta.addEventListener("input", function () { answerText = ta.value; });
+      row.appendChild(ta);
+      var speechOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      if (speechOk) {
+        var mic = el("button", "qp-speak" + (listening ? " on" : ""), listening ? "⏹" : "🎤");
+        mic.type = "button";
+        mic.setAttribute("aria-label", listening ? "Stop listening" : "Speak your answer");
+        mic.addEventListener("click", function () { toggleListen(ta); });
+        row.appendChild(mic);
+      }
+      wrap.appendChild(row);
+      if (!speechOk) wrap.appendChild(el("p", "qp-muted", "Speech input works in Chrome, Edge and Safari. You can type instead."));
+      if (pendingAi && !pendingAi.accepted) wrap.appendChild(renderAiResult(pendingAi));
+      var check = btn(checking ? "Checking…" : "Check my answer", "", function () { checkAnswer(ta.value); }, checking);
+      wrap.appendChild(check);
+      panel.appendChild(wrap);
+    }
+
+    function renderAiResult(r) {
+      var box = el("div", "qp-ai");
+      box.appendChild(el("div", "qp-ai-head " + (r.accepted ? "ok" : "no"), r.accepted ? "✅ Accepted · " + r.feedback : "❌ Not yet · " + r.feedback));
+      (r.mistakes || []).forEach(function (m) {
+        var c = el("div", "qp-mistake");
+        var line = el("div");
+        if (m.wrong) { var w = el("span", "wrong", m.wrong); line.appendChild(w); line.appendChild(document.createTextNode("  →  ")); }
+        line.appendChild(el("span", "fix", m.fix || ""));
+        c.appendChild(line);
+        if (m.tip) c.appendChild(el("div", "tip", "Tip: " + m.tip));
+        box.appendChild(c);
+      });
+      if (r.accepted) {
+        box.appendChild(btn("Mark as answered ✓", "ok block", onAnswered));
+      } else {
+        box.appendChild(el("p", "qp-muted", "Fix the mistakes and check again, or choose an option below."));
+      }
+      return box;
+    }
+
+    function checkAnswer(text) {
+      var answer = String(text || "").trim();
+      if (!answer) { toast("Type or say your answer first.", true); return; }
+      var q = roomState && roomState.current;
+      if (!q) return;
+      checking = true;
+      answerText = answer;
+      renderBoard();
+      fetch(SERVER_URL + "/api/question-pickup/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q.text, answer: answer })
+      }).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
+        .then(function (res) {
+          checking = false;
+          if (!res.data || res.data.ok === false) { toast((res.data && res.data.error) || "The AI could not check this answer.", true); renderBoard(); return; }
+          pendingAi = { accepted: res.data.accepted === true, feedback: res.data.feedback || "", mistakes: res.data.mistakes || [] };
+          if (pendingAi.accepted) SFX.ok(); else SFX.bad();
+          renderBoard();
+        })
+        .catch(function () {
+          checking = false;
+          toast("Could not reach the AI. Check your connection and try again.", true);
+          renderBoard();
+        });
+    }
+
+    function toggleListen(ta) {
+      var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Rec) return;
+      if (listening && recognition) { recognition.stop(); return; }
+      recognition = new Rec();
+      recognition.lang = "en-US";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      var base = ta.value ? ta.value.trim() + " " : "";
+      recognition.onresult = function (e) {
+        var said = "";
+        for (var i = 0; i < e.results.length; i++) said += e.results[i][0].transcript;
+        ta.value = (base + said).trim();
+        answerText = ta.value;
+      };
+      recognition.onend = function () { listening = false; renderBoard(); };
+      recognition.onerror = function () { listening = false; toast("Could not hear you. Try again or type.", true); renderBoard(); };
+      listening = true;
+      try { recognition.start(); } catch (e) { listening = false; }
+      renderBoard();
+    }
+
+    /* auth + socket (same pattern as the other online games) */
+    async function getAccessToken(force) {
+      if (!window.LAAuth) return null;
+      if (typeof window.LAAuth.getAccessToken === "function") return await window.LAAuth.getAccessToken(force);
+      if (typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
+      if (!window.LAAuth.getClient) return null;
+      var client = window.LAAuth.getClient();
+      if (!client) return null;
+      for (var i = 0; i < 4; i++) {
+        try {
+          var res = force ? await client.auth.refreshSession() : await client.auth.getSession();
+          if (res.data && res.data.session && res.data.session.access_token) {
+            if (res.data.session.user && res.data.session.user.id) myId = res.data.session.user.id;
+            return res.data.session.access_token;
+          }
+        } catch (e) {}
+        await new Promise(function (r) { setTimeout(r, 300 + i * 200); });
+      }
+      return null;
+    }
+
+    async function ensureSession() {
+      if (window.LAAuth && typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
+      if (!window.LAAuth) return false;
+      accessToken = await getAccessToken(false);
+      if (!accessToken) accessToken = await getAccessToken(true);
+      var session = window.LAAuth.getSession ? window.LAAuth.getSession() : null;
+      if (session && session.id && !myId) myId = session.id;
+      return !!accessToken;
+    }
+
+    function connectIfNeeded() {
+      if (socket) { if (!socket.connected) socket.connect(); return; }
+      $("connBadge").classList.remove("hidden");
+      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["polling", "websocket"] });
+      socket.on("connect", function () { $("connBadge").className = "qp-conn live"; $("connBadge").textContent = "Connected"; });
+      socket.on("disconnect", function () { $("connBadge").className = "qp-conn err"; $("connBadge").textContent = "Disconnected"; });
+      socket.on("server:hello", function (d) {
+        if (d && d.player) myId = d.player.id;
+        if (!(d && d.features && d.features.indexOf("question-pickup") > -1)) setMsg("onlineHomeMsg", "The game server needs an update before online play.", false);
+      });
+      socket.on("room:update", function (r) { applyRoom(r); });
+      socket.on("room:error", function (d) { toast(d && d.error ? d.error : "Something went wrong.", true); });
+    }
+
+    function applyRoom(r) {
+      room = r;
+      var g = r && r.game && r.game.type === "question-pickup" ? r.game : null;
+      if (!g || r.status === "lobby") {
+        roomState = null;
+        renderLobby();
+        show("screenLobby");
+        return;
+      }
+      var prev = roomState;
+      roomState = g;
+      view = {
+        players: g.playerIds.map(function (id, i) {
+          return { id: id, name: g.names[id] || "Player", pos: g.positions[id] || 0 };
+        }),
+        turnId: g.turnId, round: g.round, status: g.status, winnerId: g.winnerId,
+        current: g.current ? { id: g.current.id, text: g.current.text, playerId: g.current.playerId, playerName: g.names[g.current.playerId] } : null,
+        log: g.log || [], message: g.message, me: myId, isHost: r.hostId === myId
+      };
+      if (prev && prev.current && (!g.current || g.current.id !== prev.current.id)) { pendingAi = null; answerText = ""; }
+      if (g.turnId === myId && (!prev || prev.turnId !== myId) && g.status === "playing") { SFX.turn(); toast("Your turn!"); }
+      if (g.status === "finished" && (!prev || prev.status !== "finished")) SFX.win();
+      show("screenGame");
+      renderBoard();
+    }
+
+    function renderLobby() {
+      $("roomCode").textContent = room ? room.code : "------";
+      var ps = room ? room.players : [];
+      $("playerCount").textContent = "Players (" + ps.length + " / 4)";
+      var list = $("lobbyPlayers");
+      list.innerHTML = "";
+      ps.forEach(function (p) {
+        var r = el("div", "qp-rank");
+        r.appendChild(el("span", "pos", (p.displayName || p.username || "?").slice(0, 1).toUpperCase()));
+        r.appendChild(el("span", "", (p.displayName || p.username || "Player") + (p.id === myId ? " (you)" : "")));
+        if (room.hostId === p.id) r.appendChild(el("span", "qp-pos", "HOST"));
+        list.appendChild(r);
+      });
+      var host = room && room.hostId === myId;
+      $("startOnlineBtn").disabled = !host || ps.length < 2;
+      $("startOnlineBtn").textContent = host ? "Start game" : "Waiting for host…";
+      $("lobbyHint").textContent = host
+        ? (ps.length < 2 ? "Share the code. You need 2 to 4 players to start." : "Everyone has joined? Start the game.")
+        : "The host starts the game.";
+    }
+
+    $("createBtn").addEventListener("click", function () {
+      if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", false); return; }
+      socket.emit("room:create", { gameType: "question-pickup" }, function (res) {
+        if (res && res.ok === false) setMsg("onlineHomeMsg", res.error, false);
+        else if (res && res.room) applyRoom(res.room);
+      });
+    });
+    function joinByCode(code) {
+      var c = String(code || "").trim().toUpperCase();
+      if (!c) { setMsg("onlineHomeMsg", "Enter the room code.", false); return; }
+      if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", false); return; }
+      socket.emit("room:join", { code: c }, function (res) {
+        if (res && res.ok === false) setMsg("onlineHomeMsg", res.error || "Could not join.", false);
+        else if (res && res.room) applyRoom(res.room);
+      });
+    }
+    $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
+    $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
+    $("startOnlineBtn").addEventListener("click", function () {
+      socket.emit("qp:start", {}, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, false); });
+    });
+    $("leaveLobbyBtn").addEventListener("click", function () {
+      socket.emit("room:leave", {}, function () { room = null; roomState = null; show("screenOnlineHome"); });
+    });
+
+    /* back button: leaves an online room first */
+    $("backBtn").addEventListener("click", function (e) {
+      if (mode === "online" && room && socket && socket.connected) {
+        e.preventDefault();
+        if (!window.confirm("Leave this room and go back to Multiplayer?")) return;
+        socket.emit("room:leave", {}, function () { location.href = "/multiplayer/"; });
+        setTimeout(function () { location.href = "/multiplayer/"; }, 800);
+      }
+    });
+
+    /* start */
+    (async function init() {
+      setup();
+      show("screenHome");
+      await ensureSession();
+    })();
+  })();
+  </script>
+</body>
+</html>

@@ -15,6 +15,7 @@ import { attachSocket } from "./multiplayer-server/src/socket.js";
 import { roomManager } from "./multiplayer-server/src/rooms/roomManager.js";
 import { createIsHeSheRouter } from "./multiplayer-server/src/api/isHeSheRoutes.js";
 import { createStarterExamRouter } from "./multiplayer-server/src/api/starterExamRoutes.js";
+import { createQuestionPickupRouter } from "./multiplayer-server/src/api/questionPickupRoutes.js";
 import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -191,6 +192,7 @@ app.get(["/j/:code", "/j/:code/"], (_req, res) => {
 // ── Existing AI & Exam Routes ───────────────────────────────────────────────
 app.use(createIsHeSheRouter());
 app.use(createStarterExamRouter());
+app.use(createQuestionPickupRouter());
 app.use(createUnit1ExamRouter());
 
 // ── Gemini retry + fallback helpers ─────────────────────────────────────────
