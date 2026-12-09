@@ -9,180 +9,368 @@
   <link rel="stylesheet" href="/theme.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f5f3ff; --bg2: #fdf2f8; --card: #ffffff; --card2: #faf5ff;
-      --text: #1e1b4b; --muted: #5b5b7a; --line: rgba(30, 27, 75, 0.12);
-      --accent: #7c3aed; --accent2: #db2777; --gold: #f59e0b;
-      --ok: #059669; --bad: #e11d48;
-      --shadow: 0 16px 38px rgba(30, 27, 75, 0.14);
+      --bg: #f4f1fb;
+      --bg-grad-a: rgba(109, 40, 217, 0.16);
+      --bg-grad-b: rgba(236, 72, 153, 0.12);
+      --surface: #ffffff;
+      --surface-2: #f7f5fd;
+      --surface-3: #eeeafb;
+      --ink: #18133a;
+      --ink-2: #4b4870;
+      --ink-3: #8b88a8;
+      --line: rgba(24, 19, 58, 0.09);
+      --brand: #6d28d9;
+      --brand-2: #db2777;
+      --gold: #f59e0b;
+      --gold-2: #fbbf24;
+      --ok: #059669;
+      --bad: #e11d48;
+      --move: #fff7d6;
+      --shadow-sm: 0 2px 6px rgba(24, 19, 58, 0.06);
+      --shadow: 0 18px 40px -12px rgba(24, 19, 58, 0.22);
+      --radius: 22px;
+      --display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+      --body: "Plus Jakarta Sans", system-ui, sans-serif;
     }
     html[data-theme="dark"] {
-      --bg: #0f0b24; --bg2: #1a0f25; --card: #1b1636; --card2: #231c45;
-      --text: #f5f3ff; --muted: #b9b4e0; --line: rgba(255, 255, 255, 0.1);
-      --accent: #a78bfa; --accent2: #f472b6; --gold: #fbbf24;
-      --ok: #34d399; --bad: #fb7185;
-      --shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+      --bg: #0c0a1d;
+      --bg-grad-a: rgba(124, 58, 237, 0.28);
+      --bg-grad-b: rgba(236, 72, 153, 0.2);
+      --surface: #171433;
+      --surface-2: #1e1a40;
+      --surface-3: #262152;
+      --ink: #f4f2ff;
+      --ink-2: #c4c0ea;
+      --ink-3: #8f8bb8;
+      --line: rgba(255, 255, 255, 0.09);
+      --brand: #a78bfa;
+      --brand-2: #f472b6;
+      --gold: #fbbf24;
+      --gold-2: #fde68a;
+      --ok: #34d399;
+      --bad: #fb7185;
+      --move: #3b2f0a;
+      --shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.6);
     }
+
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; overflow: hidden; }
     body {
       height: 100dvh;
-      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-      color: var(--text);
+      font-family: var(--body);
+      color: var(--ink);
       background:
-        radial-gradient(900px 520px at -5% -10%, rgba(124, 58, 237, 0.22), transparent 60%),
-        radial-gradient(800px 520px at 105% 110%, rgba(219, 39, 119, 0.18), transparent 60%),
-        linear-gradient(160deg, var(--bg), var(--bg2));
-      padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+        radial-gradient(1000px 600px at -10% -15%, var(--bg-grad-a), transparent 60%),
+        radial-gradient(900px 600px at 110% 115%, var(--bg-grad-b), transparent 60%),
+        var(--bg);
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.35;
+      background-image: radial-gradient(rgba(24, 19, 58, 0.08) 1px, transparent 1px);
+      background-size: 22px 22px; z-index: 0;
+    }
+    html[data-theme="dark"] body::before { opacity: 0.25; background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); }
     button, input, textarea { font: inherit; }
-    button { cursor: pointer; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
     .hidden { display: none !important; }
 
-    .qp-app { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; max-width: 880px; margin: 0 auto; width: 100%; }
-    .qp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .qp-back { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-weight: 800; font-size: 0.86rem; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px 7px 10px; box-shadow: 0 4px 12px rgba(30, 27, 75, 0.06); }
-    .qp-back:hover { color: var(--accent); border-color: var(--accent); }
-    .qp-title { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 1.1rem; }
-    .qp-top-right { display: flex; gap: 6px; align-items: center; }
-    .qp-chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 0.8rem; }
-    .qp-conn { font-size: 0.74rem; font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
-    .qp-conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
-    .qp-conn.live::before { background: var(--ok); }
-    .qp-conn.err::before { background: var(--bad); }
+    /* ---------- app shell ---------- */
+    .qp-app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; max-width: 1080px; margin: 0 auto; width: 100%; }
+    .qp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .qp-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .qp-logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; font-family: var(--display); font-weight: 800; font-size: 0.95rem; box-shadow: 0 8px 18px -6px rgba(109, 40, 217, 0.6); flex: 0 0 auto; }
+    .qp-brand-text { min-width: 0; }
+    .qp-brand-text b { display: block; font-family: var(--display); font-size: 1.12rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
+    .qp-brand-text small { display: block; font-size: 0.72rem; font-weight: 700; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase; }
+    .qp-top-right { display: flex; align-items: center; gap: 8px; }
+    .qp-pill { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); font-weight: 700; font-size: 0.8rem; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+    a.qp-pill:hover { color: var(--brand); border-color: var(--brand); }
+    .qp-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+    .qp-pill.live .dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18); }
+    .qp-pill.err .dot { background: var(--bad); }
+    .qp-iconbtn { width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); font-size: 1rem; display: grid; place-items: center; color: var(--ink); }
+    .qp-iconbtn:hover { border-color: var(--brand); }
+    .qp-back svg { width: 15px; height: 15px; }
 
-    .qp-stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
-    .qp-panel { width: min(640px, 100%); max-height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); padding: 20px; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
-    .qp-panel::before { content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 4px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, var(--accent), var(--accent2), var(--gold)); }
-    .qp-kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
-    h1, h2, h3 { font-family: "Fredoka", sans-serif; margin: 0; }
-    h1 { font-size: 2.2rem; line-height: 1.05; }
-    h2 { font-size: 1.5rem; }
-    .qp-muted { color: var(--muted); margin: 0; line-height: 1.5; font-size: 0.95rem; }
+    .qp-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+    .qp-panel { position: relative; width: min(680px, 100%); max-height: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow); padding: clamp(18px, 3vw, 30px); overflow: auto; display: flex; flex-direction: column; gap: 16px; }
+    .qp-panel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--gold)); border-radius: 28px 28px 0 0; }
+    .qp-eyebrow { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; background: var(--surface-3); color: var(--brand); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.02em; }
+    h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1; font-weight: 800; }
+    h2 { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; }
+    .qp-muted { color: var(--ink-2); margin: 0; line-height: 1.55; font-size: 0.97rem; }
+    .qp-label { font-size: 0.72rem; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
     .qp-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .qp-grow { flex: 1; }
+    .qp-grow { flex: 1; min-width: 0; }
 
-    .qp-btn { border: none; border-radius: 16px; padding: 13px 18px; font-weight: 800; font-size: 0.98rem; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 8px 18px rgba(124, 58, 237, 0.28); min-height: 48px; }
-    .qp-btn:active { transform: translateY(1px); }
-    .qp-btn.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
-    .qp-btn.ok { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 8px 18px rgba(5, 150, 105, 0.28); }
-    .qp-btn.warn { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 18px rgba(217, 119, 6, 0.28); color: #1c1917; }
+    /* ---------- buttons ---------- */
+    .qp-btn { position: relative; border: none; border-radius: 16px; padding: 14px 20px; min-height: 50px; font-weight: 800; font-size: 0.98rem; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 10px 22px -10px rgba(109, 40, 217, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25); transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+    .qp-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+    .qp-btn:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+    .qp-btn.ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+    .qp-btn.ok { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 10px 22px -10px rgba(5, 150, 105, 0.7), inset 0 1px 0 rgba(255,255,255,.25); }
+    .qp-btn.warn { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #2a1a00; box-shadow: 0 10px 22px -10px rgba(245, 158, 11, 0.8), inset 0 1px 0 rgba(255,255,255,.4); }
+    .qp-btn.soft { background: var(--surface-3); color: var(--brand); box-shadow: none; }
     .qp-btn.block { width: 100%; }
-    .qp-btn.small { min-height: 40px; padding: 9px 14px; font-size: 0.88rem; }
-    .qp-input { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card2); color: var(--text); font-weight: 700; }
-    .qp-input:focus { outline: 3px solid rgba(124, 58, 237, 0.3); border-color: var(--accent); }
-    textarea.qp-input { resize: none; min-height: 84px; font-weight: 600; line-height: 1.4; }
-    .qp-label { font-size: 0.78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .qp-btn.lg { min-height: 58px; font-size: 1.05rem; border-radius: 18px; }
+    .qp-btn .ico { font-size: 1.1rem; line-height: 1; }
 
-    /* setup */
-    .qp-opts { display: flex; gap: 8px; flex-wrap: wrap; }
-    .qp-opt { border: 1.5px solid var(--line); background: var(--card2); color: var(--text); border-radius: 14px; padding: 10px 16px; font-weight: 800; }
-    .qp-opt.on { border-color: var(--accent); background: rgba(124, 58, 237, 0.14); color: var(--accent); }
-    .qp-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .qp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .qp-mode { text-align: left; border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 20px; padding: 16px; display: grid; gap: 6px; box-shadow: 0 6px 16px rgba(30, 27, 75, 0.06); }
-    .qp-mode:hover { border-color: var(--accent); }
-    .qp-mode .icon { font-size: 1.8rem; }
-    .qp-mode b { font-family: "Fredoka", sans-serif; font-size: 1.15rem; }
-    .qp-mode span { font-size: 0.86rem; color: var(--muted); line-height: 1.4; }
+    /* ---------- inputs ---------- */
+    .qp-input { width: 100%; padding: 13px 16px; border-radius: 15px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); font-weight: 700; font-size: 1rem; transition: border-color 0.2s, box-shadow 0.2s; }
+    .qp-input::placeholder { color: var(--ink-3); font-weight: 600; }
+    .qp-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(109, 40, 217, 0.14); }
+    textarea.qp-input { resize: none; min-height: 96px; font-weight: 600; line-height: 1.5; }
 
-    /* game */
-    .qp-game { position: relative; flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
-    .qp-track { display: grid; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); }
-    .qp-track-row { display: grid; grid-template-columns: minmax(70px, 110px) 1fr auto; align-items: center; gap: 8px; font-weight: 800; font-size: 0.86rem; }
-    .qp-track-row.active .qp-name { color: var(--accent); }
-    .qp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .qp-dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-    .qp-dot { height: 12px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); }
-    .qp-dot.on { background: linear-gradient(90deg, var(--accent), var(--accent2)); border-color: transparent; }
-    .qp-dot.end { border-color: var(--gold); }
-    .qp-pos { font-family: "Fredoka", sans-serif; font-size: 0.95rem; color: var(--muted); min-width: 40px; text-align: right; }
+    /* ---------- home ---------- */
+    .qp-hero { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    .qp-deck-art { position: relative; height: 150px; margin: 4px 0 2px; }
+    .qp-deck-art span { position: absolute; top: 0; left: 50%; width: 170px; height: 110px; margin-left: -85px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1rem; color: var(--ink-2); padding: 12px; text-align: center; line-height: 1.25; }
+    .qp-deck-art span:nth-child(1) { transform: rotate(-9deg) translateX(-62px) translateY(10px); background: linear-gradient(160deg, #ede9fe, #fce7f3); }
+    .qp-deck-art span:nth-child(2) { transform: rotate(7deg) translateX(58px) translateY(8px); background: linear-gradient(160deg, #fef3c7, #ffedd5); }
+    .qp-deck-art span:nth-child(3) { transform: translateY(-8px); background: linear-gradient(160deg, #ffffff, #f5f3ff); color: var(--brand); border-color: rgba(109,40,217,.25); }
+    .qp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .qp-mode { position: relative; overflow: hidden; text-align: left; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 22px; padding: 20px; display: grid; gap: 8px; transition: transform 0.18s ease, border-color 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm); }
+    .qp-mode:hover { transform: translateY(-3px); border-color: var(--brand); box-shadow: var(--shadow); }
+    .qp-mode .mico { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; font-size: 1.5rem; background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 10px 20px -10px rgba(109,40,217,.7); }
+    .qp-mode .mico.alt { background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 10px 20px -10px rgba(14,165,233,.7); }
+    .qp-mode b { font-family: var(--display); font-size: 1.22rem; font-weight: 800; }
+    .qp-mode span.d { font-size: 0.88rem; color: var(--ink-2); line-height: 1.45; }
+    .qp-mode .tag { justify-self: start; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); background: var(--surface-3); padding: 4px 9px; border-radius: 999px; }
 
-    .qp-card-area { min-height: 0; display: grid; place-items: center; overflow: hidden; }
-    .qp-card { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); padding: 20px; display: grid; gap: 12px; justify-items: center; text-align: center; position: relative; overflow: hidden; max-height: 100%; }
-    .qp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
-    .qp-card.move { background: linear-gradient(160deg, #fef3c7, #fde68a); color: #1c1917; }
-    .qp-card.move::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
-    .qp-question { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: clamp(1.45rem, 4.8vw, 2.2rem); line-height: 1.2; margin: 6px 0; }
-    .qp-who { font-weight: 800; color: var(--accent); font-size: 0.95rem; }
-    .qp-empty { font-size: 3.2rem; line-height: 1; }
-    .qp-message { font-weight: 800; color: var(--muted); font-size: 0.92rem; min-height: 1.3em; margin: 0; text-align: center; }
-    .qp-message.good { color: var(--ok); }
-    .qp-message.bad { color: var(--bad); }
-    .qp-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; }
-    .qp-actions .qp-btn { min-height: 50px; }
-    .qp-log { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin: 0; max-height: 52px; overflow: hidden; text-align: left; width: 100%; }
+    /* ---------- setup ---------- */
+    .qp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; }
+    .qp-seg button { border: none; background: transparent; color: var(--ink-2); padding: 12px 8px; border-radius: 13px; font-weight: 800; font-size: 0.95rem; transition: background .2s, color .2s; }
+    .qp-seg button.on { background: var(--surface); color: var(--brand); box-shadow: var(--shadow-sm); }
+    .qp-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .qp-namefield { position: relative; }
+    .qp-namefield .sw { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; border-radius: 50%; pointer-events: none; }
+    .qp-namefield input { padding-left: 32px; }
 
-    /* AI result */
-    .qp-ai { width: 100%; display: grid; gap: 8px; text-align: left; }
-    .qp-ai-head { font-weight: 800; padding: 10px 12px; border-radius: 14px; }
-    .qp-ai-head.ok { background: rgba(5, 150, 105, 0.14); color: var(--ok); }
-    .qp-ai-head.no { background: rgba(225, 29, 72, 0.12); color: var(--bad); }
-    .qp-mistake { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--card2); font-size: 0.9rem; line-height: 1.45; }
-    .qp-mistake .wrong { text-decoration: line-through; color: var(--bad); }
-    .qp-mistake .fix { color: var(--ok); font-weight: 800; }
-    .qp-mistake .tip { color: var(--muted); }
-    .qp-speak { border: none; width: 52px; height: 52px; border-radius: 50%; font-size: 1.4rem; color: #fff; background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 8px 18px rgba(99, 102, 241, 0.3); flex: 0 0 auto; }
-    .qp-speak.on { animation: qpPulse 0.9s ease-in-out infinite; background: linear-gradient(135deg, #e11d48, #db2777); }
-    @keyframes qpPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
-    .qp-pass-screen { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(15, 11, 36, 0.92); color: #fff; z-index: 10; padding: 20px; text-align: center; }
-    .qp-pass-screen h2 { color: #fff; font-size: 2rem; }
+    /* ---------- game board ---------- */
+    .qp-game { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px; }
+    .qp-track { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 16px 14px; overflow: hidden; }
+    .qp-track-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .qp-track-head h3 { font-size: 1.02rem; font-weight: 800; }
+    .qp-finishflag { font-size: 0.72rem; font-weight: 800; color: var(--gold); letter-spacing: .08em; text-transform: uppercase; }
+    .qp-lanes { display: grid; gap: 10px; overflow: auto; min-height: 0; align-content: start; padding-right: 2px; }
+    .qp-lane { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding: 9px 10px; border-radius: 16px; background: var(--surface-2); border: 1px solid transparent; transition: border-color .3s, background .3s, transform .3s; }
+    .qp-lane.active { border-color: var(--brand); background: var(--surface-3); transform: translateX(3px); }
+    .qp-av { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-family: var(--display); font-weight: 800; color: #fff; font-size: 0.95rem; box-shadow: 0 6px 12px -6px rgba(0,0,0,.5); }
+    .qp-lane-main { min-width: 0; display: grid; gap: 6px; }
+    .qp-lane-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 800; font-size: 0.9rem; }
+    .qp-lane-top .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .qp-lane-top .s { font-family: var(--display); font-size: 0.85rem; color: var(--ink-3); flex: 0 0 auto; }
+    .qp-path { position: relative; height: 22px; }
+    .qp-path::before { content: ""; position: absolute; left: 9px; right: 9px; top: 50%; height: 6px; transform: translateY(-50%); border-radius: 999px; background: var(--surface-3); }
+    .qp-path .fill { position: absolute; left: 9px; top: 50%; height: 6px; transform: translateY(-50%); border-radius: 999px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); transition: width .7s cubic-bezier(.2,.8,.2,1); width: 0; }
+    .qp-path .cell { position: absolute; top: 50%; width: 8px; height: 8px; margin-left: -4px; transform: translateY(-50%); border-radius: 50%; background: var(--ink-3); opacity: .45; }
+    .qp-path .cell.hit { background: #fff; opacity: 1; box-shadow: 0 0 0 2px var(--brand); }
+    .qp-path .goal { position: absolute; right: -2px; top: 50%; transform: translateY(-50%); font-size: 14px; line-height: 1; }
+    .qp-path .tok { position: absolute; top: 50%; width: 22px; height: 22px; margin-left: -11px; transform: translateY(-50%); border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 4px 10px -2px rgba(0,0,0,.4); transition: left .75s cubic-bezier(.34,1.45,.5,1); }
+    .qp-path .tok.bump { animation: qpBump .5s ease; }
+    @keyframes qpBump { 0%{transform:translateY(-50%) scale(1)} 40%{transform:translateY(-50%) scale(1.35)} 100%{transform:translateY(-50%) scale(1)} }
+    .qp-turnhint { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); display: flex; align-items: center; gap: 8px; min-height: 1.2em; }
+    .qp-log { font-size: 0.78rem; color: var(--ink-3); line-height: 1.55; margin: 0; overflow: hidden; max-height: 4.6em; }
+    .qp-log span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* end */
+    .qp-stagecard { position: relative; min-height: 0; display: grid; place-items: center; perspective: 1400px; }
+    .qp-deck { position: relative; width: min(100%, 380px); height: min(100%, 420px); display: grid; place-items: center; }
+    .qp-deck .pile { position: absolute; width: 100%; height: 100%; border-radius: 26px; background: linear-gradient(160deg, var(--brand), var(--brand-2)); box-shadow: 0 16px 30px -14px rgba(109,40,217,.6); }
+    .qp-deck .pile.p1 { transform: translate(7px, 8px) rotate(2.2deg); opacity: .55; }
+    .qp-deck .pile.p2 { transform: translate(-6px, 5px) rotate(-1.6deg); opacity: .8; }
+    .qp-deck .pile.p3 { transform: translate(2px, 2px); }
+    .qp-deck .pile .pattern { position: absolute; inset: 14px; border-radius: 18px; border: 2px dashed rgba(255,255,255,.35); display: grid; place-items: center; color: #fff; font-family: var(--display); font-weight: 800; font-size: 3rem; opacity: .9; }
+    .qp-card { position: relative; width: 100%; height: 100%; border-radius: 26px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 22px 22px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; overflow: hidden; text-align: left; animation: qpFlipIn .75s cubic-bezier(.2,.8,.25,1) both; transform-style: preserve-3d; }
+    .qp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+    .qp-card.move { background: linear-gradient(165deg, #fff9e0, #ffe9a8); color: #2a1a00; border-color: rgba(245, 158, 11, .35); }
+    html[data-theme="dark"] .qp-card.move { background: linear-gradient(165deg, #3b2f0a, #5a4612); color: var(--ink); }
+    .qp-card.move::before { background: linear-gradient(90deg, var(--gold), #f97316); }
+    .qp-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .qp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface-3); color: var(--brand); font-size: 0.7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .qp-card.move .qp-chip { background: rgba(245,158,11,.22); color: #92400e; }
+    html[data-theme="dark"] .qp-card.move .qp-chip { color: var(--gold-2); }
+    .qp-num { font-family: var(--display); font-weight: 800; font-size: 2.6rem; line-height: 1; color: var(--surface-3); }
+    .qp-question { font-family: var(--display); font-weight: 700; font-size: clamp(1.5rem, 3.6vw, 2.2rem); line-height: 1.18; letter-spacing: -0.015em; margin: auto 0; }
+    .qp-who { font-weight: 800; font-size: 0.9rem; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+    .qp-who .av { width: 26px; height: 26px; border-radius: 9px; display: inline-grid; place-items: center; color: #fff; font-family: var(--display); font-weight: 800; font-size: .8rem; }
+    .qp-card-foot { font-size: 0.84rem; font-weight: 700; color: var(--ink-2); line-height: 1.45; }
+    .qp-card.move .qp-question { font-size: clamp(1.6rem, 4.2vw, 2.4rem); }
+    .qp-card.move .qp-move-art { font-size: 4.2rem; line-height: 1; animation: qpWiggle 1.4s ease-in-out infinite; }
+    @keyframes qpFlipIn { 0% { transform: rotateY(-90deg) scale(.92); opacity: 0; } 60% { opacity: 1; } 100% { transform: rotateY(0) scale(1); opacity: 1; } }
+    @keyframes qpWiggle { 0%,100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+    .qp-idle { text-align: center; display: grid; gap: 10px; justify-items: center; }
+    .qp-idle .big { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -0.02em; }
+    .qp-idle p { margin: 0; color: var(--ink-2); font-weight: 600; max-width: 30ch; }
+
+    .qp-footer { grid-column: 1 / -1; display: flex; align-items: stretch; gap: 10px; }
+    .qp-actions { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .qp-actions .qp-btn { min-height: 56px; padding: 10px 8px; flex-direction: column; gap: 3px; font-size: .9rem; }
+    .qp-actions .qp-btn .ico { font-size: 1.25rem; }
+    .qp-wait { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-weight: 700; font-size: .95rem; }
+    .qp-wait .dots::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: qpDots 1.2s steps(4) infinite; }
+    @keyframes qpDots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
+    .qp-draw { width: 100%; min-height: 60px; font-size: 1.12rem; }
+    .qp-draw .ico { font-size: 1.4rem; }
+    .qp-footer .spacer { flex: 1; }
+
+    /* answer box + AI */
+    .qp-answer { width: 100%; display: grid; gap: 10px; }
+    .qp-answer-row { display: flex; gap: 10px; align-items: stretch; }
+    .qp-speak { flex: 0 0 auto; width: 58px; border: none; border-radius: 18px; color: #fff; font-size: 1.4rem; background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 10px 20px -10px rgba(14,165,233,.8); transition: transform .15s; }
+    .qp-speak:hover { transform: translateY(-1px); }
+    .qp-speak.on { background: linear-gradient(135deg, #e11d48, #db2777); animation: qpPulse 1s ease-in-out infinite; }
+    @keyframes qpPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(225,29,72,.5) } 50% { box-shadow: 0 0 0 12px rgba(225,29,72,0) } }
+    .qp-note { font-size: .8rem; color: var(--ink-3); font-weight: 600; }
+    .qp-ai { display: grid; gap: 8px; }
+    .qp-verdict { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; font-weight: 700; font-size: .95rem; line-height: 1.4; animation: qpFlipIn .5s ease both; }
+    .qp-verdict .vi { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; }
+    .qp-verdict.ok { background: rgba(5,150,105,.12); color: var(--ok); }
+    .qp-verdict.ok .vi { background: var(--ok); }
+    .qp-verdict.no { background: rgba(225,29,72,.10); color: var(--bad); }
+    .qp-verdict.no .vi { background: var(--bad); }
+    .qp-mistakes { display: grid; gap: 8px; max-height: 150px; overflow: auto; }
+    .qp-mistake { background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: 14px; padding: 10px 12px; font-size: .9rem; line-height: 1.45; }
+    .qp-mistake .w { text-decoration: line-through; color: var(--bad); font-weight: 700; }
+    .qp-mistake .f { color: var(--ok); font-weight: 800; }
+    .qp-mistake .t { color: var(--ink-2); font-size: .82rem; margin-top: 3px; }
+
+    /* pass screen */
+    .qp-cover { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 22px; text-align: center; color: #fff; background: radial-gradient(700px 400px at 50% 30%, rgba(109,40,217,.92), rgba(12,10,29,.97)); backdrop-filter: blur(6px); animation: qpFade .35s ease both; border-radius: var(--radius); overflow: hidden; }
+    .qp-cover::after { content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.2); animation: qpSpin 22s linear infinite; }
+    @keyframes qpSpin { to { transform: rotate(360deg); } }
+    @keyframes qpFade { from { opacity: 0; } to { opacity: 1; } }
+    .qp-cover-inner { position: relative; z-index: 1; display: grid; justify-items: center; gap: 16px; }
+    .qp-cover .qp-av { width: 84px; height: 84px; border-radius: 28px; font-size: 2.2rem; border: 4px solid rgba(255,255,255,.2); }
+    .qp-cover h2 { color: #fff; font-size: clamp(2rem, 5vw, 2.8rem); }
+    .qp-cover p { margin: 0; color: rgba(255,255,255,.78); font-weight: 600; }
+    .qp-cover .qp-btn { min-width: 220px; background: #fff; color: var(--brand); box-shadow: 0 14px 30px -12px rgba(0,0,0,.5); }
+    .qp-cover .kick { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-2); }
+
+    /* win */
+    .qp-win { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; padding: 18px; background: rgba(12,10,29,.55); backdrop-filter: blur(4px); border-radius: var(--radius); }
+    .qp-win-card { position: relative; width: min(440px, 100%); background: var(--surface); border-radius: 28px; padding: 26px 22px 22px; box-shadow: var(--shadow); text-align: center; display: grid; gap: 14px; justify-items: center; animation: qpPop .6s cubic-bezier(.2,1.2,.3,1) both; overflow: hidden; }
+    @keyframes qpPop { from { transform: scale(.7) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .qp-trophy { font-size: 4.4rem; line-height: 1; animation: qpBob 1.6s ease-in-out infinite; }
+    @keyframes qpBob { 0%,100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-8px) rotate(4deg) } }
+    .qp-win-card h2 { font-size: 2rem; }
     .qp-podium { display: grid; gap: 8px; width: 100%; }
-    .qp-rank { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); font-weight: 800; }
-    .qp-rank .pos { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: var(--accent); font-family: "Fredoka", sans-serif; }
-    .qp-rank.first .pos { background: linear-gradient(135deg, #facc15, #f59e0b); color: #1c1917; }
+    .qp-rank { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; font-size: .92rem; }
+    .qp-rank .pos { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-3); color: var(--ink-2); font-family: var(--display); }
+    .qp-rank.first { background: linear-gradient(135deg, #fff7d1, #ffe08a); border-color: rgba(245,158,11,.4); color: #3b2500; }
+    .qp-rank.first .pos { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #2a1a00; }
+    .qp-rank .steps { font-family: var(--display); color: var(--ink-3); font-size: .85rem; }
+    .qp-rank .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qp-win-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+    .qp-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .qp-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: qpFall linear forwards; }
+    @keyframes qpFall { to { transform: translate3d(var(--dx, 0px), 110vh, 0) rotate(720deg); } }
 
-    .qp-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-weight: 800; box-shadow: var(--shadow); z-index: 50; max-width: calc(100% - 24px); text-align: center; }
-    .qp-toast.error { color: var(--bad); }
+    /* lobby */
+    .qp-code { font-family: var(--display); font-weight: 800; font-size: clamp(2.4rem, 8vw, 3.4rem); letter-spacing: .22em; text-align: center; padding: 14px; border-radius: 20px; background: var(--surface-2); border: 1px dashed rgba(109,40,217,.35); color: var(--brand); }
+    .qp-players { display: grid; gap: 8px; }
+    .qp-player { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; }
+    .qp-player .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qp-host { font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: #2a1a00; background: linear-gradient(135deg, #fbbf24, #f59e0b); padding: 4px 9px; border-radius: 999px; }
+    .qp-empty-seat { border: 1px dashed var(--line); color: var(--ink-3); font-weight: 700; background: transparent; }
 
-    @media (max-height: 680px) {
-      .qp-panel { padding: 14px; gap: 8px; }
-      .qp-question { font-size: 1.4rem; }
-      h1 { font-size: 1.7rem; }
+    .qp-msg { min-height: 1.3em; font-weight: 700; font-size: .92rem; margin: 0; color: var(--ink-2); }
+    .qp-msg.bad { color: var(--bad); }
+    .qp-msg.good { color: var(--ok); }
+
+    /* toast */
+    .qp-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--surface); border-radius: 16px; padding: 12px 18px; font-weight: 700; font-size: .92rem; box-shadow: var(--shadow); max-width: calc(100% - 28px); text-align: center; animation: qpPop .35s ease both; }
+    .qp-toast.error { background: var(--bad); color: #fff; }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 860px) {
+      .qp-game { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+      .qp-track { padding: 12px; }
+      .qp-lanes { grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); overflow-x: auto; overflow-y: hidden; }
+      .qp-lane { min-width: 0; }
+      .qp-stagecard { min-height: 0; }
+      .qp-deck { height: 100%; width: min(100%, 360px); }
     }
     @media (max-width: 560px) {
+      .qp-app { padding: 10px 10px 12px; gap: 10px; }
       .qp-modes { grid-template-columns: 1fr; }
       .qp-names { grid-template-columns: 1fr; }
-      .qp-track-row { grid-template-columns: 70px 1fr auto; }
+      .qp-mode { padding: 16px; }
+      .qp-deck-art { height: 120px; }
+      .qp-deck-art span { width: 140px; height: 92px; margin-left: -70px; font-size: .88rem; }
+      .qp-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .qp-actions .qp-btn { min-height: 52px; flex-direction: row; font-size: .95rem; }
+      .qp-brand-text small { display: none; }
+      .qp-pill .lbl { display: none; }
+      .qp-card { padding: 18px; }
+      .qp-question { font-size: clamp(1.35rem, 6vw, 1.8rem); }
+      .qp-num { font-size: 2rem; }
+      .qp-track-head .qp-finishflag { display: none; }
+      .qp-win-actions { grid-template-columns: 1fr; }
     }
-    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    @media (max-height: 700px) {
+      .qp-deck { height: min(100%, 340px); }
+      .qp-question { font-size: clamp(1.3rem, 3.2vw, 1.8rem); }
+      .qp-card { padding: 16px; gap: 10px; }
+      .qp-actions .qp-btn { min-height: 50px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
   <div class="qp-app">
     <header class="qp-top">
-      <a class="qp-back" id="backBtn" href="/multiplayer/">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-        Multiplayer
-      </a>
-      <span class="qp-title">Question Pickup</span>
+      <div class="qp-brand">
+        <a class="qp-pill qp-back" id="backBtn" href="/multiplayer/" aria-label="Back to Multiplayer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          <span class="lbl">Multiplayer</span>
+        </a>
+        <div class="qp-logo" aria-hidden="true">QP</div>
+        <div class="qp-brand-text">
+          <b>Question Pickup</b>
+          <small>Speaking · Race to the finish</small>
+        </div>
+      </div>
       <div class="qp-top-right">
-        <span class="qp-conn hidden" id="connBadge">Connecting…</span>
-        <button type="button" class="qp-chip" id="soundBtn" aria-pressed="false">🔊</button>
+        <span class="qp-pill hidden" id="connBadge"><span class="dot"></span><span class="lbl">Connecting…</span></span>
+        <button type="button" class="qp-iconbtn" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔊</button>
       </div>
     </header>
 
     <!-- Home -->
     <section class="qp-stage" id="screenHome">
       <div class="qp-panel">
-        <span class="qp-kicker">Speaking · 2 to 4 players</span>
-        <h1>Question Pickup</h1>
-        <p class="qp-muted">Draw a card, answer the question, and race your friends to the finish. Answer out loud or in writing, depending on the mode.</p>
+        <div class="qp-hero">
+          <div class="qp-deck-art" aria-hidden="true">
+            <span>Why are you studying English?</span>
+            <span>Move forward one space</span>
+            <span>What are you wearing?</span>
+          </div>
+          <div>
+            <span class="qp-eyebrow">Speaking game · 2 to 4 players</span>
+            <h1 style="margin-top:12px">Question Pickup</h1>
+            <p class="qp-muted" style="margin-top:10px">Draw a card, answer it out loud, and race your friends to the finish line. Play on one device in class, or online from every phone.</p>
+          </div>
+        </div>
         <div class="qp-modes">
           <button type="button" class="qp-mode" id="modeOffline">
-            <span class="icon" aria-hidden="true">🏫</span>
-            <b>Offline · one device</b>
-            <span>Play in class on one phone or tablet. Answer out loud, then tap the result. Pass the device between players.</span>
+            <span class="mico" aria-hidden="true">🏫</span>
+            <b>Offline</b>
+            <span class="d">One device for the whole class. Answer out loud, tap the result, and pass the device.</span>
+            <span class="tag">Classroom</span>
           </button>
           <button type="button" class="qp-mode" id="modeOnline">
-            <span class="icon" aria-hidden="true">🌐</span>
-            <b>Online · each on own device</b>
-            <span>Join a room with a code. Answer by typing or speaking, and the AI checks it and shows your mistakes.</span>
+            <span class="mico alt" aria-hidden="true">🌐</span>
+            <b>Online</b>
+            <span class="d">Each player uses their own phone. Type or speak, and the AI checks your answer.</span>
+            <span class="tag">Room code</span>
           </button>
         </div>
       </div>
@@ -191,72 +379,73 @@
     <!-- Offline setup -->
     <section class="qp-stage hidden" id="screenOfflineSetup">
       <div class="qp-panel">
-        <span class="qp-kicker">Offline · one device</span>
+        <span class="qp-eyebrow">Offline · one device</span>
         <h2>Who is playing?</h2>
         <div>
           <div class="qp-label">Number of players</div>
-          <div class="qp-opts" id="countOpts"></div>
+          <div class="qp-seg" id="countOpts"></div>
         </div>
         <div>
           <div class="qp-label">Names</div>
           <div class="qp-names" id="nameInputs"></div>
         </div>
-        <div class="qp-row">
+        <div class="qp-row" style="margin-top:4px">
           <button type="button" class="qp-btn ghost" id="offlineBack">Back</button>
-          <button type="button" class="qp-btn qp-grow" id="offlineStart">Start game</button>
+          <button type="button" class="qp-btn qp-grow lg" id="offlineStart">Start game →</button>
         </div>
       </div>
     </section>
 
-    <!-- Login gate (online only) -->
+    <!-- Login gate -->
     <section class="qp-stage hidden" id="screenLogin">
-      <div class="qp-panel">
-        <span class="qp-kicker">Online</span>
+      <div class="qp-panel" style="text-align:center;justify-items:center">
+        <span class="qp-eyebrow">Online</span>
         <h2>Sign in to play online</h2>
         <p class="qp-muted">Online rooms need a signed-in account. Offline play works without signing in.</p>
-        <a class="qp-btn" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/question-pickup/">Sign in</a>
+        <a class="qp-btn lg" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/question-pickup/">Sign in</a>
       </div>
     </section>
 
-    <!-- Online home: create or join -->
+    <!-- Online home -->
     <section class="qp-stage hidden" id="screenOnlineHome">
       <div class="qp-panel">
-        <span class="qp-kicker">Online · each on own device</span>
+        <span class="qp-eyebrow">Online · each on own device</span>
         <h2>Create or join a room</h2>
-        <button type="button" class="qp-btn block" id="createBtn">Create a room</button>
+        <button type="button" class="qp-btn lg block" id="createBtn">Create a new room</button>
+        <div class="qp-label" style="text-align:center;margin:4px 0 0">or join a friend</div>
         <div class="qp-row">
-          <input class="qp-input qp-grow" id="joinCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center" />
+          <input class="qp-input qp-grow" id="joinCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.22em;text-align:center;font-weight:800" />
           <button type="button" class="qp-btn" id="joinBtn">Join</button>
         </div>
-        <p class="qp-message" id="onlineHomeMsg"></p>
+        <p class="qp-msg" id="onlineHomeMsg"></p>
       </div>
     </section>
 
-    <!-- Online lobby -->
+    <!-- Lobby -->
     <section class="qp-stage hidden" id="screenLobby">
       <div class="qp-panel">
-        <span class="qp-kicker">Room code</span>
-        <h2 id="roomCode" style="letter-spacing:.2em">------</h2>
-        <div class="qp-label" id="playerCount">Players</div>
-        <div class="qp-podium" id="lobbyPlayers"></div>
+        <span class="qp-eyebrow">Room code · share it</span>
+        <div class="qp-code" id="roomCode">------</div>
+        <div class="qp-label" id="playerCount" style="margin:0">Players</div>
+        <div class="qp-players" id="lobbyPlayers"></div>
         <p class="qp-muted" id="lobbyHint"></p>
         <div class="qp-row">
           <button type="button" class="qp-btn ghost" id="leaveLobbyBtn">Leave room</button>
-          <button type="button" class="qp-btn qp-grow" id="startOnlineBtn">Start game</button>
+          <button type="button" class="qp-btn qp-grow lg" id="startOnlineBtn">Start game →</button>
         </div>
-        <p class="qp-message" id="lobbyMsg"></p>
+        <p class="qp-msg" id="lobbyMsg"></p>
       </div>
     </section>
 
-    <!-- Game (offline and online share this board) -->
+    <!-- Game -->
     <section class="qp-game hidden" id="screenGame">
-      <div class="qp-track" id="track"></div>
-      <div class="qp-card-area" id="cardArea"></div>
-      <div class="qp-row" id="gameFooter" style="justify-content:space-between"></div>
+      <aside class="qp-track" id="track"></aside>
+      <div class="qp-stagecard" id="cardArea"></div>
+      <div class="qp-footer" id="gameFooter"></div>
     </section>
   </div>
 
-  <div class="qp-toast hidden" id="toast"></div>
+  <div class="qp-toast hidden" id="toast" role="status"></div>
 
   <script src="/theme.js"></script>
   <script src="/learningarcade/vendor/load-supabase.js"></script>
@@ -293,55 +482,95 @@
       "How do you usually go to class?",
       "What are you wearing?"
     ];
-    var COLORS = ["#7c3aed", "#db2777", "#0ea5e9", "#f59e0b"];
+    var COLORS = ["#7c3aed", "#db2777", "#0891b2", "#d97706"];
+    var CONFETTI = ["#7c3aed", "#db2777", "#f59e0b", "#10b981", "#0ea5e9", "#fbbf24"];
 
     var $ = function (id) { return document.getElementById(id); };
     function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
-    function btn(label, cls, onClick, disabled) {
-      var b = el("button", "qp-btn " + (cls || ""), label);
+    function btn(label, cls, onClick, disabled, icon) {
+      var b = el("button", "qp-btn " + (cls || ""));
       b.type = "button";
+      if (icon) b.appendChild(el("span", "ico", icon));
+      b.appendChild(document.createTextNode(label));
       if (disabled) b.disabled = true;
       b.addEventListener("click", onClick);
       return b;
     }
+    function initials(name) {
+      var p = String(name || "P").trim().split(/\s+/);
+      return ((p[0] || "P")[0] + (p[1] ? p[1][0] : "")).toUpperCase();
+    }
+    function colorAt(i) { return COLORS[i % COLORS.length]; }
 
-    /* ---------- sound ---------- */
-    var muted = false, ctx = null;
+    /* ---------- sound: synthesized, layered, no files ---------- */
+    var muted = false, ctx = null, noiseBuf = null;
     try { muted = localStorage.getItem("qp-muted") === "1"; } catch (e) {}
-    function tone(f, d, type, v, delay) {
+    function ac() {
+      if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+    function tone(f, d, type, v, delay, slideTo) {
       if (muted) return;
-      try {
-        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-        if (ctx.state === "suspended") ctx.resume();
-        var t = ctx.currentTime + (delay || 0);
-        var o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(v || 0.14, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d + 0.03);
-      } catch (e) {}
+      var c = ac(); if (!c) return;
+      var t = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(f, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v || 0.14, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + d + 0.04);
+    }
+    function whoosh(dur, delay) {
+      if (muted) return;
+      var c = ac(); if (!c) return;
+      if (!noiseBuf) {
+        noiseBuf = c.createBuffer(1, c.sampleRate * 0.6, c.sampleRate);
+        var data = noiseBuf.getChannelData(0);
+        for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      var t = c.currentTime + (delay || 0);
+      var src = c.createBufferSource(); src.buffer = noiseBuf;
+      var f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.2;
+      f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3200, t + dur);
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(c.destination);
+      src.start(t); src.stop(t + dur + 0.05);
     }
     var SFX = {
-      draw: function () { tone(520, 0.1, "triangle", 0.14); tone(780, 0.14, "triangle", 0.12, 0.08); },
-      step: function () { tone(660, 0.1, "sine", 0.14); tone(880, 0.14, "sine", 0.12, 0.08); },
-      back: function () { tone(300, 0.16, "sawtooth", 0.07); },
-      pass: function () { tone(330, 0.18, "sine", 0.1); },
-      turn: function () { tone(880, 0.1, "sine", 0.12); tone(1175, 0.14, "sine", 0.12, 0.09); },
-      ok: function () { tone(660, 0.12, "sine", 0.14); tone(990, 0.18, "sine", 0.14, 0.1); },
-      bad: function () { tone(190, 0.2, "sawtooth", 0.07); tone(150, 0.24, "sawtooth", 0.07, 0.12); },
-      win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.3, "triangle", 0.16, i * 0.12); }); }
+      draw: function () { whoosh(0.32); tone(620, 0.12, "triangle", 0.1, 0.22); tone(930, 0.16, "triangle", 0.09, 0.3); },
+      step: function () { tone(523, 0.1, "triangle", 0.13); tone(659, 0.1, "triangle", 0.12, 0.08); tone(784, 0.18, "triangle", 0.12, 0.16); },
+      back: function () { tone(440, 0.16, "sawtooth", 0.07, 0, 260); },
+      pass: function () { tone(392, 0.14, "sine", 0.11); tone(294, 0.2, "sine", 0.1, 0.12); },
+      stuck: function () { tone(330, 0.1, "square", 0.05); tone(262, 0.22, "square", 0.05, 0.1); },
+      skip: function () { whoosh(0.22); tone(700, 0.1, "sine", 0.08, 0.1); },
+      turn: function () { tone(880, 0.1, "sine", 0.12); tone(1175, 0.16, "sine", 0.12, 0.09); },
+      ok: function () { tone(660, 0.12, "sine", 0.14); tone(990, 0.2, "sine", 0.14, 0.1); },
+      bad: function () { tone(190, 0.2, "sawtooth", 0.07); tone(150, 0.26, "sawtooth", 0.07, 0.12); },
+      tick: function () { tone(1400, 0.03, "square", 0.03); },
+      win: function () {
+        [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.16, i * 0.1); });
+        [1047, 1319, 1568].forEach(function (f, i) { tone(f, 0.5, "sine", 0.12, 0.45 + i * 0.09); });
+      }
     };
-    function renderSound() { $("soundBtn").textContent = muted ? "🔇" : "🔊"; $("soundBtn").setAttribute("aria-pressed", muted ? "true" : "false"); }
+    function renderSound() {
+      var b = $("soundBtn");
+      b.textContent = muted ? "🔇" : "🔊";
+      b.setAttribute("aria-pressed", muted ? "true" : "false");
+    }
     $("soundBtn").addEventListener("click", function () {
       muted = !muted;
       try { localStorage.setItem("qp-muted", muted ? "1" : "0"); } catch (e) {}
       renderSound();
-      if (!muted) SFX.draw();
+      if (!muted) SFX.turn();
     });
     renderSound();
 
-    /* ---------- screens + helpers ---------- */
+    /* ---------- screens + toast ---------- */
     var SCREENS = ["screenHome", "screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
     function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); }); }
     var toastTimer = null;
@@ -352,307 +581,329 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(function () { t.classList.add("hidden"); }, 2600);
     }
-    function setMsg(id, msg, good) { var n = $(id); n.textContent = msg || ""; n.className = "qp-message" + (good === true ? " good" : good === false ? " bad" : ""); }
+    function setMsg(id, msg, state) { var n = $(id); n.textContent = msg || ""; n.className = "qp-msg" + (state === "good" ? " good" : state === "bad" ? " bad" : ""); }
 
-    /* ---------- the board (shared by offline and online) ---------- */
-    // view = { players:[{id,name,pos}], turnId, round, status, winnerId, current:{id,text,playerId}|null, log:[], message, me, inputAllowed }
-    var view = null;
-    var mode = null;          // "offline" | "online"
-    var pendingAi = null;     // AI result shown on the answering device
+    /* ---------- shared board state ---------- */
+    // view = { players:[{id,name,pos}], turnId, round, status, winnerId, current, log, message, me, isHost }
+    var view = null, mode = null, pendingAi = null, checking = false, answerText = "";
 
-    function renderBoard() {
+    function nameOf(id) {
+      var p = view && view.players.find(function (x) { return x.id === id; });
+      return p ? p.name : "Player";
+    }
+    function indexOf(id) {
+      var i = view ? view.players.findIndex(function (x) { return x.id === id; }) : 0;
+      return i < 0 ? 0 : i;
+    }
+
+    /* track: one lane per player, a token moves along 10 cells */
+    var lastPos = {};
+    function renderTrack() {
       var track = $("track");
       track.innerHTML = "";
+      var head = el("div", "qp-track-head");
+      head.appendChild(el("h3", "", "Race to the finish"));
+      head.appendChild(el("span", "qp-finishflag", "🏁 " + FINISH + " steps"));
+      track.appendChild(head);
+
+      var lanes = el("div", "qp-lanes");
       view.players.forEach(function (p, i) {
-        var row = el("div", "qp-track-row" + (p.id === view.turnId && view.status === "playing" ? " active" : ""));
-        var name = el("span", "qp-name", p.name + (p.id === view.me ? " (you)" : ""));
-        name.style.color = p.id === view.turnId ? COLORS[i % COLORS.length] : "";
-        var dots = el("div", "qp-dots");
-        for (var s = 1; s <= FINISH; s++) {
-          var d = el("span", "qp-dot" + (s <= p.pos ? " on" : "") + (s === FINISH ? " end" : ""));
-          dots.appendChild(d);
+        var active = p.id === view.turnId && view.status === "playing";
+        var lane = el("div", "qp-lane" + (active ? " active" : ""));
+        lane.appendChild(el("div", "qp-av", initials(p.name)));
+        lane.lastChild.style.background = colorAt(i);
+        var main = el("div", "qp-lane-main");
+        var top = el("div", "qp-lane-top");
+        top.appendChild(el("span", "n", p.name + (p.id === view.me ? " · you" : "")));
+        top.appendChild(el("span", "s", p.pos + " / " + FINISH));
+        main.appendChild(top);
+
+        var path = el("div", "qp-path");
+        path.appendChild(el("span", "fill"));
+        path.firstChild.style.width = (p.pos / FINISH * 100) + "%";
+        for (var s = 1; s < FINISH; s++) {
+          var c = el("span", "cell" + (s <= p.pos ? " hit" : ""));
+          c.style.left = "calc(9px + (100% - 18px) * " + (s / FINISH) + ")";
+          path.appendChild(c);
         }
-        row.appendChild(name); row.appendChild(dots); row.appendChild(el("span", "qp-pos", p.pos + " / " + FINISH));
-        track.appendChild(row);
+        var goal = el("span", "goal", "🏁");
+        path.appendChild(goal);
+        var tok = el("span", "tok");
+        tok.style.background = colorAt(i);
+        tok.style.left = "calc(9px + (100% - 18px) * " + (p.pos / FINISH) + ")";
+        tok.title = p.name;
+        path.appendChild(tok);
+        if (lastPos[p.id] !== undefined && lastPos[p.id] !== p.pos) {
+          setTimeout(function () { tok.classList.add("bump"); setTimeout(function () { tok.classList.remove("bump"); }, 520); }, 620);
+        }
+        lastPos[p.id] = p.pos;
+        main.appendChild(path);
+        lane.appendChild(main);
+        lanes.appendChild(lane);
       });
+      track.appendChild(lanes);
+
+      var hint = el("div", "qp-turnhint");
+      if (view.status === "finished") hint.textContent = "Game over";
+      else if (view.turnId === view.me) hint.textContent = "🎯 It's your turn";
+      else hint.textContent = "⏳ " + nameOf(view.turnId) + "'s turn";
+      track.appendChild(hint);
+
+      var log = el("p", "qp-log");
+      (view.log || []).slice(-4).forEach(function (line) { log.appendChild(el("span", "", line)); });
+      track.appendChild(log);
+    }
+
+    /* card area */
+    function renderCard() {
+      var area = $("cardArea");
+      area.innerHTML = "";
+      if (view.status === "finished") return;
+
+      if (!view.current) {
+        var idle = el("div", "qp-deck");
+        ["p1", "p2", "p3"].forEach(function (k) { idle.appendChild(el("div", "pile " + k)); });
+        var top = el("div", "pile p3");
+        top.appendChild(el("div", "pattern", "?"));
+        idle.appendChild(top);
+        area.appendChild(idle);
+        var msg = el("div", "qp-idle");
+        msg.style.position = "absolute";
+        msg.style.inset = "0";
+        msg.style.display = "grid";
+        msg.style.placeItems = "center";
+        msg.style.pointerEvents = "none";
+        msg.appendChild(el("div", "big", view.turnId === view.me || mode === "offline" ? "Your turn" : nameOf(view.turnId) + "'s turn"));
+        msg.appendChild(el("p", "", view.message || "Draw a card to begin."));
+        idle.appendChild(msg);
+        return;
+      }
+
+      var isMove = MOVE_TEXT.indexOf(view.current.text) !== -1;
+      var owner = view.current.playerId;
+      var card = el("div", "qp-card" + (isMove ? " move" : ""));
+      var top2 = el("div", "qp-card-top");
+      top2.appendChild(el("span", "qp-chip", isMove ? "⚡ Movement" : "💬 Question"));
+      top2.appendChild(el("span", "qp-num", isMove ? "→" : String(QUESTIONS.indexOf(view.current.text) + 1)));
+      card.appendChild(top2);
+
+      if (isMove) {
+        card.appendChild(el("div", "qp-move-art", view.current.text.indexOf("forward") !== -1 ? "🚀" : "🐢"));
+        card.appendChild(el("p", "qp-question", view.current.text));
+      } else {
+        card.appendChild(el("p", "qp-question", view.current.text));
+      }
+
+      var who = el("div", "qp-who");
+      var av = el("span", "av", initials(nameOf(owner)));
+      av.style.background = colorAt(indexOf(owner));
+      who.appendChild(av);
+      who.appendChild(document.createTextNode(nameOf(owner) + (owner === view.me ? " answers" : " answers")));
+      card.appendChild(who);
+      card.appendChild(el("div", "qp-card-foot", owner === view.me || mode === "offline"
+        ? "Answer out loud in class, then choose an option."
+        : "Everyone listens. " + nameOf(owner) + " answers."));
+      area.appendChild(card);
+
+      if (mode === "online" && owner === view.me && !isMove) {
+        renderAnswerBox(card);
+      }
+    }
+
+    /* footer actions */
+    function renderFooter() {
+      var f = $("gameFooter");
+      f.innerHTML = "";
+      if (view.status === "finished") return;
+
+      var myTurn = view.turnId === view.me;
+      if (!view.current) {
+        var draw = btn(myTurn ? "Draw a card" : "Waiting for " + nameOf(view.turnId), "qp-draw", onDraw, !myTurn, "🃏");
+        f.appendChild(draw);
+        return;
+      }
+      if (view.current.playerId !== view.me && mode === "online") {
+        var w = el("div", "qp-wait");
+        w.appendChild(el("span", "", "Waiting for " + nameOf(view.current.playerId) + " to answer"));
+        w.appendChild(el("span", "dots"));
+        f.appendChild(w);
+        return;
+      }
+      var canAnswer = mode === "offline" || (pendingAi && pendingAi.accepted);
+      var row = el("div", "qp-actions");
+      row.appendChild(btn("Answered", "ok", onAnswered, !canAnswer, "✓"));
+      row.appendChild(btn("Pass", "ghost", function () { onResolve("pass"); }, false, "⤳"));
+      row.appendChild(btn("Skip", "soft", function () { onResolve("skip"); }, false, "↻"));
+      row.appendChild(btn("I'm stuck", "warn", function () { onResolve("stuck"); }, false, "🤔"));
+      f.appendChild(row);
+    }
+
+    function renderBoard() {
+      renderTrack();
       renderCard();
       renderFooter();
     }
 
-    function renderCard() {
-      var area = $("cardArea");
-      area.innerHTML = "";
-      if (view.status === "finished") { area.appendChild(renderEnd()); return; }
-
-      var turnName = nameOf(view.turnId);
-      var panel = el("div", "qp-card");
-      if (view.current) {
-        var isMove = MOVE_TEXT.indexOf(view.current.text) !== -1;
-        panel.appendChild(el("div", "qp-kicker", "Question · round " + view.round));
-        panel.appendChild(el("div", "qp-who", view.current.playerName ? view.current.playerName + "'s question" : turnName + "'s question"));
-        panel.appendChild(el("p", "qp-question", view.current.text));
-        panel.appendChild(el("p", "qp-message", view.current.playerId === view.me ? "Answer it, then choose an option below." : "Everyone listens. " + nameOf(view.current.playerId) + " answers."));
-      } else {
-        panel.appendChild(el("div", "qp-empty", "🃏"));
-        panel.appendChild(el("p", "qp-question", view.turnId === view.me || mode === "offline" ? "Your turn" : turnName + "'s turn"));
-        panel.appendChild(el("p", "qp-message", view.message || "Draw a card to begin."));
+    /* win screen with confetti */
+    function renderWin() {
+      var overlay = el("div", "qp-win");
+      var card = el("div", "qp-win-card");
+      var conf = el("div", "qp-confetti");
+      for (var i = 0; i < 60; i++) {
+        var p = el("i");
+        p.style.left = Math.random() * 100 + "%";
+        p.style.background = CONFETTI[i % CONFETTI.length];
+        p.style.animationDuration = (2.4 + Math.random() * 2.2) + "s";
+        p.style.animationDelay = (Math.random() * 0.8) + "s";
+        p.style.setProperty("--dx", (Math.random() * 120 - 60) + "px");
+        conf.appendChild(p);
       }
-      if (view.log && view.log.length) panel.appendChild(el("p", "qp-log", view.log.slice(-3).join("  ·  ")));
-      area.appendChild(panel);
+      card.appendChild(conf);
+      card.appendChild(el("div", "qp-trophy", "🏆"));
+      card.appendChild(el("h2", "", nameOf(view.winnerId) + " wins!"));
+      card.appendChild(el("p", "qp-muted", "Great game everyone. Check the final track below."));
 
-      if (view.current && view.current.playerId === view.me && mode === "online") renderAnswerBox(panel);
-    }
-
-    function renderFooter() {
-      var f = $("gameFooter");
-      f.innerHTML = "";
-      if (view.status === "finished") {
-        f.appendChild(btn(mode === "online" && !view.isHost ? "Waiting for the host…" : "Play again", "", playAgain, mode === "online" && !view.isHost));
-        f.appendChild(btn("Back to menu", "ghost", goMenu));
-        return;
-      }
-      var myTurn = view.turnId === view.me;
-      if (!view.current) {
-        f.appendChild(btn("🃏 Draw a card", "", onDraw, !myTurn));
-        f.appendChild(el("span", "qp-muted", myTurn ? "" : "Waiting for " + nameOf(view.turnId) + "."));
-        return;
-      }
-      if (view.current.playerId !== view.me && mode === "online") {
-        f.appendChild(el("span", "qp-muted", "Waiting for " + nameOf(view.current.playerId) + " to answer."));
-        return;
-      }
-      // Offline: the current player answers in real life and then taps one option
-      var canAnswer = mode === "offline" || (mode === "online" && pendingAi && pendingAi.accepted);
-      var row = el("div", "qp-actions");
-      row.appendChild(btn("✓ Answered", "ok", onAnswered, !canAnswer));
-      row.appendChild(btn("Pass", "ghost", function () { onResolve("pass"); }));
-      row.appendChild(btn("Skip", "ghost", function () { onResolve("skip"); }));
-      row.appendChild(btn("I'm stuck", "warn", function () { onResolve("stuck"); }));
-      f.appendChild(row);
-    }
-
-    function nameOf(id) {
-      var p = view.players.find(function (x) { return x.id === id; });
-      return p ? p.name : "Player";
-    }
-
-    function renderEnd() {
-      var wrap = el("div", "qp-card");
-      var winner = nameOf(view.winnerId);
-      wrap.appendChild(el("div", "qp-empty", "🏆"));
-      wrap.appendChild(el("p", "qp-question", winner + " wins!"));
       var list = el("div", "qp-podium");
-      var sorted = view.players.slice().sort(function (a, b) { return b.pos - a.pos; });
-      sorted.forEach(function (p, i) {
+      view.players.slice().sort(function (a, b) { return b.pos - a.pos; }).forEach(function (p, i) {
         var r = el("div", "qp-rank" + (i === 0 ? " first" : ""));
         r.appendChild(el("span", "pos", String(i + 1)));
-        r.appendChild(el("span", "", p.name));
-        r.appendChild(el("span", "qp-pos", p.pos + " steps"));
+        r.appendChild(el("span", "nm", p.name));
+        r.appendChild(el("span", "steps", p.pos + " steps"));
         list.appendChild(r);
       });
-      wrap.appendChild(list);
-      return wrap;
+      card.appendChild(list);
+
+      var actions = el("div", "qp-win-actions");
+      var canAgain = mode === "offline" || (view.isHost);
+      actions.appendChild(btn(mode === "online" && !view.isHost ? "Waiting for host…" : "Play again", "", playAgain, mode === "online" && !view.isHost, "↺"));
+      actions.appendChild(btn("Menu", "ghost", goMenu, false, "⌂"));
+      card.appendChild(actions);
+      overlay.appendChild(card);
+      $("screenGame").appendChild(overlay);
+      SFX.win();
     }
 
-    /* ---------- offline game (runs in the browser, same rules as the server) ---------- */
-    var off = null;
+    function renderAll() {
+      renderBoard();
+      document.querySelectorAll(".qp-win").forEach(function (n) { n.remove(); });
+      if (view.status === "finished") renderWin();
+    }
 
+    /* ---------- offline (same rules as the server) ---------- */
+    var off = null;
     function offlineStart(names) {
       mode = "offline";
       off = { names: names, pos: names.map(function () { return 0; }), seen: names.map(function () { return []; }),
               turn: 0, round: 1, current: null, status: "playing", winner: null, log: [], message: "Draw a card to begin." };
+      lastPos = {};
       syncOfflineView();
       showPassScreen();
       show("screenGame");
     }
-
     function syncOfflineView() {
       view = {
         players: off.names.map(function (n, i) { return { id: "o" + i, name: n, pos: off.pos[i] }; }),
         turnId: "o" + off.turn, round: off.round, status: off.status,
         winnerId: off.winner === null ? null : "o" + off.winner,
-        current: off.current ? { id: off.current.id, text: off.current.text, playerId: "o" + off.turn, playerName: off.names[off.turn] } : null,
+        current: off.current ? { id: off.current.id, text: off.current.text, playerId: "o" + off.turn } : null,
         log: off.log, message: off.message, me: "o" + off.turn, isHost: true
       };
-      renderBoard();
+      renderAll();
     }
-
     function offlineAdvance() {
       off.turn = (off.turn + 1) % off.names.length;
       if (off.turn === 0) off.round += 1;
       off.current = null;
     }
-
-    function offlineCheckWin(i) {
-      if (off.pos[i] >= FINISH) { off.status = "finished"; off.winner = i; off.current = null; off.message = "We have a winner!"; SFX.win(); return true; }
-      return false;
+    function offlineWin(i) {
+      if (off.pos[i] < FINISH) return false;
+      off.status = "finished"; off.winner = i; off.current = null; off.message = "We have a winner!";
+      return true;
     }
-
     function offlineDraw() {
-      var i = off.turn;
-      var seen = off.seen[i];
-      var free = [];
+      var i = off.turn, seen = off.seen[i], free = [];
       QUESTIONS.forEach(function (q, n) { if (seen.indexOf(n) === -1) free.push({ id: n, text: q, move: 0 }); });
       MOVE_TEXT.forEach(function (t, n) { free.push({ id: "m" + n, text: t, move: n === 0 ? 1 : -1 }); });
       var card = free[Math.floor(Math.random() * free.length)];
       if (card.move !== 0) {
         off.pos[i] = Math.max(0, off.pos[i] + card.move);
         off.log.push(off.names[i] + ": " + card.text);
-        SFX.step();
-        if (offlineCheckWin(i)) return syncOfflineView();
+        if (card.move > 0) SFX.step(); else SFX.back();
+        if (offlineWin(i)) return syncOfflineView();
         offlineAdvance();
         off.message = "Next player, draw a card.";
         showPassScreenIfNeeded();
         return syncOfflineView();
       }
       off.current = card;
-      off.message = "Answer the question, then choose an option.";
+      off.message = "Answer out loud, then choose an option.";
       SFX.draw();
       syncOfflineView();
     }
-
     function offlineResolve(outcome) {
-      var i = off.turn;
-      var card = off.current;
+      var i = off.turn, card = off.current;
       if (!card) return;
       if (off.seen[i].indexOf(card.id) === -1) off.seen[i].push(card.id);
       if (outcome === "answered") {
         off.pos[i] += 1;
         off.log.push(off.names[i] + " answered.");
         SFX.ok();
-        if (offlineCheckWin(i)) return syncOfflineView();
+        if (offlineWin(i)) return syncOfflineView();
         offlineAdvance();
         off.message = "Next player, draw a card.";
       } else if (outcome === "skip") {
         off.log.push(off.names[i] + " skipped.");
+        SFX.skip();
         off.current = null;
         var left = QUESTIONS.filter(function (q, n) { return off.seen[i].indexOf(n) === -1; });
         if (left.length === 0) { offlineAdvance(); off.message = "No questions left for you."; }
         else { return offlineDraw(); }
       } else {
         off.log.push(off.names[i] + (outcome === "pass" ? " passed." : " couldn't answer."));
-        SFX.pass();
+        if (outcome === "pass") SFX.pass(); else SFX.stuck();
         offlineAdvance();
         off.message = "Next player, draw a card.";
       }
       showPassScreenIfNeeded();
       syncOfflineView();
     }
-
     var lastOfflineTurn = -1;
     function showPassScreenIfNeeded() {
       if (off.status !== "playing") return;
       if (off.turn !== lastOfflineTurn) { lastOfflineTurn = off.turn; showPassScreen(); }
     }
     function showPassScreen() {
-      document.querySelectorAll(".qp-pass-screen").forEach(function (n) { n.remove(); });
-      var cover = el("div", "qp-pass-screen");
-      cover.appendChild(el("div", "qp-kicker", "Pass the device"));
-      cover.appendChild(el("h2", "", nameOf("o" + off.turn) + ", your turn"));
-      cover.appendChild(el("p", "qp-muted", "Only " + nameOf("o" + off.turn) + " should look at the screen."));
-      var b = btn("I'm ready", "", function () { cover.remove(); SFX.turn(); });
-      cover.appendChild(b);
+      document.querySelectorAll(".qp-cover").forEach(function (n) { n.remove(); });
+      var name = nameOf("o" + off.turn);
+      var idx = off.turn;
+      var cover = el("div", "qp-cover");
+      var inner = el("div", "qp-cover-inner");
+      inner.appendChild(el("div", "kick", "Pass the device"));
+      var av = el("div", "qp-av", initials(name));
+      av.style.background = colorAt(idx);
+      inner.appendChild(av);
+      inner.appendChild(el("h2", "", name + ", your turn"));
+      inner.appendChild(el("p", "", "Only " + name + " should look at the screen."));
+      inner.appendChild(btn("I'm ready", "", function () { cover.remove(); SFX.turn(); }));
+      cover.appendChild(inner);
       $("screenGame").appendChild(cover);
       SFX.turn();
     }
 
     /* ---------- online ---------- */
     var socket = null, accessToken = null, myId = null, room = null, roomState = null;
-    var answerText = "";
     var recognition = null, listening = false;
-    var checking = false;
-
-    function setup() {
-      renderOfflineSetup();
-    }
-
-    var countChoice = 2;
-    function renderOfflineSetup() {
-      var opts = $("countOpts");
-      opts.innerHTML = "";
-      [2, 3, 4].forEach(function (n) {
-        var b = el("button", "qp-opt" + (n === countChoice ? " on" : ""), n + " players");
-        b.type = "button";
-        b.addEventListener("click", function () { countChoice = n; renderOfflineSetup(); });
-        opts.appendChild(b);
-      });
-      var names = $("nameInputs");
-      var prev = Array.prototype.map.call(names.querySelectorAll("input"), function (i) { return i.value; });
-      names.innerHTML = "";
-      for (var i = 0; i < countChoice; i++) {
-        var inp = el("input", "qp-input");
-        inp.placeholder = "Player " + (i + 1) + " name";
-        inp.maxLength = 18;
-        inp.value = prev[i] || "";
-        inp.setAttribute("aria-label", "Player " + (i + 1) + " name");
-        names.appendChild(inp);
-      }
-    }
-
-    $("offlineStart").addEventListener("click", function () {
-      var inputs = $("nameInputs").querySelectorAll("input");
-      var names = Array.prototype.map.call(inputs, function (i, n) { return i.value.trim() || ("Player " + (n + 1)); });
-      var clean = names.filter(function (n, i, a) { return a.indexOf(n) === i; });
-      if (clean.length !== names.length) { toast("Each player needs a different name.", true); return; }
-      SFX.turn();
-      offlineStart(names);
-    });
-    $("offlineBack").addEventListener("click", function () { show("screenHome"); });
-
-    $("modeOffline").addEventListener("click", function () { mode = "offline"; renderOfflineSetup(); show("screenOfflineSetup"); });
-    $("modeOnline").addEventListener("click", function () {
-      mode = "online";
-      if (!accessToken) { show("screenLogin"); return; }
-      show("screenOnlineHome");
-      connectIfNeeded();
-    });
-
-    function playAgain() {
-      if (mode === "offline") { offlineStart(off.names); return; }
-      // The finished room goes back to the lobby first, then the host starts a new game
-      socket.emit("game:backToLobby", {}, function () {
-        socket.emit("qp:start", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
-      });
-    }
-    function goMenu() {
-      if (mode === "online" && room) {
-        socket.emit("room:leave", {}, function () {});
-        room = null; roomState = null;
-      }
-      mode = null; view = null;
-      show("screenHome");
-    }
-    function onDraw() {
-      if (mode === "offline") return offlineDraw();
-      setPending(null);
-      socket.emit("qp:draw", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
-    }
-    function onResolve(outcome) {
-      if (mode === "offline") return offlineResolve(outcome);
-      pendingAi = null;
-      answerText = "";
-      socket.emit("qp:resolve", { outcome: outcome }, function (res) { if (res && res.ok === false) toast(res.error, true); });
-    }
-    function onAnswered() {
-      if (mode === "offline") return offlineResolve("answered");
-      // Online: only after the AI accepted the answer
-      if (!pendingAi || !pendingAi.accepted) { toast("Check your answer first.", true); return; }
-      pendingAi = null;
-      answerText = "";
-      socket.emit("qp:resolve", { outcome: "answered" }, function (res) { if (res && res.ok === false) toast(res.error, true); });
-    }
-
-    function setPending(v) { pendingAi = v; }
 
     /* answer box: type or speak, then the AI check */
-    function renderAnswerBox(panel) {
+    function renderAnswerBox(card) {
+      var wrap = el("div", "qp-answer");
       if (pendingAi && pendingAi.accepted) {
-        panel.appendChild(renderAiResult(pendingAi));
+        wrap.appendChild(renderVerdict(pendingAi));
+        card.appendChild(wrap);
         return;
       }
-      var wrap = el("div", "qp-ai");
-      var row = el("div", "qp-row");
-      var ta = el("textarea", "qp-input qp-grow");
+      var row = el("div", "qp-answer-row");
+      var ta = el("textarea", "qp-input");
       ta.placeholder = "Type your answer, or tap the mic and speak…";
       ta.value = answerText;
       ta.setAttribute("aria-label", "Your answer");
@@ -667,29 +918,36 @@
         row.appendChild(mic);
       }
       wrap.appendChild(row);
-      if (!speechOk) wrap.appendChild(el("p", "qp-muted", "Speech input works in Chrome, Edge and Safari. You can type instead."));
-      if (pendingAi && !pendingAi.accepted) wrap.appendChild(renderAiResult(pendingAi));
-      var check = btn(checking ? "Checking…" : "Check my answer", "", function () { checkAnswer(ta.value); }, checking);
-      wrap.appendChild(check);
-      panel.appendChild(wrap);
+      if (!speechOk) wrap.appendChild(el("div", "qp-note", "Speech input works in Chrome, Edge and Safari. You can type instead."));
+      if (pendingAi && !pendingAi.accepted) wrap.appendChild(renderVerdict(pendingAi));
+      wrap.appendChild(btn(checking ? "Checking your answer…" : "Check my answer", "block", function () { checkAnswer(ta.value); }, checking, "✨"));
+      card.appendChild(wrap);
     }
 
-    function renderAiResult(r) {
+    function renderVerdict(r) {
       var box = el("div", "qp-ai");
-      box.appendChild(el("div", "qp-ai-head " + (r.accepted ? "ok" : "no"), r.accepted ? "✅ Accepted · " + r.feedback : "❌ Not yet · " + r.feedback));
-      (r.mistakes || []).forEach(function (m) {
-        var c = el("div", "qp-mistake");
-        var line = el("div");
-        if (m.wrong) { var w = el("span", "wrong", m.wrong); line.appendChild(w); line.appendChild(document.createTextNode("  →  ")); }
-        line.appendChild(el("span", "fix", m.fix || ""));
-        c.appendChild(line);
-        if (m.tip) c.appendChild(el("div", "tip", "Tip: " + m.tip));
-        box.appendChild(c);
-      });
+      var v = el("div", "qp-verdict " + (r.accepted ? "ok" : "no"));
+      v.appendChild(el("span", "vi", r.accepted ? "✓" : "!"));
+      var t = el("span", "", (r.accepted ? "Accepted. " : "Not yet. ") + (r.feedback || ""));
+      v.appendChild(t);
+      box.appendChild(v);
+      if (r.mistakes && r.mistakes.length) {
+        var list = el("div", "qp-mistakes");
+        r.mistakes.forEach(function (m) {
+          var c = el("div", "qp-mistake");
+          var line = el("div");
+          if (m.wrong) { line.appendChild(el("span", "w", m.wrong)); line.appendChild(document.createTextNode("  →  ")); }
+          line.appendChild(el("span", "f", m.fix || ""));
+          c.appendChild(line);
+          if (m.tip) c.appendChild(el("div", "t", "💡 " + m.tip));
+          list.appendChild(c);
+        });
+        box.appendChild(list);
+      }
       if (r.accepted) {
-        box.appendChild(btn("Mark as answered ✓", "ok block", onAnswered));
+        box.appendChild(btn("Mark as answered", "ok block", onAnswered, false, "✓"));
       } else {
-        box.appendChild(el("p", "qp-muted", "Fix the mistakes and check again, or choose an option below."));
+        box.appendChild(el("div", "qp-note", "Fix the mistakes and check again, or choose an option below."));
       }
       return box;
     }
@@ -701,7 +959,7 @@
       if (!q) return;
       checking = true;
       answerText = answer;
-      renderBoard();
+      renderCard(); renderFooter();
       fetch(SERVER_URL + "/api/question-pickup/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -709,15 +967,19 @@
       }).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
         .then(function (res) {
           checking = false;
-          if (!res.data || res.data.ok === false) { toast((res.data && res.data.error) || "The AI could not check this answer.", true); renderBoard(); return; }
+          if (!res.data || res.data.ok === false) {
+            toast((res.data && res.data.error) || "The AI could not check this answer.", true);
+            renderCard(); renderFooter();
+            return;
+          }
           pendingAi = { accepted: res.data.accepted === true, feedback: res.data.feedback || "", mistakes: res.data.mistakes || [] };
           if (pendingAi.accepted) SFX.ok(); else SFX.bad();
-          renderBoard();
+          renderCard(); renderFooter();
         })
         .catch(function () {
           checking = false;
           toast("Could not reach the AI. Check your connection and try again.", true);
-          renderBoard();
+          renderCard(); renderFooter();
         });
     }
 
@@ -736,14 +998,198 @@
         ta.value = (base + said).trim();
         answerText = ta.value;
       };
-      recognition.onend = function () { listening = false; renderBoard(); };
-      recognition.onerror = function () { listening = false; toast("Could not hear you. Try again or type.", true); renderBoard(); };
+      recognition.onend = function () { listening = false; renderCard(); };
+      recognition.onerror = function () { listening = false; toast("Could not hear you. Try again or type.", true); renderCard(); };
       listening = true;
       try { recognition.start(); } catch (e) { listening = false; }
-      renderBoard();
+      renderCard();
     }
 
-    /* auth + socket (same pattern as the other online games) */
+    function onDraw() {
+      SFX.tick();
+      if (mode === "offline") return offlineDraw();
+      pendingAi = null;
+      socket.emit("qp:draw", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function onResolve(outcome) {
+      if (mode === "offline") return offlineResolve(outcome);
+      pendingAi = null;
+      answerText = "";
+      socket.emit("qp:resolve", { outcome: outcome }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function onAnswered() {
+      if (mode === "offline") return offlineResolve("answered");
+      if (!pendingAi || !pendingAi.accepted) { toast("Check your answer first.", true); return; }
+      pendingAi = null;
+      answerText = "";
+      socket.emit("qp:resolve", { outcome: "answered" }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function playAgain() {
+      if (mode === "offline") { offlineStart(off.names); return; }
+      socket.emit("game:backToLobby", {}, function () {
+        socket.emit("qp:start", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+      });
+    }
+    function goMenu() {
+      if (mode === "online" && room && socket && socket.connected) {
+        socket.emit("room:leave", {}, function () {});
+        room = null; roomState = null;
+      }
+      mode = null; view = null; pendingAi = null; answerText = "";
+      show("screenHome");
+    }
+
+    /* offline setup */
+    var countChoice = 2;
+    function renderOfflineSetup() {
+      var opts = $("countOpts");
+      opts.innerHTML = "";
+      [2, 3, 4].forEach(function (n) {
+        var b = el("button", n === countChoice ? "on" : "", n + " players");
+        b.type = "button";
+        b.addEventListener("click", function () { countChoice = n; renderOfflineSetup(); });
+        opts.appendChild(b);
+      });
+      var names = $("nameInputs");
+      var prev = Array.prototype.map.call(names.querySelectorAll("input"), function (i) { return i.value; });
+      names.innerHTML = "";
+      for (var i = 0; i < countChoice; i++) {
+        var wrap = el("div", "qp-namefield");
+        var sw = el("span", "sw");
+        sw.style.background = colorAt(i);
+        var inp = el("input", "qp-input");
+        inp.placeholder = "Player " + (i + 1) + " name";
+        inp.maxLength = 18;
+        inp.value = prev[i] || "";
+        inp.setAttribute("aria-label", "Player " + (i + 1) + " name");
+        wrap.appendChild(sw); wrap.appendChild(inp);
+        names.appendChild(wrap);
+      }
+    }
+    $("offlineStart").addEventListener("click", function () {
+      var inputs = $("nameInputs").querySelectorAll("input");
+      var names = Array.prototype.map.call(inputs, function (i, n) { return i.value.trim() || ("Player " + (n + 1)); });
+      var unique = names.filter(function (n, i, a) { return a.indexOf(n) === i; });
+      if (unique.length !== names.length) { toast("Each player needs a different name.", true); return; }
+      offlineStart(names);
+    });
+    $("offlineBack").addEventListener("click", function () { show("screenHome"); });
+    $("modeOffline").addEventListener("click", function () { mode = "offline"; renderOfflineSetup(); show("screenOfflineSetup"); });
+    $("modeOnline").addEventListener("click", function () {
+      mode = "online";
+      if (!accessToken) { show("screenLogin"); return; }
+      show("screenOnlineHome");
+      connectIfNeeded();
+    });
+
+    /* socket + room */
+    function connectIfNeeded() {
+      if (socket) { if (!socket.connected) socket.connect(); return; }
+      setConn("", "Connecting…");
+      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["polling", "websocket"] });
+      socket.on("connect", function () { setConn("live", "Connected"); });
+      socket.on("disconnect", function () { setConn("err", "Disconnected"); });
+      socket.on("server:hello", function (d) {
+        if (d && d.player) myId = d.player.id;
+        if (!(d && d.features && d.features.indexOf("question-pickup") > -1)) setMsg("onlineHomeMsg", "The game server needs an update before online play.", "bad");
+      });
+      socket.on("room:update", function (r) { applyRoom(r); });
+      socket.on("room:error", function (d) { toast(d && d.error ? d.error : "Something went wrong.", true); });
+    }
+    function setConn(state, text) {
+      var b = $("connBadge");
+      b.classList.remove("hidden");
+      b.className = "qp-pill" + (state ? " " + state : "");
+      b.innerHTML = "";
+      b.appendChild(el("span", "dot"));
+      b.appendChild(el("span", "lbl", text));
+    }
+
+    function applyRoom(r) {
+      room = r;
+      var g = r && r.game && r.game.type === "question-pickup" ? r.game : null;
+      if (!g || r.status === "lobby") {
+        roomState = null;
+        renderLobby();
+        show("screenLobby");
+        return;
+      }
+      var prev = roomState;
+      roomState = g;
+      view = {
+        players: g.playerIds.map(function (id) { return { id: id, name: g.names[id] || "Player", pos: g.positions[id] || 0 }; }),
+        turnId: g.turnId, round: g.round, status: g.status, winnerId: g.winnerId,
+        current: g.current ? { id: g.current.id, text: g.current.text, playerId: g.current.playerId } : null,
+        log: g.log || [], message: g.message, me: myId, isHost: r.hostId === myId
+      };
+      if (prev && prev.current && (!g.current || g.current.id !== prev.current.id)) { pendingAi = null; answerText = ""; }
+      if (g.turnId === myId && (!prev || prev.turnId !== myId) && g.status === "playing") { SFX.turn(); toast("Your turn!"); }
+      if (g.status === "finished" && (!prev || prev.status !== "finished")) { /* win sound is played by renderWin */ }
+      show("screenGame");
+      renderAll();
+    }
+
+    function renderLobby() {
+      $("roomCode").textContent = room ? room.code : "------";
+      var ps = room ? room.players : [];
+      $("playerCount").textContent = "Players · " + ps.length + " of 4";
+      var list = $("lobbyPlayers");
+      list.innerHTML = "";
+      ps.forEach(function (p, i) {
+        var row = el("div", "qp-player");
+        var av = el("div", "qp-av", initials(p.displayName || p.username));
+        av.style.background = colorAt(i);
+        row.appendChild(av);
+        row.appendChild(el("span", "nm", (p.displayName || p.username || "Player") + (p.id === myId ? " (you)" : "")));
+        if (room.hostId === p.id) row.appendChild(el("span", "qp-host", "HOST"));
+        list.appendChild(row);
+      });
+      for (var k = ps.length; k < 2; k++) {
+        list.appendChild(el("div", "qp-player qp-empty-seat", "Waiting for a player…"));
+      }
+      var host = room && room.hostId === myId;
+      $("startOnlineBtn").disabled = !host || ps.length < 2;
+      $("startOnlineBtn").textContent = host ? "Start game →" : "Waiting for host…";
+      $("lobbyHint").textContent = host
+        ? (ps.length < 2 ? "Share the code. You need 2 to 4 players to start." : "Everyone is in? Start the game.")
+        : "The host starts the game when everyone has joined.";
+    }
+
+    $("createBtn").addEventListener("click", function () {
+      if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", "bad"); return; }
+      socket.emit("room:create", { gameType: "question-pickup" }, function (res) {
+        if (res && res.ok === false) setMsg("onlineHomeMsg", res.error, "bad");
+        else if (res && res.room) applyRoom(res.room);
+      });
+    });
+    function joinByCode(code) {
+      var c = String(code || "").trim().toUpperCase();
+      if (!c) { setMsg("onlineHomeMsg", "Enter the room code.", "bad"); return; }
+      if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", "bad"); return; }
+      socket.emit("room:join", { code: c }, function (res) {
+        if (res && res.ok === false) setMsg("onlineHomeMsg", res.error || "Could not join.", "bad");
+        else if (res && res.room) applyRoom(res.room);
+      });
+    }
+    $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
+    $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
+    $("startOnlineBtn").addEventListener("click", function () {
+      socket.emit("qp:start", {}, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, "bad"); });
+    });
+    $("leaveLobbyBtn").addEventListener("click", function () {
+      socket.emit("room:leave", {}, function () { room = null; roomState = null; show("screenOnlineHome"); });
+    });
+
+    $("backBtn").addEventListener("click", function (e) {
+      if (mode === "online" && room && socket && socket.connected) {
+        e.preventDefault();
+        if (!window.confirm("Leave this room and go back to Multiplayer?")) return;
+        socket.emit("room:leave", {}, function () { location.href = "/multiplayer/"; });
+        setTimeout(function () { location.href = "/multiplayer/"; }, 800);
+      }
+    });
+
+    /* auth (same pattern as the other online games) */
     async function getAccessToken(force) {
       if (!window.LAAuth) return null;
       if (typeof window.LAAuth.getAccessToken === "function") return await window.LAAuth.getAccessToken(force);
@@ -763,7 +1209,6 @@
       }
       return null;
     }
-
     async function ensureSession() {
       if (window.LAAuth && typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
       if (!window.LAAuth) return false;
@@ -774,105 +1219,9 @@
       return !!accessToken;
     }
 
-    function connectIfNeeded() {
-      if (socket) { if (!socket.connected) socket.connect(); return; }
-      $("connBadge").classList.remove("hidden");
-      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["polling", "websocket"] });
-      socket.on("connect", function () { $("connBadge").className = "qp-conn live"; $("connBadge").textContent = "Connected"; });
-      socket.on("disconnect", function () { $("connBadge").className = "qp-conn err"; $("connBadge").textContent = "Disconnected"; });
-      socket.on("server:hello", function (d) {
-        if (d && d.player) myId = d.player.id;
-        if (!(d && d.features && d.features.indexOf("question-pickup") > -1)) setMsg("onlineHomeMsg", "The game server needs an update before online play.", false);
-      });
-      socket.on("room:update", function (r) { applyRoom(r); });
-      socket.on("room:error", function (d) { toast(d && d.error ? d.error : "Something went wrong.", true); });
-    }
-
-    function applyRoom(r) {
-      room = r;
-      var g = r && r.game && r.game.type === "question-pickup" ? r.game : null;
-      if (!g || r.status === "lobby") {
-        roomState = null;
-        renderLobby();
-        show("screenLobby");
-        return;
-      }
-      var prev = roomState;
-      roomState = g;
-      view = {
-        players: g.playerIds.map(function (id, i) {
-          return { id: id, name: g.names[id] || "Player", pos: g.positions[id] || 0 };
-        }),
-        turnId: g.turnId, round: g.round, status: g.status, winnerId: g.winnerId,
-        current: g.current ? { id: g.current.id, text: g.current.text, playerId: g.current.playerId, playerName: g.names[g.current.playerId] } : null,
-        log: g.log || [], message: g.message, me: myId, isHost: r.hostId === myId
-      };
-      if (prev && prev.current && (!g.current || g.current.id !== prev.current.id)) { pendingAi = null; answerText = ""; }
-      if (g.turnId === myId && (!prev || prev.turnId !== myId) && g.status === "playing") { SFX.turn(); toast("Your turn!"); }
-      if (g.status === "finished" && (!prev || prev.status !== "finished")) SFX.win();
-      show("screenGame");
-      renderBoard();
-    }
-
-    function renderLobby() {
-      $("roomCode").textContent = room ? room.code : "------";
-      var ps = room ? room.players : [];
-      $("playerCount").textContent = "Players (" + ps.length + " / 4)";
-      var list = $("lobbyPlayers");
-      list.innerHTML = "";
-      ps.forEach(function (p) {
-        var r = el("div", "qp-rank");
-        r.appendChild(el("span", "pos", (p.displayName || p.username || "?").slice(0, 1).toUpperCase()));
-        r.appendChild(el("span", "", (p.displayName || p.username || "Player") + (p.id === myId ? " (you)" : "")));
-        if (room.hostId === p.id) r.appendChild(el("span", "qp-pos", "HOST"));
-        list.appendChild(r);
-      });
-      var host = room && room.hostId === myId;
-      $("startOnlineBtn").disabled = !host || ps.length < 2;
-      $("startOnlineBtn").textContent = host ? "Start game" : "Waiting for host…";
-      $("lobbyHint").textContent = host
-        ? (ps.length < 2 ? "Share the code. You need 2 to 4 players to start." : "Everyone has joined? Start the game.")
-        : "The host starts the game.";
-    }
-
-    $("createBtn").addEventListener("click", function () {
-      if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", false); return; }
-      socket.emit("room:create", { gameType: "question-pickup" }, function (res) {
-        if (res && res.ok === false) setMsg("onlineHomeMsg", res.error, false);
-        else if (res && res.room) applyRoom(res.room);
-      });
-    });
-    function joinByCode(code) {
-      var c = String(code || "").trim().toUpperCase();
-      if (!c) { setMsg("onlineHomeMsg", "Enter the room code.", false); return; }
-      if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", false); return; }
-      socket.emit("room:join", { code: c }, function (res) {
-        if (res && res.ok === false) setMsg("onlineHomeMsg", res.error || "Could not join.", false);
-        else if (res && res.room) applyRoom(res.room);
-      });
-    }
-    $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
-    $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
-    $("startOnlineBtn").addEventListener("click", function () {
-      socket.emit("qp:start", {}, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, false); });
-    });
-    $("leaveLobbyBtn").addEventListener("click", function () {
-      socket.emit("room:leave", {}, function () { room = null; roomState = null; show("screenOnlineHome"); });
-    });
-
-    /* back button: leaves an online room first */
-    $("backBtn").addEventListener("click", function (e) {
-      if (mode === "online" && room && socket && socket.connected) {
-        e.preventDefault();
-        if (!window.confirm("Leave this room and go back to Multiplayer?")) return;
-        socket.emit("room:leave", {}, function () { location.href = "/multiplayer/"; });
-        setTimeout(function () { location.href = "/multiplayer/"; }, 800);
-      }
-    });
-
     /* start */
     (async function init() {
-      setup();
+      renderOfflineSetup();
       show("screenHome");
       await ensureSession();
     })();
