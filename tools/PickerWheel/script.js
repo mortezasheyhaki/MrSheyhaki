@@ -561,7 +561,6 @@
   var deleteListBtn = document.getElementById("deleteListBtn");
   var listNameInput = document.getElementById("listNameInput");
   var saveListBtn = document.getElementById("saveListBtn");
-  var updateRow = document.getElementById("updateRow");
   var updateListBtn = document.getElementById("updateListBtn");
   var editingLabel = document.getElementById("editingLabel");
   var listMsg = document.getElementById("listMsg");
@@ -628,12 +627,9 @@
     savedCount.textContent = lists.length ? lists.length + (lists.length === 1 ? " list" : " lists") : "";
 
     var current = findList(currentListId);
-    if (current) {
-      updateRow.hidden = false;
-      editingLabel.textContent = "Editing “" + current.name + "”";
-    } else {
-      updateRow.hidden = true;
-    }
+    updateListBtn.hidden = !current;
+    editingLabel.hidden = !current;
+    editingLabel.textContent = current ? "Editing “" + current.name + "”" : "";
     updateListBtn.disabled = !current || !items.length;
     saveListBtn.disabled = !items.length;
   }
