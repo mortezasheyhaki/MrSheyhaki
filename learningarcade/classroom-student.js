@@ -38,7 +38,7 @@
       var res = await sb.rpc("join_classroom", { p_code: code });
       btn.disabled = false;
       if (res.error) { msg(status, res.error.message || "Could not join.", true); return; }
-      msg(status, "You joined " + ((res.data && res.data.teacher_name) || "your teacher") + "'s class.");
+      msg(status, "You joined " + (res.data && res.data.class_name ? res.data.class_name + " with " : "") + ((res.data && res.data.teacher_name) || "your teacher") + ".");
       input.value = "";
       onDone();
     };
@@ -52,11 +52,15 @@
   function classBlock(cls, onChange) {
     var box = el("div", "cls-block");
     var top = el("div", "cls-top");
-    top.appendChild(el("div", "cls-teacher", "Teacher: " + cls.teacher_name));
+    var label = (cls.class_name ? cls.class_name + " · " : "") + "Teacher: " + cls.teacher_name;
+    top.appendChild(el("div", "cls-teacher", label));
     var leave = el("button", "cls-leave", "Leave class"); leave.type = "button";
     leave.addEventListener("click", async function () {
-      if (!confirm("Leave " + cls.teacher_name + "'s class? Your teacher keeps their records, but you will no longer see this progress.")) return;
-      var res = await sb.from("class_members").delete().eq("teacher_id", cls.teacher_id).eq("student_id", uid);
+      var what = cls.class_name ? (cls.class_name + " (" + cls.teacher_name + ")") : (cls.teacher_name + "'s class");
+      if (!confirm("Leave " + what + "? Your teacher keeps their records, but you will no longer see this progress.")) return;
+      var q = sb.from("class_members").delete().eq("student_id", uid);
+      q = cls.class_id ? q.eq("class_id", cls.class_id) : q.eq("teacher_id", cls.teacher_id);
+      var res = await q;
       if (res.error) { alert(res.error.message); return; }
       onChange();
     });

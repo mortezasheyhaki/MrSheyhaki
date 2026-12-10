@@ -1,70 +1,184 @@
 -- =====================================================================
--- Teacher classroom: class codes, students, sessions, attendance,
--- stars and labels, notes, and student progress.
--- Run once in the Supabase SQL editor. Safe to re-run.
+-- Teacher classroom: multiple classes (Class A, Class B, ...),
+-- per-class join codes, students, sessions, attendance, stars & labels,
+-- notes, and student progress.
+-- Run in the Supabase SQL editor. Safe to re-run and migrates existing data.
 -- =====================================================================
 
 -- ---------- tables ----------
 create table if not exists public.classrooms (
-  teacher_id uuid primary key references auth.users(id) on delete cascade,
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null references auth.users(id) on delete cascade,
+  name text not null default 'Class A',
   code text not null unique,
   created_at timestamptz default now()
 );
+
+-- Migrate existing single-classroom table to multi-class (preserving existing codes)
+alter table public.classrooms add column if not exists id uuid default gen_random_uuid();
+alter table public.classrooms add column if not exists name text default 'Class A';
+update public.classrooms set id = gen_random_uuid() where id is null;
+update public.classrooms set name = 'Class A' where name is null or trim(name) = '';
+alter table public.classrooms alter column id set not null;
+alter table public.classrooms alter column name set not null;
+
+do $$
+declare
+  pk_name text;
+  pk_cols text;
+begin
+  select c.conname, string_agg(a.attname, ',' order by u.ord)
+  into pk_name, pk_cols
+  from pg_constraint c
+  join pg_class t on t.oid = c.conrelid
+  join pg_namespace n on n.oid = t.relnamespace
+  cross join lateral unnest(c.conkey) with ordinality as u(attnum, ord)
+  join pg_attribute a on a.attrelid = t.oid and a.attnum = u.attnum
+  where n.nspname = 'public' and t.relname = 'classrooms' and c.contype = 'p'
+  group by c.conname;
+
+  if pk_cols is distinct from 'id' then
+    if pk_name is not null then
+      execute format('alter table public.classrooms drop constraint %I', pk_name);
+    end if;
+    alter table public.classrooms add primary key (id);
+  end if;
+end $$;
+
+create index if not exists classrooms_teacher_idx on public.classrooms (teacher_id);
 
 -- Roster rows that the teacher manages (names). A row can be linked to a
 -- registered student account (member_id) after that student joins with the code.
 create table if not exists public.class_students (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references auth.users(id) on delete cascade,
+  class_id uuid references public.classrooms(id) on delete cascade,
   name text not null,
   member_id uuid references auth.users(id) on delete set null,
   created_at timestamptz default now()
 );
+alter table public.class_students add column if not exists class_id uuid references public.classrooms(id) on delete cascade;
 create index if not exists class_students_teacher_idx on public.class_students (teacher_id);
+create index if not exists class_students_class_idx on public.class_students (class_id);
 
--- Registered students who joined a teacher's class with the code
+-- Registered students who joined a teacher's class with that class's code
 create table if not exists public.class_members (
+  class_id uuid references public.classrooms(id) on delete cascade,
   teacher_id uuid not null references auth.users(id) on delete cascade,
   student_id uuid not null references auth.users(id) on delete cascade,
-  joined_at timestamptz default now(),
-  primary key (teacher_id, student_id)
+  joined_at timestamptz default now()
 );
+alter table public.class_members add column if not exists class_id uuid references public.classrooms(id) on delete cascade;
+create index if not exists class_members_class_idx on public.class_members (class_id);
 
 create table if not exists public.class_sessions (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references auth.users(id) on delete cascade,
+  class_id uuid references public.classrooms(id) on delete cascade,
   title text not null,
   session_date date default current_date,
   created_at timestamptz default now()
 );
+alter table public.class_sessions add column if not exists class_id uuid references public.classrooms(id) on delete cascade;
 create index if not exists class_sessions_teacher_idx on public.class_sessions (teacher_id);
+create index if not exists class_sessions_class_idx on public.class_sessions (class_id);
 
 create table if not exists public.class_attendance (
   session_id uuid not null references public.class_sessions(id) on delete cascade,
   student_id uuid not null references public.class_students(id) on delete cascade,
   teacher_id uuid not null references auth.users(id) on delete cascade,
+  class_id uuid references public.classrooms(id) on delete cascade,
   status text not null check (status in ('present', 'late', 'absent')),
   primary key (session_id, student_id)
 );
+alter table public.class_attendance add column if not exists class_id uuid references public.classrooms(id) on delete cascade;
+create index if not exists class_attendance_class_idx on public.class_attendance (class_id);
 
 create table if not exists public.class_stars (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references auth.users(id) on delete cascade,
+  class_id uuid references public.classrooms(id) on delete cascade,
   student_id uuid not null references public.class_students(id) on delete cascade,
   session_id uuid references public.class_sessions(id) on delete set null,
   delta int not null check (delta between -10 and 10 and delta <> 0),
   label text,
   created_at timestamptz default now()
 );
+alter table public.class_stars add column if not exists class_id uuid references public.classrooms(id) on delete cascade;
 create index if not exists class_stars_teacher_idx on public.class_stars (teacher_id);
+create index if not exists class_stars_class_idx on public.class_stars (class_id);
 
 create table if not exists public.class_notes (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references auth.users(id) on delete cascade,
+  class_id uuid references public.classrooms(id) on delete cascade,
   student_id uuid not null references public.class_students(id) on delete cascade,
   body text not null,
   created_at timestamptz default now()
 );
+alter table public.class_notes add column if not exists class_id uuid references public.classrooms(id) on delete cascade;
+create index if not exists class_notes_class_idx on public.class_notes (class_id);
+
+-- ---------- backfill class_id for existing rows ----------
+update public.class_students s
+set class_id = (select c.id from public.classrooms c where c.teacher_id = s.teacher_id order by c.created_at asc limit 1)
+where s.class_id is null;
+
+update public.class_sessions s
+set class_id = (select c.id from public.classrooms c where c.teacher_id = s.teacher_id order by c.created_at asc limit 1)
+where s.class_id is null;
+
+update public.class_attendance a
+set class_id = coalesce(
+  (select ss.class_id from public.class_sessions ss where ss.id = a.session_id),
+  (select st.class_id from public.class_students st where st.id = a.student_id),
+  (select c.id from public.classrooms c where c.teacher_id = a.teacher_id order by c.created_at asc limit 1)
+)
+where a.class_id is null;
+
+update public.class_stars s
+set class_id = coalesce(
+  (select st.class_id from public.class_students st where st.id = s.student_id),
+  (select c.id from public.classrooms c where c.teacher_id = s.teacher_id order by c.created_at asc limit 1)
+)
+where s.class_id is null;
+
+update public.class_notes n
+set class_id = coalesce(
+  (select st.class_id from public.class_students st where st.id = n.student_id),
+  (select c.id from public.classrooms c where c.teacher_id = n.teacher_id order by c.created_at asc limit 1)
+)
+where n.class_id is null;
+
+update public.class_members m
+set class_id = (select c.id from public.classrooms c where c.teacher_id = m.teacher_id order by c.created_at asc limit 1)
+where m.class_id is null;
+
+delete from public.class_members where class_id is null;
+
+do $$
+declare
+  pk_name text;
+  pk_cols text;
+begin
+  select c.conname, string_agg(a.attname, ',' order by u.ord)
+  into pk_name, pk_cols
+  from pg_constraint c
+  join pg_class t on t.oid = c.conrelid
+  join pg_namespace n on n.oid = t.relnamespace
+  cross join lateral unnest(c.conkey) with ordinality as u(attnum, ord)
+  join pg_attribute a on a.attrelid = t.oid and a.attnum = u.attnum
+  where n.nspname = 'public' and t.relname = 'class_members' and c.contype = 'p'
+  group by c.conname;
+
+  if pk_cols is distinct from 'class_id,student_id' then
+    if pk_name is not null then
+      execute format('alter table public.class_members drop constraint %I', pk_name);
+    end if;
+    alter table public.class_members alter column class_id set not null;
+    alter table public.class_members add primary key (class_id, student_id);
+  end if;
+end $$;
 
 -- ---------- row level security ----------
 alter table public.classrooms enable row level security;
@@ -118,29 +232,48 @@ create policy "teacher owns notes" on public.class_notes
 
 -- ---------- functions ----------
 
--- Teacher: create the class code once, then return it
-create or replace function public.ensure_classroom_code()
-returns text
+create or replace function public._require_teacher()
+returns uuid
 language plpgsql
 security definer set search_path = public
 as $$
 declare
   me uuid := auth.uid();
   my_role text;
-  existing text;
-  candidate text;
+  meta_role text;
 begin
   if me is null then raise exception 'Sign in first'; end if;
   select role into my_role from public.profiles where id = me;
+  if my_role is distinct from 'teacher' then
+    select nullif(trim(coalesce(raw_user_meta_data->>'role', '')), '') into meta_role from auth.users where id = me;
+    if meta_role = 'teacher' then
+      update public.profiles set role = 'teacher' where id = me;
+      my_role := 'teacher';
+    end if;
+  end if;
   if my_role is distinct from 'teacher' then raise exception 'Only teachers have a class code'; end if;
+  return me;
+end;
+$$;
 
-  select code into existing from public.classrooms where teacher_id = me;
+-- Teacher: ensure a default class exists, then return its join code
+create or replace function public.ensure_classroom_code()
+returns text
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := public._require_teacher();
+  existing text;
+  candidate text;
+begin
+  select code into existing from public.classrooms where teacher_id = me order by created_at asc limit 1;
   if existing is not null then return existing; end if;
 
   loop
     candidate := upper(substr(md5(random()::text || clock_timestamp()::text || me::text), 1, 6));
     begin
-      insert into public.classrooms (teacher_id, code) values (me, candidate);
+      insert into public.classrooms (teacher_id, name, code) values (me, 'Class A', candidate);
       return candidate;
     exception when unique_violation then
       -- try another code
@@ -149,7 +282,74 @@ begin
 end;
 $$;
 
--- Student: join a class with the teacher's code
+-- Teacher: ensure at least one class exists and return all classes for this teacher
+create or replace function public.ensure_teacher_classes()
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := public._require_teacher();
+  has_any boolean;
+begin
+  select exists(select 1 from public.classrooms where teacher_id = me) into has_any;
+  if not has_any then
+    perform public.ensure_classroom_code();
+  end if;
+
+  return (
+    select coalesce(json_agg(json_build_object(
+      'id', c.id,
+      'name', c.name,
+      'code', c.code,
+      'created_at', c.created_at
+    ) order by c.created_at asc), '[]'::json)
+    from public.classrooms c
+    where c.teacher_id = me
+  );
+end;
+$$;
+
+-- Teacher: create an additional class (e.g. Class B) with its own join code
+create or replace function public.create_classroom(p_name text)
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := public._require_teacher();
+  clean_name text := left(trim(coalesce(p_name, '')), 40);
+  candidate text;
+  new_row public.classrooms%rowtype;
+begin
+  if clean_name = '' then
+    raise exception 'Give the class a name first.';
+  end if;
+  if exists(select 1 from public.classrooms where teacher_id = me and lower(trim(name)) = lower(clean_name)) then
+    raise exception 'You already have a class named "%".', clean_name;
+  end if;
+
+  loop
+    candidate := upper(substr(md5(random()::text || clock_timestamp()::text || me::text || clean_name), 1, 6));
+    begin
+      insert into public.classrooms (teacher_id, name, code)
+      values (me, clean_name, candidate)
+      returning * into new_row;
+
+      return json_build_object(
+        'id', new_row.id,
+        'name', new_row.name,
+        'code', new_row.code,
+        'created_at', new_row.created_at
+      );
+    exception when unique_violation then
+      -- try another code
+    end;
+  end loop;
+end;
+$$;
+
+-- Student: join a specific class using its code
 create or replace function public.join_classroom(p_code text)
 returns json
 language plpgsql
@@ -157,33 +357,49 @@ security definer set search_path = public
 as $$
 declare
   me uuid := auth.uid();
+  c_id uuid;
   t_id uuid;
+  c_name text;
   t_name text;
 begin
   if me is null then raise exception 'Sign in first'; end if;
-  select teacher_id into t_id from public.classrooms where code = upper(trim(p_code));
-  if t_id is null then raise exception 'That code does not match any teacher.'; end if;
+  select id, teacher_id, name into c_id, t_id, c_name
+  from public.classrooms
+  where code = upper(trim(p_code));
+
+  if c_id is null then raise exception 'That code does not match any class.'; end if;
   if t_id = me then raise exception 'You cannot join your own class.'; end if;
 
-  insert into public.class_members (teacher_id, student_id) values (t_id, me)
-  on conflict (teacher_id, student_id) do nothing;
+  insert into public.class_members (class_id, teacher_id, student_id)
+  values (c_id, t_id, me)
+  on conflict (class_id, student_id) do nothing;
 
   select coalesce(display_name, username) into t_name from public.profiles where id = t_id;
-  return json_build_object('ok', true, 'teacher_name', coalesce(t_name, 'your teacher'));
+  return json_build_object(
+    'ok', true,
+    'class_id', c_id,
+    'class_name', coalesce(c_name, 'Class'),
+    'teacher_name', coalesce(t_name, 'your teacher')
+  );
 end;
 $$;
 
--- Teacher: members who joined with the code (to link roster rows to accounts)
-create or replace function public.class_members_for_teacher()
+-- Teacher: members who joined a class with its code (to link roster rows to accounts)
+drop function if exists public.class_members_for_teacher();
+create or replace function public.class_members_for_teacher(p_class_id uuid default null)
 returns json
 language sql
 security definer set search_path = public
 as $$
-  select coalesce(json_agg(json_build_object('id', m.student_id, 'name', coalesce(p.display_name, p.username, 'Student'))
-                           order by coalesce(p.display_name, p.username)), '[]'::json)
+  select coalesce(json_agg(json_build_object(
+    'id', m.student_id,
+    'class_id', m.class_id,
+    'name', coalesce(p.display_name, p.username, 'Student')
+  ) order by coalesce(p.display_name, p.username)), '[]'::json)
   from public.class_members m
   left join public.profiles p on p.id = m.student_id
-  where m.teacher_id = auth.uid();
+  where m.teacher_id = auth.uid()
+    and (p_class_id is null or m.class_id = p_class_id);
 $$;
 
 -- Student: own progress in every class they joined
@@ -193,24 +409,30 @@ language sql
 security definer set search_path = public
 as $$
   with classes as (
-    select m.teacher_id, coalesce(tp.display_name, tp.username, 'Your teacher') as teacher_name
+    select m.class_id,
+           coalesce(cl.name, 'Class') as class_name,
+           m.teacher_id,
+           coalesce(tp.display_name, tp.username, 'Your teacher') as teacher_name
     from public.class_members m
+    left join public.classrooms cl on cl.id = m.class_id
     left join public.profiles tp on tp.id = m.teacher_id
     where m.student_id = auth.uid()
   ),
   totals as (
-    select s.id as student_id, s.teacher_id, coalesce(sum(st.delta), 0) as stars
+    select s.id as student_id, s.class_id, coalesce(sum(st.delta), 0) as stars
     from public.class_students s
     left join public.class_stars st on st.student_id = s.id
-    group by s.id, s.teacher_id
+    group by s.id, s.class_id
   ),
   ranked as (
     select t.*,
-           1 + (select count(*) from totals o where o.teacher_id = t.teacher_id and o.stars > t.stars) as rank,
-           (select count(*) from totals o where o.teacher_id = t.teacher_id) as of_total
+           1 + (select count(*) from totals o where o.class_id = t.class_id and o.stars > t.stars) as rank,
+           (select count(*) from totals o where o.class_id = t.class_id) as of_total
     from totals t
   )
   select coalesce(json_agg(json_build_object(
+    'class_id', c.class_id,
+    'class_name', c.class_name,
     'teacher_id', c.teacher_id,
     'teacher_name', c.teacher_name,
     'student_name', r_student.name,
@@ -234,16 +456,33 @@ as $$
       ), '[]'::json)
   )), '[]'::json)
   from classes c
-  join public.class_students r_student on r_student.teacher_id = c.teacher_id and r_student.member_id = auth.uid()
+  join public.class_students r_student on r_student.class_id = c.class_id and r_student.member_id = auth.uid()
   join ranked r on r.student_id = r_student.id;
 $$;
 
--- Lets the security definer functions run for signed-in users only
+-- Function & table permissions
+revoke all on function public._require_teacher() from public, anon, authenticated;
 revoke all on function public.ensure_classroom_code() from public, anon;
+revoke all on function public.ensure_teacher_classes() from public, anon;
+revoke all on function public.create_classroom(text) from public, anon;
 revoke all on function public.join_classroom(text) from public, anon;
-revoke all on function public.class_members_for_teacher() from public, anon;
+revoke all on function public.class_members_for_teacher(uuid) from public, anon;
 revoke all on function public.my_class_progress() from public, anon;
+
 grant execute on function public.ensure_classroom_code() to authenticated;
+grant execute on function public.ensure_teacher_classes() to authenticated;
+grant execute on function public.create_classroom(text) to authenticated;
 grant execute on function public.join_classroom(text) to authenticated;
-grant execute on function public.class_members_for_teacher() to authenticated;
+grant execute on function public.class_members_for_teacher(uuid) to authenticated;
 grant execute on function public.my_class_progress() to authenticated;
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.classrooms,
+  public.class_students,
+  public.class_members,
+  public.class_sessions,
+  public.class_attendance,
+  public.class_stars,
+  public.class_notes
+to authenticated;

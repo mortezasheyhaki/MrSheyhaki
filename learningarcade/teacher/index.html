@@ -290,6 +290,83 @@
     }
     @keyframes tcSpin { to { transform: rotate(360deg); } }
 
+    .tc-app {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Class Switcher Bar */
+    .tc-classbar {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tc-classbar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tc-class-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .class-chip {
+      border: 1.5px solid var(--line);
+      background: var(--surface2);
+      color: var(--ink2);
+      border-radius: 10px;
+      padding: 0 13px;
+      min-height: 38px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .class-chip:hover:not(.on) {
+      border-color: var(--brand);
+      color: var(--ink);
+    }
+    .class-chip.on {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .class-chip-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      opacity: 0.82;
+      letter-spacing: 0.06em;
+    }
+    .tc-class-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .tc-class-inline .input {
+      max-width: 280px;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 0.86rem;
+    }
+
     /* Overview Strip (Class Code + Real KPIs) */
     .tc-overview {
       display: grid;
@@ -772,12 +849,35 @@
     </section>
 
     <!-- Main Teacher Classroom App -->
-    <div id="app" class="hidden">
+    <div id="app" class="tc-app hidden">
+      <!-- Multi-Class Switcher & Manager -->
+      <section class="tc-classbar" aria-label="Your classes">
+        <div class="tc-classbar-top">
+          <div class="tc-class-tabs" id="classTabs" role="tablist" aria-label="Select class"></div>
+          <div class="row">
+            <button type="button" class="btn small" id="openNewClassBtn">+ Add class</button>
+            <button type="button" class="btn ghost small" id="openRenameClassBtn">Rename</button>
+            <button type="button" class="btn danger small hidden" id="deleteClassBtn">Delete</button>
+          </div>
+        </div>
+        <div class="tc-class-inline hidden" id="newClassRow">
+          <input class="input grow" id="newClassName" maxlength="40" placeholder="Class name, e.g. Class B or Grade 5" autocomplete="off" aria-label="New class name" />
+          <button type="button" class="btn small" id="createClassBtn">Create class</button>
+          <button type="button" class="btn ghost small" id="cancelNewClassBtn">Cancel</button>
+        </div>
+        <div class="tc-class-inline hidden" id="renameClassRow">
+          <input class="input grow" id="renameClassInput" maxlength="40" placeholder="Enter new class name…" autocomplete="off" aria-label="Rename active class" />
+          <button type="button" class="btn ok small" id="saveRenameClassBtn">Save name</button>
+          <button type="button" class="btn ghost small" id="cancelRenameClassBtn">Cancel</button>
+        </div>
+        <p class="muted hidden" id="multiClassUpgradeHint"></p>
+      </section>
+
       <!-- Overview: Class Code + Live KPIs -->
       <section class="tc-overview" aria-label="Classroom summary">
         <div class="tc-code-panel">
           <div>
-            <div class="label" style="margin-bottom:4px">Class join code · students enter in Profile</div>
+            <div class="label" style="margin-bottom:4px"><span id="classCodeLabel">Class</span> join code · students enter in Profile</div>
             <div class="tc-code" id="classCode">------</div>
           </div>
           <div class="row">
@@ -824,7 +924,7 @@
       <section class="card" data-panel="students" role="tabpanel">
         <div class="sec-head">
           <div>
-            <h2>Students &amp; Account Links</h2>
+            <h2>Students &amp; Account Links <span class="muted" id="activeClassBadge" style="font-weight:700"></span></h2>
             <p class="muted" id="studentSummary">Manage your class roster and link students who joined with your class code.</p>
           </div>
           <div class="row">
@@ -1014,8 +1114,10 @@
     var LABELS_NEG = ["Late", "Talking in class", "Not finished", "Missing homework"];
     var AMOUNTS = [1, 2, 3, 5, -1, -2];
     var CUSTOM_LABELS_KEY = "laTeacherCustomLabels";
+    var ACTIVE_CLASS_KEY = "laTeacherActiveClassId";
 
     var sb = null, uid = null, currentUserObj = null;
+    var classes = [], activeClassId = null, multiClassReady = false;
     var students = [], sessions = [], attendance = [], stars = [], notes = [], members = [];
     var tab = "students";
     var studentFilter = "all", studentSearch = "", attSearch = "";
@@ -1027,6 +1129,65 @@
     var savedCustomLabels = [];
     try { savedCustomLabels = JSON.parse(localStorage.getItem(CUSTOM_LABELS_KEY) || "[]") || []; } catch (e) { savedCustomLabels = []; }
     var toastT = null;
+
+    function activeClass() {
+      for (var i = 0; i < classes.length; i++) {
+        if (classes[i].id === activeClassId) return classes[i];
+      }
+      return classes[0] || { id: null, name: "My Class", code: "------" };
+    }
+
+    function withClass(row) {
+      if (multiClassReady && activeClassId) row.class_id = activeClassId;
+      return row;
+    }
+
+    function renderClassBar() {
+      var box = $("classTabs");
+      box.innerHTML = "";
+      var cur = activeClass();
+      classes.forEach(function (c) {
+        var isOn = (c.id === cur.id);
+        var btn = el("button", "class-chip" + (isOn ? " on" : ""));
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", isOn ? "true" : "false");
+        btn.appendChild(el("span", "", c.name || "Class"));
+        if (c.code) btn.appendChild(el("span", "class-chip-code", c.code));
+        btn.addEventListener("click", function () {
+          if (c.id === activeClassId) return;
+          selectClass(c.id);
+        });
+        box.appendChild(btn);
+      });
+
+      $("classCode").textContent = cur.code || "------";
+      $("classCodeLabel").textContent = cur.name || "Class";
+      $("activeClassBadge").textContent = cur.name ? "· " + cur.name : "";
+      $("deleteClassBtn").classList.toggle("hidden", !(multiClassReady && classes.length > 1));
+
+      var hint = $("multiClassUpgradeHint");
+      if (!multiClassReady) {
+        hint.textContent = "Single-class mode active. Run the updated classroom.sql in Supabase SQL Editor to add multiple classes (Class A, Class B, etc.).";
+        hint.classList.remove("hidden");
+      } else {
+        hint.textContent = "";
+        hint.classList.add("hidden");
+      }
+    }
+
+    function selectClass(id) {
+      activeClassId = id;
+      try { if (id) localStorage.setItem(ACTIVE_CLASS_KEY, id); } catch (e) {}
+      pickedStudents = {};
+      editingSessionId = null;
+      editingNoteId = null;
+      starLogStudentId = "";
+      $("newClassRow").classList.add("hidden");
+      $("renameClassRow").classList.add("hidden");
+      renderClassBar();
+      reload();
+    }
 
     function toast(msg, bad) {
       var t = $("toast");
@@ -1069,13 +1230,29 @@
 
     /* ----- data loading ----- */
     async function loadAll() {
+      var qStu = sb.from("class_students").select("id,name,member_id,created_at").eq("teacher_id", uid);
+      var qSess = sb.from("class_sessions").select("id,title,session_date,created_at").eq("teacher_id", uid);
+      var qAtt = sb.from("class_attendance").select("session_id,student_id,status").eq("teacher_id", uid);
+      var qStar = sb.from("class_stars").select("id,student_id,session_id,delta,label,created_at").eq("teacher_id", uid);
+      var qNote = sb.from("class_notes").select("id,student_id,body,created_at").eq("teacher_id", uid);
+
+      if (multiClassReady && activeClassId) {
+        qStu = qStu.eq("class_id", activeClassId);
+        qSess = qSess.eq("class_id", activeClassId);
+        qAtt = qAtt.eq("class_id", activeClassId);
+        qStar = qStar.eq("class_id", activeClassId);
+        qNote = qNote.eq("class_id", activeClassId);
+      }
+
       var r = await Promise.all([
-        sb.from("class_students").select("id,name,member_id,created_at").eq("teacher_id", uid).order("created_at"),
-        sb.from("class_sessions").select("id,title,session_date,created_at").eq("teacher_id", uid).order("session_date").order("created_at"),
-        sb.from("class_attendance").select("session_id,student_id,status").eq("teacher_id", uid),
-        sb.from("class_stars").select("id,student_id,session_id,delta,label,created_at").eq("teacher_id", uid).order("created_at", { ascending: false }),
-        sb.from("class_notes").select("id,student_id,body,created_at").eq("teacher_id", uid).order("created_at", { ascending: false }),
-        sb.rpc("class_members_for_teacher")
+        qStu.order("created_at"),
+        qSess.order("session_date").order("created_at"),
+        qAtt,
+        qStar.order("created_at", { ascending: false }),
+        qNote.order("created_at", { ascending: false }),
+        (multiClassReady && activeClassId)
+          ? sb.rpc("class_members_for_teacher", { p_class_id: activeClassId })
+          : sb.rpc("class_members_for_teacher")
       ]);
       r.forEach(function (x) { if (x.error) throw x.error; });
       students = r[0].data || [];
@@ -1089,6 +1266,7 @@
       students.forEach(function (s) { nextPicked[s.id] = !!pickedStudents[s.id]; });
       pickedStudents = nextPicked;
 
+      renderClassBar();
       renderAll();
     }
     async function reload() {
@@ -1138,10 +1316,10 @@
     async function addStudents(names) {
       var clean = names.map(function (n) { return String(n || "").trim().slice(0, 40); }).filter(Boolean);
       if (!clean.length) return;
-      var rows = clean.map(function (n) { return { teacher_id: uid, name: n }; });
+      var rows = clean.map(function (n) { return withClass({ teacher_id: uid, name: n }); });
       var res = await sb.from("class_students").insert(rows);
       if (res.error) return fail(res.error);
-      toast(clean.length === 1 ? "Student added." : clean.length + " students added.");
+      toast(clean.length === 1 ? "Student added to " + activeClass().name + "." : clean.length + " students added to " + activeClass().name + ".");
       reload();
     }
 
@@ -1289,7 +1467,7 @@
         if (d.error) return fail(d.error);
         attendance = attendance.filter(function (a) { return !(a.session_id === sessionId && a.student_id === studentId); });
       } else {
-        var u = await sb.from("class_attendance").upsert({ session_id: sessionId, student_id: studentId, teacher_id: uid, status: status }, { onConflict: "session_id,student_id" });
+        var u = await sb.from("class_attendance").upsert(withClass({ session_id: sessionId, student_id: studentId, teacher_id: uid, status: status }), { onConflict: "session_id,student_id" });
         if (u.error) return fail(u.error);
         var updated = false;
         for (var i = 0; i < attendance.length; i++) {
@@ -1385,7 +1563,7 @@
           allBtn.type = "button";
           allBtn.title = "Mark all students present for " + ss.title;
           allBtn.addEventListener("click", function () {
-            var rows = students.map(function (s) { return { session_id: ss.id, student_id: s.id, teacher_id: uid, status: "present" }; });
+            var rows = students.map(function (s) { return withClass({ session_id: ss.id, student_id: s.id, teacher_id: uid, status: "present" }); });
             sb.from("class_attendance").upsert(rows, { onConflict: "session_id,student_id" }).then(function (res) {
               if (res.error) fail(res.error);
               else { toast("Marked all present for " + ss.title + "."); reload(); }
@@ -1447,7 +1625,7 @@
       var title = $("sessTitle").value.trim();
       if (!title) { toast("Give the session a title first.", true); $("sessTitle").focus(); return; }
       var date = $("sessDate").value || today();
-      var res = await sb.from("class_sessions").insert({ teacher_id: uid, title: title.slice(0, 60), session_date: date });
+      var res = await sb.from("class_sessions").insert(withClass({ teacher_id: uid, title: title.slice(0, 60), session_date: date }));
       if (res.error) return fail(res.error);
       $("sessTitle").value = "";
       toast("Session added.");
@@ -1606,7 +1784,7 @@
       var label = $("customLabel").value.trim() || pickedLabel || null;
       var sess = $("starSession").value || null;
       var rows = ids.map(function (id) {
-        return { teacher_id: uid, student_id: id, session_id: sess, delta: pickedAmount, label: label };
+        return withClass({ teacher_id: uid, student_id: id, session_id: sess, delta: pickedAmount, label: label });
       });
       var res = await sb.from("class_stars").insert(rows);
       if (res.error) return fail(res.error);
@@ -1743,7 +1921,8 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
-      a.download = "classroom-leaderboard-" + today() + ".csv";
+      var slug = String(activeClass().name || "classroom").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "classroom";
+      a.download = slug + "-leaderboard-" + today() + ".csv";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1846,7 +2025,7 @@
       var sid = $("noteStudent").value;
       if (!sid) { toast("Add a student first.", true); return; }
       if (!body) { toast("Write the note first.", true); $("noteText").focus(); return; }
-      var res = await sb.from("class_notes").insert({ teacher_id: uid, student_id: sid, body: body.slice(0, 500) });
+      var res = await sb.from("class_notes").insert(withClass({ teacher_id: uid, student_id: sid, body: body.slice(0, 500) }));
       if (res.error) return fail(res.error);
       $("noteText").value = "";
       $("noteCharCount").textContent = "0 / 500";
@@ -2003,6 +2182,84 @@
     });
     $("saveNote").addEventListener("click", saveNote);
 
+    async function createNewClass() {
+      if (!multiClassReady) {
+        toast("Run the updated classroom.sql in Supabase SQL Editor first to enable multiple classes.", true);
+        return;
+      }
+      var name = ($("newClassName").value || "").trim().slice(0, 40);
+      if (!name) { toast("Enter a class name first, e.g. Class B.", true); $("newClassName").focus(); return; }
+      $("createClassBtn").disabled = true;
+      var res = await sb.rpc("create_classroom", { p_name: name });
+      $("createClassBtn").disabled = false;
+      if (res.error) return fail(res.error);
+      var created = res.data;
+      classes.push(created);
+      $("newClassName").value = "";
+      $("newClassRow").classList.add("hidden");
+      toast("Created " + created.name + " (code " + created.code + ").");
+      showTab("students");
+      selectClass(created.id);
+    }
+
+    async function saveRenamedClass() {
+      var cur = activeClass();
+      if (!multiClassReady || !cur || !cur.id) return;
+      var nextName = ($("renameClassInput").value || "").trim().slice(0, 40);
+      if (!nextName) { toast("Class name cannot be empty.", true); $("renameClassInput").focus(); return; }
+      if (nextName === cur.name) { $("renameClassRow").classList.add("hidden"); return; }
+      $("saveRenameClassBtn").disabled = true;
+      var res = await sb.from("classrooms").update({ name: nextName }).eq("id", cur.id);
+      $("saveRenameClassBtn").disabled = false;
+      if (res.error) return fail(res.error);
+      cur.name = nextName;
+      $("renameClassRow").classList.add("hidden");
+      renderClassBar();
+      toast("Renamed class to " + nextName + ".");
+    }
+
+    $("openNewClassBtn").addEventListener("click", function () {
+      if (!multiClassReady) {
+        toast("Run the updated classroom.sql in Supabase SQL Editor first to add multiple classes.", true);
+        return;
+      }
+      $("renameClassRow").classList.add("hidden");
+      var wasHidden = $("newClassRow").classList.toggle("hidden");
+      if (!wasHidden) $("newClassName").focus();
+    });
+    $("cancelNewClassBtn").addEventListener("click", function () { $("newClassRow").classList.add("hidden"); });
+    $("createClassBtn").addEventListener("click", createNewClass);
+    $("newClassName").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); createNewClass(); } });
+
+    $("openRenameClassBtn").addEventListener("click", function () {
+      if (!multiClassReady) {
+        toast("Run the updated classroom.sql in Supabase SQL Editor first to rename classes.", true);
+        return;
+      }
+      $("newClassRow").classList.add("hidden");
+      var wasHidden = $("renameClassRow").classList.toggle("hidden");
+      if (!wasHidden) {
+        $("renameClassInput").value = activeClass().name || "";
+        $("renameClassInput").focus();
+        $("renameClassInput").select();
+      }
+    });
+    $("cancelRenameClassBtn").addEventListener("click", function () { $("renameClassRow").classList.add("hidden"); });
+    $("saveRenameClassBtn").addEventListener("click", saveRenamedClass);
+    $("renameClassInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); saveRenamedClass(); } });
+
+    $("deleteClassBtn").addEventListener("click", async function () {
+      var cur = activeClass();
+      if (!multiClassReady || !cur || !cur.id) return;
+      if (classes.length <= 1) { toast("Keep at least one class.", true); return; }
+      if (!confirm("Delete " + cur.name + " and all its students, attendance, stars, and notes? This cannot be undone.")) return;
+      var res = await sb.from("classrooms").delete().eq("id", cur.id);
+      if (res.error) return fail(res.error);
+      classes = classes.filter(function (c) { return c.id !== cur.id; });
+      toast("Deleted " + cur.name + ".");
+      selectClass(classes[0].id);
+    });
+
     $("copyCode").addEventListener("click", function () {
       var c = $("classCode").textContent;
       if (navigator.clipboard) navigator.clipboard.writeText(c).then(function () { toast("Class code copied: " + c); }, function () { toast("Code: " + c); });
@@ -2010,7 +2267,8 @@
     });
     $("copyInvite").addEventListener("click", function () {
       var c = $("classCode").textContent;
-      var msg = "Join my classroom on Mr. Sheyhaki: sign in, open Profile → My Classroom, and enter class code " + c;
+      var clsName = activeClass().name || "my classroom";
+      var msg = "Join " + clsName + " on Mr. Sheyhaki: sign in, open Profile → My Classroom, and enter class code " + c;
       if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { toast("Student invite instructions copied."); }, function () { toast(msg); });
       else toast("Code: " + c);
     });
@@ -2094,14 +2352,38 @@
     }
 
     async function enterClassroom(profileData) {
-      var codeRes = await sb.rpc("ensure_classroom_code");
-      if (codeRes.error && currentUserObj) {
-        await ensureProfileTeacherRole(currentUserObj, profileData || null);
-        codeRes = await sb.rpc("ensure_classroom_code");
+      var clsRes = await sb.rpc("ensure_teacher_classes");
+      if (clsRes.error && currentUserObj && /only teachers have a class code/i.test(clsRes.error.message || "")) {
+        try {
+          await ensureProfileTeacherRole(currentUserObj, profileData || null);
+        } catch (syncErr) {}
+        clsRes = await sb.rpc("ensure_teacher_classes");
       }
-      if (codeRes.error) throw codeRes.error;
 
-      $("classCode").textContent = codeRes.data;
+      if (!clsRes.error && Array.isArray(clsRes.data) && clsRes.data.length) {
+        multiClassReady = true;
+        classes = clsRes.data;
+        var savedId = null;
+        try { savedId = localStorage.getItem(ACTIVE_CLASS_KEY); } catch (e) {}
+        activeClassId = classes.some(function (c) { return c.id === savedId; }) ? savedId : classes[0].id;
+      } else if (clsRes.error && (/could not find the function/i.test(clsRes.error.message || "") || clsRes.error.code === "PGRST202" || clsRes.error.code === "42883")) {
+        // Backwards compatibility before updated classroom.sql is run
+        var codeRes = await sb.rpc("ensure_classroom_code");
+        if (codeRes.error && currentUserObj) {
+          try {
+            await ensureProfileTeacherRole(currentUserObj, profileData || null);
+          } catch (syncErr2) {}
+          codeRes = await sb.rpc("ensure_classroom_code");
+        }
+        if (codeRes.error) throw codeRes.error;
+        multiClassReady = false;
+        classes = [{ id: null, name: "My Class", code: codeRes.data }];
+        activeClassId = null;
+      } else {
+        throw clsRes.error || new Error("Could not load your classes.");
+      }
+
+      renderClassBar();
       $("authLoading").classList.add("hidden");
       $("gate").classList.add("hidden");
       $("app").classList.remove("hidden");
@@ -2153,21 +2435,37 @@
         $("signOutBtn").classList.remove("hidden");
 
         var pRes = await sb.from("profiles").select("id,username,display_name,role").eq("id", uid).maybeSingle();
-        if (pRes && pRes.error) {
-          throw new Error("Could not read your profile role (" + pRes.error.message + "). Run profiles.sql in Supabase SQL Editor.");
-        }
-        var profileData = pRes ? pRes.data : null;
+        var profileReadErr = (pRes && pRes.error) ? pRes.error : null;
+        var profileData = (!profileReadErr && pRes) ? pRes.data : null;
         var pRole = String((profileData && profileData.role) || "").trim().toLowerCase();
         var mRole = String(((currentUserObj.user_metadata || {}).role) || "").trim().toLowerCase();
         var sRole = String((((window.LAAuth && LAAuth.getSession && LAAuth.getSession()) || {}).role) || "").trim().toLowerCase();
         var effectiveRole = pRole || mRole || sRole;
 
         if (pRole === "teacher" || mRole === "teacher" || sRole === "teacher") {
+          var syncErr = null;
           if (!profileData || pRole !== "teacher") {
-            profileData = await ensureProfileTeacherRole(currentUserObj, profileData);
+            try {
+              profileData = await ensureProfileTeacherRole(currentUserObj, profileData);
+            } catch (errSync) {
+              syncErr = errSync;
+            }
           }
-          await enterClassroom(profileData);
-          return;
+          try {
+            await enterClassroom(profileData);
+            return;
+          } catch (errEnter) {
+            if (errEnter && /permission denied/i.test(errEnter.message || "")) {
+              throw new Error("Database table permissions are missing (" + errEnter.message + "). Run the latest profiles.sql and classroom.sql in Supabase SQL Editor.");
+            }
+            if (syncErr && /only teachers have a class code/i.test((errEnter && errEnter.message) || "")) {
+              throw syncErr;
+            }
+            throw errEnter;
+          }
+        }
+        if (profileReadErr) {
+          throw new Error("Could not read your profile role (" + profileReadErr.message + "). Run the latest profiles.sql in Supabase SQL Editor.");
         }
 
         // User IS signed in, but their account role is not "teacher" — never bounce back to login in a loop!
