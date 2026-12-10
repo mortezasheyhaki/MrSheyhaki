@@ -37,6 +37,7 @@
 
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
+    if (listSelect) renderLists();
   }
 
   function load() {
@@ -548,6 +549,164 @@
     if (e.key === "Escape") hideResult();
   });
 
+
+  /* ---------- saved lists (named sets of items, stored in this browser) ---------- */
+  var LISTS_KEY = "picker-wheel-lists-v1";
+  var MAX_ITEMS = 40;
+  var lists = [];
+  var currentListId = null;
+
+  var listSelect = document.getElementById("listSelect");
+  var loadListBtn = document.getElementById("loadListBtn");
+  var deleteListBtn = document.getElementById("deleteListBtn");
+  var listNameInput = document.getElementById("listNameInput");
+  var saveListBtn = document.getElementById("saveListBtn");
+  var updateRow = document.getElementById("updateRow");
+  var updateListBtn = document.getElementById("updateListBtn");
+  var editingLabel = document.getElementById("editingLabel");
+  var listMsg = document.getElementById("listMsg");
+  var savedCount = document.getElementById("savedCount");
+
+  function newListId() {
+    return "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function loadLists() {
+    lists = [];
+    try {
+      var raw = localStorage.getItem(LISTS_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach(function (l) {
+        if (!l || !l.name || !Array.isArray(l.items)) return;
+        var texts = l.items.map(function (x) { return String(x && x.text != null ? x.text : x).trim(); })
+          .filter(Boolean).slice(0, MAX_ITEMS);
+        if (!texts.length) return;
+        lists.push({ id: String(l.id || newListId()), name: String(l.name).slice(0, 40), items: texts, savedAt: Number(l.savedAt) || 0 });
+      });
+    } catch (e) { lists = []; }
+  }
+
+  function persistLists() {
+    try { localStorage.setItem(LISTS_KEY, JSON.stringify(lists)); } catch (e) {}
+  }
+
+  function findList(id) {
+    for (var i = 0; i < lists.length; i++) if (lists[i].id === id) return lists[i];
+    return null;
+  }
+
+  function currentTexts() {
+    return items.map(function (it) { return it.text; });
+  }
+
+  function setListMsg(text, isError) {
+    listMsg.textContent = text || "";
+    listMsg.classList.toggle("is-error", !!isError);
+  }
+
+  function renderLists() {
+    // Keep the list the user picked in the dropdown; otherwise show the list on the wheel
+    var pick = findList(listSelect.value) ? listSelect.value : (findList(currentListId) ? currentListId : "");
+    listSelect.innerHTML = "";
+    var placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = lists.length ? "Choose a saved list…" : "No saved lists yet";
+    placeholder.selected = !pick;
+    listSelect.appendChild(placeholder);
+    lists.forEach(function (l) {
+      var opt = document.createElement("option");
+      opt.value = l.id;
+      opt.textContent = l.name + " (" + l.items.length + ")";
+      opt.selected = l.id === pick;
+      listSelect.appendChild(opt);
+    });
+    listSelect.disabled = !lists.length;
+    var chosen = findList(listSelect.value);
+    loadListBtn.disabled = !chosen;
+    deleteListBtn.disabled = !chosen;
+    savedCount.textContent = lists.length ? lists.length + (lists.length === 1 ? " list" : " lists") : "";
+
+    var current = findList(currentListId);
+    if (current) {
+      updateRow.hidden = false;
+      editingLabel.textContent = "Editing “" + current.name + "”";
+    } else {
+      updateRow.hidden = true;
+    }
+    updateListBtn.disabled = !current || !items.length;
+    saveListBtn.disabled = !items.length;
+  }
+
+  function saveList() {
+    var name = listNameInput.value.trim();
+    if (!name) { setListMsg("Give the list a name first, e.g. Starter 1 Students.", true); listNameInput.focus(); return; }
+    if (!items.length) { setListMsg("Add some items before saving.", true); return; }
+    var existing = null;
+    lists.forEach(function (l) { if (l.name.toLowerCase() === name.toLowerCase()) existing = l; });
+    if (existing) {
+      if (!confirm("“" + existing.name + "” already exists. Replace it with the items on the wheel?")) return;
+      existing.items = currentTexts();
+      existing.savedAt = Date.now();
+      currentListId = existing.id;
+    } else {
+      var created = { id: newListId(), name: name.slice(0, 40), items: currentTexts(), savedAt: Date.now() };
+      lists.push(created);
+      currentListId = created.id;
+    }
+    persistLists();
+    listNameInput.value = "";
+    renderLists();
+    setListMsg("Saved “" + (existing ? existing.name : name) + "”.", false);
+  }
+
+  function updateCurrentList() {
+    var l = findList(currentListId);
+    if (!l) return;
+    if (!items.length) { setListMsg("Add some items before updating.", true); return; }
+    l.items = currentTexts();
+    l.savedAt = Date.now();
+    persistLists();
+    renderLists();
+    setListMsg("Updated “" + l.name + "”.", false);
+  }
+
+  function loadSelectedList() {
+    var l = findList(listSelect.value);
+    if (!l) return;
+    if (items.length && !confirm("Replace the items on the wheel with “" + l.name + "”?")) return;
+    items = l.items.map(function (t) { return { text: t, used: false }; });
+    currentListId = l.id;
+    save();
+    renderList();
+    setupCanvas();
+    renderLists();
+    setListMsg("Loaded “" + l.name + "” with " + l.items.length + " items.", false);
+  }
+
+  function deleteSelectedList() {
+    var l = findList(listSelect.value);
+    if (!l) return;
+    if (!confirm("Delete the saved list “" + l.name + "”? The items on the wheel stay as they are.")) return;
+    lists = lists.filter(function (x) { return x.id !== l.id; });
+    if (currentListId === l.id) currentListId = null;
+    persistLists();
+    renderLists();
+    setListMsg("Deleted “" + l.name + "”.", false);
+  }
+
+  saveListBtn.addEventListener("click", saveList);
+  listNameInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); saveList(); } });
+  updateListBtn.addEventListener("click", updateCurrentList);
+  loadListBtn.addEventListener("click", loadSelectedList);
+  deleteListBtn.addEventListener("click", deleteSelectedList);
+  listSelect.addEventListener("change", function () {
+    setListMsg("", false);
+    renderLists();
+  });
+
+  loadLists();
+  renderLists();
   load();
   renderList();
   requestAnimationFrame(function () {
