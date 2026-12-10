@@ -2071,18 +2071,32 @@
       var meta = (user && user.user_metadata) || {};
       var uname = (existingProfile && existingProfile.username) || meta.username || String(user.email || "").split("@")[0] || "teacher";
       var dname = (existingProfile && existingProfile.display_name) || meta.display_name || meta.displayName || uname;
-      await sb.from("profiles").upsert({
-        id: user.id,
-        username: uname,
-        display_name: dname,
-        role: "teacher"
-      }, { onConflict: "id" });
+      var res;
+      if (existingProfile && existingProfile.id) {
+        res = await sb.from("profiles")
+          .update({ role: "teacher" })
+          .eq("id", user.id)
+          .select("id,username,display_name,role")
+          .maybeSingle();
+      } else {
+        res = await sb.from("profiles")
+          .upsert({ id: user.id, username: uname, display_name: dname, role: "teacher" }, { onConflict: "id" })
+          .select("id,username,display_name,role")
+          .maybeSingle();
+      }
+      if (res && res.error) {
+        throw new Error("Could not sync teacher role to your database profile (" + res.error.message + "). Run profiles.sql in Supabase SQL Editor.");
+      }
+      if (!res || !res.data || String(res.data.role || "").toLowerCase() !== "teacher") {
+        throw new Error("Your database profile row still has role '" + ((res && res.data && res.data.role) || (existingProfile && existingProfile.role) || "student") + "'. Re-run profiles.sql (for update permissions) or set role = 'teacher' in public.profiles.");
+      }
+      return res.data;
     }
 
-    async function enterClassroom() {
+    async function enterClassroom(profileData) {
       var codeRes = await sb.rpc("ensure_classroom_code");
       if (codeRes.error && currentUserObj) {
-        await ensureProfileTeacherRole(currentUserObj, null);
+        await ensureProfileTeacherRole(currentUserObj, profileData || null);
         codeRes = await sb.rpc("ensure_classroom_code");
       }
       if (codeRes.error) throw codeRes.error;
@@ -2139,7 +2153,10 @@
         $("signOutBtn").classList.remove("hidden");
 
         var pRes = await sb.from("profiles").select("id,username,display_name,role").eq("id", uid).maybeSingle();
-        var profileData = (pRes && !pRes.error) ? pRes.data : null;
+        if (pRes && pRes.error) {
+          throw new Error("Could not read your profile role (" + pRes.error.message + "). Run profiles.sql in Supabase SQL Editor.");
+        }
+        var profileData = pRes ? pRes.data : null;
         var pRole = String((profileData && profileData.role) || "").trim().toLowerCase();
         var mRole = String(((currentUserObj.user_metadata || {}).role) || "").trim().toLowerCase();
         var sRole = String((((window.LAAuth && LAAuth.getSession && LAAuth.getSession()) || {}).role) || "").trim().toLowerCase();
@@ -2147,9 +2164,9 @@
 
         if (pRole === "teacher" || mRole === "teacher" || sRole === "teacher") {
           if (!profileData || pRole !== "teacher") {
-            await ensureProfileTeacherRole(currentUserObj, profileData);
+            profileData = await ensureProfileTeacherRole(currentUserObj, profileData);
           }
-          await enterClassroom();
+          await enterClassroom(profileData);
           return;
         }
 
@@ -2174,8 +2191,8 @@
                     var upd = await LAAuth.updateProfile({ role: "teacher" });
                     if (upd && !upd.ok) throw new Error(upd.error || "Could not update role.");
                   }
-                  await ensureProfileTeacherRole(currentUserObj, profileData);
-                  await enterClassroom();
+                  profileData = await ensureProfileTeacherRole(currentUserObj, profileData);
+                  await enterClassroom(profileData);
                 } catch (err) {
                   btn.disabled = false;
                   btn.textContent = "Switch to Teacher & Enter";
