@@ -295,19 +295,101 @@
     @media (prefers-reduced-motion: reduce) { .mp-qp-card-a, .mp-qp-tag, .mp-qp-dot { animation: none; } }
 
     /* Hangman preview */
-    .mp-hg-figure { transform-box: fill-box; transform-origin: 50% 0%; animation: mpHgStruggle 1.3s ease-in-out infinite; }
-    .mp-hg-arm { animation: mpHgFlailA .3s linear infinite; transform-box: fill-box; transform-origin: 100% 0%; }
-    .mp-hg-arm2 { animation: mpHgFlailB .3s linear infinite; transform-box: fill-box; transform-origin: 0% 0%; }
-    .mp-hg-leg { animation: mpHgRunA .3s linear infinite; transform-box: fill-box; transform-origin: 50% 0%; }
-    .mp-hg-leg2 { animation: mpHgRunB .3s linear infinite; transform-box: fill-box; transform-origin: 50% 0%; }
-    .mp-hg-letters rect:nth-child(3) { animation: mpHgBlink 2.4s ease-in-out infinite; }
-    @keyframes mpHgStruggle { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(3px); } }
-    @keyframes mpHgFlailA { 0%,100% { transform: rotate(-35deg); } 50% { transform: rotate(20deg); } }
-    @keyframes mpHgFlailB { 0%,100% { transform: rotate(20deg); } 50% { transform: rotate(-35deg); } }
-    @keyframes mpHgRunA { 0%,100% { transform: rotate(-25deg); } 50% { transform: rotate(25deg); } }
-    @keyframes mpHgRunB { 0%,100% { transform: rotate(25deg); } 50% { transform: rotate(-25deg); } }
-    @keyframes mpHgBlink { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
-    @media (prefers-reduced-motion: reduce) { .mp-hg-figure, .mp-hg-arm, .mp-hg-arm2, .mp-hg-leg, .mp-hg-leg2, .mp-hg-letters rect:nth-child(3) { animation: none; } }
+    .mp-hg-gallows-rope {
+      transform-box: view-box;
+      transform-origin: 232px 24px;
+      animation: mpHgSway 3.2s ease-in-out infinite;
+    }
+    .mp-hg-figure {
+      transform-box: view-box;
+      transform-origin: 232px 58px;
+      animation: mpHgSquirm 1.6s ease-in-out infinite;
+    }
+    .mp-hg-head {
+      transform-box: view-box;
+      transform-origin: 232px 69px;
+      animation: mpHgHeadTilt 1.6s ease-in-out infinite;
+    }
+    .mp-hg-arm {
+      transform-box: view-box;
+      transform-origin: 232px 78px;
+      animation: mpHgFlailA 0.7s ease-in-out infinite;
+    }
+    .mp-hg-arm2 {
+      transform-box: view-box;
+      transform-origin: 232px 78px;
+      animation: mpHgFlailB 0.7s ease-in-out infinite;
+    }
+    .mp-hg-leg {
+      transform-box: view-box;
+      transform-origin: 232px 102px;
+      animation: mpHgKickA 0.7s ease-in-out infinite;
+    }
+    .mp-hg-leg2 {
+      transform-box: view-box;
+      transform-origin: 232px 102px;
+      animation: mpHgKickB 0.7s ease-in-out infinite;
+    }
+    .mp-hg-tile-mystery {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mpHgTilePulse 2.4s ease-in-out infinite;
+    }
+    .mp-hg-tile-reveal {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mpHgTilePop 3.6s ease-in-out infinite;
+    }
+    @keyframes mpHgSway {
+      0%, 100% { transform: rotate(-2.5deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    @keyframes mpHgSquirm {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes mpHgHeadTilt {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+    }
+    @keyframes mpHgFlailA {
+      0%, 100% { transform: rotate(-22deg); }
+      50% { transform: rotate(28deg); }
+    }
+    @keyframes mpHgFlailB {
+      0%, 100% { transform: rotate(22deg); }
+      50% { transform: rotate(-28deg); }
+    }
+    @keyframes mpHgKickA {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(18deg); }
+    }
+    @keyframes mpHgKickB {
+      0%, 100% { transform: rotate(18deg); }
+      50% { transform: rotate(-18deg); }
+    }
+    @keyframes mpHgTilePulse {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes mpHgTilePop {
+      0%, 35% { opacity: 0.35; transform: scale(0.92); }
+      55%, 85% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0.35; transform: scale(0.92); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mp-hg-gallows-rope,
+      .mp-hg-figure,
+      .mp-hg-head,
+      .mp-hg-arm,
+      .mp-hg-arm2,
+      .mp-hg-leg,
+      .mp-hg-leg2,
+      .mp-hg-tile-mystery,
+      .mp-hg-tile-reveal {
+        animation: none !important;
+      }
+    }
 
     .mp-card-wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .mp-card-wrap > .mp-game-card { flex: 1 1 auto; }
@@ -774,7 +856,7 @@
 
     <div class="mp-section-head">
       <h2 class="mp-section-title">Choose a game</h2>
-      <span class="mp-section-count" id="gamesCount">4 games</span>
+      <span class="mp-section-count" id="gamesCount">7 games</span>
     </div>
 
     <div class="mp-games-grid" id="gamesGrid">
@@ -1132,27 +1214,40 @@
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <g class="mp-hg-gallows">
-              <line x1="120" y1="140" x2="260" y2="140" stroke="#b45309" stroke-width="7" stroke-linecap="round"/>
-              <line x1="150" y1="140" x2="150" y2="22" stroke="#b45309" stroke-width="7" stroke-linecap="round"/>
-              <line x1="148" y1="24" x2="232" y2="24" stroke="#b45309" stroke-width="7" stroke-linecap="round"/>
-              <line x1="232" y1="24" x2="232" y2="46" stroke="#78350f" stroke-width="2.5" stroke-dasharray="2 4"/>
+              <line x1="196" y1="140" x2="342" y2="140" stroke="#b45309" stroke-width="7" stroke-linecap="round"/>
+              <line x1="296" y1="140" x2="296" y2="22" stroke="#b45309" stroke-width="7" stroke-linecap="round"/>
+              <line x1="230" y1="24" x2="298" y2="24" stroke="#b45309" stroke-width="7" stroke-linecap="round"/>
+              <line x1="274" y1="24" x2="296" y2="46" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>
             </g>
-            <g class="mp-hg-figure">
-              <circle cx="232" cy="58" r="11" fill="#fde68a" stroke="#111827" stroke-width="2.5"/>
-              <line x1="232" y1="69" x2="232" y2="102" stroke="#111827" stroke-width="3.5" stroke-linecap="round"/>
-              <line x1="232" y1="78" x2="218" y2="96" stroke="#111827" stroke-width="3.5" stroke-linecap="round" class="mp-hg-arm"/>
-              <line x1="232" y1="78" x2="246" y2="96" stroke="#111827" stroke-width="3.5" stroke-linecap="round" class="mp-hg-arm2"/>
-              <line x1="232" y1="102" x2="222" y2="128" stroke="#111827" stroke-width="3.5" stroke-linecap="round" class="mp-hg-leg"/>
-              <line x1="232" y1="102" x2="242" y2="128" stroke="#111827" stroke-width="3.5" stroke-linecap="round" class="mp-hg-leg2"/>
+            <g class="mp-hg-gallows-rope">
+              <line x1="232" y1="24" x2="232" y2="47" stroke="#78350f" stroke-width="2.6" stroke-dasharray="2 4"/>
+              <g class="mp-hg-figure">
+                <g class="mp-hg-head">
+                  <circle cx="232" cy="58" r="11" fill="#fde68a" stroke="#111827" stroke-width="2.5"/>
+                  <circle cx="228.5" cy="56" r="1.4" fill="#111827"/>
+                  <circle cx="235.5" cy="56" r="1.4" fill="#111827"/>
+                  <path d="M 228 62 Q 232 59.5 236 62" fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+                </g>
+                <line x1="232" y1="69" x2="232" y2="102" stroke="#111827" stroke-width="3.5" stroke-linecap="round"/>
+                <line x1="232" y1="78" x2="216" y2="94" stroke="#111827" stroke-width="3.5" stroke-linecap="round" class="mp-hg-arm"/>
+                <line x1="232" y1="78" x2="248" y2="94" stroke="#111827" stroke-width="3.5" stroke-linecap="round" class="mp-hg-arm2"/>
+                <line x1="232" y1="102" x2="221" y2="127" stroke="#111827" stroke-width="3.5" stroke-linecap="round" class="mp-hg-leg"/>
+                <line x1="232" y1="102" x2="243" y2="127" stroke="#111827" stroke-width="3.5" stroke-linecap="round" class="mp-hg-leg2"/>
+              </g>
             </g>
             <g class="mp-hg-letters">
-              <rect x="22" y="40" width="36" height="40" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(8,145,178,.5)" stroke-width="2"/>
-              <text x="40" y="69" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" font-weight="700" fill="#0e7490">A</text>
-              <rect x="66" y="40" width="36" height="40" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(8,145,178,.5)" stroke-width="2"/>
-              <text x="84" y="69" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" font-weight="700" fill="#0e7490">P</text>
-              <rect x="110" y="40" width="36" height="40" rx="10" fill="#e5e7eb" stroke="rgba(8,145,178,.3)" stroke-width="2"/>
-              <text x="128" y="69" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" font-weight="700" fill="#9ca3af">?</text>
-              <rect x="154" y="40" width="36" height="40" rx="10" fill="#e5e7eb" stroke="rgba(8,145,178,.3)" stroke-width="2"/>
+              <rect x="20" y="54" width="34" height="40" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(8,145,178,.5)" stroke-width="2"/>
+              <text x="37" y="81" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="21" font-weight="700" fill="#0e7490">P</text>
+              <rect x="60" y="54" width="34" height="40" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(8,145,178,.5)" stroke-width="2"/>
+              <text x="77" y="81" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="21" font-weight="700" fill="#0e7490">L</text>
+              <g class="mp-hg-tile-reveal">
+                <rect x="100" y="54" width="34" height="40" rx="10" fill="#cffafe" stroke="#0891b2" stroke-width="2"/>
+                <text x="117" y="81" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="21" font-weight="700" fill="#0e7490">A</text>
+              </g>
+              <g class="mp-hg-tile-mystery">
+                <rect x="140" y="54" width="34" height="40" rx="10" fill="#e5e7eb" stroke="rgba(8,145,178,.45)" stroke-width="2"/>
+                <text x="157" y="81" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="21" font-weight="700" fill="#475569">?</text>
+              </g>
             </g>
           </svg>
         </div>

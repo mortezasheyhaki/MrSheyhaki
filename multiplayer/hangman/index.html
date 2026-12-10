@@ -99,64 +99,159 @@
 
     /* ----- game board ----- */
     .hg-game { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; gap: 12px; position: relative; }
-    .hg-scene { position: relative; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 12px; display: grid; grid-template-rows: minmax(0,1fr) auto; overflow: hidden; }
-    .hg-gallows { min-height: 0; width: 100%; height: 100%; }
-    .hg-bubble { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); max-width: 92%; background: #fff; color: #111827; border-radius: 16px; padding: 8px 14px; font-weight: 800; font-size: .9rem; box-shadow: 0 10px 22px -8px rgba(0,0,0,.35); text-align: center; white-space: nowrap; }
+    .hg-scene { position: relative; min-height: 0; background: radial-gradient(280px 200px at 62% 38%, rgba(79,70,229,.07), transparent 70%), var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 12px; display: grid; grid-template-rows: minmax(0,1fr) auto; overflow: hidden; transition: border-color .25s, box-shadow .25s, background .35s; }
+    .hg-scene.danger-1 { background: radial-gradient(300px 220px at 62% 45%, rgba(245,158,11,.13), transparent 72%), var(--surface); border-color: rgba(245,158,11,.35); }
+    .hg-scene.danger-2 { background: radial-gradient(320px 240px at 62% 45%, rgba(225,29,72,.16), transparent 72%), var(--surface); border-color: rgba(225,29,72,.45); box-shadow: var(--shadow), inset 0 0 28px rgba(225,29,72,.12); animation: hgDangerPulse 1.3s ease-in-out infinite; }
+    .hg-scene.flash-bad { animation: hgShake .45s cubic-bezier(.36,.07,.19,.97), hgFlashBad .5s ease; }
+    .hg-scene.flash-good { animation: hgFlashGood .55s ease; }
+    @keyframes hgDangerPulse { 0%,100% { box-shadow: var(--shadow), inset 0 0 20px rgba(225,29,72,.08); } 50% { box-shadow: var(--shadow), inset 0 0 38px rgba(225,29,72,.22); } }
+    @keyframes hgFlashBad { 0% { box-shadow: var(--shadow), inset 0 0 0 3px rgba(225,29,72,.5); } 100% { box-shadow: var(--shadow), inset 0 0 0 0 rgba(225,29,72,0); } }
+    @keyframes hgFlashGood { 0% { box-shadow: var(--shadow), inset 0 0 0 3px rgba(5,150,105,.45); } 100% { box-shadow: var(--shadow), inset 0 0 0 0 rgba(5,150,105,0); } }
+    .hg-gallows { min-height: 0; width: 100%; height: 100%; display: block; }
+    .hg-bubble { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); max-width: min(92%, 340px); background: #fff; color: #111827; border: 1px solid rgba(17,24,39,.08); border-radius: 16px; padding: 7px 14px; font-weight: 800; font-size: .88rem; line-height: 1.25; box-shadow: 0 10px 22px -8px rgba(0,0,0,.28); text-align: center; z-index: 4; pointer-events: none; }
     .hg-bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
-    .hg-bubble.bad { background: #fff1f2; color: #9f1239; }
+    .hg-bubble.bad { background: #fff1f2; color: #9f1239; border-color: rgba(225,29,72,.2); }
     .hg-bubble.bad::after { border-top-color: #fff1f2; }
-    .hg-bubble.good { background: #ecfdf5; color: #065f46; }
+    .hg-bubble.good { background: #ecfdf5; color: #065f46; border-color: rgba(5,150,105,.2); }
     .hg-bubble.good::after { border-top-color: #ecfdf5; }
-    .hg-bubble.pop { animation: hgPop .4s cubic-bezier(.2,1.4,.4,1); }
-    @keyframes hgPop { from { transform: translate(-50%,6px) scale(.85); opacity: 0; } to { transform: translate(-50%,0) scale(1); opacity: 1; } }
-    .hg-tips { display: flex; justify-content: space-between; gap: 8px; font-size: .78rem; font-weight: 800; color: var(--ink2); }
+    .hg-bubble.pop { animation: hgPop .38s cubic-bezier(.2,1.4,.4,1); }
+    @keyframes hgPop { from { transform: translate(-50%,6px) scale(.86); opacity: 0; } to { transform: translate(-50%,0) scale(1); opacity: 1; } }
+    .hg-tips { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .78rem; font-weight: 800; color: var(--ink2); font-variant-numeric: tabular-nums; }
+    .hg-strikes-wrap { display: inline-flex; align-items: center; gap: 8px; }
+    .hg-sdots { display: inline-flex; align-items: center; gap: 4px; }
+    .hg-sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: transform .25s, background .25s; }
+    .hg-sdot.used { background: var(--bad); transform: scale(1.15); }
+    .hg-sdot.warn { background: var(--gold); transform: scale(1.15); }
 
-    /* figure parts: pop in with each wrong guess */
-    .hg-part { opacity: 0; transform-box: fill-box; transform-origin: center; }
-    .hg-part.on { opacity: 1; animation: hgPart .45s cubic-bezier(.2,1.4,.4,1) both; }
-    @keyframes hgPart { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    /* struggle loop: legs run in place, arms flail, body bobs, figure tries to flee */
-    .hg-figure.struggle { animation: hgFlee 1.2s ease-in-out infinite; }
-    .hg-figure.struggle .hg-legL { animation: hgRunA .3s linear infinite; }
-    .hg-figure.struggle .hg-legR { animation: hgRunB .3s linear infinite; }
-    .hg-figure.struggle .hg-armL { animation: hgFlailA .3s linear infinite; }
-    .hg-figure.struggle .hg-armR { animation: hgFlailB .3s linear infinite; }
-    .hg-figure.struggle .hg-body, .hg-figure.struggle .hg-head { animation: hgBob .3s ease-in-out infinite; }
-    .hg-leg, .hg-arm { transform-box: view-box; }
-    .hg-legL { transform-origin: 190px 180px; } .hg-legR { transform-origin: 190px 180px; }
-    .hg-armL { transform-origin: 190px 125px; } .hg-armR { transform-origin: 190px 125px; }
-    @keyframes hgRunA { 0%,100% { transform: rotate(-30deg); } 50% { transform: rotate(30deg); } }
-    @keyframes hgRunB { 0%,100% { transform: rotate(30deg); } 50% { transform: rotate(-30deg); } }
-    @keyframes hgFlailA { 0%,100% { transform: rotate(-40deg); } 50% { transform: rotate(20deg); } }
-    @keyframes hgFlailB { 0%,100% { transform: rotate(20deg); } 50% { transform: rotate(-40deg); } }
-    @keyframes hgBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-    @keyframes hgFlee { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(5px); } }
-    /* hanged: the rope snaps tight and the figure stays still */
-    .hg-figure.hanged { animation: hgSwing 2.8s ease-in-out infinite; transform-box: view-box; transform-origin: 190px 20px; }
-    @keyframes hgSwing { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-    .hg-figure.saved { animation: hgCheer .8s ease-in-out 3; }
-    @keyframes hgCheer { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-    .hg-shake { animation: hgShake .45s ease; }
-    @keyframes hgShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,1px); } 75% { transform: translate(4px,-1px); } }
+    /* ---- unified SVG rig: outer .hg-part controls visibility/pop-in, inner .hg-anim-* controls motion ---- */
+    .hg-part { opacity: 0; transition: opacity .22s ease; }
+    .hg-part.on { opacity: 1; }
+    .hg-part.just-drawn { animation: hgPartPop .46s cubic-bezier(.18,1.5,.4,1) both; transform-box: fill-box; transform-origin: center; }
+    .hg-figure.saved .hg-part { opacity: 1; }
+    @keyframes hgPartPop { 0% { transform: scale(.25); opacity: 0; } 65% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+    .hg-pendulum { transform-box: view-box; transform-origin: 204px 48px; transition: transform .35s cubic-bezier(.2,.8,.3,1); }
+    .hg-rope-rig { transform-box: view-box; transform-origin: 204px 48px; transition: transform .4s cubic-bezier(.22,1.2,.36,1), opacity .3s ease; }
+    .hg-pendulum.breeze .hg-rope-rig { animation: hgBreeze 3.2s ease-in-out infinite; }
+    @keyframes hgBreeze { 0%,100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+
+    .hg-anim-head { transform-box: view-box; transform-origin: 204px 108px; }
+    .hg-anim-body { transform-box: view-box; transform-origin: 204px 142px; }
+    .hg-anim-armL { transform-box: view-box; transform-origin: 204px 124px; }
+    .hg-anim-armR { transform-box: view-box; transform-origin: 204px 124px; }
+    .hg-anim-legL { transform-box: view-box; transform-origin: 204px 176px; }
+    .hg-anim-legR { transform-box: view-box; transform-origin: 204px 176px; }
+
+    /* gentle living idle breathing while active */
+    .hg-figure.alive:not(.struggle):not(.hanged):not(.saved):not(.phew) .hg-anim-body { animation: hgIdleBreath 2.6s ease-in-out infinite; }
+    .hg-figure.alive:not(.struggle):not(.hanged):not(.saved):not(.phew) .hg-anim-head { animation: hgIdleHead 2.6s ease-in-out infinite; }
+    .hg-figure.alive:not(.struggle):not(.hanged):not(.saved):not(.phew) .hg-anim-armL { animation: hgIdleArmL 2.6s ease-in-out infinite; }
+    .hg-figure.alive:not(.struggle):not(.hanged):not(.saved):not(.phew) .hg-anim-armR { animation: hgIdleArmR 2.6s ease-in-out infinite; }
+    @keyframes hgIdleBreath { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }
+    @keyframes hgIdleHead { 0%,100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-2px) rotate(1.5deg); } }
+    @keyframes hgIdleArmL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(4deg); } }
+    @keyframes hgIdleArmR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }
+
+    /* struggle: rope + figure sway together from hook while limbs kick/flail & head squirms in sync */
+    .hg-pendulum.struggle { animation: hgRigStruggle .48s ease-in-out infinite; }
+    .hg-figure.struggle .hg-anim-legL { animation: hgRunA .26s ease-in-out infinite; }
+    .hg-figure.struggle .hg-anim-legR { animation: hgRunB .26s ease-in-out infinite; }
+    .hg-figure.struggle .hg-anim-armL { animation: hgFlailA .26s ease-in-out infinite; }
+    .hg-figure.struggle .hg-anim-armR { animation: hgFlailB .26s ease-in-out infinite; }
+    .hg-figure.struggle .hg-anim-body { animation: hgBodySquirm .26s ease-in-out infinite; }
+    .hg-figure.struggle .hg-anim-head { animation: hgHeadSquirm .26s ease-in-out infinite; }
+    @keyframes hgRigStruggle { 0%,100% { transform: rotate(-4.2deg); } 50% { transform: rotate(4.2deg); } }
+    @keyframes hgRunA { 0%,100% { transform: rotate(-32deg); } 50% { transform: rotate(28deg); } }
+    @keyframes hgRunB { 0%,100% { transform: rotate(28deg); } 50% { transform: rotate(-32deg); } }
+    @keyframes hgFlailA { 0%,100% { transform: rotate(-44deg); } 50% { transform: rotate(34deg); } }
+    @keyframes hgFlailB { 0%,100% { transform: rotate(34deg); } 50% { transform: rotate(-44deg); } }
+    @keyframes hgBodySquirm { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+    @keyframes hgHeadSquirm { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-3px) rotate(6deg); } }
+
+    /* phew relief bounce on correct letter */
+    .hg-figure.phew { animation: hgPhewJump .55s cubic-bezier(.22,1.4,.4,1); }
+    .hg-figure.phew .hg-anim-armL { animation: hgWaveL .45s ease-in-out 2; }
+    .hg-figure.phew .hg-anim-armR { animation: hgWaveR .45s ease-in-out 2; }
+    @keyframes hgPhewJump { 0%,100% { transform: translateY(0); } 45% { transform: translateY(-9px); } }
+    @keyframes hgWaveL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(62deg); } }
+    @keyframes hgWaveR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-62deg); } }
+
+    /* saved: rope retracts up, character drops safely onto platform and cheers with raised arms */
+    .hg-pendulum.saved .hg-rope-rig { transform: translateY(-26px) scaleY(.38); opacity: .4; }
+    .hg-figure.saved { animation: hgCheer .72s cubic-bezier(.25,1.25,.4,1) infinite; }
+    .hg-figure.saved .hg-anim-armL { animation: hgCheerArmL .48s ease-in-out infinite; }
+    .hg-figure.saved .hg-anim-armR { animation: hgCheerArmR .48s ease-in-out infinite; }
+    .hg-figure.saved .hg-anim-legL { animation: hgCheerLegL .72s ease-in-out infinite; }
+    .hg-figure.saved .hg-anim-legR { animation: hgCheerLegR .72s ease-in-out infinite; }
+    .hg-figure.saved .hg-anim-head { animation: hgCheerHead .72s ease-in-out infinite; }
+    @keyframes hgCheer { 0%,100% { transform: translateY(16px); } 50% { transform: translateY(-2px); } }
+    @keyframes hgCheerArmL { 0%,100% { transform: rotate(88deg); } 50% { transform: rotate(118deg); } }
+    @keyframes hgCheerArmR { 0%,100% { transform: rotate(-88deg); } 50% { transform: rotate(-118deg); } }
+    @keyframes hgCheerLegL { 0%,100% { transform: rotate(4deg); } 50% { transform: rotate(-14deg); } }
+    @keyframes hgCheerLegR { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(14deg); } }
+    @keyframes hgCheerHead { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+
+    /* hanged: trapdoor swings open, unified rope+figure drops & swings smoothly as one pendulum */
+    .hg-trapL, .hg-trapR { transition: transform .35s cubic-bezier(.4,1.2,.4,1); transform-box: view-box; }
+    .hg-trapL { transform-origin: 164px 268px; }
+    .hg-trapR { transform-origin: 244px 268px; }
+    .hg-gallows.hanged .hg-trapL { transform: rotate(52deg); }
+    .hg-gallows.hanged .hg-trapR { transform: rotate(-52deg); }
+    .hg-pendulum.hanged { animation: hgPendulum 2.7s ease-in-out infinite; }
+    .hg-figure.hanged { transform: translateY(12px); transition: transform .32s cubic-bezier(.3,1.2,.4,1); }
+    .hg-figure.hanged .hg-anim-head { transform: rotate(15deg); transition: transform .4s ease; }
+    .hg-figure.hanged .hg-anim-armL { transform: rotate(-14deg); transition: transform .4s ease; }
+    .hg-figure.hanged .hg-anim-armR { transform: rotate(14deg); transition: transform .4s ease; }
+    .hg-figure.hanged .hg-anim-legL { transform: rotate(4deg); transition: transform .4s ease; }
+    .hg-figure.hanged .hg-anim-legR { transform: rotate(-4deg); transition: transform .4s ease; }
+    .hg-pendulum.hanged .hg-rope-rig { transform: scaleY(1.22); }
+    @keyframes hgPendulum { 0%,100% { transform: rotate(-4.5deg); } 50% { transform: rotate(4.5deg); } }
+
+    /* expressive SVG micro-FX: sweat drops, dust puffs, stars, halo, ground shadow */
+    .hg-sweat { opacity: 0; }
+    .hg-sweat.on { opacity: 1; animation: hgSweatDrop 1.1s ease-in infinite; }
+    .hg-sweat2.on { opacity: 1; animation: hgSweatDrop 1.1s ease-in .55s infinite; }
+    @keyframes hgSweatDrop { 0% { transform: translateY(0) scale(.7); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(15px) scale(1); opacity: 0; } }
+    .hg-halo { opacity: 0; }
+    .hg-figure.hanged .hg-halo { animation: hgHaloFloat 2.4s ease-out infinite; }
+    @keyframes hgHaloFloat { 0% { transform: translateY(2px) scale(.8); opacity: 0; } 25% { opacity: .85; } 100% { transform: translateY(-26px) scale(1.1); opacity: 0; } }
+    .hg-dust { opacity: 0; transform-box: fill-box; transform-origin: center; }
+    .hg-gallows.struggle .hg-dust { animation: hgDustPuff .52s ease-out infinite; }
+    @keyframes hgDustPuff { 0% { transform: scale(.4) translateY(0); opacity: .75; } 100% { transform: scale(1.4) translateY(-10px); opacity: 0; } }
+    .hg-stars { opacity: 0; transform-box: fill-box; transform-origin: center; }
+    .hg-gallows.saved .hg-stars, .hg-gallows.phew .hg-stars { animation: hgStarBurst .85s ease-out infinite; }
+    @keyframes hgStarBurst { 0% { transform: scale(.55) rotate(-10deg); opacity: 0; } 35% { opacity: 1; } 100% { transform: scale(1.18) rotate(12deg); opacity: 0; } }
+    .hg-shadow { transition: transform .35s ease, opacity .35s ease; transform-box: fill-box; transform-origin: center; }
+    .hg-gallows.saved .hg-shadow { animation: hgShadowJump .72s ease-in-out infinite; }
+    .hg-gallows.hanged .hg-shadow { opacity: .18; transform: scaleX(.65); }
+    @keyframes hgShadowJump { 0%,100% { transform: scaleX(1.05); opacity: .42; } 50% { transform: scaleX(.72); opacity: .24; } }
+
+    @keyframes hgShake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-6px,1px); } 40% { transform: translate(6px,-1px); } 60% { transform: translate(-4px,1px); } 80% { transform: translate(3px,0); } }
 
     .hg-side { display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 10px; min-height: 0; }
-    .hg-word { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: flex-end; min-height: 62px; }
-    .hg-slot { width: clamp(28px, 6.4vw, 40px); height: clamp(40px, 8vh, 52px); border-bottom: 4px solid var(--ink3); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: clamp(1.4rem, 4vw, 1.9rem); text-transform: uppercase; }
-    .hg-slot.open { color: var(--ok); border-color: var(--ok); animation: hgPart .4s ease both; }
+    .hg-word { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: flex-end; min-height: 58px; }
+    .hg-slot { width: clamp(23px, 5.6vw, 40px); height: clamp(38px, 7.6vh, 52px); border-bottom: 4px solid var(--ink3); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: clamp(1.25rem, 3.8vw, 1.9rem); text-transform: uppercase; transition: border-color .2s, color .2s; }
+    .hg-slot.open { color: var(--ok); border-color: var(--ok); }
+    .hg-slot.pop { animation: hgSlotPop .46s cubic-bezier(.18,1.5,.4,1) both; }
     .hg-slot.reveal { color: var(--gold); border-color: var(--gold); }
+    @keyframes hgSlotPop { 0% { transform: translateY(8px) scale(.45); opacity: 0; } 60% { transform: translateY(-4px) scale(1.16); opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
     .hg-board { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
-    .hg-turn { font-weight: 800; font-size: .92rem; text-align: center; }
+    .hg-turn { font-weight: 800; font-size: .92rem; text-align: center; transition: color .2s; }
     .hg-turn.mine { color: var(--ok); }
     .hg-scores { display: grid; gap: 6px; }
-    .hg-score { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; font-weight: 800; font-size: .86rem; border: 1px solid transparent; }
+    .hg-score { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; font-weight: 800; font-size: .86rem; border: 1px solid transparent; transition: border-color .2s, background .2s; }
     .hg-score.active { border-color: var(--brand); background: rgba(79,70,229,.08); }
     .hg-score .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .hg-score .pts { font-family: var(--display); }
+    .hg-score .pts { font-family: var(--display); font-variant-numeric: tabular-nums; }
+    .hg-delta { font-family: var(--display); font-size: .78rem; font-weight: 800; color: var(--ok); animation: hgDeltaFloat 1.1s ease-out forwards; }
+    @keyframes hgDeltaFloat { 0% { transform: translateY(4px) scale(.7); opacity: 0; } 20% { transform: translateY(0) scale(1.1); opacity: 1; } 100% { transform: translateY(-8px) scale(1); opacity: 0; } }
     .hg-keys { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; }
-    .hg-key { height: clamp(34px, 6.2vh, 44px); border-radius: 11px; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 1.05rem; box-shadow: 0 3px 0 var(--line); }
+    .hg-key { height: clamp(34px, 6.2vh, 44px); border-radius: 11px; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 1.05rem; box-shadow: 0 3px 0 var(--line); transition: transform .12s, background .18s, border-color .18s, color .18s; }
     .hg-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
-    .hg-key.hit { background: rgba(5,150,105,.16); color: var(--ok); border-color: rgba(5,150,105,.4); }
-    .hg-key.miss { background: rgba(225,29,72,.12); color: var(--bad); border-color: rgba(225,29,72,.35); }
+    .hg-key.hit { background: rgba(5,150,105,.16); color: var(--ok); border-color: rgba(5,150,105,.4); animation: hgKeyHit .32s cubic-bezier(.2,1.5,.4,1); }
+    .hg-key.miss { background: rgba(225,29,72,.12); color: var(--bad); border-color: rgba(225,29,72,.35); animation: hgKeyMiss .28s ease; }
+    @keyframes hgKeyHit { 0% { transform: scale(.85); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    @keyframes hgKeyMiss { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-3px); } 70% { transform: translateX(3px); } }
     .hg-key:disabled { opacity: .55; }
     .hg-guess { display: flex; gap: 8px; }
     .hg-guess input { flex: 1; min-width: 0; height: 42px; border-radius: 13px; border: 1.5px solid var(--line); padding: 0 12px; background: var(--surface2); color: var(--ink); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
@@ -185,7 +280,7 @@
 
     @media (max-width: 860px) {
       .hg-game { grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr) auto; }
-      .hg-scene { grid-template-rows: minmax(0,1fr); }
+      .hg-scene { grid-template-rows: minmax(0,1fr) auto; }
       .hg-side { grid-template-rows: auto auto minmax(0,auto); }
       .hg-board { max-height: 100%; }
     }
@@ -200,7 +295,8 @@
       .hg-log { display: none; }
       .modes { grid-template-columns: 1fr; }
       .names { grid-template-columns: 1fr; }
-      .hg-bubble { font-size: .8rem; padding: 6px 10px; }
+      .hg-bubble { font-size: .78rem; padding: 5px 10px; top: 8px; }
+      .hg-sdots { display: none; }
     }
     @media (max-height: 680px) {
       .hg-scene { padding: 8px; }
@@ -302,39 +398,144 @@
     <section class="hg-game hidden" id="screenGame">
       <div class="hg-scene" id="scene">
         <div class="hg-bubble" id="bubble">Help me!</div>
-        <svg class="hg-gallows" id="gallows" viewBox="0 0 300 300" role="img" aria-label="Hangman figure">
-          <!-- gallows -->
-          <line x1="20" y1="292" x2="200" y2="292" stroke="var(--wood2)" stroke-width="10" stroke-linecap="round"/>
-          <line x1="60" y1="292" x2="60" y2="20" stroke="var(--wood)" stroke-width="10" stroke-linecap="round"/>
-          <line x1="58" y1="22" x2="190" y2="22" stroke="var(--wood)" stroke-width="10" stroke-linecap="round"/>
-          <line x1="190" y1="22" x2="190" y2="62" stroke="var(--rope)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 5"/>
-          <line x1="60" y1="60" x2="92" y2="22" stroke="var(--wood)" stroke-width="6" stroke-linecap="round"/>
-          <!-- figure -->
-          <g class="hg-figure" id="figure">
-            <circle class="hg-part hg-head" id="pHead" cx="190" cy="86" r="18" fill="#fde68a" stroke="#111827" stroke-width="3"/>
-            <g class="hg-part hg-body" id="pBody">
-              <line x1="190" y1="104" x2="190" y2="176" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+        <svg class="hg-gallows" id="gallows" viewBox="0 0 320 300" role="img" aria-label="Hangman figure">
+          <defs>
+            <linearGradient id="hgWoodPost" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#92400e"/>
+              <stop offset="50%" stop-color="#b45309"/>
+              <stop offset="100%" stop-color="#78350f"/>
+            </linearGradient>
+            <linearGradient id="hgHeadGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="100%" stop-color="#fbbf24"/>
+            </linearGradient>
+            <linearGradient id="hgShirtGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6366f1"/>
+              <stop offset="100%" stop-color="#4338ca"/>
+            </linearGradient>
+          </defs>
+
+          <!-- ground shadow & platform -->
+          <ellipse class="hg-shadow" id="hgShadow" cx="204" cy="264" rx="28" ry="5.5" fill="rgba(15,23,42,.22)"/>
+          <line x1="26" y1="268" x2="164" y2="268" stroke="var(--wood2)" stroke-width="11" stroke-linecap="round"/>
+          <line x1="244" y1="268" x2="288" y2="268" stroke="var(--wood2)" stroke-width="11" stroke-linecap="round"/>
+          <!-- hinged trapdoor -->
+          <line class="hg-trapL" id="hgTrapL" x1="164" y1="268" x2="204" y2="268" stroke="var(--wood)" stroke-width="9" stroke-linecap="round"/>
+          <line class="hg-trapR" id="hgTrapR" x1="244" y1="268" x2="204" y2="268" stroke="var(--wood)" stroke-width="9" stroke-linecap="round"/>
+
+          <!-- gallows frame -->
+          <line x1="68" y1="268" x2="68" y2="48" stroke="url(#hgWoodPost)" stroke-width="12" stroke-linecap="round"/>
+          <line x1="64" y1="48" x2="212" y2="48" stroke="var(--wood)" stroke-width="11" stroke-linecap="round"/>
+          <line x1="68" y1="92" x2="110" y2="48" stroke="var(--wood)" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="204" cy="48" r="4.5" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+
+          <!-- unified pendulum rig pivoting from (204, 48) -->
+          <g class="hg-pendulum breeze" id="hangRig">
+            <!-- rope & collar loop -->
+            <g class="hg-rope-rig" id="ropeRig">
+              <line x1="204" y1="50" x2="204" y2="75" stroke="var(--rope)" stroke-width="4" stroke-linecap="round"/>
+              <line x1="204" y1="52" x2="204" y2="74" stroke="#fef3c7" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 4" stroke-linecap="round"/>
+              <path d="M198 72 L210 72 M198 76 L210 76" stroke="var(--rope)" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="204" cy="91" rx="20" ry="20" fill="none" stroke="var(--rope)" stroke-width="3" stroke-dasharray="18 70" stroke-dashoffset="-14" stroke-linecap="round"/>
             </g>
-            <g class="hg-part hg-arm hg-armL" id="pArmL">
-              <line x1="190" y1="124" x2="162" y2="158" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
-            </g>
-            <g class="hg-part hg-arm hg-armR" id="pArmR">
-              <line x1="190" y1="124" x2="218" y2="158" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
-            </g>
-            <g class="hg-part hg-leg hg-legL" id="pLegL">
-              <line x1="190" y1="176" x2="166" y2="226" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
-            </g>
-            <g class="hg-part hg-leg hg-legR" id="pLegR">
-              <line x1="190" y1="176" x2="214" y2="226" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
-            </g>
-            <!-- face -->
-            <g class="hg-part" id="pFace">
-              <circle cx="184" cy="82" r="2.2" fill="#111827"/><circle cx="196" cy="82" r="2.2" fill="#111827"/>
-              <path id="mouth" d="M183 94 Q190 90 197 94" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round"/>
+
+            <!-- articulated character -->
+            <g class="hg-figure alive" id="figure">
+              <!-- legs behind torso -->
+              <g class="hg-part" id="pLegL">
+                <g class="hg-anim-legL">
+                  <line x1="204" y1="174" x2="182" y2="224" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+                  <ellipse cx="177" cy="227" rx="8" ry="4.5" fill="#4f46e5" stroke="#1e293b" stroke-width="2.5"/>
+                </g>
+              </g>
+              <g class="hg-part" id="pLegR">
+                <g class="hg-anim-legR">
+                  <line x1="204" y1="174" x2="226" y2="224" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+                  <ellipse cx="231" cy="227" rx="8" ry="4.5" fill="#4f46e5" stroke="#1e293b" stroke-width="2.5"/>
+                </g>
+              </g>
+
+              <!-- arms -->
+              <g class="hg-part" id="pArmL">
+                <g class="hg-anim-armL">
+                  <line x1="204" y1="122" x2="173" y2="152" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+                  <circle cx="171" cy="154" r="4.5" fill="#fde68a" stroke="#1e293b" stroke-width="2.2"/>
+                </g>
+              </g>
+              <g class="hg-part" id="pArmR">
+                <g class="hg-anim-armR">
+                  <line x1="204" y1="122" x2="235" y2="152" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+                  <circle cx="237" cy="154" r="4.5" fill="#fde68a" stroke="#1e293b" stroke-width="2.2"/>
+                </g>
+              </g>
+
+              <!-- torso -->
+              <g class="hg-part" id="pBody">
+                <g class="hg-anim-body">
+                  <path d="M192 114 Q204 109 216 114 L214 172 Q204 176 194 172 Z" fill="url(#hgShirtGrad)" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                  <line x1="194" y1="164" x2="214" y2="164" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+                </g>
+              </g>
+
+              <!-- unified head + face + sweat + halo so face NEVER detaches from head -->
+              <g class="hg-anim-head" id="headAnim">
+                <g class="hg-part" id="pHead">
+                  <circle cx="204" cy="90" r="20" fill="url(#hgHeadGrad)" stroke="#1e293b" stroke-width="3"/>
+                  <circle cx="192" cy="94" r="3.2" fill="#f43f5e" opacity=".28"/>
+                  <circle cx="216" cy="94" r="3.2" fill="#f43f5e" opacity=".28"/>
+                </g>
+                <g class="hg-part" id="pFace">
+                  <!-- normal/worried eyes -->
+                  <g id="eyesNormal">
+                    <path id="browL" d="M193 80 Q197 78 200 80" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                    <path id="browR" d="M208 80 Q211 78 215 80" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="197" cy="86" r="2.6" fill="#1e293b"/>
+                    <circle cx="211" cy="86" r="2.6" fill="#1e293b"/>
+                    <circle cx="198" cy="85" r=".9" fill="#fff"/>
+                    <circle cx="212" cy="85" r=".9" fill="#fff"/>
+                  </g>
+                  <!-- happy crescent eyes -->
+                  <g id="eyesHappy" class="hidden">
+                    <path d="M193 87 Q197 82 201 87" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M207 87 Q211 82 215 87" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+                  </g>
+                  <!-- hanged X eyes -->
+                  <g id="eyesX" class="hidden">
+                    <path d="M194 83 L200 89 M200 83 L194 89" stroke="#1e293b" stroke-width="2.3" stroke-linecap="round"/>
+                    <path d="M208 83 L214 89 M214 83 L208 89" stroke="#1e293b" stroke-width="2.3" stroke-linecap="round"/>
+                  </g>
+                  <path id="mouth" d="M197 98 Q204 94 211 98" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+                  <!-- sweat drops -->
+                  <path class="hg-sweat" id="hgSweat" d="M222 76 Q226 83 222 86 Q218 83 222 76 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1"/>
+                  <path class="hg-sweat hg-sweat2" id="hgSweat2" d="M185 78 Q189 85 185 88 Q181 85 185 78 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1"/>
+                </g>
+                <!-- ghost halo on loss -->
+                <ellipse class="hg-halo" id="hgHalo" cx="204" cy="60" rx="14" ry="4.5" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+              </g>
             </g>
           </g>
+
+          <!-- dust puffs (struggle) & celebration stars (phew / saved) -->
+          <g class="hg-dust" fill="#cbd5e1">
+            <circle cx="172" cy="242" r="5"/>
+            <circle cx="164" cy="246" r="3.5"/>
+            <circle cx="236" cy="242" r="5"/>
+            <circle cx="244" cy="246" r="3.5"/>
+          </g>
+          <g class="hg-stars" fill="#fbbf24" stroke="#f59e0b" stroke-width="1">
+            <path d="M148 92 L151 99 L158 100 L152 105 L154 112 L148 108 L142 112 L144 105 L138 100 L145 99 Z"/>
+            <path d="M262 96 L264 101 L270 102 L265 106 L267 111 L262 108 L257 111 L259 106 L254 102 L260 101 Z"/>
+            <circle cx="158" cy="146" r="3.5" fill="#10b981" stroke="none"/>
+            <circle cx="252" cy="142" r="3.5" fill="#ec4899" stroke="none"/>
+          </g>
         </svg>
-        <div class="hg-tips"><span id="tipTopic"></span><span id="tipStrikes"></span></div>
+        <div class="hg-tips">
+          <span id="tipTopic"></span>
+          <span class="hg-strikes-wrap">
+            <span class="hg-sdots" id="strikeDots" aria-hidden="true"></span>
+            <span id="tipStrikes"></span>
+          </span>
+        </div>
       </div>
 
       <div class="hg-side">
@@ -390,41 +591,129 @@
     function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
     function initials(n) { var p = String(n || "P").trim().split(/\s+/); return ((p[0] || "P")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
 
-    /* ---------- sound (synthesized) ---------- */
-    var muted = false, ctx = null, noise = null, stepTimer = null;
+    /* ---------- sound (rich Web Audio synthesizer) ---------- */
+    var muted = false, ctx = null, noiseBuf = null, stepTimer = null;
     try { muted = localStorage.getItem("hg-muted") === "1"; } catch (e) {}
-    function ac() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ctx.state === "suspended") ctx.resume(); return ctx; }
-    function tone(f, d, type, v, delay, slideTo) {
-      if (muted) return; var c = ac(); if (!c) return;
-      var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
-      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
-      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + d);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.14, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.03);
+    function ac() {
+      if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+      if (ctx.state === "suspended") ctx.resume().catch(function () {});
+      return ctx;
     }
-    function clickSound(vol, delay) {
-      if (muted) return; var c = ac(); if (!c) return;
-      if (!noise) { noise = c.createBuffer(1, c.sampleRate * 0.1, c.sampleRate); var d = noise.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
-      var t = c.currentTime + (delay || 0), s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
-      s.buffer = noise; f.type = "bandpass"; f.frequency.value = 900; g.gain.value = vol || 0.25;
-      s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+    ["pointerdown", "keydown"].forEach(function (evName) {
+      document.addEventListener(evName, function () { if (!muted) ac(); }, { once: true, passive: true });
+    });
+    function getNoiseBuf(c) {
+      if (noiseBuf) return noiseBuf;
+      noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.4), c.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return noiseBuf;
+    }
+    function tone(f, d, type, v, delay, slideTo) {
+      if (muted) return;
+      var c = ac(); if (!c) return;
+      var t = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(Math.max(30, f), t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + d);
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(type === "sawtooth" || type === "square" ? 1800 : 5200, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v || 0.12, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.03, d));
+      o.connect(lp); lp.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + d + 0.04);
+    }
+    function noiseBurst(dur, freq, q, vol, delay, sweepTo) {
+      if (muted) return;
+      var c = ac(); if (!c) return;
+      var t = c.currentTime + (delay || 0);
+      var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = getNoiseBuf(c);
+      f.type = "bandpass";
+      f.frequency.setValueAtTime(freq || 900, t);
+      if (sweepTo) f.frequency.exponentialRampToValueAtTime(Math.max(80, sweepTo), t + dur);
+      f.Q.value = q || 1.6;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol || 0.14, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(c.destination);
+      s.start(t); s.stop(t + dur + 0.03);
     }
     var SFX = {
-      tap: function () { tone(640, .05, "triangle", .08); },
-      correct: function () { tone(660, .12, "sine", .14); tone(990, .2, "sine", .14, .09); },
-      wrong: function () { tone(220, .18, "sawtooth", .07, 0, 150); tone(160, .22, "sawtooth", .07, .12, 110); },
-      wrongWord: function () { tone(200, .3, "square", .05, 0, 90); },
-      draw: function () { tone(330, .3, "triangle", .08, 0, 520); },
-      creak: function () { tone(120, .8, "sawtooth", .05, 0, 240); tone(100, .9, "sawtooth", .04, .4, 180); },
-      solved: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, .25, "triangle", .15, i * .11); }); },
-      hanged: function () { [392, 349, 311, 262].forEach(function (f, i) { tone(f, .36, "triangle", .14, i * .28); }); },
-      win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, .3, "triangle", .15, i * .11); }); }
+      tap: function () { tone(700, .045, "triangle", .07, 0, 560); },
+      roundStart: function () {
+        noiseBurst(.09, 1600, 1.2, .08, 0, 900);
+        tone(523.25, .12, "triangle", .11, .02);
+        tone(659.25, .16, "triangle", .12, .10);
+      },
+      correct: function (hits) {
+        var scale = [587.33, 739.99, 880, 1174.66];
+        var count = Math.min(Math.max(1, hits || 1), 4);
+        for (var i = 0; i < count; i++) {
+          tone(scale[i], .16, "triangle", .13, i * .065);
+          tone(scale[i] * 2, .12, "sine", .05, i * .065 + .015);
+        }
+      },
+      phew: function () {
+        tone(660, .14, "sine", .08, .12, 988);
+      },
+      draw: function () {
+        noiseBurst(.16, 1300, 2.2, .11, 0, 2200);
+        tone(340, .16, "triangle", .07, .02, 520);
+      },
+      wrong: function () {
+        tone(250, .16, "triangle", .13, 0, 145);
+        tone(135, .20, "sine", .14, .05, 84);
+        noiseBurst(.07, 420, 1.0, .10, 0, 180);
+      },
+      wrongWord: function () {
+        tone(210, .18, "triangle", .13, 0, 125);
+        tone(155, .26, "triangle", .13, .14, 88);
+        tone(95, .24, "sine", .12, .16, 65);
+      },
+      heartbeat: function () {
+        tone(76, .11, "sine", .16, .22, 54);
+        tone(72, .13, "sine", .13, .40, 50);
+      },
+      creak: function () {
+        // wooden trapdoor clack + rope tension groan
+        noiseBurst(.06, 360, 1.4, .22, 0, 160);
+        tone(115, .10, "sine", .16, 0, 62);
+        noiseBurst(.45, 720, 6.5, .10, .12, 1080);
+        tone(165, .52, "triangle", .07, .12, 235);
+        noiseBurst(.38, 640, 6.0, .08, .52, 480);
+        tone(145, .42, "triangle", .06, .52, 120);
+      },
+      hanged: function () {
+        [392, 369.99, 349.23, 311.13].forEach(function (f, i) {
+          tone(f, i === 3 ? .55 : .26, "triangle", .13, i * .22, i === 3 ? 255 : 0);
+        });
+      },
+      solved: function () {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
+          tone(f, .24, "triangle", .14, i * .085);
+          tone(f * 1.5, .18, "sine", .04, i * .085 + .02);
+        });
+      },
+      win: function () {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach(function (f, i) {
+          tone(f, .32, "triangle", .14, i * .09);
+        });
+        tone(523.25, .6, "sine", .08, .18);
+        tone(783.99, .6, "sine", .08, .18);
+      }
     };
-    // footsteps + whoosh while the figure struggles to flee
     function startStruggleSound() {
       stopStruggleSound();
       var n = 0;
-      stepTimer = setInterval(function () { clickSound(n % 2 ? .18 : .26); if (n % 4 === 0) tone(520, .12, "triangle", .03); n++; }, 170);
+      stepTimer = setInterval(function () {
+        if (muted) return;
+        noiseBurst(.05, n % 2 ? 780 : 620, 1.8, n % 2 ? .10 : .14, 0, 360);
+        if (n % 2 === 0) tone(n % 4 === 0 ? 480 : 410, .08, "triangle", .04, 0, 560);
+        n++;
+      }, 150);
     }
     function stopStruggleSound() { if (stepTimer) { clearInterval(stepTimer); stepTimer = null; } }
     function renderSound() { $("soundBtn").textContent = muted ? "🔇" : "🔊"; $("soundBtn").setAttribute("aria-pressed", muted ? "true" : "false"); }
@@ -448,8 +737,23 @@
        view = { names:{id:name}, order:[ids], scores:{id:n}, turnId, round, rounds, roundStatus, status,
                 mask:[letter|null], guessed:[], strikes, word(ended only), lastEvent, winnerIds, topic, isHost, me, log }
     */
-    var view = null, mode = null, prevKey = "", prevStrikes = 0, prevEvent = null, shownOver = "";
+    var view = null, mode = null, prevKey = "", prevStrikes = 0, prevRenderedStrikes = 0, prevRoundKey = "", prevMask = [], prevScores = {}, shownOver = "", pendingOver = "";
     var keyboardBuilt = false, currentTopic = "food";
+    var struggleTimer = null, phewTimer = null, overlayTimer = null, creakTimer = null;
+
+    function reducedMotion() {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+    function clearAnimTimers() {
+      stopStruggleSound();
+      if (struggleTimer) { clearTimeout(struggleTimer); struggleTimer = null; }
+      if (phewTimer) { clearTimeout(phewTimer); phewTimer = null; }
+      if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
+      if (creakTimer) { clearTimeout(creakTimer); creakTimer = null; }
+      ["hangRig", "figure", "gallows"].forEach(function (id) {
+        var n = $(id); if (n) n.classList.remove("struggle", "phew");
+      });
+    }
 
     function buildKeys() {
       if (keyboardBuilt) return;
@@ -467,45 +771,113 @@
       buildKeys();
       var active = view.status === "playing" && view.roundStatus === "active";
       var myTurn = view.turnId && view.turnId === view.me && active;
+      var roundKey = String(view.round) + "|" + String((view.mask || []).length);
+      if (roundKey !== prevRoundKey) {
+        prevRoundKey = roundKey;
+        prevMask = [];
+        prevRenderedStrikes = 0;
+      }
 
       $("tipTopic").textContent = "🍎 " + (view.topic || "Topic") + " · Round " + view.round + " of " + view.rounds;
       $("tipStrikes").textContent = "Strikes " + view.strikes + " / " + MAX_STRIKES;
 
-      // word slots
-      var wrap = $("word"); wrap.innerHTML = "";
-      (view.mask || []).forEach(function (ch) {
-        var s = el("span", "hg-slot" + (ch ? " open" : ""), ch || "");
-        if (view.roundStatus !== "active" && ch) s.className = "hg-slot reveal";
-        wrap.appendChild(s);
-      });
+      // visual strike dots
+      var sd = $("strikeDots");
+      if (sd) {
+        sd.innerHTML = "";
+        for (var d = 0; d < MAX_STRIKES; d++) {
+          var dotCls = "hg-sdot";
+          if (d < view.strikes) dotCls += view.strikes >= 5 ? " used" : (view.strikes >= 3 ? " warn" : " used");
+          sd.appendChild(el("span", dotCls));
+        }
+      }
 
-      // figure parts
+      // word slots: preserve stable slots and pop only newly revealed letters with stagger
+      var wrap = $("word");
+      var nextMask = view.mask || [];
+      var existingSlots = wrap.querySelectorAll(".hg-slot");
+      if (existingSlots.length !== nextMask.length) {
+        wrap.innerHTML = "";
+        nextMask.forEach(function (ch, idx) {
+          var s = el("span", "hg-slot" + (ch ? " open pop" : ""), ch || "");
+          if (view.roundStatus !== "active" && ch) s.className = "hg-slot reveal pop";
+          if (ch) s.style.animationDelay = Math.min(idx * 40, 240) + "ms";
+          wrap.appendChild(s);
+        });
+      } else {
+        var newlyFound = 0;
+        nextMask.forEach(function (ch, idx) {
+          var s = existingSlots[idx];
+          var was = prevMask[idx] || null;
+          s.textContent = ch || "";
+          if (view.roundStatus !== "active" && ch) {
+            s.className = "hg-slot reveal" + (!was ? " pop" : "");
+            if (!was) { s.style.animationDelay = Math.min(newlyFound * 55, 280) + "ms"; newlyFound++; }
+          } else if (ch) {
+            s.className = "hg-slot open" + (!was ? " pop" : "");
+            if (!was) { s.style.animationDelay = Math.min(newlyFound * 60, 240) + "ms"; newlyFound++; }
+          } else {
+            s.className = "hg-slot";
+            s.style.animationDelay = "";
+          }
+        });
+      }
+      prevMask = nextMask.slice();
+
+      // figure parts + one-shot pop on newly drawn parts
       PART_ORDER.forEach(function (pid, i) {
         var node = document.getElementById(pid);
-        if (node) node.classList.toggle("on", i < view.strikes);
+        if (!node) return;
+        var isOn = i < view.strikes;
+        var isNew = isOn && i >= prevRenderedStrikes;
+        node.classList.toggle("on", isOn);
+        node.classList.toggle("just-drawn", isNew);
       });
-      var face = document.querySelector("#pFace"); if (face) face.classList.toggle("on", view.strikes > 0);
-      var fig = $("figure");
-      fig.classList.toggle("hanged", view.roundStatus === "hanged");
-      fig.classList.toggle("saved", view.roundStatus === "solved");
-      $("mouth").setAttribute("d", view.roundStatus === "solved" ? "M183 92 Q190 102 197 92" : (view.roundStatus === "hanged" ? "M183 98 Q190 88 197 98" : "M183 94 Q190 90 197 94"));
+      var face = document.querySelector("#pFace");
+      if (face) {
+        var faceOn = view.strikes > 0 || view.roundStatus === "solved";
+        face.classList.toggle("on", faceOn);
+        face.classList.toggle("just-drawn", view.strikes > 0 && prevRenderedStrikes === 0);
+      }
+      prevRenderedStrikes = view.strikes;
+
+      // rig, trapdoor, and scene danger states
+      var rig = $("hangRig"), gal = $("gallows"), fig = $("figure"), scene = $("scene");
+      var isHanged = view.roundStatus === "hanged";
+      var isSaved = view.roundStatus === "solved";
+      rig.classList.toggle("breeze", active && view.strikes === 0);
+      rig.classList.toggle("hanged", isHanged);
+      rig.classList.toggle("saved", isSaved);
+      gal.classList.toggle("hanged", isHanged);
+      gal.classList.toggle("saved", isSaved);
+      fig.classList.toggle("alive", active);
+      fig.classList.toggle("hanged", isHanged);
+      fig.classList.toggle("saved", isSaved);
+      scene.classList.toggle("danger-1", active && view.strikes === 4);
+      scene.classList.toggle("danger-2", active && view.strikes >= 5);
+
+      updateFace();
 
       // turn text
       var tt = $("turnText");
       tt.className = "hg-turn" + (myTurn ? " mine" : "");
       if (view.status === "finished") tt.textContent = "Game over";
-      else if (view.roundStatus !== "active") tt.textContent = "Round over";
+      else if (view.roundStatus !== "active") tt.textContent = isSaved ? "🎉 Word saved!" : "💀 Round over";
       else if (myTurn) tt.textContent = "🎯 Your turn — guess a letter";
       else tt.textContent = "⏳ " + nameOf(view.turnId) + " is guessing";
 
-      // scores
+      // scores + animated point delta
       var sc = $("scores"); sc.innerHTML = "";
       view.order.forEach(function (id, i) {
+        var pts = view.scores[id] || 0;
+        var diff = prevScores[id] !== undefined ? pts - prevScores[id] : 0;
+        prevScores[id] = pts;
         var row = el("div", "hg-score" + (id === view.turnId && active ? " active" : ""));
         var av = el("span", "av", initials(nameOf(id))); av.style.background = COLORS[i % COLORS.length]; av.style.width = "26px"; av.style.height = "26px"; av.style.fontSize = ".75rem";
         row.appendChild(av);
         row.appendChild(el("span", "n", nameOf(id) + (id === view.me ? " · you" : "")));
-        row.appendChild(el("span", "pts", String(view.scores[id] || 0)));
+        if (diff > 0) row.appendChild(el("span", "hg-delta", "+" + diff));
+        row.appendChild(el("span", "pts", String(pts)));
         sc.appendChild(row);
       });
 
@@ -545,31 +917,143 @@
       var key = JSON.stringify(ev) + "|" + v.strikes + "|" + v.roundStatus + "|" + v.round;
       if (key === prevKey) return;
       prevKey = key;
-      if (!ev) { if (v.roundStatus === "active") say(pick(HELP), ""); return; }
-      if (ev.type === "correct") { SFX.correct(); say(pick(RIGHT_FUNNY), "good"); }
-      else if (ev.type === "wrong") { SFX.wrong(); say(pick(WRONG_FUNNY), "bad"); struggle(); flash(); }
-      else if (ev.type === "wrongword") { SFX.wrongWord(); say(pick(WRONG_WORD), "bad"); struggle(); flash(); }
-      else if (ev.type === "solved") { SFX.solved(); say(pick(SOLVED_FUNNY), "good"); }
-      else if (ev.type === "hanged") { SFX.creak(); setTimeout(function () { SFX.hanged(); }, 700); say(pick(HANGED_FUNNY), "bad"); }
-      if (v.strikes > prevStrikes && v.roundStatus === "active") SFX.draw();
+      if (!ev) {
+        clearAnimTimers();
+        if (v.round > 1 && v.roundStatus === "active") SFX.roundStart();
+        if (v.roundStatus === "active") say(pick(HELP), "");
+        prevStrikes = v.strikes;
+        return;
+      }
+      if (ev.type === "correct") {
+        SFX.correct(ev.hits);
+        if (v.strikes >= 2) SFX.phew();
+        say(pick(RIGHT_FUNNY), "good");
+        flash("good");
+        if (v.strikes > 0) phew();
+      } else if (ev.type === "wrong") {
+        SFX.wrong();
+        say(pick(WRONG_FUNNY), "bad");
+        struggle();
+        flash("bad");
+      } else if (ev.type === "wrongword") {
+        SFX.wrongWord();
+        say(pick(WRONG_WORD), "bad");
+        struggle();
+        flash("bad");
+      } else if (ev.type === "solved") {
+        clearAnimTimers();
+        SFX.solved();
+        say(pick(SOLVED_FUNNY), "good");
+        flash("good");
+      } else if (ev.type === "hanged") {
+        clearAnimTimers();
+        SFX.creak();
+        creakTimer = setTimeout(function () { SFX.hanged(); }, 580);
+        say(pick(HANGED_FUNNY), "bad");
+        flash("bad");
+      }
+      if (v.strikes > prevStrikes && v.roundStatus === "active") {
+        SFX.draw();
+        if (v.strikes === MAX_STRIKES - 1) SFX.heartbeat();
+      }
       prevStrikes = v.strikes;
+    }
+
+    function updateFace() {
+      if (!view) return;
+      var fig = $("figure");
+      var active = view.status === "playing" && view.roundStatus === "active";
+      var isHanged = view.roundStatus === "hanged";
+      var isSaved = view.roundStatus === "solved";
+      var showHappy = isSaved || fig.classList.contains("phew");
+      $("eyesNormal").classList.toggle("hidden", isHanged || showHappy);
+      $("eyesHappy").classList.toggle("hidden", !showHappy || isHanged);
+      $("eyesX").classList.toggle("hidden", !isHanged);
+      $("hgSweat").classList.toggle("on", active && view.strikes >= 3);
+      $("hgSweat2").classList.toggle("on", active && view.strikes >= 5);
+
+      var browL = $("browL"), browR = $("browR"), mouth = $("mouth");
+      if (isHanged) {
+        mouth.setAttribute("d", "M196 101 Q200 94 204 99 Q208 104 212 97");
+      } else if (showHappy) {
+        mouth.setAttribute("d", "M195 94 Q204 104 213 94");
+      } else if (view.strikes >= 5) {
+        browL.setAttribute("d", "M192 81 L200 77");
+        browR.setAttribute("d", "M208 77 L216 81");
+        mouth.setAttribute("d", "M200 98 A4 4.5 0 1 0 208 98 A4 4.5 0 1 0 200 98");
+      } else if (view.strikes >= 3) {
+        browL.setAttribute("d", "M193 81 Q197 78 200 79");
+        browR.setAttribute("d", "M208 79 Q211 78 215 81");
+        mouth.setAttribute("d", "M196 100 Q204 93 212 100");
+      } else {
+        browL.setAttribute("d", "M193 80 Q197 78 200 80");
+        browR.setAttribute("d", "M208 80 Q211 78 215 80");
+        mouth.setAttribute("d", "M197 98 Q204 95 211 98");
+      }
+    }
+
+    function phew() {
+      if (!view) return;
+      var fig = $("figure"), gal = $("gallows");
+      if (phewTimer) clearTimeout(phewTimer);
+      fig.classList.remove("phew"); gal.classList.remove("phew");
+      void fig.offsetWidth;
+      fig.classList.add("phew"); gal.classList.add("phew");
+      updateFace();
+      phewTimer = setTimeout(function () {
+        fig.classList.remove("phew"); gal.classList.remove("phew");
+        phewTimer = null;
+        updateFace();
+      }, 900);
     }
 
     function struggle() {
       if (!view) return;
-      var fig = $("figure");
+      var rig = $("hangRig"), fig = $("figure"), gal = $("gallows");
+      if (struggleTimer) clearTimeout(struggleTimer);
+      rig.classList.add("struggle");
       fig.classList.add("struggle");
+      gal.classList.add("struggle");
       startStruggleSound();
-      setTimeout(function () { stopStruggleSound(); fig.classList.remove("struggle"); }, 1600);
+      struggleTimer = setTimeout(function () {
+        stopStruggleSound();
+        rig.classList.remove("struggle");
+        fig.classList.remove("struggle");
+        gal.classList.remove("struggle");
+        struggleTimer = null;
+      }, 1450);
     }
-    function flash(kind) { var s = $("scene"); s.classList.remove("hg-shake"); void s.offsetWidth; s.classList.add("hg-shake"); }
+
+    function flash(kind) {
+      var s = $("scene");
+      s.classList.remove("flash-bad", "flash-good");
+      void s.offsetWidth;
+      s.classList.add(kind === "good" ? "flash-good" : "flash-bad");
+    }
 
     /* ---------- round and game result overlay ---------- */
     function renderOverlay() {
       var ov = $("overlay");
       var over = view.roundStatus !== "active" ? (view.status === "finished" ? "final" : "round:" + view.round + ":" + view.roundStatus) : "";
-      if (!over) { ov.classList.add("hidden"); ov.innerHTML = ""; shownOver = ""; return; }
-      if (over === shownOver) return;
+      if (!over) {
+        if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
+        ov.classList.add("hidden"); ov.innerHTML = "";
+        shownOver = ""; pendingOver = "";
+        return;
+      }
+      if (over === shownOver || over === pendingOver) return;
+      pendingOver = over;
+      if (overlayTimer) clearTimeout(overlayTimer);
+      var delay = reducedMotion() ? 0 : (view.roundStatus === "hanged" ? 1250 : 1100);
+      overlayTimer = setTimeout(function () {
+        overlayTimer = null;
+        if (!view || view.roundStatus === "active") return;
+        showOverlayNow(over);
+      }, delay);
+    }
+
+    function showOverlayNow(over) {
+      var ov = $("overlay");
       shownOver = over;
       ov.innerHTML = "";
       var card = el("div", "hg-card");
@@ -635,6 +1119,7 @@
     /* ---------- offline engine (same rules as the server) ---------- */
     var off = null;
     function offStart(names, topicId, rounds) {
+      clearAnimTimers();
       mode = "offline";
       var topic = TOPICS.filter(function (t) { return t.id === topicId; })[0] || TOPICS[0];
       var order = names.map(function (_, i) { return "o" + i; });
@@ -642,10 +1127,10 @@
       var scores = {}; order.forEach(function (id) { scores[id] = 0; });
       off = { topic: topic, rounds: rounds, round: 0, order: order, names: names2, scores: scores, used: [],
               word: "", guessed: [], strikes: 0, roundStatus: "idle", turn: 0, status: "playing", lastEvent: null, winnerIds: [], log: [] };
-      prevKey = ""; prevStrikes = 0; shownOver = "";
+      prevKey = ""; prevStrikes = 0; prevRenderedStrikes = 0; prevRoundKey = ""; prevMask = []; prevScores = {}; shownOver = ""; pendingOver = "";
       offNextRound(true);
       show("screenGame");
-      SFX.tap();
+      SFX.roundStart();
     }
     function offNextRound(first) {
       var free = off.topic.words.filter(function (w) { return off.used.indexOf(w) === -1; });
@@ -657,7 +1142,7 @@
       off.turn = (off.round - 1) % off.order.length;
       off.lastEvent = null;
       off.log.push("Round " + off.round + " · " + off.word.length + " letters");
-      if (!first) SFX.draw();
+      if (!first) SFX.roundStart();
       offSync();
     }
     function offTurnId() { return off.order[off.turn]; }
@@ -815,7 +1300,7 @@
     }
     function goMenu() {
       if (mode === "online" && room && socket && socket.connected) { socket.emit("room:leave", {}, function () {}); room = null; }
-      mode = null; view = null; off = null; stopStruggleSound();
+      mode = null; view = null; off = null; clearAnimTimers();
       show("screenHome");
     }
 
@@ -841,7 +1326,11 @@
     function applyRoom(r) {
       room = r;
       var g = r && r.game && r.game.type === "hangman" ? r.game : null;
-      if (!g || r.status === "lobby") { view = null; renderLobby(); show("screenLobby"); return; }
+      if (!g || r.status === "lobby") {
+        clearAnimTimers();
+        view = null; prevKey = ""; prevStrikes = 0; prevRenderedStrikes = 0; prevRoundKey = ""; prevMask = []; prevScores = {}; shownOver = ""; pendingOver = "";
+        renderLobby(); show("screenLobby"); return;
+      }
       var names = g.names || {};
       view = {
         names: names, order: g.playerIds, scores: g.scores,

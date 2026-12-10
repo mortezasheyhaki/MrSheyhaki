@@ -1107,6 +1107,8 @@
       if (rawNext && contextBox && contextText) {
         if (rawNext.indexOf("/tests/") !== -1) {
           contextText.textContent = "Sign in required to open Tests & Exams.";
+        } else if (rawNext.indexOf("/learningarcade/teacher") !== -1) {
+          contextText.textContent = "Sign in with a teacher account to open My Classroom.";
         } else if (rawNext.indexOf("/resources/") !== -1) {
           contextText.textContent = "Sign in required to open this activity.";
         } else if (rawNext.indexOf("/multiplayer/") !== -1) {
@@ -1467,13 +1469,20 @@
               var tok = await LAAuth.getAccessToken();
               if (!tok) return;
             }
-            window.location.replace(returnUrl);
-            return;
+            var wantsTeacher = rawNext.indexOf("/learningarcade/teacher") !== -1;
+            var isTeacherRole = String(u.role || "").trim().toLowerCase() === "teacher";
+            if (!wantsTeacher || isTeacherRole) {
+              window.location.replace(returnUrl);
+              return;
+            }
           }
           if (alreadyIn) {
             if (alreadyInLabel) {
               var name = u.displayName || u.username || "your account";
-              alreadyInLabel.textContent = "Signed in as " + name + ".";
+              var wantsT = rawNext && rawNext.indexOf("/learningarcade/teacher") !== -1;
+              alreadyInLabel.textContent = wantsT && String(u.role || "").toLowerCase() !== "teacher"
+                ? "Signed in as " + name + " (not set as Teacher). Sign out to use another account, or continue."
+                : "Signed in as " + name + ".";
             }
             if (continueSignedIn) continueSignedIn.href = returnUrl;
             alreadyIn.classList.remove("hidden");
