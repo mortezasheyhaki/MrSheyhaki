@@ -28,6 +28,7 @@
   var usedCountEl = document.getElementById("usedCount");
   var addForm = document.getElementById("addForm");
   var itemInput = document.getElementById("itemInput");
+  var addManyBtn = document.getElementById("addManyBtn");
   var shuffleBtn = document.getElementById("shuffleBtn");
   var clearBtn = document.getElementById("clearBtn");
   var resultOverlay = document.getElementById("resultOverlay");
@@ -86,6 +87,38 @@
     resetUsedBtn.disabled = used < 1;
   }
 
+  // Splits text into lines that fit maxW at the current ctx.font. Honours line breaks you typed.
+  function wrapToWidth(text, maxW) {
+    var out = [];
+    String(text).split("\n").forEach(function (para) {
+      var words = para.split(/\s+/).filter(Boolean);
+      if (!words.length) { out.push(""); return; }
+      var cur = words[0];
+      for (var i = 1; i < words.length; i++) {
+        var trial = cur + " " + words[i];
+        if (ctx.measureText(trial).width <= maxW) cur = trial;
+        else { out.push(cur); cur = words[i]; }
+      }
+      out.push(cur);
+    });
+    return out;
+  }
+
+  // Picks the largest font size where the wrapped label fits the slice. Smaller sizes are tried only when needed.
+  function fitLabel(text, maxW, maxBlockH, fontMax) {
+    var px = fontMax;
+    for (; px >= 12; px--) {
+      ctx.font = "900 " + px + "px Inter, system-ui, sans-serif";
+      var lines = wrapToWidth(text, maxW);
+      var fitsWidth = lines.every(function (l) { return ctx.measureText(l).width <= maxW; });
+      var fitsHeight = lines.length * px * 1.2 <= maxBlockH;
+      if (fitsWidth && fitsHeight) return { px: px, lines: lines };
+    }
+    ctx.font = "900 12px Inter, system-ui, sans-serif";
+    var fallback = wrapToWidth(text, maxW).slice(0, 3);
+    return { px: 12, lines: fallback };
+  }
+
   function drawWheel() {
     var size = logicalSize;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -137,17 +170,21 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       var maxW = radius * 0.55;
-      var fontPx = Math.min(44, Math.max(18, Math.floor(radius / (n > 24 ? 9 : n > 16 ? 7 : n > 10 ? 5.2 : 4))));
-      ctx.font = "900 " + fontPx + "px Inter, system-ui, sans-serif";
-      while (fontPx > 15 && ctx.measureText(label).width > maxW) {
-        fontPx -= 1;
-        ctx.font = "900 " + fontPx + "px Inter, system-ui, sans-serif";
-      }
+      var fontMax = Math.min(44, Math.max(18, Math.floor(radius / (n > 24 ? 9 : n > 16 ? 7 : n > 10 ? 5.2 : 4))));
+      // Room along the slice for the label block (tangential), kept inside the slice
+      var arcLen = arc * (radius * 0.62);
+      var maxBlockH = Math.min(arcLen * 0.8, radius * 0.6);
+      var layout = fitLabel(label, maxW, maxBlockH, fontMax);
+      ctx.font = "900 " + layout.px + "px Inter, system-ui, sans-serif";
       ctx.fillStyle = used ? "rgba(255,255,255,0.45)" : "#ffffff";
       ctx.shadowColor = "rgba(0,0,0,0.3)";
       ctx.shadowBlur = 4;
       var textR = flip ? -(radius * 0.62) : radius * 0.62;
-      ctx.fillText(label, textR, 0);
+      var lineH = layout.px * 1.2;
+      var top = -((layout.lines.length - 1) * lineH) / 2;
+      for (var k = 0; k < layout.lines.length; k++) {
+        ctx.fillText(layout.lines[k], textR, top + k * lineH);
+      }
       ctx.restore();
     }
 
@@ -190,6 +227,7 @@
       var text = document.createElement("span");
       text.className = "item-text";
       text.textContent = it.text;
+      text.classList.toggle("is-multiline", it.text.indexOf("\n") !== -1);
       text.title = "Click to rename";
       text.addEventListener("click", function () {
         var next = prompt("Rename item", it.text);
@@ -500,17 +538,56 @@
   }, { passive: false });
   canvas.addEventListener("touchcancel", onPointerUp);
 
-  addForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var val = itemInput.value.trim();
-    if (!val) return;
-    if (items.length >= 40) { alert("Maximum 40 items."); return; }
-    items.push({ text: val, used: false });
-    itemInput.value = "";
+  var MAX_ITEMS_ON_WHEEL = 40;
+  var MAX_ITEM_CHARS = 300;
+
+  // Trims each line and drops blank lines at the start and end. Keeps line breaks inside the item.
+  function cleanItem(raw) {
+    var lines = String(raw || "").replace(/\r/g, "").split("\n").map(function (l) { return l.trim(); });
+    while (lines.length && !lines[0]) lines.shift();
+    while (lines.length && !lines[lines.length - 1]) lines.pop();
+    return lines.join("\n").slice(0, MAX_ITEM_CHARS);
+  }
+
+  function addItemsAndRefresh(newTexts) {
+    var room = MAX_ITEMS_ON_WHEEL - items.length;
+    var toAdd = newTexts.slice(0, Math.max(0, room));
+    toAdd.forEach(function (t) { items.push({ text: t, used: false }); });
     save();
     renderList();
     setupCanvas();
+    return { added: toAdd.length, skipped: newTexts.length - toAdd.length };
+  }
+
+  // Enter adds the item. Shift+Enter is a normal new line inside the same item.
+  itemInput.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    if (e.shiftKey) return;            // Shift+Enter: new line
+    e.preventDefault();
+    addFromBox();
+  });
+
+  function addFromBox() {
+    var text = cleanItem(itemInput.value);
+    if (!text) return;
+    if (items.length >= MAX_ITEMS_ON_WHEEL) { alert("Maximum " + MAX_ITEMS_ON_WHEEL + " items."); return; }
+    addItemsAndRefresh([text]);
+    itemInput.value = "";
     itemInput.focus();
+  }
+
+  addForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    addFromBox();
+  });
+
+  addManyBtn.addEventListener("click", function () {
+    var lines = String(itemInput.value || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) { itemInput.focus(); return; }
+    var result = addItemsAndRefresh(lines.map(function (l) { return l.slice(0, MAX_ITEM_CHARS); }));
+    itemInput.value = "";
+    itemInput.focus();
+    if (result.skipped > 0) alert("Added " + result.added + " items. The wheel holds up to " + MAX_ITEMS_ON_WHEEL + ", so " + result.skipped + " were not added.");
   });
 
   spinBtn.addEventListener("click", spin);

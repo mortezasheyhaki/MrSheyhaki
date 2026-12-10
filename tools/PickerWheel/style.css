@@ -365,3 +365,39 @@ html:not([data-theme="dark"]) .saved-editing { color: #6d28d9; }
 .saved-msg { margin: 0; min-height: 1.1em; font-size: .8rem; font-weight: 700; color: #22c55e; overflow-wrap: anywhere; }
 .saved-msg.is-error { color: #f87171; }
 [hidden].saved-btn { display: none; }
+
+/* Multi-line entry box and bulk add */
+.add-form { align-items: stretch; }
+.add-form textarea {
+  flex: 1; min-width: 0; min-height: 44px; max-height: 140px; resize: vertical;
+  border-radius: 12px; border: 2px solid #334155; padding: 8px 12px; font: inherit; font-weight: 700;
+  line-height: 1.35; background: #0f172a; color: inherit;
+}
+html:not([data-theme="dark"]) .add-form textarea { background: #f8fafc; border-color: #e2e8f0; }
+.add-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.add-actions .add-btn { height: auto; flex: 1; }
+.add-many-btn {
+  height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid #334155;
+  background: transparent; color: #a78bfa; font: inherit; font-size: .75rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+html:not([data-theme="dark"]) .add-many-btn { border-color: #cbd5e1; color: #6d28d9; }
+.add-tip { margin: 0 0 10px; font-size: .72rem; font-weight: 700; color: #64748b; line-height: 1.4; }
+.item-text.is-multiline { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Layout fixes: the entry box is full width, buttons sit beneath it, and sections never shrink */
+.editor > * { flex-shrink: 0; }
+.editor > .item-list { flex-shrink: 1; }
+.editor { max-height: min(88vh, 780px); }
+.add-form { flex-direction: column; gap: 8px; }
+.add-form textarea {
+  width: 100%; min-height: 72px; max-height: 160px; font-size: .92rem; padding: 10px 12px;
+}
+.add-actions { flex-direction: row; width: 100%; gap: 8px; }
+.add-actions .add-btn { flex: 1; height: 38px; }
+.add-many-btn { flex: 1; height: 38px; font-size: .8rem; }
+.add-tip { font-size: .74rem; }
+.item-text.is-multiline {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  white-space: pre-line; line-height: 1.3; overflow: hidden;
+}
+.item-row { align-items: center; }
