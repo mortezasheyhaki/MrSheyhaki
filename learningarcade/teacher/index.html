@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>My Classroom · Teacher | Mr. Sheyhaki</title>
+  <meta name="description" content="Teacher classroom: students, attendance, stars and labels, leaderboard and notes." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f7fb; --surface: #ffffff; --surface2: #f6f8fc; --ink: #111827; --ink2: #4b5563; --ink3: #9ca3af;
+      --line: rgba(17,24,39,.1); --brand: #4f46e5; --brand2: #0ea5e9; --ok: #059669; --late: #d97706; --bad: #e11d48;
+      --gold: #f59e0b; --shadow: 0 12px 30px -16px rgba(17,24,39,.25);
+      --display: "Fredoka", system-ui, sans-serif; --body: "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+    html[data-theme="dark"] {
+      --bg: #0b1020; --surface: #151b30; --surface2: #1b2340; --ink: #f1f5f9; --ink2: #b6bfd6; --ink3: #7a84a3;
+      --line: rgba(241,245,249,.1); --brand: #818cf8; --brand2: #38bdf8; --ok: #34d399; --late: #fbbf24; --bad: #fb7185; --gold: #fbbf24;
+      --shadow: 0 12px 30px -16px rgba(0,0,0,.6);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--body); color: var(--ink); background: radial-gradient(900px 500px at -10% -10%, rgba(79,70,229,.14), transparent 60%), var(--bg); min-height: 100dvh; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 14px 60px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .top h1 { font-family: var(--display); font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0; letter-spacing: -.01em; }
+    .eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--brand); }
+    .back { text-decoration: none; color: var(--ink); font-weight: 800; font-size: .86rem; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; }
+    .card + .card { margin-top: 14px; }
+    .codecard { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: linear-gradient(135deg, rgba(79,70,229,.12), rgba(14,165,233,.12)); }
+    .code { font-family: var(--display); font-size: 2rem; font-weight: 700; letter-spacing: .25em; color: var(--brand); }
+    .muted { color: var(--ink2); font-size: .9rem; margin: 0; line-height: 1.5; }
+    .label { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); margin: 0 0 8px; }
+
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; margin: 14px 0; }
+    .tab { border: none; background: transparent; color: var(--ink2); padding: 10px 14px; border-radius: 12px; font-weight: 800; white-space: nowrap; }
+    .tab.on { background: var(--brand); color: #fff; }
+
+    .btn { border: none; border-radius: 13px; padding: 10px 14px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand2)); min-height: 40px; }
+    .btn.ghost { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
+    .btn.danger { background: transparent; color: var(--bad); border: 1px solid rgba(225,29,72,.35); }
+    .btn.small { min-height: 32px; padding: 6px 10px; font-size: .8rem; border-radius: 10px; }
+    .btn.ok { background: linear-gradient(135deg,#10b981,#059669); }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .grow { flex: 1; min-width: 0; }
+    .input, select.input { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface2); color: var(--ink); font-weight: 700; min-height: 40px; }
+    textarea.input { min-height: 72px; resize: vertical; font-weight: 600; }
+    .input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(79,70,229,.15); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 1.5px solid var(--line); background: var(--surface2); color: var(--ink); border-radius: 999px; padding: 7px 12px; font-weight: 800; font-size: .84rem; }
+    .chip.on { border-color: var(--brand); background: rgba(79,70,229,.12); color: var(--brand); }
+    .chip.pos { }
+    .chip.neg.on { border-color: var(--bad); background: rgba(225,29,72,.1); color: var(--bad); }
+
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); font-weight: 800; }
+    .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .sticky { position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 150px; }
+
+    .att { width: 42px; height: 36px; border-radius: 10px; border: 1.5px dashed var(--line); background: var(--surface2); font-weight: 900; color: var(--ink3); }
+    .att.present { background: rgba(5,150,105,.14); border: 1.5px solid var(--ok); color: var(--ok); }
+    .att.late { background: rgba(217,119,6,.14); border: 1.5px solid var(--late); color: var(--late); }
+    .att.absent { background: rgba(225,29,72,.12); border: 1.5px solid var(--bad); color: var(--bad); }
+    .sess-head { font-size: .78rem; line-height: 1.25; min-width: 96px; }
+    .sess-head small { color: var(--ink3); font-weight: 700; display: block; }
+
+    .stu { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,220px) auto; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface2); margin-bottom: 8px; }
+    .stu input { font-weight: 800; }
+    .list-item { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    .list-item .meta { color: var(--ink3); font-size: .78rem; font-weight: 700; }
+    .pos { color: var(--ok); font-weight: 900; } .neg { color: var(--bad); font-weight: 900; }
+
+    .podium { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; align-items: end; }
+    .pod { border-radius: 18px; padding: 14px 10px; text-align: center; background: var(--surface2); border: 1px solid var(--line); }
+    .pod.p1 { background: linear-gradient(160deg,#fff7d1,#ffe08a); color: #3b2500; order: 2; padding-top: 22px; }
+    .pod.p2 { order: 1; } .pod.p3 { order: 3; }
+    .pod .medal { font-size: 1.8rem; }
+    .pod .nm { font-family: var(--display); font-weight: 700; font-size: 1.05rem; margin-top: 4px; }
+    .pod .sc { font-size: .85rem; font-weight: 800; margin-top: 4px; }
+    .explain { padding: 12px 14px; border-radius: 14px; background: rgba(79,70,229,.08); font-weight: 700; color: var(--ink); margin: 0 0 12px; line-height: 1.5; }
+    .reasons { font-size: .8rem; color: var(--ink2); line-height: 1.5; }
+    .breakdown { font-size: .78rem; color: var(--ink2); padding: 6px 0 2px; }
+    .rank { font-family: var(--display); font-weight: 700; }
+
+    .note { padding: 12px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); margin-bottom: 8px; }
+    .note .d { font-size: .75rem; color: var(--ink3); font-weight: 700; margin-bottom: 4px; }
+    .empty { text-align: center; color: var(--ink3); font-weight: 700; padding: 22px 10px; }
+    .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 14px; font-weight: 800; box-shadow: var(--shadow); z-index: 80; max-width: calc(100% - 24px); text-align: center; }
+    .toast.error { background: var(--bad); color: #fff; }
+    .gate { text-align: center; padding: 40px 16px; }
+
+    @media (max-width: 700px) {
+      .stu { grid-template-columns: 1fr; }
+      .podium { grid-template-columns: 1fr; }
+      .pod.p1, .pod.p2, .pod.p3 { order: 0; padding-top: 14px; }
+      .sticky { min-width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <div class="eyebrow">Teacher</div>
+        <h1>My Classroom</h1>
+      </div>
+      <div class="row">
+        <a class="back" href="/learningarcade/profile/">← Profile</a>
+      </div>
+    </header>
+
+    <div id="gate" class="card gate hidden">
+      <h2 style="font-family:var(--display)">Teachers only</h2>
+      <p class="muted" id="gateText">This page is for teacher accounts. Sign in with a teacher account to manage a class.</p>
+      <p class="row" style="justify-content:center"><a class="btn" href="/learningarcade/auth-system/login.html?redirect=/learningarcade/teacher/">Sign in</a></p>
+    </div>
+
+    <div id="app" class="hidden">
+      <section class="card codecard">
+        <div>
+          <div class="label">Class code · students enter this in their profile</div>
+          <div class="code" id="classCode">------</div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn ghost" id="copyCode">Copy code</button>
+        </div>
+      </section>
+
+      <nav class="tabs" id="tabs" role="tablist">
+        <button type="button" class="tab on" data-tab="students">Students</button>
+        <button type="button" class="tab" data-tab="attendance">Attendance</button>
+        <button type="button" class="tab" data-tab="stars">Stars &amp; labels</button>
+        <button type="button" class="tab" data-tab="leaderboard">Leaderboard</button>
+        <button type="button" class="tab" data-tab="notes">Notes</button>
+      </nav>
+
+      <!-- Students -->
+      <section class="card" data-panel="students">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="font-family:var(--display);margin:0">Students</h2>
+          <span class="muted" id="studentCount"></span>
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          <input class="input grow" id="newName" maxlength="40" placeholder="Type a student's name and press Enter" autocomplete="off" />
+          <button type="button" class="btn" id="addStudent">Add</button>
+          <button type="button" class="btn ghost" id="addRow">+ Empty row</button>
+        </div>
+        <p class="muted" style="margin-bottom:14px">Tip: paste several names, one per line, into the box and press <b>Add many</b>. <b>Link</b> a row to a student account after they join with your code, so they can see their progress.</p>
+        <div class="row" style="margin-bottom:14px"><textarea class="input grow" id="bulkNames" placeholder="Ana&#10;Ben&#10;Chloe"></textarea></div>
+        <div class="row" style="margin-bottom:14px"><button type="button" class="btn ghost" id="addMany">Add many</button></div>
+        <div id="studentRows"></div>
+      </section>
+
+      <!-- Attendance and sessions -->
+      <section class="card hidden" data-panel="attendance">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="font-family:var(--display);margin:0">Attendance</h2>
+          <span class="muted">Tap a box to cycle: present → late → absent → clear</span>
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          <input class="input grow" id="sessTitle" maxlength="60" placeholder="Session title, e.g. Lesson 4 · Food" />
+          <input class="input" id="sessDate" type="date" style="max-width:170px" />
+          <button type="button" class="btn" id="addSession">+ Add session</button>
+        </div>
+        <div class="tablewrap" id="attTable"></div>
+        <p class="muted" style="margin-top:12px">Sessions and students can be removed. Removing a session also removes its attendance marks.</p>
+      </section>
+
+      <!-- Stars and labels -->
+      <section class="card hidden" data-panel="stars">
+        <h2 style="font-family:var(--display);margin:0 0 12px">Stars &amp; labels</h2>
+        <div class="label">1 · Choose students</div>
+        <div class="chips" id="starPick" style="margin-bottom:14px"></div>
+        <div class="label">2 · Stars</div>
+        <div class="chips" id="starAmount" style="margin-bottom:14px"></div>
+        <div class="label">3 · Label</div>
+        <div class="chips" id="labelPick" style="margin-bottom:10px"></div>
+        <div class="row" style="margin-bottom:14px">
+          <input class="input grow" id="customLabel" maxlength="40" placeholder="Or write your own label…" />
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          <select class="input grow" id="starSession"><option value="">No session</option></select>
+          <button type="button" class="btn" id="applyStars">Apply</button>
+        </div>
+        <p class="muted" id="starHint" style="margin-bottom:14px"></p>
+        <div class="label">Recent stars</div>
+        <div id="starLog"></div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section class="card hidden" data-panel="leaderboard">
+        <h2 style="font-family:var(--display);margin:0 0 12px">Leaderboard</h2>
+        <div id="podium" class="podium"></div>
+        <p class="explain" id="explainTop"></p>
+        <div class="tablewrap" id="boardTable"></div>
+      </section>
+
+      <!-- Notes -->
+      <section class="card hidden" data-panel="notes">
+        <h2 style="font-family:var(--display);margin:0 0 12px">Notes</h2>
+        <div class="row" style="margin-bottom:12px">
+          <select class="input grow" id="noteStudent"></select>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <textarea class="input grow" id="noteText" maxlength="500" placeholder="Write a note about this student…"></textarea>
+          <button type="button" class="btn" id="saveNote">Save note</button>
+        </div>
+        <div id="noteList"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <script src="/theme.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="/learningarcade/classroom-core.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var C = window.ClassroomCore;
+    var $ = function (id) { return document.getElementById(id); };
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+
+    var LABELS_POS = ["Good job", "Well done", "Great effort", "Super helpful", "Keep going", "Excellent work"];
+    var LABELS_NEG = ["Late", "Talking in class", "Not finished", "Missing homework"];
+    var AMOUNTS = [1, 2, 3, 5, -1, -2];
+
+    var sb = null, uid = null;
+    var students = [], sessions = [], attendance = [], stars = [], notes = [], members = [];
+    var tab = "students";
+    var pickedStudents = {}, pickedAmount = 1, pickedLabel = LABELS_POS[1];
+    var toastT = null;
+
+    function toast(msg, bad) {
+      var t = $("toast"); t.textContent = msg; t.className = "toast" + (bad ? " error" : "");
+      clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add("hidden"); }, 2400);
+    }
+    function fail(err) { toast((err && err.message) || "Something went wrong. Try again.", true); }
+    function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    function niceDate(s) { if (!s) return ""; var d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
+
+    /* ----- data ----- */
+    async function loadAll() {
+      var r = await Promise.all([
+        sb.from("class_students").select("id,name,member_id").eq("teacher_id", uid).order("created_at"),
+        sb.from("class_sessions").select("id,title,session_date,created_at").eq("teacher_id", uid).order("session_date").order("created_at"),
+        sb.from("class_attendance").select("session_id,student_id,status").eq("teacher_id", uid),
+        sb.from("class_stars").select("id,student_id,session_id,delta,label,created_at").eq("teacher_id", uid).order("created_at", { ascending: false }),
+        sb.from("class_notes").select("id,student_id,body,created_at").eq("teacher_id", uid).order("created_at", { ascending: false }),
+        sb.rpc("class_members_for_teacher")
+      ]);
+      r.forEach(function (x) { if (x.error) throw x.error; });
+      students = r[0].data || []; sessions = r[1].data || []; attendance = r[2].data || [];
+      stars = r[3].data || []; notes = r[4].data || []; members = r[5].data || [];
+      if (!Object.keys(pickedStudents).length) students.forEach(function (s) { pickedStudents[s.id] = false; });
+      renderAll();
+    }
+    async function reload() { try { await loadAll(); } catch (e) { fail(e); } }
+
+    /* ----- students ----- */
+    async function addStudents(names) {
+      var clean = names.map(function (n) { return String(n || "").trim().slice(0, 40); }).filter(Boolean);
+      if (!clean.length) return;
+      var rows = clean.map(function (n) { return { teacher_id: uid, name: n }; });
+      var res = await sb.from("class_students").insert(rows);
+      if (res.error) return fail(res.error);
+      toast(clean.length === 1 ? "Student added." : clean.length + " students added.");
+      reload();
+    }
+
+    function renderStudents() {
+      var box = $("studentRows"); box.innerHTML = "";
+      $("studentCount").textContent = students.length + (students.length === 1 ? " student" : " students");
+      if (!students.length) { box.appendChild(el("div", "empty", "No students yet. Add a name above.")); return; }
+      students.forEach(function (s) {
+        var row = el("div", "stu");
+        var name = el("input", "input"); name.value = s.name; name.maxLength = 40; name.setAttribute("aria-label", "Student name");
+        var save = function () {
+          var v = name.value.trim();
+          if (!v) { name.value = s.name; return; }
+          if (v === s.name) return;
+          sb.from("class_students").update({ name: v }).eq("id", s.id).then(function (res) { if (res.error) fail(res.error); else { s.name = v; toast("Name saved."); renderAll(); } });
+        };
+        name.addEventListener("change", save);
+        name.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); name.blur(); } });
+        var link = el("select", "input");
+        link.setAttribute("aria-label", "Link to student account");
+        link.appendChild(new Option(s.member_id ? "Linked to an account" : "Not linked", ""));
+        members.forEach(function (m) { link.appendChild(new Option(m.name, m.id, false, m.id === s.member_id)); });
+        link.value = s.member_id || "";
+        link.addEventListener("change", function () {
+          var v = link.value || null;
+          sb.from("class_students").update({ member_id: v }).eq("id", s.id).then(function (res) { if (res.error) fail(res.error); else { s.member_id = v; toast(v ? "Linked. The student can now see progress." : "Unlinked."); } });
+        });
+        var del = el("button", "btn danger small", "Remove");
+        del.type = "button";
+        del.addEventListener("click", function () {
+          if (!confirm("Remove " + s.name + " and all their attendance, stars and notes?")) return;
+          sb.from("class_students").delete().eq("id", s.id).then(function (res) { if (res.error) fail(res.error); else { toast("Student removed."); reload(); } });
+        });
+        row.appendChild(name); row.appendChild(link); row.appendChild(del);
+        box.appendChild(row);
+      });
+    }
+
+    /* ----- attendance and sessions ----- */
+    function attMark(sessionId, studentId) {
+      for (var i = 0; i < attendance.length; i++) {
+        if (attendance[i].session_id === sessionId && attendance[i].student_id === studentId) return attendance[i].status;
+      }
+      return null;
+    }
+    var NEXT = { "": "present", present: "late", late: "absent", absent: "" };
+    var SYMBOL = { present: "✓", late: "L", absent: "✗", "": "·" };
+
+    async function setMark(sessionId, studentId, status) {
+      if (!status) {
+        var d = await sb.from("class_attendance").delete().eq("session_id", sessionId).eq("student_id", studentId);
+        if (d.error) return fail(d.error);
+      } else {
+        var u = await sb.from("class_attendance").upsert({ session_id: sessionId, student_id: studentId, teacher_id: uid, status: status }, { onConflict: "session_id,student_id" });
+        if (u.error) return fail(u.error);
+      }
+      reload();
+    }
+
+    function renderAttendance() {
+      var wrap = $("attTable"); wrap.innerHTML = "";
+      if (!students.length) { wrap.appendChild(el("div", "empty", "Add students first (Students tab).")); return; }
+      if (!sessions.length) { wrap.appendChild(el("div", "empty", "Add a session above to start taking attendance.")); }
+      var t = el("table");
+      var thead = el("tr");
+      thead.appendChild(el("th", "sticky", "Student"));
+      sessions.forEach(function (ss) {
+        var th = el("th");
+        var h = el("div", "sess-head", ss.title);
+        h.appendChild(el("small", "", niceDate(ss.session_date)));
+        var acts = el("div", "row", "");
+        acts.style.marginTop = "4px";
+        var all = el("button", "btn ghost small", "All ✓"); all.type = "button";
+        all.addEventListener("click", function () {
+          var rows = students.map(function (s) { return { session_id: ss.id, student_id: s.id, teacher_id: uid, status: "present" }; });
+          sb.from("class_attendance").upsert(rows, { onConflict: "session_id,student_id" }).then(function (res) { if (res.error) fail(res.error); else reload(); });
+        });
+        var rm = el("button", "btn danger small", "Delete"); rm.type = "button";
+        rm.addEventListener("click", function () {
+          if (!confirm("Delete the session “" + ss.title + "” and its attendance marks?")) return;
+          sb.from("class_sessions").delete().eq("id", ss.id).then(function (res) { if (res.error) fail(res.error); else { toast("Session removed."); reload(); } });
+        });
+        acts.appendChild(all); acts.appendChild(rm);
+        th.appendChild(h); th.appendChild(acts);
+        thead.appendChild(th);
+      });
+      t.appendChild(thead);
+      students.forEach(function (s) {
+        var tr = el("tr");
+        tr.appendChild(el("td", "sticky", s.name));
+        sessions.forEach(function (ss) {
+          var td = el("td");
+          var cur = attMark(ss.id, s.id) || "";
+          var b = el("button", "att " + cur, SYMBOL[cur]);
+          b.type = "button";
+          b.setAttribute("aria-label", s.name + ", " + ss.title + ": " + (cur || "not marked"));
+          b.addEventListener("click", function () { setMark(ss.id, s.id, NEXT[cur]); });
+          td.appendChild(b); tr.appendChild(td);
+        });
+        if (!sessions.length) tr.appendChild(el("td", "", ""));
+        t.appendChild(tr);
+      });
+      wrap.appendChild(t);
+    }
+
+    async function addSession() {
+      var title = $("sessTitle").value.trim();
+      if (!title) { toast("Give the session a title first.", true); return; }
+      var date = $("sessDate").value || today();
+      var res = await sb.from("class_sessions").insert({ teacher_id: uid, title: title.slice(0, 60), session_date: date });
+      if (res.error) return fail(res.error);
+      $("sessTitle").value = "";
+      toast("Session added.");
+      reload();
+    }
+
+    /* ----- stars and labels ----- */
+    function renderStarPick() {
+      var box = $("starPick"); box.innerHTML = "";
+      if (!students.length) { box.appendChild(el("span", "muted", "No students yet.")); return; }
+      var all = el("button", "chip", "Everyone"); all.type = "button";
+      all.addEventListener("click", function () { var on = students.every(function (s) { return pickedStudents[s.id]; }); students.forEach(function (s) { pickedStudents[s.id] = !on; }); renderStarPick(); });
+      box.appendChild(all);
+      students.forEach(function (s) {
+        var b = el("button", "chip" + (pickedStudents[s.id] ? " on" : ""), s.name); b.type = "button";
+        b.addEventListener("click", function () { pickedStudents[s.id] = !pickedStudents[s.id]; renderStarPick(); renderHint(); });
+        box.appendChild(b);
+      });
+      renderHint();
+    }
+    function renderAmounts() {
+      var box = $("starAmount"); box.innerHTML = "";
+      AMOUNTS.forEach(function (a) {
+        var b = el("button", "chip " + (a < 0 ? "neg" : "pos") + (a === pickedAmount ? " on" : ""), (a > 0 ? "+" : "") + a + " ★"); b.type = "button";
+        b.addEventListener("click", function () {
+          pickedAmount = a;
+          if (a < 0 && LABELS_POS.indexOf(pickedLabel) !== -1) pickedLabel = LABELS_NEG[0];
+          if (a > 0 && LABELS_NEG.indexOf(pickedLabel) !== -1) pickedLabel = LABELS_POS[1];
+          renderAmounts(); renderLabels();
+        });
+        box.appendChild(b);
+      });
+    }
+    function renderLabels() {
+      var box = $("labelPick"); box.innerHTML = "";
+      var list = pickedAmount < 0 ? LABELS_NEG : LABELS_POS;
+      list.forEach(function (l) {
+        var b = el("button", "chip" + (pickedLabel === l ? " on" : ""), l); b.type = "button";
+        b.addEventListener("click", function () { pickedLabel = l; $("customLabel").value = ""; renderLabels(); });
+        box.appendChild(b);
+      });
+    }
+    function renderSessionSelect() {
+      var sel = $("starSession"), keep = sel.value;
+      sel.innerHTML = ""; sel.appendChild(new Option("No session", ""));
+      sessions.forEach(function (ss) { sel.appendChild(new Option(ss.title + " · " + niceDate(ss.session_date), ss.id)); });
+      sel.value = sessions.some(function (x) { return x.id === keep; }) ? keep : "";
+    }
+    function renderHint() {
+      var n = students.filter(function (s) { return pickedStudents[s.id]; }).length;
+      $("starHint").textContent = n ? "Will give " + (pickedAmount > 0 ? "+" : "") + pickedAmount + " ★ to " + n + (n === 1 ? " student" : " students") + "." : "Choose at least one student.";
+    }
+    function renderStarLog() {
+      var box = $("starLog"); box.innerHTML = "";
+      if (!stars.length) { box.appendChild(el("div", "empty", "No stars yet.")); return; }
+      stars.slice(0, 30).forEach(function (e) {
+        var s = students.filter(function (x) { return x.id === e.student_id; })[0];
+        var row = el("div", "list-item");
+        var sign = el("span", e.delta > 0 ? "pos" : "neg", (e.delta > 0 ? "+" : "") + e.delta + " ★");
+        var txt = el("div", "grow");
+        txt.appendChild(el("div", "", (s ? s.name : "Removed student") + (e.label ? " · " + e.label : "")));
+        txt.appendChild(el("div", "meta", niceDate(e.created_at) + (e.session_id ? "" : "")));
+        var del = el("button", "btn danger small", "Undo"); del.type = "button";
+        del.addEventListener("click", function () {
+          sb.from("class_stars").delete().eq("id", e.id).then(function (res) { if (res.error) fail(res.error); else { toast("Undone."); reload(); } });
+        });
+        row.appendChild(sign); row.appendChild(txt); row.appendChild(del);
+        box.appendChild(row);
+      });
+    }
+    async function applyStars() {
+      var ids = students.filter(function (s) { return pickedStudents[s.id]; }).map(function (s) { return s.id; });
+      if (!ids.length) { toast("Choose at least one student first.", true); return; }
+      var label = $("customLabel").value.trim() || pickedLabel || null;
+      var sess = $("starSession").value || null;
+      var rows = ids.map(function (id) { return { teacher_id: uid, student_id: id, session_id: sess, delta: pickedAmount, label: label }; });
+      var res = await sb.from("class_stars").insert(rows);
+      if (res.error) return fail(res.error);
+      $("customLabel").value = "";
+      students.forEach(function (st) { pickedStudents[st.id] = false; });
+      renderStarPick();
+      toast((pickedAmount > 0 ? "+" : "") + pickedAmount + " ★ given to " + ids.length + (ids.length === 1 ? " student" : " students") + ".");
+      reload();
+    }
+
+    /* ----- leaderboard ----- */
+    function renderLeaderboard() {
+      var rows = C.buildLeaderboard(students, stars, attendance);
+      var podium = $("podium"); podium.innerHTML = "";
+      var medals = ["🥇", "🥈", "🥉"];
+      var top3 = rows.filter(function (r) { return r.rank <= 3; }).slice(0, 3);
+      [1, 0, 2].forEach(function (i) {
+        var r = top3[i]; if (!r) return;
+        var p = el("div", "pod p" + (i + 1));
+        p.appendChild(el("div", "medal", medals[Math.min(r.rank, 3) - 1] || ""));
+        p.appendChild(el("div", "nm", r.name));
+        p.appendChild(el("div", "sc", r.stars + " ★" + (r.attendance !== null ? " · " + r.attendance + "%" : "")));
+        podium.appendChild(p);
+      });
+      $("explainTop").textContent = rows.length ? C.explainTop(rows) : "Add students and give stars to see the leaderboard.";
+
+      var wrap = $("boardTable"); wrap.innerHTML = "";
+      if (!rows.length) return;
+      var t = el("table");
+      t.appendChild(headRow(["#", "Student", "Stars", "Attendance", "Why", ""]));
+      rows.forEach(function (r) {
+        var tr = el("tr");
+        tr.appendChild(el("td", "rank", String(r.rank)));
+        tr.appendChild(el("td", "", r.name));
+        tr.appendChild(el("td", "pos", String(r.stars)));
+        tr.appendChild(el("td", "", r.attendance === null ? "—" : r.attendance + "%"));
+        var why = el("td", "reasons", r.reasons.join(" · "));
+        tr.appendChild(why);
+        var more = el("td");
+        var b = el("button", "btn ghost small", "Details"); b.type = "button";
+        more.appendChild(b);
+        tr.appendChild(more);
+        t.appendChild(tr);
+        var det = el("tr", "hidden");
+        var dc = el("td", "breakdown"); dc.colSpan = 6;
+        var labels = Object.keys(r.labels);
+        var notesCount = notes.filter(function (n) { return n.student_id === r.id; }).length;
+        dc.textContent = (labels.length ? "Positive labels: " + labels.map(function (l) { return l + " ×" + r.labels[l]; }).join(", ") + ". " : "No positive labels yet. ")
+          + (r.negatives ? r.negatives + " star(s) taken away. " : "") + (notesCount ? notesCount + " note(s) on file." : "");
+        det.appendChild(dc); t.appendChild(det);
+        b.addEventListener("click", function () { det.classList.toggle("hidden"); });
+      });
+      wrap.appendChild(t);
+    }
+    function headRow(cols) { var tr = el("tr"); cols.forEach(function (c) { tr.appendChild(el("th", "", c)); }); return tr; }
+
+    /* ----- notes ----- */
+    function renderNotes() {
+      var sel = $("noteStudent"), keep = sel.value;
+      sel.innerHTML = "";
+      students.forEach(function (s) { sel.appendChild(new Option(s.name, s.id)); });
+      if (keep && students.some(function (s) { return s.id === keep; })) sel.value = keep;
+      var box = $("noteList"); box.innerHTML = "";
+      var list = notes.filter(function (n) { return n.student_id === sel.value; });
+      if (!students.length) { box.appendChild(el("div", "empty", "Add students first.")); return; }
+      if (!list.length) { box.appendChild(el("div", "empty", "No notes for this student yet.")); return; }
+      list.forEach(function (n) {
+        var card = el("div", "note");
+        card.appendChild(el("div", "d", niceDate(n.created_at)));
+        card.appendChild(el("div", "", n.body));
+        var del = el("button", "btn danger small", "Delete"); del.type = "button"; del.style.marginTop = "8px";
+        del.addEventListener("click", function () {
+          sb.from("class_notes").delete().eq("id", n.id).then(function (res) { if (res.error) fail(res.error); else reload(); });
+        });
+        card.appendChild(del); box.appendChild(card);
+      });
+    }
+    async function saveNote() {
+      var body = $("noteText").value.trim();
+      var sid = $("noteStudent").value;
+      if (!sid) { toast("Add a student first.", true); return; }
+      if (!body) { toast("Write the note first.", true); return; }
+      var res = await sb.from("class_notes").insert({ teacher_id: uid, student_id: sid, body: body.slice(0, 500) });
+      if (res.error) return fail(res.error);
+      $("noteText").value = "";
+      toast("Note saved.");
+      reload();
+    }
+
+    /* ----- rendering ----- */
+    function renderAll() {
+      renderStudents(); renderAttendance(); renderSessionSelect(); renderStarPick(); renderAmounts(); renderLabels(); renderStarLog(); renderLeaderboard(); renderNotes();
+    }
+
+    function showTab(name) {
+      tab = name;
+      document.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === name); });
+      document.querySelectorAll("[data-panel]").forEach(function (p) { p.classList.toggle("hidden", p.dataset.panel !== name); });
+    }
+
+    /* ----- wiring ----- */
+    document.querySelectorAll(".tab").forEach(function (b) { b.addEventListener("click", function () { showTab(b.dataset.tab); }); });
+    $("addStudent").addEventListener("click", function () { var v = $("newName").value; $("newName").value = ""; addStudents([v]); });
+    $("newName").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var v = $("newName").value; $("newName").value = ""; addStudents([v]); } });
+    $("addRow").addEventListener("click", function () { addStudents(["New student"]); });
+    $("addMany").addEventListener("click", function () { var lines = $("bulkNames").value.split("\n"); $("bulkNames").value = ""; addStudents(lines); });
+    $("addSession").addEventListener("click", addSession);
+    $("sessDate").value = today();
+    $("applyStars").addEventListener("click", applyStars);
+    $("saveNote").addEventListener("click", saveNote);
+    $("noteStudent").addEventListener("change", renderNotes);
+    $("copyCode").addEventListener("click", function () {
+      var c = $("classCode").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(c).then(function () { toast("Code copied: " + c); }, function () { toast("Code: " + c); });
+      else toast("Code: " + c);
+    });
+
+    /* ----- start ----- */
+    (async function init() {
+      try {
+        if (window.LAAuth && LAAuth.waitReady) await LAAuth.waitReady(8000);
+        sb = window.LAAuth && LAAuth.getClient ? LAAuth.getClient() : null;
+        if (!sb) { $("gate").classList.remove("hidden"); $("gateText").textContent = "Sign-in is still loading. Refresh the page in a moment."; return; }
+        var u = await sb.auth.getUser();
+        uid = u && u.data && u.data.user ? u.data.user.id : null;
+        if (!uid) { $("gate").classList.remove("hidden"); return; }
+        var p = await sb.from("profiles").select("role").eq("id", uid).single();
+        if (p.error || !p.data || p.data.role !== "teacher") { $("gate").classList.remove("hidden"); return; }
+        var code = await sb.rpc("ensure_classroom_code");
+        if (code.error) throw code.error;
+        $("classCode").textContent = code.data;
+        $("app").classList.remove("hidden");
+        await loadAll();
+        showTab("students");
+      } catch (e) { fail(e); $("gate").classList.remove("hidden"); }
+    })();
+  })();
+  </script>
+</body>
+</html>
