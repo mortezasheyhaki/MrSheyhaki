@@ -531,6 +531,50 @@
       flex-direction: column;
       gap: 10px;
     }
+    .joined-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(79, 70, 229, 0.28);
+      background: var(--brand-soft);
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .joined-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .joined-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .joined-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .joined-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+    .joined-sub {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink3);
+      margin-left: 6px;
+    }
     .stu-list {
       display: flex;
       flex-direction: column;
@@ -827,6 +871,7 @@
       <div class="tc-top-actions">
         <span class="tc-user-chip hidden" id="teacherUserLabel"></span>
         <button type="button" class="btn ghost small" id="themeToggle" aria-label="Switch theme">Theme</button>
+        <a class="btn ghost small" href="/tools/">Tools</a>
         <a class="btn ghost small" href="/learningarcade/profile/">Profile</a>
         <button type="button" class="btn ghost small hidden" id="signOutBtn">Sign out</button>
       </div>
@@ -948,6 +993,8 @@
             <button type="button" class="btn small" id="addMany">Add all lines</button>
           </div>
         </div>
+
+        <div id="joinedPendingWrap" class="joined-box hidden"></div>
 
         <div class="stu-toolbar">
           <input class="input" id="studentSearch" type="search" placeholder="Search students…" aria-label="Search students" />
@@ -1345,7 +1392,65 @@
       return pairs;
     }
 
+    async function addJoinedMembers(list) {
+      if (!list || !list.length) return;
+      var rows = list.map(function (m) {
+        var nm = String(m.name || "Student").trim().slice(0, 40) || "Student";
+        return withClass({ teacher_id: uid, name: nm, member_id: m.id });
+      });
+      var res = await sb.from("class_students").insert(rows);
+      if (res.error) return fail(res.error);
+      toast(rows.length === 1 ? ("Added & linked " + rows[0].name + ".") : ("Added & linked " + rows.length + " joined students."));
+      reload();
+    }
+
+    function renderJoinedPending() {
+      var wrap = $("joinedPendingWrap");
+      wrap.innerHTML = "";
+      var linkedSet = {};
+      students.forEach(function (s) { if (s.member_id) linkedSet[s.member_id] = true; });
+      var unlinked = members.filter(function (m) { return m && m.id && !linkedSet[m.id]; });
+
+      if (!unlinked.length) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.classList.remove("hidden");
+
+      var head = el("div", "joined-head");
+      var left = el("div");
+      left.appendChild(el("div", "label", "Joined with your class link / code (" + unlinked.length + ")"));
+      left.appendChild(el("p", "muted", "These students joined your class and are ready to add to your roster."));
+      head.appendChild(left);
+
+      if (unlinked.length > 1) {
+        var allBtn = el("button", "btn small", "Add all joined (" + unlinked.length + ")");
+        allBtn.type = "button";
+        allBtn.addEventListener("click", function () { addJoinedMembers(unlinked); });
+        head.appendChild(allBtn);
+      }
+      wrap.appendChild(head);
+
+      var list = el("div", "joined-list");
+      unlinked.forEach(function (m) {
+        var item = el("div", "joined-item");
+        var info = el("div");
+        info.appendChild(el("span", "joined-name", m.name || "Student"));
+        if (m.username && String(m.username).toLowerCase() !== String(m.name || "").toLowerCase()) {
+          info.appendChild(el("span", "joined-sub", "@" + m.username));
+        }
+        var addBtn = el("button", "btn small", "+ Add to class");
+        addBtn.type = "button";
+        addBtn.addEventListener("click", function () { addJoinedMembers([m]); });
+        item.appendChild(info);
+        item.appendChild(addBtn);
+        list.appendChild(item);
+      });
+      wrap.appendChild(list);
+    }
+
     function renderStudents() {
+      renderJoinedPending();
       var box = $("studentRows");
       box.innerHTML = "";
       var pairs = findAutoMatchPairs();
@@ -1364,7 +1469,7 @@
       $("studentCount").textContent = filtered.length + " of " + students.length + (students.length === 1 ? " student" : " students");
 
       if (!students.length) {
-        box.appendChild(el("div", "empty", "No students yet. Type a name above or use Bulk import to add your class."));
+        box.appendChild(el("div", "empty", "No students on your roster yet. Type a name above or click + Add to class on any joined student."));
         return;
       }
       if (!filtered.length) {
@@ -1405,7 +1510,8 @@
         link.setAttribute("aria-label", "Link " + s.name + " to joined account");
         link.appendChild(new Option(members.length ? "Not linked (select account…)" : "Not linked (no joined accounts yet)", ""));
         members.forEach(function (m) {
-          link.appendChild(new Option("Account: " + m.name, m.id, false, m.id === s.member_id));
+          var optLabel = "Account: " + m.name + (m.username && String(m.username).toLowerCase() !== String(m.name || "").toLowerCase() ? " (@" + m.username + ")" : "");
+          link.appendChild(new Option(optLabel, m.id, false, m.id === s.member_id));
         });
         link.value = s.member_id || "";
         link.addEventListener("change", function () {

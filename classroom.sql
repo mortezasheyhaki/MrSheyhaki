@@ -180,6 +180,28 @@ begin
   end if;
 end $$;
 
+-- Ensure already-joined students also appear on the class roster
+insert into public.class_students (teacher_id, class_id, name, member_id)
+select
+  m.teacher_id,
+  m.class_id,
+  left(coalesce(
+    nullif(trim(p.display_name), ''),
+    nullif(trim(p.username), ''),
+    nullif(trim(u.raw_user_meta_data->>'display_name'), ''),
+    nullif(trim(u.raw_user_meta_data->>'username'), ''),
+    nullif(split_part(u.email, '@', 1), ''),
+    'Student'
+  ), 40),
+  m.student_id
+from public.class_members m
+left join public.profiles p on p.id = m.student_id
+left join auth.users u on u.id = m.student_id
+where not exists (
+  select 1 from public.class_students s
+  where s.class_id = m.class_id and s.member_id = m.student_id
+);
+
 -- ---------- row level security ----------
 alter table public.classrooms enable row level security;
 alter table public.class_students enable row level security;
@@ -361,6 +383,9 @@ declare
   t_id uuid;
   c_name text;
   t_name text;
+  s_name text;
+  s_user text;
+  match_student_id uuid;
 begin
   if me is null then raise exception 'Sign in first'; end if;
   select id, teacher_id, name into c_id, t_id, c_name
@@ -374,7 +399,47 @@ begin
   values (c_id, t_id, me)
   on conflict (class_id, student_id) do nothing;
 
-  select coalesce(display_name, username) into t_name from public.profiles where id = t_id;
+  select
+    coalesce(
+      nullif(trim(p.display_name), ''),
+      nullif(trim(p.username), ''),
+      nullif(trim(u.raw_user_meta_data->>'display_name'), ''),
+      nullif(trim(u.raw_user_meta_data->>'username'), ''),
+      nullif(split_part(u.email, '@', 1), ''),
+      'Student'
+    ),
+    coalesce(nullif(trim(p.username), ''), nullif(trim(u.raw_user_meta_data->>'username'), ''), '')
+  into s_name, s_user
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+  where u.id = me;
+
+  s_name := coalesce(nullif(trim(s_name), ''), 'Student');
+
+  if not exists (
+    select 1 from public.class_students
+    where class_id = c_id and member_id = me
+  ) then
+    select id into match_student_id
+    from public.class_students
+    where class_id = c_id
+      and member_id is null
+      and (
+        lower(trim(name)) = lower(trim(s_name))
+        or (s_user <> '' and lower(trim(name)) = lower(trim(s_user)))
+      )
+    order by created_at asc
+    limit 1;
+
+    if match_student_id is not null then
+      update public.class_students set member_id = me where id = match_student_id;
+    else
+      insert into public.class_students (teacher_id, class_id, name, member_id)
+      values (t_id, c_id, left(s_name, 40), me);
+    end if;
+  end if;
+
+  select coalesce(nullif(trim(display_name), ''), nullif(trim(username), '')) into t_name from public.profiles where id = t_id;
   return json_build_object(
     'ok', true,
     'class_id', c_id,
@@ -394,10 +459,20 @@ as $$
   select coalesce(json_agg(json_build_object(
     'id', m.student_id,
     'class_id', m.class_id,
-    'name', coalesce(p.display_name, p.username, 'Student')
-  ) order by coalesce(p.display_name, p.username)), '[]'::json)
+    'name', coalesce(
+      nullif(trim(p.display_name), ''),
+      nullif(trim(p.username), ''),
+      nullif(trim(u.raw_user_meta_data->>'display_name'), ''),
+      nullif(trim(u.raw_user_meta_data->>'username'), ''),
+      nullif(split_part(u.email, '@', 1), ''),
+      'Student'
+    ),
+    'username', coalesce(nullif(trim(p.username), ''), nullif(trim(u.raw_user_meta_data->>'username'), ''), ''),
+    'joined_at', m.joined_at
+  ) order by m.joined_at desc, coalesce(p.display_name, p.username, u.email)), '[]'::json)
   from public.class_members m
   left join public.profiles p on p.id = m.student_id
+  left join auth.users u on u.id = m.student_id
   where m.teacher_id = auth.uid()
     and (p_class_id is null or m.class_id = p_class_id);
 $$;

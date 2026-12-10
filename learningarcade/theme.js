@@ -138,6 +138,7 @@
     var path = (window.location.pathname || "/").toLowerCase();
     var active = "arcade";
     if (path.indexOf("/multiplayer") !== -1) active = "multiplayer";
+    else if (path.indexOf("/tools") !== -1) active = "tools";
     else if (path.indexOf("/resources") !== -1) active = "resources";
     else if (path.indexOf("/about") !== -1 || path.indexOf("/contact") !== -1) active = "about";
 
@@ -145,6 +146,7 @@
       { key: "home", href: "/", label: "Home" },
       { key: "arcade", href: "/learningarcade/", label: "Arcade" },
       { key: "multiplayer", href: "/multiplayer/", label: "Multiplayer" },
+      { key: "tools", href: "/tools/", label: "Tools" },
       { key: "resources", href: "/resources/", label: "Resources" },
       { key: "about", href: "/about/", label: "About" },
     ];

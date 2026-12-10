@@ -84,6 +84,7 @@
   function activeSectionForPath() {
     var p = (window.location.pathname || "/").toLowerCase();
     if (p.indexOf("/multiplayer") !== -1) return "multiplayer";
+    if (p.indexOf("/tools") !== -1) return "tools";
     if (p.indexOf("/learningarcade") !== -1) return "arcade";
     if (p.indexOf("/resources") !== -1) return "resources";
     if (p.indexOf("/about") !== -1 || p.indexOf("/contact") !== -1) return "about";
@@ -111,6 +112,7 @@
       { key: "home", href: "/", label: "Home" },
       { key: "arcade", href: "/learningarcade/", label: "Arcade" },
       { key: "multiplayer", href: "/multiplayer/", label: "Multiplayer" },
+      { key: "tools", href: "/tools/", label: "Tools" },
       { key: "resources", href: "/resources/", label: "Resources" },
       { key: "about", href: "/about/", label: "About" },
     ];
