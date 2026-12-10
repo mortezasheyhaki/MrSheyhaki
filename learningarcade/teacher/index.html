@@ -882,7 +882,8 @@
           </div>
           <div class="row">
             <button type="button" class="btn small" id="copyCode">Copy code</button>
-            <button type="button" class="btn ghost small" id="copyInvite">Copy invite instructions</button>
+            <button type="button" class="btn ghost small" id="copyJoinLink">Copy join link</button>
+            <button type="button" class="btn ghost small" id="copyInvite">Copy invite</button>
           </div>
         </div>
 
@@ -2265,10 +2266,17 @@
       if (navigator.clipboard) navigator.clipboard.writeText(c).then(function () { toast("Class code copied: " + c); }, function () { toast("Code: " + c); });
       else toast("Code: " + c);
     });
+    $("copyJoinLink").addEventListener("click", function () {
+      var c = $("classCode").textContent;
+      var link = window.location.origin + "/learningarcade/profile/?join=" + encodeURIComponent(c) + "#classroom";
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { toast("Direct join link copied."); }, function () { toast(link); });
+      else toast(link);
+    });
     $("copyInvite").addEventListener("click", function () {
       var c = $("classCode").textContent;
       var clsName = activeClass().name || "my classroom";
-      var msg = "Join " + clsName + " on Mr. Sheyhaki: sign in, open Profile → My Classroom, and enter class code " + c;
+      var link = window.location.origin + "/learningarcade/profile/?join=" + encodeURIComponent(c) + "#classroom";
+      var msg = "Join " + clsName + " on Mr. Sheyhaki:\n1. Open this link: " + link + "\n2. Or sign in, go to Profile → My Classroom, and enter code: " + c;
       if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { toast("Student invite instructions copied."); }, function () { toast(msg); });
       else toast("Code: " + c);
     });

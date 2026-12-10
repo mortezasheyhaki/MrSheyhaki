@@ -2488,6 +2488,17 @@
       });
     });
 
+    (function syncInitialTabFromUrl() {
+      var hashTab = String(location.hash || "").replace(/^#/, "").trim().toLowerCase();
+      var params = new URLSearchParams(location.search || "");
+      var hasJoinCode = !!(params.get("join") || params.get("code"));
+      if (hasJoinCode) {
+        activateTab("classroom");
+      } else if (hashTab && panels[hashTab]) {
+        activateTab(hashTab);
+      }
+    })();
+
     document.getElementById("jumpSettingsBtn").addEventListener("click", function () {
       activateTab("settings");
       var el = document.getElementById("displayNameInput");

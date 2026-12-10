@@ -22,15 +22,37 @@
     return c;
   }
 
-  function joinBox(onDone) {
+  var pendingNotice = "";
+
+  function getUrlJoinCode() {
+    try {
+      var p = new URLSearchParams(location.search || "");
+      return String(p.get("join") || p.get("code") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function clearUrlJoinCode() {
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete("join");
+      u.searchParams.delete("code");
+      history.replaceState(null, "", u.pathname + u.search + (u.hash || "#classroom"));
+    } catch (e) {}
+  }
+
+  function joinBox(onDone, initialCode) {
     var wrap = el("div", "cls-join");
     wrap.appendChild(el("p", "pf-section-meta", "Enter the code your teacher gave you to see your stars, attendance and labels."));
     var row = el("div", "cls-row");
     var input = el("input", "cls-input");
     input.maxLength = 6; input.placeholder = "CODE"; input.setAttribute("aria-label", "Teacher code");
     input.style.textTransform = "uppercase";
+    if (initialCode) input.value = initialCode;
     var btn = el("button", "cls-btn", "Join class"); btn.type = "button";
     var status = el("p", "pf-section-meta");
+    if (pendingNotice) msg(status, pendingNotice, false);
     var go = async function () {
       var code = input.value.trim().toUpperCase();
       if (!code) { msg(status, "Type the code first.", true); return; }
@@ -38,8 +60,9 @@
       var res = await sb.rpc("join_classroom", { p_code: code });
       btn.disabled = false;
       if (res.error) { msg(status, res.error.message || "Could not join.", true); return; }
-      msg(status, "You joined " + (res.data && res.data.class_name ? res.data.class_name + " with " : "") + ((res.data && res.data.teacher_name) || "your teacher") + ".");
+      pendingNotice = "Joined " + (res.data && res.data.class_name ? res.data.class_name + " with " : "") + ((res.data && res.data.teacher_name) || "your teacher") + ". If you don't see your stats yet, ask your teacher to link your account on their roster.";
       input.value = "";
+      clearUrlJoinCode();
       onDone();
     };
     btn.addEventListener("click", go);
@@ -106,6 +129,19 @@
 
   async function render() {
     mount.innerHTML = "";
+    var urlCode = getUrlJoinCode();
+    var initialCode = "";
+    if (urlCode) {
+      var autoRes = await sb.rpc("join_classroom", { p_code: urlCode });
+      if (!autoRes.error) {
+        pendingNotice = "Joined " + (autoRes.data && autoRes.data.class_name ? autoRes.data.class_name + " with " : "") + ((autoRes.data && autoRes.data.teacher_name) || "your teacher") + ". If you don't see your stats yet, ask your teacher to link your account on their roster.";
+        clearUrlJoinCode();
+      } else {
+        initialCode = urlCode;
+        pendingNotice = "";
+      }
+    }
+
     var prog = await sb.rpc("my_class_progress");
     if (prog.error) { mount.appendChild(el("p", "pf-section-meta", "Could not load your classroom: " + prog.error.message)); return; }
     var classes = prog.data || [];
@@ -115,14 +151,14 @@
     sec.appendChild(head);
 
     if (!classes.length) {
-      sec.appendChild(joinBox(render));
+      sec.appendChild(joinBox(render, initialCode));
       mount.appendChild(sec);
       return;
     }
     classes.forEach(function (c) { sec.appendChild(classBlock(c, render)); });
     var more = el("div", "cls-more");
     more.appendChild(el("h3", "cls-sub", "Join another class"));
-    more.appendChild(joinBox(render));
+    more.appendChild(joinBox(render, initialCode));
     sec.appendChild(more);
     mount.appendChild(sec);
   }
@@ -140,6 +176,23 @@
     mount.appendChild(sec);
   }
 
+  function renderSignedOut(joinCode) {
+    mount.innerHTML = "";
+    var sec = el("section", "pf-section");
+    var head = el("div", "pf-section-head");
+    head.appendChild(el("h2", "", "My Classroom"));
+    sec.appendChild(head);
+    var msgText = joinCode
+      ? ("Sign in or create a free student account to join class code " + joinCode + ".")
+      : "Sign in to enter your teacher's class code and see your classroom progress.";
+    sec.appendChild(el("p", "pf-section-meta", msgText));
+    var dest = "/learningarcade/profile/" + (joinCode ? ("?join=" + encodeURIComponent(joinCode)) : "") + "#classroom";
+    var a = el("a", "cls-btn", joinCode ? ("Sign in to join (" + joinCode + ")") : "Sign in");
+    a.href = "/learningarcade/auth-system/login.html?redirect=" + encodeURIComponent(dest);
+    sec.appendChild(a);
+    mount.appendChild(sec);
+  }
+
   async function init() {
     mount = document.getElementById("classroomMount");
     if (!mount) return;
@@ -147,15 +200,21 @@
     await LAAuth.waitReady(8000);
     sb = LAAuth.getClient ? LAAuth.getClient() : null;
     if (!sb) return;
-    var u = await sb.auth.getUser();
+    var u = await sb.auth.getUser().catch(function () { return null; });
     uid = u && u.data && u.data.user ? u.data.user.id : null;
-    if (!uid) { mount.appendChild(el("p", "pf-section-meta", "Sign in to see your classroom.")); return; }
-    var p = await sb.from("profiles").select("role").eq("id", uid).single();
-    var role = p.data && p.data.role;
+    var urlCode = getUrlJoinCode();
     var tab = document.querySelector('.pf-tab[data-tab="classroom"]');
+    if (!uid) {
+      var loadGuest = function () { if (loaded) return; loaded = true; renderSignedOut(urlCode); };
+      if (tab) tab.addEventListener("click", loadGuest);
+      if (urlCode || location.hash === "#classroom" || (tab && tab.classList.contains("is-on"))) loadGuest();
+      return;
+    }
+    var p = await sb.from("profiles").select("role").eq("id", uid).maybeSingle();
+    var role = p.data && p.data.role;
     var load = function () { if (loaded) return; loaded = true; (role === "teacher" ? renderTeacher : render)(); };
     if (tab) tab.addEventListener("click", load);
-    if (location.hash === "#classroom" || (tab && tab.classList.contains("is-on"))) load();
+    if (urlCode || location.hash === "#classroom" || (tab && tab.classList.contains("is-on"))) load();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
