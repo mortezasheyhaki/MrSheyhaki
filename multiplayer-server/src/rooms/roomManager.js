@@ -55,6 +55,14 @@ import {
   normalizeLength,
 } from "../games/wordBridge.js";
 import {
+  HM_MAX_PLAYERS,
+  createHangmanState,
+  guessLetter as hmGuessLetter,
+  guessWord as hmGuessWord,
+  nextRound as hmNextRound,
+  publicHangmanState,
+} from "../games/hangman.js";
+import {
   QP_MAX_PLAYERS,
   createQuestionPickupState,
   drawCard,
@@ -104,6 +112,11 @@ function publicRoom(room) {
 
   if (room.game && room.game.type === "word-bridge") {
     base.game = publicWordBridgeState(room.game, room.players);
+    return base;
+  }
+
+  if (room.game && room.game.type === "hangman") {
+    base.game = publicHangmanState(room.game, room.players);
     return base;
   }
 
@@ -329,6 +342,7 @@ export const roomManager = {
     else if (gameType === "tictactoe-should") room.maxPlayers = 2;
     else if (gameType === "word-bridge") room.maxPlayers = WB_MAX_PLAYERS;
     else if (gameType === "question-pickup") room.maxPlayers = QP_MAX_PLAYERS;
+    else if (gameType === "hangman") room.maxPlayers = HM_MAX_PLAYERS;
     else room.maxPlayers = config.maxPlayersPerRoom;
     return { ok: true, room: publicRoom(room) };
   },
@@ -735,6 +749,50 @@ export const roomManager = {
   },
 
   // ─── Word Bridge ─────────────────────────────────────────────────
+
+  // ─── Hangman ─────────────────────────────────────────────────────
+
+  hmStart(playerId, settings = {}) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the game" };
+    if (room.status !== "lobby") return { ok: false, error: "Game already started" };
+    if (room.players.length < 2) return { ok: false, error: "You need at least 2 players to start." };
+    room.game = createHangmanState(room.players.map((p) => p.id), settings);
+    room.gameType = "hangman";
+    room.maxPlayers = HM_MAX_PLAYERS;
+    room.status = "playing";
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  hmGuess(playerId, letter) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "hangman") return { ok: false, error: "No Hangman game running" };
+    const me = room.players.find((p) => p.id === playerId);
+    const res = hmGuessLetter(room.game, playerId, letter, me?.displayName || me?.username);
+    if (!res.ok) return res;
+    if (room.game.status === "finished") room.status = "ended";
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  hmGuessWord(playerId, word) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "hangman") return { ok: false, error: "No Hangman game running" };
+    const me = room.players.find((p) => p.id === playerId);
+    const res = hmGuessWord(room.game, playerId, word, me?.displayName || me?.username);
+    if (!res.ok) return res;
+    if (room.game.status === "finished") room.status = "ended";
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  hmNext(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "hangman") return { ok: false, error: "No Hangman game running" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the next round" };
+    const res = hmNextRound(room.game);
+    if (!res.ok) return res;
+    return { ok: true, room: publicRoom(room) };
+  },
 
   // ─── Question Pickup ─────────────────────────────────────────────
 

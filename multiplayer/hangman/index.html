@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hangman · Vocabulary | Mr. Sheyhaki</title>
+  <meta name="description" content="Hangman for vocabulary: pick a topic, guess the letters, and save the word. Offline for 1 to 4 players or online in a room." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7fb; --bg2: #eef2ff; --surface: #ffffff; --surface2: #f6f8fc;
+      --ink: #111827; --ink2: #4b5563; --ink3: #9ca3af; --line: rgba(17,24,39,.1);
+      --brand: #4f46e5; --brand2: #ec4899; --ok: #059669; --bad: #e11d48; --gold: #f59e0b;
+      --rope: #92400e; --wood: #b45309; --wood2: #78350f;
+      --shadow: 0 18px 40px -14px rgba(17,24,39,.25);
+      --display: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+      --body: "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+    html[data-theme="dark"] {
+      --bg: #0b1020; --bg2: #141a33; --surface: #151b30; --surface2: #1b2340;
+      --ink: #f1f5f9; --ink2: #b6bfd6; --ink3: #7a84a3; --line: rgba(241,245,249,.1);
+      --brand: #818cf8; --brand2: #f472b6; --ok: #34d399; --bad: #fb7185; --gold: #fbbf24;
+      --rope: #d6a25a; --wood: #a16207; --wood2: #713f12;
+      --shadow: 0 18px 40px -14px rgba(0,0,0,.6);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body {
+      height: 100dvh; font-family: var(--body); color: var(--ink);
+      background: radial-gradient(900px 560px at -10% -10%, rgba(79,70,229,.18), transparent 60%),
+                  radial-gradient(800px 560px at 110% 110%, rgba(236,72,153,.14), transparent 60%), var(--bg);
+      padding: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button:disabled { cursor: not-allowed; opacity: .42; }
+    .hidden { display: none !important; }
+
+    .hg-app { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; max-width: 1040px; margin: 0 auto; width: 100%; }
+    .hg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .hg-back { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); font-weight: 800; font-size: .86rem; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px 7px 10px; box-shadow: 0 2px 8px rgba(17,24,39,.06); }
+    .hg-back:hover { color: var(--brand); border-color: var(--brand); }
+    .hg-title { font-family: var(--display); font-weight: 700; font-size: 1.15rem; }
+    .hg-right { display: flex; align-items: center; gap: 8px; }
+    .hg-pill { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; font-size: .78rem; color: var(--ink2); white-space: nowrap; }
+    .hg-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); }
+    .hg-pill.live .dot { background: var(--ok); }
+    .hg-pill.err .dot { background: var(--bad); }
+    .hg-icon { width: 34px; height: 34px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface); font-size: 1rem; }
+
+    .hg-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+    .hg-panel { width: min(640px, 100%); max-height: 100%; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); padding: clamp(18px,3vw,28px); display: flex; flex-direction: column; gap: 14px; }
+    .hg-eyebrow { align-self: flex-start; font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--brand); background: rgba(79,70,229,.1); padding: 5px 10px; border-radius: 999px; }
+    h1, h2 { font-family: var(--display); margin: 0; letter-spacing: -.01em; }
+    h1 { font-size: clamp(2.2rem, 6vw, 3.1rem); line-height: 1; }
+    h2 { font-size: clamp(1.4rem, 4vw, 1.9rem); }
+    .muted { margin: 0; color: var(--ink2); line-height: 1.5; }
+    .label { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); margin-bottom: 8px; }
+
+    .btn { border: none; border-radius: 15px; padding: 13px 18px; min-height: 48px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand2)); box-shadow: 0 10px 20px -10px rgba(79,70,229,.7); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: transform .12s, filter .2s; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.ghost { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+    .btn.ok { background: linear-gradient(135deg,#10b981,#059669); box-shadow: 0 10px 20px -10px rgba(5,150,105,.7); }
+    .btn.block { width: 100%; }
+    .btn.lg { min-height: 56px; font-size: 1.05rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { border: 1.5px solid var(--line); background: var(--surface2); color: var(--ink); border-radius: 13px; padding: 10px 14px; font-weight: 800; }
+    .chip.on { border-color: var(--brand); background: rgba(79,70,229,.12); color: var(--brand); }
+    .chip:disabled { opacity: .55; }
+    .input { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface2); color: var(--ink); font-weight: 700; font-size: 1rem; }
+    .input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(79,70,229,.14); }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .grow { flex: 1; min-width: 0; }
+    .topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px,1fr)); gap: 10px; }
+    .topic { text-align: left; border: 1.5px solid var(--line); background: var(--surface2); color: var(--ink); border-radius: 18px; padding: 14px; display: grid; gap: 4px; }
+    .topic.on { border-color: var(--brand); background: rgba(79,70,229,.1); }
+    .topic b { font-family: var(--display); font-size: 1.1rem; }
+    .topic span { font-size: .8rem; color: var(--ink2); }
+    .topic.soon { opacity: .5; cursor: not-allowed; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .mode { text-align: left; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); border-radius: 20px; padding: 18px; display: grid; gap: 6px; box-shadow: 0 4px 12px rgba(17,24,39,.05); transition: transform .18s, border-color .2s; }
+    .mode:hover { transform: translateY(-3px); border-color: var(--brand); }
+    .mode .ico { font-size: 1.8rem; }
+    .mode b { font-family: var(--display); font-size: 1.2rem; }
+    .mode span { font-size: .86rem; color: var(--ink2); line-height: 1.4; }
+    .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .msg { min-height: 1.2em; margin: 0; font-weight: 700; font-size: .9rem; color: var(--ink2); }
+    .msg.bad { color: var(--bad); }
+    .code { font-family: var(--display); font-weight: 700; font-size: clamp(2.2rem,8vw,3.2rem); letter-spacing: .22em; text-align: center; padding: 12px; border-radius: 18px; border: 2px dashed rgba(79,70,229,.35); color: var(--brand); background: var(--surface2); }
+    .plist { display: grid; gap: 8px; }
+    .pitem { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); font-weight: 800; }
+    .av { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-family: var(--display); font-weight: 700; flex: 0 0 auto; }
+    .host { margin-left: auto; font-size: .68rem; font-weight: 800; color: #3b2500; background: linear-gradient(135deg,#fbbf24,#f59e0b); padding: 4px 8px; border-radius: 999px; }
+
+    /* ----- game board ----- */
+    .hg-game { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; gap: 12px; position: relative; }
+    .hg-scene { position: relative; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 12px; display: grid; grid-template-rows: minmax(0,1fr) auto; overflow: hidden; }
+    .hg-gallows { min-height: 0; width: 100%; height: 100%; }
+    .hg-bubble { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); max-width: 92%; background: #fff; color: #111827; border-radius: 16px; padding: 8px 14px; font-weight: 800; font-size: .9rem; box-shadow: 0 10px 22px -8px rgba(0,0,0,.35); text-align: center; white-space: nowrap; }
+    .hg-bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+    .hg-bubble.bad { background: #fff1f2; color: #9f1239; }
+    .hg-bubble.bad::after { border-top-color: #fff1f2; }
+    .hg-bubble.good { background: #ecfdf5; color: #065f46; }
+    .hg-bubble.good::after { border-top-color: #ecfdf5; }
+    .hg-bubble.pop { animation: hgPop .4s cubic-bezier(.2,1.4,.4,1); }
+    @keyframes hgPop { from { transform: translate(-50%,6px) scale(.85); opacity: 0; } to { transform: translate(-50%,0) scale(1); opacity: 1; } }
+    .hg-tips { display: flex; justify-content: space-between; gap: 8px; font-size: .78rem; font-weight: 800; color: var(--ink2); }
+
+    /* figure parts: pop in with each wrong guess */
+    .hg-part { opacity: 0; transform-box: fill-box; transform-origin: center; }
+    .hg-part.on { opacity: 1; animation: hgPart .45s cubic-bezier(.2,1.4,.4,1) both; }
+    @keyframes hgPart { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    /* struggle loop: legs run in place, arms flail, body bobs, figure tries to flee */
+    .hg-figure.struggle { animation: hgFlee 1.2s ease-in-out infinite; }
+    .hg-figure.struggle .hg-legL { animation: hgRunA .3s linear infinite; }
+    .hg-figure.struggle .hg-legR { animation: hgRunB .3s linear infinite; }
+    .hg-figure.struggle .hg-armL { animation: hgFlailA .3s linear infinite; }
+    .hg-figure.struggle .hg-armR { animation: hgFlailB .3s linear infinite; }
+    .hg-figure.struggle .hg-body, .hg-figure.struggle .hg-head { animation: hgBob .3s ease-in-out infinite; }
+    .hg-leg, .hg-arm { transform-box: view-box; }
+    .hg-legL { transform-origin: 190px 180px; } .hg-legR { transform-origin: 190px 180px; }
+    .hg-armL { transform-origin: 190px 125px; } .hg-armR { transform-origin: 190px 125px; }
+    @keyframes hgRunA { 0%,100% { transform: rotate(-30deg); } 50% { transform: rotate(30deg); } }
+    @keyframes hgRunB { 0%,100% { transform: rotate(30deg); } 50% { transform: rotate(-30deg); } }
+    @keyframes hgFlailA { 0%,100% { transform: rotate(-40deg); } 50% { transform: rotate(20deg); } }
+    @keyframes hgFlailB { 0%,100% { transform: rotate(20deg); } 50% { transform: rotate(-40deg); } }
+    @keyframes hgBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes hgFlee { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(5px); } }
+    /* hanged: the rope snaps tight and the figure stays still */
+    .hg-figure.hanged { animation: hgSwing 2.8s ease-in-out infinite; transform-box: view-box; transform-origin: 190px 20px; }
+    @keyframes hgSwing { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    .hg-figure.saved { animation: hgCheer .8s ease-in-out 3; }
+    @keyframes hgCheer { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .hg-shake { animation: hgShake .45s ease; }
+    @keyframes hgShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,1px); } 75% { transform: translate(4px,-1px); } }
+
+    .hg-side { display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 10px; min-height: 0; }
+    .hg-word { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: flex-end; min-height: 62px; }
+    .hg-slot { width: clamp(28px, 6.4vw, 40px); height: clamp(40px, 8vh, 52px); border-bottom: 4px solid var(--ink3); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: clamp(1.4rem, 4vw, 1.9rem); text-transform: uppercase; }
+    .hg-slot.open { color: var(--ok); border-color: var(--ok); animation: hgPart .4s ease both; }
+    .hg-slot.reveal { color: var(--gold); border-color: var(--gold); }
+    .hg-board { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+    .hg-turn { font-weight: 800; font-size: .92rem; text-align: center; }
+    .hg-turn.mine { color: var(--ok); }
+    .hg-scores { display: grid; gap: 6px; }
+    .hg-score { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; font-weight: 800; font-size: .86rem; border: 1px solid transparent; }
+    .hg-score.active { border-color: var(--brand); background: rgba(79,70,229,.08); }
+    .hg-score .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hg-score .pts { font-family: var(--display); }
+    .hg-keys { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; }
+    .hg-key { height: clamp(34px, 6.2vh, 44px); border-radius: 11px; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 1.05rem; box-shadow: 0 3px 0 var(--line); }
+    .hg-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .hg-key.hit { background: rgba(5,150,105,.16); color: var(--ok); border-color: rgba(5,150,105,.4); }
+    .hg-key.miss { background: rgba(225,29,72,.12); color: var(--bad); border-color: rgba(225,29,72,.35); }
+    .hg-key:disabled { opacity: .55; }
+    .hg-guess { display: flex; gap: 8px; }
+    .hg-guess input { flex: 1; min-width: 0; height: 42px; border-radius: 13px; border: 1.5px solid var(--line); padding: 0 12px; background: var(--surface2); color: var(--ink); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .hg-guess input:focus { outline: none; border-color: var(--brand); }
+    .hg-guess button { height: 42px; padding: 0 14px; border-radius: 13px; border: none; color: #fff; font-weight: 800; background: var(--brand); }
+    .hg-guess button:disabled { opacity: .45; }
+    .hg-log { font-size: .74rem; color: var(--ink3); margin: 0; line-height: 1.5; max-height: 4.5em; overflow: hidden; }
+    .hg-log span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* round + game result */
+    .hg-over { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(8,10,25,.55); backdrop-filter: blur(4px); padding: 16px; }
+    .hg-card { width: min(420px,100%); background: var(--surface); border-radius: 26px; padding: 24px 20px; text-align: center; display: grid; gap: 12px; justify-items: center; box-shadow: var(--shadow); animation: hgPop2 .5s cubic-bezier(.2,1.3,.4,1) both; overflow: hidden; position: relative; }
+    @keyframes hgPop2 { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+    .hg-big { font-size: 3.8rem; line-height: 1; }
+    .hg-card h2 { font-size: 1.9rem; }
+    .hg-reveal-word { font-family: var(--display); font-weight: 700; font-size: 2.2rem; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); }
+    .hg-podium { display: grid; gap: 6px; width: 100%; }
+    .hg-rank { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface2); font-weight: 800; }
+    .hg-rank.first { background: linear-gradient(135deg,#fff7d1,#ffe08a); color: #3b2500; }
+    .hg-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    .hg-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .hg-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: hgFall linear forwards; }
+    @keyframes hgFall { to { transform: translate3d(var(--dx,0px), 110vh, 0) rotate(720deg); } }
+    .hg-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--ink); color: var(--surface); border-radius: 14px; padding: 10px 16px; font-weight: 800; box-shadow: var(--shadow); z-index: 60; max-width: calc(100% - 24px); text-align: center; }
+    .hg-toast.error { background: var(--bad); color: #fff; }
+
+    @media (max-width: 860px) {
+      .hg-game { grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr) auto; }
+      .hg-scene { grid-template-rows: minmax(0,1fr); }
+      .hg-side { grid-template-rows: auto auto minmax(0,auto); }
+      .hg-board { max-height: 100%; }
+    }
+    @media (max-width: 560px) {
+      .hg-app { padding: 8px 10px 10px; gap: 8px; }
+      .hg-title { font-size: 1rem; }
+      .hg-pill .lbl { display: none; }
+      .hg-keys { grid-template-columns: repeat(9, minmax(0,1fr)); gap: 4px; }
+      .hg-key { font-size: .95rem; height: 36px; border-radius: 9px; }
+      .hg-scores { grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); overflow: hidden; }
+      .hg-score { padding: 5px 6px; font-size: .78rem; }
+      .hg-log { display: none; }
+      .modes { grid-template-columns: 1fr; }
+      .names { grid-template-columns: 1fr; }
+      .hg-bubble { font-size: .8rem; padding: 6px 10px; }
+    }
+    @media (max-height: 680px) {
+      .hg-scene { padding: 8px; }
+      .hg-key { height: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="hg-app">
+    <header class="hg-top">
+      <a class="hg-back" id="backBtn" href="/multiplayer/" aria-label="Back to Multiplayer">‹ <span class="lbl">Multiplayer</span></a>
+      <span class="hg-title">🪢 Hangman</span>
+      <div class="hg-right">
+        <span class="hg-pill hidden" id="connBadge"><span class="dot"></span><span class="lbl">Connecting…</span></span>
+        <button type="button" class="hg-icon" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔊</button>
+      </div>
+    </header>
+
+    <!-- Home -->
+    <section class="hg-stage" id="screenHome">
+      <div class="hg-panel">
+        <span class="hg-eyebrow">Vocabulary · 1 to 4 players</span>
+        <h1>Hangman</h1>
+        <p class="muted">Guess the letters before the hangman is complete. Save the word, or the figure needs your help!</p>
+        <div class="modes">
+          <button type="button" class="mode" id="modeOffline">
+            <span class="ico">🏫</span><b>Offline</b>
+            <span>One device. Play alone or pass the device between 2 to 4 players.</span>
+          </button>
+          <button type="button" class="mode" id="modeOnline">
+            <span class="ico">🌐</span><b>Online</b>
+            <span>Each player uses their own device. Up to 4 players in one room.</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Offline setup -->
+    <section class="hg-stage hidden" id="screenOfflineSetup">
+      <div class="hg-panel">
+        <span class="hg-eyebrow">Offline · one device</span>
+        <h2>Set up the game</h2>
+        <div><div class="label">Topic</div><div class="topics" id="offTopics"></div></div>
+        <div><div class="label">How many players?</div><div class="chips" id="countChips"></div></div>
+        <div><div class="label">Names</div><div class="names" id="nameInputs"></div></div>
+        <div><div class="label">Rounds</div><div class="chips" id="roundChips"></div></div>
+        <div class="row">
+          <button type="button" class="btn ghost" id="offBack">Back</button>
+          <button type="button" class="btn grow lg" id="offStart">Start game →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Login gate -->
+    <section class="hg-stage hidden" id="screenLogin">
+      <div class="hg-panel" style="text-align:center;justify-items:center">
+        <span class="hg-eyebrow">Online</span>
+        <h2>Sign in to play online</h2>
+        <p class="muted">Online rooms need a signed-in account. Offline play works without signing in.</p>
+        <a class="btn lg" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/hangman/">Sign in</a>
+      </div>
+    </section>
+
+    <!-- Online home -->
+    <section class="hg-stage hidden" id="screenOnlineHome">
+      <div class="hg-panel">
+        <span class="hg-eyebrow">Online · up to 4 players</span>
+        <h2>Create or join a room</h2>
+        <button type="button" class="btn lg block" id="createBtn">Create a room</button>
+        <div class="label" style="text-align:center;margin:0">or join a friend</div>
+        <div class="row">
+          <input class="input grow" id="joinCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center;font-weight:800" />
+          <button type="button" class="btn" id="joinBtn">Join</button>
+        </div>
+        <p class="msg" id="onlineMsg"></p>
+      </div>
+    </section>
+
+    <!-- Lobby -->
+    <section class="hg-stage hidden" id="screenLobby">
+      <div class="hg-panel">
+        <span class="hg-eyebrow">Room code · share it</span>
+        <div class="code" id="roomCode">------</div>
+        <div class="label" id="playerCount" style="margin:0">Players</div>
+        <div class="plist" id="lobbyPlayers"></div>
+        <div><div class="label">Topic</div><div class="topics" id="onTopics"></div></div>
+        <div><div class="label">Rounds</div><div class="chips" id="onRoundChips"></div></div>
+        <p class="muted" id="lobbyHint"></p>
+        <div class="row">
+          <button type="button" class="btn ghost" id="leaveLobby">Leave room</button>
+          <button type="button" class="btn grow lg" id="startOnline">Start game →</button>
+        </div>
+        <p class="msg" id="lobbyMsg"></p>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section class="hg-game hidden" id="screenGame">
+      <div class="hg-scene" id="scene">
+        <div class="hg-bubble" id="bubble">Help me!</div>
+        <svg class="hg-gallows" id="gallows" viewBox="0 0 300 300" role="img" aria-label="Hangman figure">
+          <!-- gallows -->
+          <line x1="20" y1="292" x2="200" y2="292" stroke="var(--wood2)" stroke-width="10" stroke-linecap="round"/>
+          <line x1="60" y1="292" x2="60" y2="20" stroke="var(--wood)" stroke-width="10" stroke-linecap="round"/>
+          <line x1="58" y1="22" x2="190" y2="22" stroke="var(--wood)" stroke-width="10" stroke-linecap="round"/>
+          <line x1="190" y1="22" x2="190" y2="62" stroke="var(--rope)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 5"/>
+          <line x1="60" y1="60" x2="92" y2="22" stroke="var(--wood)" stroke-width="6" stroke-linecap="round"/>
+          <!-- figure -->
+          <g class="hg-figure" id="figure">
+            <circle class="hg-part hg-head" id="pHead" cx="190" cy="86" r="18" fill="#fde68a" stroke="#111827" stroke-width="3"/>
+            <g class="hg-part hg-body" id="pBody">
+              <line x1="190" y1="104" x2="190" y2="176" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g class="hg-part hg-arm hg-armL" id="pArmL">
+              <line x1="190" y1="124" x2="162" y2="158" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g class="hg-part hg-arm hg-armR" id="pArmR">
+              <line x1="190" y1="124" x2="218" y2="158" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g class="hg-part hg-leg hg-legL" id="pLegL">
+              <line x1="190" y1="176" x2="166" y2="226" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g class="hg-part hg-leg hg-legR" id="pLegR">
+              <line x1="190" y1="176" x2="214" y2="226" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <!-- face -->
+            <g class="hg-part" id="pFace">
+              <circle cx="184" cy="82" r="2.2" fill="#111827"/><circle cx="196" cy="82" r="2.2" fill="#111827"/>
+              <path id="mouth" d="M183 94 Q190 90 197 94" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+        <div class="hg-tips"><span id="tipTopic"></span><span id="tipStrikes"></span></div>
+      </div>
+
+      <div class="hg-side">
+        <div class="hg-word" id="word"></div>
+        <div class="hg-board">
+          <div class="hg-turn" id="turnText"></div>
+          <div class="hg-scores" id="scores"></div>
+          <div class="hg-keys" id="keys"></div>
+          <div class="hg-guess" id="guessRow">
+            <input id="guessInput" maxlength="20" placeholder="Know the word? Type it" autocomplete="off" aria-label="Guess the whole word" />
+            <button type="button" id="guessBtn">Guess</button>
+          </div>
+          <p class="hg-log" id="log"></p>
+        </div>
+      </div>
+
+      <div class="hg-over hidden" id="overlay"></div>
+    </section>
+  </div>
+
+  <div class="hg-toast hidden" id="toast" role="status"></div>
+
+  <script src="/theme.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin : "https://mrsheyhaki-multiplayer.onrender.com";
+    var MAX_STRIKES = 6;
+    var TOPICS = [
+      { id: "food", title: "Food", sub: "apple, mango, sandwich…", words: ["apple","orange","onion","egg","mango","banana","peach","strawberry","tomato","potato","pepper","bean","sandwich","salad"], live: true },
+      { id: "animals", title: "Animals", sub: "Coming soon", words: [], live: false },
+      { id: "school", title: "School", sub: "Coming soon", words: [], live: false }
+    ];
+    var COLORS = ["#4f46e5","#ec4899","#0891b2","#d97706"];
+    var LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
+    var PART_ORDER = ["pHead","pBody","pArmL","pArmR","pLegL","pLegR"];
+
+    var HELP = ["Help me!", "Save me, please!", "I'm too young for this!", "Wait, I can explain!", "Not the rope!", "Somebody, anybody!", "Ahhh, let me down!", "I'm still here, guess!"];
+    var WRONG_FUNNY = ["Oh no, not again!", "That letter is not in it!", "Help me! Save me, please!", "I can see the rope…", "Please, guess right!"];
+    var WRONG_WORD = ["Nope! Nice try, though.", "That is not the word, I'm sure!", "Wrong word! Save me!"];
+    var RIGHT_FUNNY = ["Phew, you saved a limb!", "Yes! I can breathe again!", "Nice one, keep going!", "Thank you, thank you!"];
+    var SOLVED_FUNNY = ["You saved me! Thank you!", "I'm free! Let's party!", "Yes, you got it!"];
+    var HANGED_FUNNY = ["Oh no… better luck next time!", "I'll be back, I promise!"];
+
+    var $ = function (id) { return document.getElementById(id); };
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+    function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+    function initials(n) { var p = String(n || "P").trim().split(/\s+/); return ((p[0] || "P")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
+
+    /* ---------- sound (synthesized) ---------- */
+    var muted = false, ctx = null, noise = null, stepTimer = null;
+    try { muted = localStorage.getItem("hg-muted") === "1"; } catch (e) {}
+    function ac() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+    function tone(f, d, type, v, delay, slideTo) {
+      if (muted) return; var c = ac(); if (!c) return;
+      var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.14, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.03);
+    }
+    function clickSound(vol, delay) {
+      if (muted) return; var c = ac(); if (!c) return;
+      if (!noise) { noise = c.createBuffer(1, c.sampleRate * 0.1, c.sampleRate); var d = noise.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+      var t = c.currentTime + (delay || 0), s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+      s.buffer = noise; f.type = "bandpass"; f.frequency.value = 900; g.gain.value = vol || 0.25;
+      s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+    }
+    var SFX = {
+      tap: function () { tone(640, .05, "triangle", .08); },
+      correct: function () { tone(660, .12, "sine", .14); tone(990, .2, "sine", .14, .09); },
+      wrong: function () { tone(220, .18, "sawtooth", .07, 0, 150); tone(160, .22, "sawtooth", .07, .12, 110); },
+      wrongWord: function () { tone(200, .3, "square", .05, 0, 90); },
+      draw: function () { tone(330, .3, "triangle", .08, 0, 520); },
+      creak: function () { tone(120, .8, "sawtooth", .05, 0, 240); tone(100, .9, "sawtooth", .04, .4, 180); },
+      solved: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, .25, "triangle", .15, i * .11); }); },
+      hanged: function () { [392, 349, 311, 262].forEach(function (f, i) { tone(f, .36, "triangle", .14, i * .28); }); },
+      win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, .3, "triangle", .15, i * .11); }); }
+    };
+    // footsteps + whoosh while the figure struggles to flee
+    function startStruggleSound() {
+      stopStruggleSound();
+      var n = 0;
+      stepTimer = setInterval(function () { clickSound(n % 2 ? .18 : .26); if (n % 4 === 0) tone(520, .12, "triangle", .03); n++; }, 170);
+    }
+    function stopStruggleSound() { if (stepTimer) { clearInterval(stepTimer); stepTimer = null; } }
+    function renderSound() { $("soundBtn").textContent = muted ? "🔇" : "🔊"; $("soundBtn").setAttribute("aria-pressed", muted ? "true" : "false"); }
+    $("soundBtn").addEventListener("click", function () {
+      muted = !muted; try { localStorage.setItem("hg-muted", muted ? "1" : "0"); } catch (e) {}
+      renderSound(); if (!muted) SFX.tap();
+    });
+    renderSound();
+
+    /* ---------- screens + toast ---------- */
+    var SCREENS = ["screenHome", "screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
+    function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); }); }
+    var toastT = null;
+    function toast(msg, isError) {
+      var t = $("toast"); t.textContent = msg; t.className = "hg-toast" + (isError ? " error" : "");
+      clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add("hidden"); }, 2400);
+    }
+    function setMsg(id, msg, bad) { var n = $(id); n.textContent = msg || ""; n.className = "msg" + (bad ? " bad" : ""); }
+
+    /* ---------- shared view ----------
+       view = { names:{id:name}, order:[ids], scores:{id:n}, turnId, round, rounds, roundStatus, status,
+                mask:[letter|null], guessed:[], strikes, word(ended only), lastEvent, winnerIds, topic, isHost, me, log }
+    */
+    var view = null, mode = null, prevKey = "", prevStrikes = 0, prevEvent = null, shownOver = "";
+    var keyboardBuilt = false, currentTopic = "food";
+
+    function buildKeys() {
+      if (keyboardBuilt) return;
+      keyboardBuilt = true;
+      LETTERS.forEach(function (ch) {
+        var b = el("button", "hg-key", ch.toUpperCase());
+        b.type = "button"; b.dataset.l = ch;
+        b.addEventListener("click", function () { onLetter(ch); });
+        $("keys").appendChild(b);
+      });
+    }
+
+    function render() {
+      if (!view) return;
+      buildKeys();
+      var active = view.status === "playing" && view.roundStatus === "active";
+      var myTurn = view.turnId && view.turnId === view.me && active;
+
+      $("tipTopic").textContent = "🍎 " + (view.topic || "Topic") + " · Round " + view.round + " of " + view.rounds;
+      $("tipStrikes").textContent = "Strikes " + view.strikes + " / " + MAX_STRIKES;
+
+      // word slots
+      var wrap = $("word"); wrap.innerHTML = "";
+      (view.mask || []).forEach(function (ch) {
+        var s = el("span", "hg-slot" + (ch ? " open" : ""), ch || "");
+        if (view.roundStatus !== "active" && ch) s.className = "hg-slot reveal";
+        wrap.appendChild(s);
+      });
+
+      // figure parts
+      PART_ORDER.forEach(function (pid, i) {
+        var node = document.getElementById(pid);
+        if (node) node.classList.toggle("on", i < view.strikes);
+      });
+      var face = document.querySelector("#pFace"); if (face) face.classList.toggle("on", view.strikes > 0);
+      var fig = $("figure");
+      fig.classList.toggle("hanged", view.roundStatus === "hanged");
+      fig.classList.toggle("saved", view.roundStatus === "solved");
+      $("mouth").setAttribute("d", view.roundStatus === "solved" ? "M183 92 Q190 102 197 92" : (view.roundStatus === "hanged" ? "M183 98 Q190 88 197 98" : "M183 94 Q190 90 197 94"));
+
+      // turn text
+      var tt = $("turnText");
+      tt.className = "hg-turn" + (myTurn ? " mine" : "");
+      if (view.status === "finished") tt.textContent = "Game over";
+      else if (view.roundStatus !== "active") tt.textContent = "Round over";
+      else if (myTurn) tt.textContent = "🎯 Your turn — guess a letter";
+      else tt.textContent = "⏳ " + nameOf(view.turnId) + " is guessing";
+
+      // scores
+      var sc = $("scores"); sc.innerHTML = "";
+      view.order.forEach(function (id, i) {
+        var row = el("div", "hg-score" + (id === view.turnId && active ? " active" : ""));
+        var av = el("span", "av", initials(nameOf(id))); av.style.background = COLORS[i % COLORS.length]; av.style.width = "26px"; av.style.height = "26px"; av.style.fontSize = ".75rem";
+        row.appendChild(av);
+        row.appendChild(el("span", "n", nameOf(id) + (id === view.me ? " · you" : "")));
+        row.appendChild(el("span", "pts", String(view.scores[id] || 0)));
+        sc.appendChild(row);
+      });
+
+      // keys
+      var used = view.guessed || [];
+      document.querySelectorAll(".hg-key").forEach(function (b) {
+        var l = b.dataset.l, isUsed = used.indexOf(l) !== -1;
+        b.disabled = !myTurn || isUsed;
+        b.classList.toggle("hit", isUsed && view.word && view.word.indexOf(l) !== -1);
+        b.classList.toggle("miss", isUsed && !(view.word && view.word.indexOf(l) !== -1));
+        if (isUsed && !view.word) b.classList.toggle("hit", (view.mask || []).indexOf(l) !== -1);
+        if (isUsed && !view.word) b.classList.toggle("miss", (view.mask || []).indexOf(l) === -1);
+      });
+      $("guessInput").disabled = !myTurn;
+      $("guessBtn").disabled = !myTurn;
+
+      // log
+      $("log").innerHTML = "";
+      (view.log || []).slice(-3).forEach(function (line) { $("log").appendChild(el("span", "", line)); });
+
+      // round or game result
+      renderOverlay();
+    }
+
+    function nameOf(id) { return (view && view.names && view.names[id]) || "Player"; }
+
+    /* ---------- bubble ---------- */
+    function say(text, kind) {
+      var b = $("bubble"); b.textContent = text;
+      b.className = "hg-bubble" + (kind ? " " + kind : "");
+      void b.offsetWidth; b.classList.add("pop");
+    }
+
+    /* ---------- reacting to events (sounds, lines, animations) ---------- */
+    function reactTo(v) {
+      var ev = v.lastEvent;
+      var key = JSON.stringify(ev) + "|" + v.strikes + "|" + v.roundStatus + "|" + v.round;
+      if (key === prevKey) return;
+      prevKey = key;
+      if (!ev) { if (v.roundStatus === "active") say(pick(HELP), ""); return; }
+      if (ev.type === "correct") { SFX.correct(); say(pick(RIGHT_FUNNY), "good"); }
+      else if (ev.type === "wrong") { SFX.wrong(); say(pick(WRONG_FUNNY), "bad"); struggle(); flash(); }
+      else if (ev.type === "wrongword") { SFX.wrongWord(); say(pick(WRONG_WORD), "bad"); struggle(); flash(); }
+      else if (ev.type === "solved") { SFX.solved(); say(pick(SOLVED_FUNNY), "good"); }
+      else if (ev.type === "hanged") { SFX.creak(); setTimeout(function () { SFX.hanged(); }, 700); say(pick(HANGED_FUNNY), "bad"); }
+      if (v.strikes > prevStrikes && v.roundStatus === "active") SFX.draw();
+      prevStrikes = v.strikes;
+    }
+
+    function struggle() {
+      if (!view) return;
+      var fig = $("figure");
+      fig.classList.add("struggle");
+      startStruggleSound();
+      setTimeout(function () { stopStruggleSound(); fig.classList.remove("struggle"); }, 1600);
+    }
+    function flash(kind) { var s = $("scene"); s.classList.remove("hg-shake"); void s.offsetWidth; s.classList.add("hg-shake"); }
+
+    /* ---------- round and game result overlay ---------- */
+    function renderOverlay() {
+      var ov = $("overlay");
+      var over = view.roundStatus !== "active" ? (view.status === "finished" ? "final" : "round:" + view.round + ":" + view.roundStatus) : "";
+      if (!over) { ov.classList.add("hidden"); ov.innerHTML = ""; shownOver = ""; return; }
+      if (over === shownOver) return;
+      shownOver = over;
+      ov.innerHTML = "";
+      var card = el("div", "hg-card");
+      var conf = null;
+      if (over === "final") {
+        var winners = view.winnerIds || [];
+        card.appendChild(el("div", "hg-big", "🏆"));
+        card.appendChild(el("h2", "", winners.length > 1 ? "It's a tie!" : nameOf(winners[0]) + " wins!"));
+        if (view.word) { card.appendChild(el("p", "muted", "The last word was:")); card.appendChild(el("div", "hg-reveal-word", view.word)); }
+        card.appendChild(el("p", "muted", "Final scores after " + view.rounds + " rounds."));
+        var pod = el("div", "hg-podium");
+        view.order.slice().sort(function (a, b) { return (view.scores[b] || 0) - (view.scores[a] || 0); }).forEach(function (id, i) {
+          var r = el("div", "hg-rank" + (i === 0 ? " first" : ""));
+          r.appendChild(el("span", "", String(i + 1)));
+          r.appendChild(el("span", "", nameOf(id)));
+          r.appendChild(el("span", "", (view.scores[id] || 0) + " pts"));
+          pod.appendChild(r);
+        });
+        card.appendChild(pod);
+        var row = el("div", "hg-row2");
+        row.appendChild(btn("Play again", "", playAgain, mode === "online" && !view.isHost));
+        row.appendChild(btn("Menu", "ghost", goMenu));
+        card.appendChild(row);
+        if (mode === "online" && !view.isHost) card.appendChild(el("p", "muted", "Waiting for the host to start again…"));
+        SFX.win();
+        conf = true;
+      } else {
+        var solved = view.roundStatus === "solved";
+        card.appendChild(el("div", "hg-big", solved ? "🎉" : "💀"));
+        card.appendChild(el("h2", "", solved ? "Saved!" : "Oh no, he's gone!"));
+        card.appendChild(el("p", "muted", solved ? "The team found the word." : "The word was:"));
+        card.appendChild(el("div", "hg-reveal-word", view.word || ""));
+        card.appendChild(el("p", "muted", solved ? pick(SOLVED_FUNNY) : pick(HANGED_FUNNY)));
+        var isLast = view.round >= view.rounds;
+        if (mode === "offline" || !isLast) {
+          if (mode === "online") card.appendChild(btn(view.isHost ? (isLast ? "See results" : "Next round →") : "Waiting for the host…", "", nextRoundAction, !view.isHost));
+          else card.appendChild(btn(isLast ? "See results" : "Next round →", "", nextRoundAction));
+        } else {
+          card.appendChild(btn("See results", "", nextRoundAction, !view.isHost));
+        }
+      }
+      if (conf) confetti(card);
+      ov.appendChild(card);
+      ov.classList.remove("hidden");
+    }
+
+    function btn(label, cls, fn, disabled) {
+      var b = el("button", "btn " + (cls || "")); b.type = "button"; b.textContent = label;
+      if (disabled) b.disabled = true; b.addEventListener("click", fn); return b;
+    }
+
+    function confetti(card) {
+      var wrap = el("div", "hg-confetti");
+      var colors = ["#4f46e5","#ec4899","#f59e0b","#10b981","#0ea5e9"];
+      for (var i = 0; i < 60; i++) {
+        var p = el("i"); p.style.left = Math.random() * 100 + "%"; p.style.background = colors[i % colors.length];
+        p.style.animationDuration = (2.4 + Math.random() * 2) + "s"; p.style.animationDelay = (Math.random() * .8) + "s";
+        p.style.setProperty("--dx", (Math.random() * 120 - 60) + "px"); wrap.appendChild(p);
+      }
+      card.appendChild(wrap);
+    }
+
+    /* ---------- offline engine (same rules as the server) ---------- */
+    var off = null;
+    function offStart(names, topicId, rounds) {
+      mode = "offline";
+      var topic = TOPICS.filter(function (t) { return t.id === topicId; })[0] || TOPICS[0];
+      var order = names.map(function (_, i) { return "o" + i; });
+      var names2 = {}; order.forEach(function (id, i) { names2[id] = names[i]; });
+      var scores = {}; order.forEach(function (id) { scores[id] = 0; });
+      off = { topic: topic, rounds: rounds, round: 0, order: order, names: names2, scores: scores, used: [],
+              word: "", guessed: [], strikes: 0, roundStatus: "idle", turn: 0, status: "playing", lastEvent: null, winnerIds: [], log: [] };
+      prevKey = ""; prevStrikes = 0; shownOver = "";
+      offNextRound(true);
+      show("screenGame");
+      SFX.tap();
+    }
+    function offNextRound(first) {
+      var free = off.topic.words.filter(function (w) { return off.used.indexOf(w) === -1; });
+      var pool = free.length ? free : off.topic.words;
+      off.round += 1;
+      off.word = pick(pool);
+      off.used.push(off.word);
+      off.guessed = []; off.strikes = 0; off.roundStatus = "active";
+      off.turn = (off.round - 1) % off.order.length;
+      off.lastEvent = null;
+      off.log.push("Round " + off.round + " · " + off.word.length + " letters");
+      if (!first) SFX.draw();
+      offSync();
+    }
+    function offTurnId() { return off.order[off.turn]; }
+    function offAdvance() { off.turn = (off.turn + 1) % off.order.length; }
+    function offAllRevealed() { return off.word.split("").every(function (c) { return off.guessed.indexOf(c) !== -1; }); }
+    function offEnd(status) {
+      off.roundStatus = status;
+      if (off.round >= off.rounds) {
+        off.status = "finished";
+        var top = Math.max.apply(null, off.order.map(function (id) { return off.scores[id]; }));
+        off.winnerIds = off.order.filter(function (id) { return off.scores[id] === top; });
+      }
+    }
+    function offGuess(letter) {
+      if (off.roundStatus !== "active") return;
+      var id = offTurnId();
+      if (off.guessed.indexOf(letter) !== -1) return;
+      off.guessed.push(letter);
+      var hits = off.word.split("").filter(function (c) { return c === letter; }).length;
+      if (hits > 0) {
+        off.scores[id] += hits;
+        off.lastEvent = { type: "correct", playerId: id, letter: letter, hits: hits };
+        off.log.push(nameOf2(id) + " found " + hits + " × " + letter.toUpperCase());
+        if (offAllRevealed()) {
+          off.scores[id] += 5;
+          off.lastEvent = { type: "solved", playerId: id, word: off.word };
+          off.log.push(nameOf2(id) + " saved the word!");
+          offEnd("solved");
+        }
+      } else {
+        off.strikes += 1;
+        off.lastEvent = { type: "wrong", playerId: id, letter: letter, strikes: off.strikes };
+        off.log.push(nameOf2(id) + ": no " + letter.toUpperCase());
+        if (off.strikes >= MAX_STRIKES) { off.lastEvent = { type: "hanged", playerId: id, word: off.word }; off.log.push("The word was " + off.word); offEnd("hanged"); }
+        else offAdvance();
+      }
+      offSync();
+    }
+    function offGuessWord(w) {
+      if (off.roundStatus !== "active") return;
+      var id = offTurnId();
+      if (w === off.word) {
+        var unknown = off.word.split("").filter(function (c, i, a) { return a.indexOf(c) === i && off.guessed.indexOf(c) === -1; }).length;
+        off.scores[id] += 3 + unknown;
+        off.guessed = off.word.split("").filter(function (c, i, a) { return a.indexOf(c) === i; });
+        off.lastEvent = { type: "solved", playerId: id, word: off.word };
+        off.log.push(nameOf2(id) + " guessed " + off.word + "!");
+        offEnd("solved");
+      } else {
+        off.strikes += 2;
+        off.lastEvent = { type: "wrongword", playerId: id, word: w, strikes: off.strikes };
+        off.log.push(nameOf2(id) + ": not " + w);
+        if (off.strikes >= MAX_STRIKES) { off.lastEvent = { type: "hanged", playerId: id, word: off.word }; off.log.push("The word was " + off.word); offEnd("hanged"); }
+        else offAdvance();
+      }
+      offSync();
+    }
+    function nameOf2(id) { return off.names[id]; }
+    function offSync() {
+      view = {
+        names: off.names, order: off.order, scores: off.scores,
+        turnId: off.status === "playing" && off.roundStatus === "active" ? offTurnId() : null,
+        round: off.round, rounds: off.rounds, roundStatus: off.roundStatus, status: off.status,
+        mask: off.word.split("").map(function (c) { return (off.guessed.indexOf(c) !== -1 || off.roundStatus !== "active") ? c : null; }),
+        guessed: off.guessed, strikes: off.strikes,
+        word: off.roundStatus !== "active" ? off.word : null,
+        lastEvent: off.lastEvent, winnerIds: off.winnerIds, topic: off.topic.title,
+        me: offTurnId(), isHost: true, log: off.log.slice(-6), struggling: false
+      };
+      reactTo(view);
+      render();
+    }
+    function offNext() {
+      if (off.status === "finished") return;
+      if (off.round >= off.rounds) { off.status = "finished"; offSync(); return; }
+      offNextRound(false);
+    }
+
+    /* ---------- offline setup ---------- */
+    var offSetup = { topic: "food", count: 2, rounds: 3 };
+    function renderOfflineSetup() {
+      var t = $("offTopics"); t.innerHTML = "";
+      TOPICS.forEach(function (tp) {
+        var b = el("button", "topic" + (tp.id === offSetup.topic ? " on" : "") + (tp.live ? "" : " soon"));
+        b.type = "button"; b.disabled = !tp.live;
+        b.appendChild(el("b", "", tp.title)); b.appendChild(el("span", "", tp.sub));
+        b.addEventListener("click", function () { offSetup.topic = tp.id; renderOfflineSetup(); });
+        t.appendChild(b);
+      });
+      var cc = $("countChips"); cc.innerHTML = "";
+      [1, 2, 3, 4].forEach(function (n) {
+        var b = el("button", "chip" + (n === offSetup.count ? " on" : ""), n === 1 ? "Solo" : n + " players");
+        b.type = "button"; b.addEventListener("click", function () { offSetup.count = n; renderOfflineSetup(); });
+        cc.appendChild(b);
+      });
+      var rc = $("roundChips"); rc.innerHTML = "";
+      [3, 5].forEach(function (n) {
+        var b = el("button", "chip" + (n === offSetup.rounds ? " on" : ""), n + " rounds");
+        b.type = "button"; b.addEventListener("click", function () { offSetup.rounds = n; renderOfflineSetup(); });
+        rc.appendChild(b);
+      });
+      var names = $("nameInputs"), prev = Array.prototype.map.call(names.querySelectorAll("input"), function (i) { return i.value; });
+      names.innerHTML = "";
+      var count = offSetup.count;
+      for (var i = 0; i < count; i++) {
+        var inp = el("input", "input");
+        inp.placeholder = count === 1 ? "Your name" : "Player " + (i + 1) + " name";
+        inp.maxLength = 16; inp.value = prev[i] || ""; inp.setAttribute("aria-label", "Player " + (i + 1) + " name");
+        names.appendChild(inp);
+      }
+    }
+    $("offStart").addEventListener("click", function () {
+      var inputs = $("nameInputs").querySelectorAll("input");
+      var names = Array.prototype.map.call(inputs, function (i, n) { return i.value.trim() || (offSetup.count === 1 ? "Me" : "Player " + (n + 1)); });
+      var uniq = names.filter(function (n, i, a) { return a.indexOf(n) === i; });
+      if (uniq.length !== names.length) { toast("Each player needs a different name.", true); return; }
+      offStart(names, offSetup.topic, offSetup.rounds);
+    });
+    $("offBack").addEventListener("click", function () { show("screenHome"); });
+    $("modeOffline").addEventListener("click", function () { mode = "offline"; renderOfflineSetup(); show("screenOfflineSetup"); });
+
+    /* ---------- input ---------- */
+    function onLetter(ch) {
+      if (!view || !view.turnId || view.turnId !== view.me || view.roundStatus !== "active") return;
+      SFX.tap();
+      if (mode === "offline") offGuess(ch);
+      else socket.emit("hm:guess", { letter: ch }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function submitWord() {
+      var w = String($("guessInput").value || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+      if (!w) { toast("Type the word first.", true); return; }
+      $("guessInput").value = "";
+      SFX.tap();
+      if (mode === "offline") return offGuessWord(w);
+      socket.emit("hm:word", { word: w }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    $("guessBtn").addEventListener("click", submitWord);
+    $("guessInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submitWord(); } });
+    document.addEventListener("keydown", function (e) {
+      if (!view || $("screenGame").classList.contains("hidden")) return;
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      var k = String(e.key || "").toLowerCase();
+      if (/^[a-z]$/.test(k)) { e.preventDefault(); onLetter(k); }
+    });
+
+    function nextRoundAction() {
+      if (mode === "offline") return offNext();
+      socket.emit("hm:next", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function playAgain() {
+      if (mode === "offline") return offStart(Object.keys(off.names).map(function (k) { return off.names[k]; }), off.topic.id, off.rounds);
+      socket.emit("game:backToLobby", {}, function () {
+        socket.emit("hm:start", { topic: currentTopic, rounds: onRounds }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+      });
+    }
+    function goMenu() {
+      if (mode === "online" && room && socket && socket.connected) { socket.emit("room:leave", {}, function () {}); room = null; }
+      mode = null; view = null; off = null; stopStruggleSound();
+      show("screenHome");
+    }
+
+    /* ---------- online ---------- */
+    var socket = null, accessToken = null, myId = null, room = null, onRounds = 3;
+    function setConn(state, text) {
+      var b = $("connBadge"); b.classList.remove("hidden"); b.className = "hg-pill" + (state ? " " + state : "");
+      b.innerHTML = ""; b.appendChild(el("span", "dot")); b.appendChild(el("span", "lbl", text));
+    }
+    function connect() {
+      if (socket) { if (!socket.connected) socket.connect(); return; }
+      setConn("", "Connecting…");
+      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["polling", "websocket"] });
+      socket.on("connect", function () { setConn("live", "Connected"); });
+      socket.on("disconnect", function () { setConn("err", "Disconnected"); });
+      socket.on("server:hello", function (d) {
+        if (d && d.player) myId = d.player.id;
+        if (!(d && d.features && d.features.indexOf("hangman") > -1)) setMsg("onlineMsg", "The game server needs an update before online play.", true);
+      });
+      socket.on("room:update", function (r) { applyRoom(r); });
+      socket.on("room:error", function (d) { toast(d && d.error ? d.error : "Something went wrong.", true); });
+    }
+    function applyRoom(r) {
+      room = r;
+      var g = r && r.game && r.game.type === "hangman" ? r.game : null;
+      if (!g || r.status === "lobby") { view = null; renderLobby(); show("screenLobby"); return; }
+      var names = g.names || {};
+      view = {
+        names: names, order: g.playerIds, scores: g.scores,
+        turnId: g.turnId, round: g.round, rounds: g.rounds, roundStatus: g.roundStatus, status: g.status,
+        mask: g.mask, guessed: g.guessed, strikes: g.strikes, word: g.word,
+        lastEvent: g.lastEvent, winnerIds: g.winnerIds, topic: g.topicTitle,
+        me: myId, isHost: r.hostId === myId, log: g.log || [], struggling: false
+      };
+      show("screenGame");
+      reactTo(view);
+      render();
+    }
+    function renderLobby() {
+      $("roomCode").textContent = room ? room.code : "------";
+      var ps = room ? room.players : [];
+      $("playerCount").textContent = "Players · " + ps.length + " of 4";
+      var list = $("lobbyPlayers"); list.innerHTML = "";
+      ps.forEach(function (p, i) {
+        var row = el("div", "pitem");
+        var av = el("div", "av", initials(p.displayName || p.username)); av.style.background = COLORS[i % COLORS.length];
+        row.appendChild(av); row.appendChild(el("span", "", (p.displayName || p.username || "Player") + (p.id === myId ? " (you)" : "")));
+        if (room.hostId === p.id) row.appendChild(el("span", "host", "HOST"));
+        list.appendChild(row);
+      });
+      renderOnlineOptions();
+      var host = room && room.hostId === myId;
+      $("startOnline").disabled = !host || ps.length < 2;
+      $("startOnline").textContent = host ? "Start game →" : "Waiting for host…";
+      $("lobbyHint").textContent = host ? (ps.length < 2 ? "Share the code. You need 2 to 4 players to start." : "Everyone is in? Start the game.") : "The host starts the game.";
+    }
+    function renderOnlineOptions() {
+      var t = $("onTopics"); t.innerHTML = "";
+      TOPICS.forEach(function (tp) {
+        var b = el("button", "topic" + (tp.id === currentTopic ? " on" : "") + (tp.live ? "" : " soon"));
+        b.type = "button"; b.disabled = !tp.live || !(room && room.hostId === myId);
+        b.appendChild(el("b", "", tp.title)); b.appendChild(el("span", "", tp.sub));
+        b.addEventListener("click", function () { currentTopic = tp.id; renderOnlineOptions(); });
+        t.appendChild(b);
+      });
+      var rc = $("onRoundChips"); rc.innerHTML = "";
+      [3, 5].forEach(function (n) {
+        var b = el("button", "chip" + (n === onRounds ? " on" : ""), n + " rounds");
+        b.type = "button"; b.disabled = !(room && room.hostId === myId);
+        b.addEventListener("click", function () { onRounds = n; renderOnlineOptions(); });
+        rc.appendChild(b);
+      });
+    }
+    function joinByCode(code) {
+      var c = String(code || "").trim().toUpperCase();
+      if (!c) { setMsg("onlineMsg", "Enter the room code.", true); return; }
+      if (!socket || !socket.connected) { setMsg("onlineMsg", "Still connecting…", true); return; }
+      socket.emit("room:join", { code: c }, function (res) {
+        if (res && res.ok === false) setMsg("onlineMsg", res.error || "Could not join.", true);
+        else if (res && res.room) applyRoom(res.room);
+      });
+    }
+    $("createBtn").addEventListener("click", function () {
+      if (!socket || !socket.connected) { setMsg("onlineMsg", "Still connecting…", true); return; }
+      socket.emit("room:create", { gameType: "hangman" }, function (res) {
+        if (res && res.ok === false) setMsg("onlineMsg", res.error, true);
+        else if (res && res.room) applyRoom(res.room);
+      });
+    });
+    $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
+    $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
+    $("startOnline").addEventListener("click", function () {
+      socket.emit("hm:start", { topic: currentTopic, rounds: onRounds }, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, true); });
+    });
+    $("leaveLobby").addEventListener("click", function () {
+      socket.emit("room:leave", {}, function () { room = null; show("screenOnlineHome"); });
+    });
+    $("modeOnline").addEventListener("click", function () {
+      mode = "online";
+      if (!accessToken) { show("screenLogin"); return; }
+      show("screenOnlineHome"); connect();
+    });
+    $("backBtn").addEventListener("click", function (e) {
+      if (mode === "online" && room && socket && socket.connected) {
+        e.preventDefault();
+        if (!window.confirm("Leave this room and go back to Multiplayer?")) return;
+        socket.emit("room:leave", {}, function () { location.href = "/multiplayer/"; });
+        setTimeout(function () { location.href = "/multiplayer/"; }, 800);
+      }
+    });
+
+    /* ---------- auth (same pattern as the other online games) ---------- */
+    async function getToken(force) {
+      if (!window.LAAuth) return null;
+      if (typeof window.LAAuth.getAccessToken === "function") return await window.LAAuth.getAccessToken(force);
+      if (typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
+      if (!window.LAAuth.getClient) return null;
+      var client = window.LAAuth.getClient(); if (!client) return null;
+      for (var i = 0; i < 4; i++) {
+        try {
+          var res = force ? await client.auth.refreshSession() : await client.auth.getSession();
+          if (res.data && res.data.session && res.data.session.access_token) {
+            if (res.data.session.user && res.data.session.user.id) myId = res.data.session.user.id;
+            return res.data.session.access_token;
+          }
+        } catch (e) {}
+        await new Promise(function (r) { setTimeout(r, 300 + i * 200); });
+      }
+      return null;
+    }
+    async function ensureSession() {
+      if (window.LAAuth && typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
+      if (!window.LAAuth) return false;
+      accessToken = await getToken(false);
+      if (!accessToken) accessToken = await getToken(true);
+      var s = window.LAAuth.getSession ? window.LAAuth.getSession() : null;
+      if (s && s.id && !myId) myId = s.id;
+      return !!accessToken;
+    }
+
+    /* ---------- start ---------- */
+    (async function init() {
+      renderOfflineSetup();
+      show("screenHome");
+      await ensureSession();
+      var roomParam = new URLSearchParams(location.search).get("room");
+      if (roomParam && accessToken) {
+        mode = "online"; connect();
+        var tries = 0, timer = setInterval(function () {
+          tries += 1;
+          if (socket && socket.connected) { clearInterval(timer); joinByCode(roomParam); }
+          else if (tries > 60) { clearInterval(timer); show("screenOnlineHome"); setMsg("onlineMsg", "Could not connect. Try again.", true); }
+        }, 200);
+      }
+    })();
+  })();
+  </script>
+</body>
+</html>

@@ -78,7 +78,7 @@ export function attachSocket(io) {
     socket.emit("server:hello", {
       ok: true,
       phase: 4,
-      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup"],
+      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup", "hangman"],
       message: "Authenticated multiplayer server — A or An + Snakes & Ladders + Family Words + Tic-Tac-Toe ready",
       player: {
         id: player.id,
@@ -403,6 +403,52 @@ socket.on("game:start", (payload, ack) => {
       removeFromQueues(player.id);
       io.to(`user:${player.id}`).emit("quick:cancelled", {});
       if (typeof ack === "function") ack({ ok: true });
+    });
+
+    // ── Hangman (topic based, up to 4 players) ─────────────────────
+
+    socket.on("hm:start", (payload, ack) => {
+      const result = roomManager.hmStart(player.id, { topic: payload?.topic, rounds: payload?.rounds });
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("hm:guess", (payload, ack) => {
+      const result = roomManager.hmGuess(player.id, payload?.letter);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("hm:word", (payload, ack) => {
+      const result = roomManager.hmGuessWord(player.id, payload?.word);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("hm:next", (_payload, ack) => {
+      const result = roomManager.hmNext(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
     });
 
     // ── Question Pickup (online classroom game) ────────────────────
