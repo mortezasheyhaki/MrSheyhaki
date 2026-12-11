@@ -4,6 +4,7 @@
  * Topics:
  *   - "simple-present-continuous": Simple Present and Present Continuous (19 vocabulary/speaking questions)
  *   - "simple-present": Simple Present (38 common verb-phrase "Do you...?" vocabulary questions)
+ *   - "would-you-like": Would you like to...? Why? (Why not?) (15 vocabulary/speaking questions)
  *
  * Each turn the active player draws a card. Question cards are answered out loud
  * or checked with the AI Assistant. Movement cards move the player one space.
@@ -85,6 +86,28 @@ export const QP_TOPICS = {
       { id: 136, text: "Do you need a new car?" },
       { id: 137, text: "Do you want a new phone?" },
       { id: 138, text: "Do you want a new house or apartment?" }
+    ]
+  },
+  "would-you-like": {
+    id: "would-you-like",
+    title: "Would you like to...?",
+    category: "Vocabulary",
+    questions: [
+      { id: 201, text: "Would you like to travel around the world? Why? (Why not?)" },
+      { id: 202, text: "Would you like to play in a rock band? Why? (Why not?)" },
+      { id: 203, text: "Would you like to write a book? Why? (Why not?)" },
+      { id: 204, text: "Would you like to be in a movie? Why? (Why not?)" },
+      { id: 205, text: "Would you like to work in a restaurant? Why? (Why not?)" },
+      { id: 206, text: "Would you like to have a big, fast car? Why? (Why not?)" },
+      { id: 207, text: "Would you like to go to painting classes? Why? (Why not?)" },
+      { id: 208, text: "Would you like to learn to play a musical instrument? Why? (Why not?)" },
+      { id: 209, text: "Would you like to be a journalist? Why? (Why not?)" },
+      { id: 210, text: "Would you like to meet a famous person? Why? (Why not?)" },
+      { id: 211, text: "Would you like to learn Chinese? Why? (Why not?)" },
+      { id: 212, text: "Would you like to play soccer for the New England Revolution? Why? (Why not?)" },
+      { id: 213, text: "Would you like to work for a computer company? Why? (Why not?)" },
+      { id: 214, text: "Would you like to live in a different country? Why? (Why not?)" },
+      { id: 215, text: "Would you like to take cooking lessons? Why? (Why not?)" }
     ]
   }
 };

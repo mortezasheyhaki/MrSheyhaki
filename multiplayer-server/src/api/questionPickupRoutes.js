@@ -36,17 +36,27 @@ async function generate(ai, request) {
 }
 
 function buildPrompt(question, answer, topic) {
-  const isSimplePresent = String(topic || "").toLowerCase() === "simple-present";
-  const topicGuide = isSimplePresent
-    ? [
-        "Topic: Simple Present Vocabulary ('Do you...?' everyday verb phrases such as live, like, drink, eat, listen to, speak, have, watch, study, read, work, need, want, go).",
-        "Accept natural Simple Present responses such as 'Yes, I do. I live in an apartment.', 'No, I don't like fish.', 'Yes, I drink coffee every morning.', or concise natural short answers like 'Yes, I do.' / 'No, I don't.'",
-        "Check for Simple Present verb form errors (e.g. 'I am live', 'I no like', 'I listening to music', missing 'to' after listen/go) and vocabulary usage."
-      ].join("\n")
-    : [
-        "Topic: Simple Present and Present Continuous Vocabulary & Speaking.",
-        "Pay special attention to habits/routines (Simple Present: 'I usually...') vs actions happening right now (Present Continuous: 'I am / I'm ...ing')."
-      ].join("\n");
+  const topicKey = String(topic || "").toLowerCase();
+  let topicGuide;
+  if (topicKey === "simple-present") {
+    topicGuide = [
+      "Topic: Simple Present Vocabulary ('Do you...?' everyday verb phrases such as live, like, drink, eat, listen to, speak, have, watch, study, read, work, need, want, go).",
+      "Accept natural Simple Present responses such as 'Yes, I do. I live in an apartment.', 'No, I don't like fish.', 'Yes, I drink coffee every morning.', or concise natural short answers like 'Yes, I do.' / 'No, I don't.'",
+      "Check for Simple Present verb form errors (e.g. 'I am live', 'I no like', 'I listening to music', missing 'to' after listen/go) and vocabulary usage."
+    ].join("\n");
+  } else if (topicKey === "would-you-like") {
+    topicGuide = [
+      "Topic: 'Would you like to...?' Vocabulary & Speaking (with 'Why?' / 'Why not?').",
+      "The student must BOTH answer whether they would like to do it (e.g. 'Yes, I would love to...', 'Yes, I'd like to...', 'No, I wouldn't like to...') AND explain why or why not (for example with 'because...').",
+      "If the student only says 'Yes, I would' or 'No, I wouldn't' without giving a reason (Why / Why not), set accepted to false and add a friendly mistake asking them to explain why or why not.",
+      "Check for 'would like + to + base verb' errors (e.g. 'I would like travel' missing 'to', 'I want to would like', etc.)."
+    ].join("\n");
+  } else {
+    topicGuide = [
+      "Topic: Simple Present and Present Continuous Vocabulary & Speaking.",
+      "Pay special attention to habits/routines (Simple Present: 'I usually...') vs actions happening right now (Present Continuous: 'I am / I'm ...ing')."
+    ].join("\n");
+  }
 
   return [
     "You are a friendly English teacher AI Assistant checking a student's spoken or written answer.",
