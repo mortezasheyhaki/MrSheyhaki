@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Hangman · Vocabulary | Mr. Sheyhaki</title>
-  <meta name="description" content="Hangman for vocabulary: pick a topic, guess the letters, and save the word. Offline for 1 to 4 players or online in a room." />
+  <meta name="description" content="Hangman for vocabulary: pick Food, Animals, or School, then play offline on one device or online in a room." />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/lobby.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -28,12 +29,17 @@
       --shadow: 0 18px 40px -14px rgba(0,0,0,.6);
     }
     * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; overflow: hidden; }
-    body {
+    html.mp-lock-scroll, body.hg-in-app { height: 100%; margin: 0; overflow: hidden; }
+    body.hg-in-app {
       height: 100dvh; font-family: var(--body); color: var(--ink);
       background: radial-gradient(900px 560px at -10% -10%, rgba(79,70,229,.18), transparent 60%),
                   radial-gradient(800px 560px at 110% 110%, rgba(236,72,153,.14), transparent 60%), var(--bg);
       padding: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+    }
+    body.hg-in-app .site-topbar,
+    body.hg-in-app .mp-shell,
+    body.hg-in-app .site-footer {
+      display: none !important;
     }
     button, input { font: inherit; }
     button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -305,35 +311,141 @@
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
   </style>
 </head>
-<body>
-  <div class="hg-app">
+<body class="mp-lobby-body mp-theme-indigo has-site-topbar">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand-mark">Mr. Sheyhaki</a>
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="/" class="topbar-link">Home</a>
+        <a href="/learningarcade/" class="topbar-link">Arcade</a>
+        <a href="/multiplayer/" class="topbar-link active" aria-current="page">Multiplayer</a>
+        <a href="/tools/" class="topbar-link">Tools</a>
+        <a href="/resources/" class="topbar-link">Resources</a>
+        <a href="/about/" class="topbar-link">About</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="mobile-nav-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="/learningarcade/profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+    <nav class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/learningarcade/">Arcade</a>
+      <a href="/multiplayer/" class="active" aria-current="page">Multiplayer</a>
+      <a href="/tools/">Tools</a>
+      <a href="/resources/">Resources</a>
+      <a href="/about/">About</a>
+    </nav>
+  </header>
+
+  <main class="mp-shell" id="screenTopics">
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <a class="mp-back-link" href="/multiplayer/">← Multiplayer</a>
+        <h1 class="mp-title">Hangman</h1>
+        <p class="mp-subtitle">1–4 players · Choose a vocabulary topic, then play online or offline</p>
+      </div>
+    </div>
+
+    <div class="mp-toolbar">
+      <div class="mp-filter-tabs" role="tablist" aria-label="Filter topics">
+        <button type="button" class="mp-filter-tab is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="mp-filter-tab" data-filter="grammar" role="tab" aria-selected="false">Grammar</button>
+        <button type="button" class="mp-filter-tab" data-filter="vocabulary" role="tab" aria-selected="false">Vocabulary</button>
+      </div>
+    </div>
+
+    <div class="mp-topic-grid" id="topicGrid">
+      <button type="button" class="mp-topic-card" data-topic="food" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">🍎</div>
+          <span class="mp-topic-meta">Vocabulary · 14 words</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Food</h2>
+          <p class="mp-topic-desc">Guess everyday fruits, vegetables, and snacks like apple, mango, sandwich, and salad.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-topic="animals" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">🦁</div>
+          <span class="mp-topic-meta">Vocabulary · 14 words</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Animals</h2>
+          <p class="mp-topic-desc">Save the hangman by spelling pets and wild animals like monkey, elephant, tiger, and penguin.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-topic="school" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">📚</div>
+          <span class="mp-topic-meta">Vocabulary · 14 words</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">School</h2>
+          <p class="mp-topic-desc">Practice classroom nouns including notebook, teacher, library, eraser, and backpack.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="mp-empty-state" id="emptyTopics" hidden>
+      <p>No grammar topics in Hangman yet — select All or Vocabulary to choose a word set.</p>
+      <button type="button" class="mp-btn mp-btn-secondary mp-btn-sm" id="btnResetFilter">Show all topics</button>
+    </div>
+  </main>
+
+  <main class="mp-shell" id="screenMode" hidden>
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <button type="button" class="mp-back-link" id="modeBackTopics">← Back to topics</button>
+        <h1 class="mp-title" id="modeTopicTitle">Hangman</h1>
+        <p class="mp-subtitle" id="modeTopicSub">Choose how you want to play this topic</p>
+      </div>
+    </div>
+
+    <div class="mp-mode-choice-grid">
+      <button type="button" class="mp-mode-choice-card is-online" id="modeOnline">
+        <span class="mp-mode-choice-ico" aria-hidden="true">🌐</span>
+        <h2 class="mp-mode-choice-title">Play online</h2>
+        <p class="mp-mode-choice-desc">2–4 players · Create or join a live lobby on separate devices.</p>
+        <span class="mp-mode-choice-cta">Create or join lobby →</span>
+      </button>
+
+      <button type="button" class="mp-mode-choice-card is-offline" id="modeOffline">
+        <span class="mp-mode-choice-ico" aria-hidden="true">🏫</span>
+        <h2 class="mp-mode-choice-title">Play offline</h2>
+        <p class="mp-mode-choice-desc">1–4 players · Play solo or pass this device between players · No account needed.</p>
+        <span class="mp-mode-choice-cta">Set up match →</span>
+      </button>
+    </div>
+  </main>
+
+  <div class="hg-app hidden" id="hgApp">
     <header class="hg-top">
-      <a class="hg-back" id="backBtn" href="/multiplayer/" aria-label="Back to Multiplayer">‹ <span class="lbl">Multiplayer</span></a>
+      <a class="hg-back" id="backBtn" href="/multiplayer/hangman/" aria-label="Back to Topics">‹ <span class="lbl">Topics</span></a>
       <span class="hg-title">🪢 Hangman</span>
       <div class="hg-right">
         <span class="hg-pill hidden" id="connBadge"><span class="dot"></span><span class="lbl">Connecting…</span></span>
         <button type="button" class="hg-icon" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔊</button>
       </div>
     </header>
-
-    <!-- Home -->
-    <section class="hg-stage" id="screenHome">
-      <div class="hg-panel">
-        <span class="hg-eyebrow">Vocabulary · 1 to 4 players</span>
-        <h1>Hangman</h1>
-        <p class="muted">Guess the letters before the hangman is complete. Save the word, or the figure needs your help!</p>
-        <div class="modes">
-          <button type="button" class="mode" id="modeOffline">
-            <span class="ico">🏫</span><b>Offline</b>
-            <span>One device. Play alone or pass the device between 2 to 4 players.</span>
-          </button>
-          <button type="button" class="mode" id="modeOnline">
-            <span class="ico">🌐</span><b>Online</b>
-            <span>Each player uses their own device. Up to 4 players in one room.</span>
-          </button>
-        </div>
-      </div>
-    </section>
 
     <!-- Offline setup -->
     <section class="hg-stage hidden" id="screenOfflineSetup">
@@ -556,9 +668,21 @@
     </section>
   </div>
 
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Multiplayer</p>
+      <div class="footer-links">
+        <a class="footer-link" href="/contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
   <div class="hg-toast hidden" id="toast" role="status"></div>
 
   <script src="/theme.js"></script>
+  <script src="/script.js"></script>
   <script src="/learningarcade/vendor/load-supabase.js"></script>
   <script src="/learningarcade/auth-system/auth.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
@@ -572,8 +696,8 @@
     var MAX_STRIKES = 6;
     var TOPICS = [
       { id: "food", title: "Food", sub: "apple, mango, sandwich…", words: ["apple","orange","onion","egg","mango","banana","peach","strawberry","tomato","potato","pepper","bean","sandwich","salad"], live: true },
-      { id: "animals", title: "Animals", sub: "Coming soon", words: [], live: false },
-      { id: "school", title: "School", sub: "Coming soon", words: [], live: false }
+      { id: "animals", title: "Animals", sub: "dog, elephant, penguin…", words: ["dog","cat","lion","tiger","elephant","monkey","giraffe","zebra","rabbit","dolphin","penguin","kangaroo","turtle","horse"], live: true },
+      { id: "school", title: "School", sub: "book, teacher, library…", words: ["book","pencil","desk","teacher","student","classroom","notebook","ruler","eraser","backpack","library","homework","science","board"], live: true }
     ];
     var COLORS = ["#4f46e5","#ec4899","#0891b2","#d97706"];
     var LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
@@ -724,8 +848,17 @@
     renderSound();
 
     /* ---------- screens + toast ---------- */
-    var SCREENS = ["screenHome", "screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
-    function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); }); }
+    var APP_SCREENS = ["screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
+    function show(id) {
+      var isTopicOrMode = id === "screenTopics" || id === "screenMode";
+      $("screenTopics").hidden = id !== "screenTopics";
+      $("screenMode").hidden = id !== "screenMode";
+      $("hgApp").classList.toggle("hidden", isTopicOrMode);
+      document.body.classList.toggle("hg-in-app", !isTopicOrMode);
+      document.documentElement.classList.toggle("mp-lock-scroll", !isTopicOrMode);
+      APP_SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); });
+      if (isTopicOrMode) window.scrollTo({ top: 0, behavior: "auto" });
+    }
     var toastT = null;
     function toast(msg, isError) {
       var t = $("toast"); t.textContent = msg; t.className = "hg-toast" + (isError ? " error" : "");
@@ -1261,8 +1394,53 @@
       if (uniq.length !== names.length) { toast("Each player needs a different name.", true); return; }
       offStart(names, offSetup.topic, offSetup.rounds);
     });
-    $("offBack").addEventListener("click", function () { show("screenHome"); });
-    $("modeOffline").addEventListener("click", function () { mode = "offline"; renderOfflineSetup(); show("screenOfflineSetup"); });
+    $("offBack").addEventListener("click", function () { openTopicMode(offSetup.topic); });
+    $("modeOffline").addEventListener("click", function () {
+      mode = "offline";
+      offSetup.topic = currentTopic;
+      renderOfflineSetup();
+      show("screenOfflineSetup");
+    });
+
+    function applyTopicFilter(filter) {
+      document.querySelectorAll("#screenTopics .mp-filter-tab").forEach(function (tab) {
+        var active = tab.getAttribute("data-filter") === filter;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      var visible = 0;
+      document.querySelectorAll("#topicGrid .mp-topic-card").forEach(function (card) {
+        var match = filter === "all" || card.getAttribute("data-category") === filter;
+        card.hidden = !match;
+        if (match) visible++;
+      });
+      if ($("emptyTopics")) $("emptyTopics").hidden = visible > 0;
+    }
+
+    function openTopicMode(topicId) {
+      var tp = TOPICS.filter(function (t) { return t.id === topicId; })[0] || TOPICS[0];
+      currentTopic = tp.id;
+      offSetup.topic = tp.id;
+      if ($("modeTopicTitle")) $("modeTopicTitle").textContent = tp.title + " · Hangman";
+      if ($("modeTopicSub")) $("modeTopicSub").textContent = "Vocabulary · " + tp.words.length + " words · Choose Online or Offline";
+      show("screenMode");
+    }
+
+    document.querySelectorAll("#screenTopics .mp-filter-tab").forEach(function (tab) {
+      tab.addEventListener("click", function () { applyTopicFilter(tab.getAttribute("data-filter")); });
+    });
+    if ($("btnResetFilter")) {
+      $("btnResetFilter").addEventListener("click", function () { applyTopicFilter("all"); });
+    }
+    document.querySelectorAll("#topicGrid [data-topic]").forEach(function (btnTopic) {
+      btnTopic.addEventListener("click", function () {
+        SFX.tap();
+        openTopicMode(btnTopic.getAttribute("data-topic"));
+      });
+    });
+    if ($("modeBackTopics")) {
+      $("modeBackTopics").addEventListener("click", function () { show("screenTopics"); });
+    }
 
     /* ---------- input ---------- */
     function onLetter(ch) {
@@ -1301,7 +1479,7 @@
     function goMenu() {
       if (mode === "online" && room && socket && socket.connected) { socket.emit("room:leave", {}, function () {}); room = null; }
       mode = null; view = null; off = null; clearAnimTimers();
-      show("screenHome");
+      show("screenTopics");
     }
 
     /* ---------- online ---------- */
@@ -1408,12 +1586,16 @@
       show("screenOnlineHome"); connect();
     });
     $("backBtn").addEventListener("click", function (e) {
+      e.preventDefault();
       if (mode === "online" && room && socket && socket.connected) {
-        e.preventDefault();
-        if (!window.confirm("Leave this room and go back to Multiplayer?")) return;
-        socket.emit("room:leave", {}, function () { location.href = "/multiplayer/"; });
-        setTimeout(function () { location.href = "/multiplayer/"; }, 800);
+        if (!window.confirm("Leave this room and go back to topics?")) return;
+        socket.emit("room:leave", {}, function () {
+          room = null; mode = null; view = null; clearAnimTimers(); show("screenTopics");
+        });
+        setTimeout(function () { room = null; mode = null; view = null; clearAnimTimers(); show("screenTopics"); }, 800);
+        return;
       }
+      goMenu();
     });
 
     /* ---------- auth (same pattern as the other online games) ---------- */
@@ -1447,10 +1629,22 @@
 
     /* ---------- start ---------- */
     (async function init() {
+      var yr = document.getElementById("year");
+      if (yr) yr.textContent = new Date().getFullYear();
+      applyTopicFilter("all");
       renderOfflineSetup();
-      show("screenHome");
+      show("screenTopics");
+      fetch("/api/hangman/topics").then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok && Array.isArray(d.topics) && d.topics.length) {
+          TOPICS = d.topics.map(function (t) {
+            return { id: t.id, title: t.title, sub: (t.words || []).slice(0, 3).join(", ") + "…", words: t.words || [], live: true };
+          });
+          renderOfflineSetup();
+        }
+      }).catch(function () {});
       await ensureSession();
-      var roomParam = new URLSearchParams(location.search).get("room");
+      var params = new URLSearchParams(location.search);
+      var roomParam = params.get("room");
       if (roomParam && accessToken) {
         mode = "online"; connect();
         var tries = 0, timer = setInterval(function () {
@@ -1458,6 +1652,11 @@
           if (socket && socket.connected) { clearInterval(timer); joinByCode(roomParam); }
           else if (tries > 60) { clearInterval(timer); show("screenOnlineHome"); setMsg("onlineMsg", "Could not connect. Try again.", true); }
         }, 200);
+        return;
+      }
+      var topicParam = (params.get("topic") || "").trim();
+      if (topicParam && TOPICS.some(function (t) { return t.id === topicParam; })) {
+        openTopicMode(topicParam);
       }
     })();
   })();

@@ -7,9 +7,10 @@
   <meta name="description" content="Classroom vocabulary speaking game for 2 to 4 players. Pick Simple Present or Simple Present and Present Continuous, play offline or online, and check answers with the AI Assistant." />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/lobby.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #f4f1fb;
@@ -57,8 +58,9 @@
     }
 
     * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; overflow: hidden; }
-    body {
+    html.mp-lock-scroll,
+    body.qp-in-app { height: 100%; margin: 0; overflow: hidden; }
+    body.qp-in-app {
       height: 100dvh;
       font-family: var(--body);
       color: var(--ink);
@@ -68,12 +70,17 @@
         var(--bg);
       padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     }
-    body::before {
+    body.qp-in-app::before {
       content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.35;
       background-image: radial-gradient(rgba(24, 19, 58, 0.08) 1px, transparent 1px);
       background-size: 22px 22px; z-index: 0;
     }
-    html[data-theme="dark"] body::before { opacity: 0.25; background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); }
+    html[data-theme="dark"] body.qp-in-app::before { opacity: 0.25; background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); }
+    body.qp-in-app .site-topbar,
+    body.qp-in-app .mp-shell,
+    body.qp-in-app .site-footer {
+      display: none !important;
+    }
     button, input, textarea { font: inherit; }
     button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     button:disabled { cursor: not-allowed; opacity: 0.45; }
@@ -386,13 +393,138 @@
     }
   </style>
 </head>
-<body>
-  <div class="qp-app">
+<body class="mp-lobby-body mp-theme-violet has-site-topbar">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand-mark">Mr. Sheyhaki</a>
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="/" class="topbar-link">Home</a>
+        <a href="/learningarcade/" class="topbar-link">Arcade</a>
+        <a href="/multiplayer/" class="topbar-link active" aria-current="page">Multiplayer</a>
+        <a href="/tools/" class="topbar-link">Tools</a>
+        <a href="/resources/" class="topbar-link">Resources</a>
+        <a href="/about/" class="topbar-link">About</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="mobile-nav-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="/learningarcade/profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+    <nav class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/learningarcade/">Arcade</a>
+      <a href="/multiplayer/" class="active" aria-current="page">Multiplayer</a>
+      <a href="/tools/">Tools</a>
+      <a href="/resources/">Resources</a>
+      <a href="/about/">About</a>
+    </nav>
+  </header>
+
+  <main class="mp-shell" id="screenTopics">
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <a class="mp-back-link" href="/multiplayer/">← Multiplayer</a>
+        <h1 class="mp-title">Question Pickup</h1>
+        <p class="mp-subtitle">2–4 players · Choose a vocabulary topic, then play online or offline with AI Assistant</p>
+      </div>
+    </div>
+
+    <div class="mp-toolbar">
+      <div class="mp-filter-tabs" role="tablist" aria-label="Filter topics">
+        <button type="button" class="mp-filter-tab is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="mp-filter-tab" data-filter="grammar" role="tab" aria-selected="false">Grammar</button>
+        <button type="button" class="mp-filter-tab" data-filter="vocabulary" role="tab" aria-selected="false">Vocabulary</button>
+      </div>
+    </div>
+
+    <div class="mp-topic-grid" id="topicGrid">
+      <button type="button" class="mp-topic-card" data-topic="simple-present-continuous" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">🃏</div>
+          <span class="mp-topic-meta">Vocabulary · 19 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Simple Present and Present Continuous</h2>
+          <p class="mp-topic-desc">Talk about daily habits, routines, and what is happening right now using everyday verb phrases.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-topic="simple-present" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">💬</div>
+          <span class="mp-topic-meta">Vocabulary · 38 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Simple Present</h2>
+          <p class="mp-topic-desc">Practice everyday verb phrases (live, like, drink, eat, listen, speak, have, watch, study, read, work, go).</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-topic="would-you-like" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">✨</div>
+          <span class="mp-topic-meta">Vocabulary · 15 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Would you like to...?</h2>
+          <p class="mp-topic-desc">Ask and answer “Would you like to...?” prompts with everyday phrases and explain Why or Why not.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="mp-empty-state" id="emptyTopics" hidden>
+      <p>No grammar topics in Question Pickup yet — pick All or Vocabulary to browse speaking sets.</p>
+      <button type="button" class="mp-btn mp-btn-secondary mp-btn-sm" id="btnResetFilter">Show all topics</button>
+    </div>
+  </main>
+
+  <main class="mp-shell" id="screenMode" hidden>
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <button type="button" class="mp-back-link" id="modeBackTopics">← Back to topics</button>
+        <h1 class="mp-title" id="modeTopicTitle">Question Pickup</h1>
+        <p class="mp-subtitle" id="modeTopicSub">Choose how you want to play this topic</p>
+      </div>
+    </div>
+
+    <div class="mp-mode-choice-grid">
+      <button type="button" class="mp-mode-choice-card is-online" id="btnModeOnline">
+        <span class="mp-mode-choice-ico" aria-hidden="true">🌐</span>
+        <h2 class="mp-mode-choice-title">Play online</h2>
+        <p class="mp-mode-choice-desc">2–4 players · Each player joins with a room code and uses the AI Assistant to check answers.</p>
+        <span class="mp-mode-choice-cta">Create or join lobby →</span>
+      </button>
+
+      <button type="button" class="mp-mode-choice-card is-offline" id="btnModeOffline">
+        <span class="mp-mode-choice-ico" aria-hidden="true">🏫</span>
+        <h2 class="mp-mode-choice-title">Play offline</h2>
+        <p class="mp-mode-choice-desc">2–4 players · Pass-and-play on one device with AI Assistant checks · No account needed.</p>
+        <span class="mp-mode-choice-cta">Set up match →</span>
+      </button>
+    </div>
+  </main>
+
+  <div class="qp-app hidden" id="qpApp">
     <header class="qp-top">
       <div class="qp-brand">
-        <a class="qp-pill qp-back" id="backBtn" href="/multiplayer/" aria-label="Back to Multiplayer">
+        <a class="qp-pill qp-back" id="backBtn" href="/multiplayer/question-pickup/" aria-label="Back to Topics">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-          <span class="lbl">Multiplayer</span>
+          <span class="lbl">Topics</span>
         </a>
         <div class="qp-logo" aria-hidden="true">QP</div>
         <div class="qp-brand-text">
@@ -405,69 +537,6 @@
         <button type="button" class="qp-iconbtn" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔊</button>
       </div>
     </header>
-
-    <!-- Topic Page (Entry) -->
-    <section class="qp-stage" id="screenTopics">
-      <div class="qp-panel wide">
-        <div class="qp-topic-bar">
-          <span class="qp-eyebrow">Vocabulary topics · 2 to 4 players</span>
-          <div class="qp-switch-wrap">
-            <span class="qp-switch-lbl" id="topicModeDesc">Play mode:</span>
-            <button type="button" class="qp-switch" id="topicModeSwitch" role="switch" aria-checked="true" aria-label="Toggle online or offline play">
-              <span class="qp-switch-track" aria-hidden="true"><span class="qp-switch-thumb"></span></span>
-              <span id="topicModeLabel">Online</span>
-            </button>
-          </div>
-        </div>
-        <div>
-          <h1>Question Pickup</h1>
-          <p class="qp-muted" style="margin-top:8px">Choose a vocabulary topic below. Play offline on one device or online with a room code — both modes include the AI Assistant to check spoken or typed answers.</p>
-        </div>
-        <div class="qp-topics-grid">
-          <button type="button" class="qp-topic-card" data-topic="simple-present-continuous">
-            <div class="qp-topic-head">
-              <span class="qp-topic-badge">Vocabulary</span>
-              <span class="qp-topic-count">19 questions</span>
-            </div>
-            <h3>Simple Present and Present Continuous</h3>
-            <p>Talk about daily habits, routines, and what is happening right now using everyday verb phrases.</p>
-            <div class="qp-topic-sample">“Why are you studying English?” · “What are you wearing?”</div>
-            <div class="qp-topic-foot">
-              <span class="sub">Offline &amp; Online · AI Assistant</span>
-              <span data-topic-cta>Open online →</span>
-            </div>
-          </button>
-
-          <button type="button" class="qp-topic-card alt" data-topic="simple-present">
-            <div class="qp-topic-head">
-              <span class="qp-topic-badge">Vocabulary</span>
-              <span class="qp-topic-count">38 questions</span>
-            </div>
-            <h3>Simple Present</h3>
-            <p>Practice everyday verb phrases (live, like, drink, eat, listen, speak, have, watch, study, read, work, need, want, go).</p>
-            <div class="qp-topic-sample">“Do you live in a small apartment?” · “Do you drink coffee in the morning?”</div>
-            <div class="qp-topic-foot">
-              <span class="sub">Offline &amp; Online · AI Assistant</span>
-              <span data-topic-cta>Open online →</span>
-            </div>
-          </button>
-
-          <button type="button" class="qp-topic-card warm" data-topic="would-you-like">
-            <div class="qp-topic-head">
-              <span class="qp-topic-badge">Vocabulary</span>
-              <span class="qp-topic-count">15 questions</span>
-            </div>
-            <h3>Would you like to...?</h3>
-            <p>Ask and answer “Would you like to...?” questions with everyday verb phrases and explain Why or Why not?</p>
-            <div class="qp-topic-sample">“Would you like to travel around the world? Why? (Why not?)”</div>
-            <div class="qp-topic-foot">
-              <span class="sub">Offline &amp; Online · AI Assistant</span>
-              <span data-topic-cta>Open online →</span>
-            </div>
-          </button>
-        </div>
-      </div>
-    </section>
 
     <!-- Offline setup -->
     <section class="qp-stage hidden" id="screenOfflineSetup">
@@ -565,9 +634,21 @@
     </section>
   </div>
 
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Multiplayer</p>
+      <div class="footer-links">
+        <a class="footer-link" href="/contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
   <div class="qp-toast hidden" id="toast" role="status"></div>
 
   <script src="/theme.js"></script>
+  <script src="/script.js"></script>
   <script src="/learningarcade/vendor/load-supabase.js"></script>
   <script src="/learningarcade/auth-system/auth.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
@@ -767,8 +848,17 @@
     renderSound();
 
     /* ---------- screens + toast ---------- */
-    var SCREENS = ["screenTopics", "screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
-    function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); }); }
+    var APP_SCREENS = ["screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
+    function show(id) {
+      var isTopicOrMode = id === "screenTopics" || id === "screenMode";
+      $("screenTopics").hidden = id !== "screenTopics";
+      $("screenMode").hidden = id !== "screenMode";
+      $("qpApp").classList.toggle("hidden", isTopicOrMode);
+      document.body.classList.toggle("qp-in-app", !isTopicOrMode);
+      document.documentElement.classList.toggle("mp-lock-scroll", !isTopicOrMode);
+      APP_SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); });
+      if (isTopicOrMode) window.scrollTo({ top: 0, behavior: "auto" });
+    }
     var toastTimer = null;
     function toast(msg, isError) {
       var t = $("toast");
@@ -1315,14 +1405,15 @@
     }
     function applyTopicMode(nextMode) {
       preferredMode = nextMode === "offline" ? "offline" : "online";
-      var isOnline = preferredMode === "online";
       try { localStorage.setItem(MODE_KEY, preferredMode); } catch (e) {}
-      var sw = $("topicModeSwitch");
-      if (sw) sw.setAttribute("aria-checked", isOnline ? "true" : "false");
-      if ($("topicModeLabel")) $("topicModeLabel").textContent = isOnline ? "Online" : "Offline";
-      document.querySelectorAll("[data-topic-cta]").forEach(function (elCta) {
-        elCta.textContent = isOnline ? "Open online →" : "Play offline →";
-      });
+    }
+    function showTopicModeChoice(topicId) {
+      selectedTopic = normalizeTopic(topicId);
+      var t = TOPICS[selectedTopic];
+      if ($("modeTopicTitle")) $("modeTopicTitle").textContent = t.title;
+      if ($("modeTopicSub")) $("modeTopicSub").textContent = "Vocabulary · " + t.questions.length + " questions · Choose Online or Offline";
+      syncTopicPills();
+      show("screenMode");
     }
     function openSelectedTopic(topicId, overrideMode) {
       selectedTopic = normalizeTopic(topicId);
@@ -1339,18 +1430,37 @@
         connectIfNeeded();
       }
     }
-    if ($("topicModeSwitch")) {
-      $("topicModeSwitch").addEventListener("click", function () {
-        SFX.tick();
-        applyTopicMode(preferredMode === "online" ? "offline" : "online");
+    function applyTopicFilter(filter) {
+      var tabs = document.querySelectorAll("#screenTopics .mp-filter-tab");
+      var cards = document.querySelectorAll("#topicGrid .mp-topic-card");
+      tabs.forEach(function (tab) {
+        var active = tab.getAttribute("data-filter") === filter;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
       });
+      var visible = 0;
+      cards.forEach(function (card) {
+        var match = filter === "all" || card.getAttribute("data-category") === filter;
+        card.hidden = !match;
+        if (match) visible++;
+      });
+      if ($("emptyTopics")) $("emptyTopics").hidden = visible > 0;
+    }
+    document.querySelectorAll("#screenTopics .mp-filter-tab").forEach(function (tab) {
+      tab.addEventListener("click", function () { applyTopicFilter(tab.getAttribute("data-filter")); });
+    });
+    if ($("btnResetFilter")) {
+      $("btnResetFilter").addEventListener("click", function () { applyTopicFilter("all"); });
     }
     document.querySelectorAll("[data-topic]").forEach(function (btnTopic) {
       btnTopic.addEventListener("click", function () {
         SFX.tick();
-        openSelectedTopic(btnTopic.getAttribute("data-topic"));
+        showTopicModeChoice(btnTopic.getAttribute("data-topic"));
       });
     });
+    if ($("modeBackTopics")) $("modeBackTopics").addEventListener("click", function () { show("screenTopics"); });
+    if ($("btnModeOnline")) $("btnModeOnline").addEventListener("click", function () { SFX.tick(); openSelectedTopic(selectedTopic, "online"); });
+    if ($("btnModeOffline")) $("btnModeOffline").addEventListener("click", function () { SFX.tick(); openSelectedTopic(selectedTopic, "offline"); });
 
     /* offline setup */
     var countChoice = 2;
@@ -1387,7 +1497,7 @@
       if (unique.length !== names.length) { toast("Each player needs a different name.", true); return; }
       offlineStart(names);
     });
-    $("offlineBack").addEventListener("click", function () { show("screenTopics"); });
+    $("offlineBack").addEventListener("click", function () { showTopicModeChoice(selectedTopic); });
     $("offlineChangeTopic").addEventListener("click", function () { show("screenTopics"); });
     $("offlineSwitchOnline").addEventListener("click", function () { openSelectedTopic(selectedTopic, "online"); });
     $("onlineChangeTopic").addEventListener("click", function () { show("screenTopics"); });
@@ -1515,12 +1625,17 @@
     });
 
     $("backBtn").addEventListener("click", function (e) {
+      e.preventDefault();
       if (mode === "online" && room && socket && socket.connected) {
-        e.preventDefault();
-        if (!window.confirm("Leave this room and go back to Multiplayer?")) return;
-        socket.emit("room:leave", {}, function () { location.href = "/multiplayer/"; });
-        setTimeout(function () { location.href = "/multiplayer/"; }, 800);
+        if (!window.confirm("Leave this room and go back to topics?")) return;
+        socket.emit("room:leave", {}, function () {
+          room = null; roomState = null; mode = null; view = null;
+          show("screenTopics");
+        });
+        setTimeout(function () { room = null; roomState = null; mode = null; view = null; show("screenTopics"); }, 800);
+        return;
       }
+      goMenu();
     });
 
     /* auth (same pattern as the other online games) */
@@ -1555,12 +1670,15 @@
 
     /* start */
     (async function init() {
+      var yr = document.getElementById("year");
+      if (yr) yr.textContent = new Date().getFullYear();
       var params = new URLSearchParams(location.search);
       var topicParam = params.get("topic");
       if (topicParam && Object.prototype.hasOwnProperty.call(TOPICS, topicParam)) {
         selectedTopic = topicParam;
       }
       applyTopicMode(readPreferredMode());
+      applyTopicFilter("all");
       syncTopicPills();
       renderOfflineSetup();
       show("screenTopics");
@@ -1581,7 +1699,12 @@
       }
 
       if (topicParam && Object.prototype.hasOwnProperty.call(TOPICS, topicParam)) {
-        openSelectedTopic(topicParam, params.get("mode"));
+        var modeParam = params.get("mode");
+        if (modeParam === "offline" || modeParam === "online") {
+          openSelectedTopic(topicParam, modeParam);
+        } else {
+          showTopicModeChoice(topicParam);
+        }
       }
     })();
   })();

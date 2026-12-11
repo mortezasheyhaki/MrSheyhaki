@@ -4,78 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Tic-Tac-Toe · Multiplayer | Mr. Sheyhaki</title>
-  <meta name="description" content="Tic-Tac-Toe games for two players. Pick Grammar or Vocabulary, open a lobby, and play a friend online." />
+  <meta name="description" content="Tic-Tac-Toe games for two players. Pick a topic, then create an online lobby or play offline on this device." />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="stylesheet" href="/multiplayer/lobby.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    .ttt-topic-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 1rem;
-    }
-    .ttt-topic-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      text-decoration: none;
-      color: inherit;
-      overflow: hidden;
-      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
-    }
-    .ttt-topic-card::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 4px;
-      background: linear-gradient(90deg, #ec4899, #f97316);
-    }
-    .ttt-topic-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--mp-accent-border);
-    }
-    .ttt-topic-card.is-offline-blocked {
-      opacity: 0.65;
-    }
-    .ttt-topic-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-    .ttt-topic-mark {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      display: grid;
-      place-items: center;
-      background: var(--mp-accent-soft);
-      color: var(--mp-accent);
-      font-family: "Fredoka", sans-serif;
-      font-size: 1.1rem;
-      font-weight: 700;
-    }
-    .ttt-topic-foot {
-      margin-top: auto;
-      padding-top: 0.75rem;
-      border-top: 1px solid var(--site-border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: var(--mp-accent);
-    }
-    .ttt-topic-meta {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--site-muted);
-    }
-  </style>
 </head>
 <body class="mp-lobby-body mp-theme-rose has-site-topbar">
 
@@ -107,12 +42,12 @@
     </nav>
   </header>
 
-  <main class="mp-shell">
+  <main class="mp-shell" id="screenTopics">
     <div class="mp-subhead">
       <div class="mp-subhead-left">
         <a class="mp-back-link" href="/multiplayer/">← Multiplayer</a>
         <h1 class="mp-title">Tic-Tac-Toe</h1>
-        <p class="mp-subtitle">2 players · Choose Grammar or Vocabulary to open a lobby</p>
+        <p class="mp-subtitle">2 players · Choose a topic, then create an online lobby or play offline</p>
       </div>
     </div>
 
@@ -122,92 +57,110 @@
         <button type="button" class="mp-filter-tab" data-filter="grammar" role="tab" aria-selected="false">Grammar</button>
         <button type="button" class="mp-filter-tab" data-filter="vocabulary" role="tab" aria-selected="false">Vocabulary</button>
       </div>
-
-      <div class="mp-mode-switch-wrap">
-        <div class="mp-mode-switch-text">
-          <span class="mp-mode-switch-title">Online play</span>
-          <span class="mp-mode-switch-sub" id="modeSubLabel">2 players · Live room</span>
-        </div>
-        <button type="button" class="mp-mode-switch" id="modeSwitch" role="switch" aria-checked="true" aria-label="Toggle online or offline play">
-          <span class="mp-mode-track" aria-hidden="true"><span class="mp-mode-thumb"></span></span>
-          <span class="mp-mode-state" id="modeStateText">Online</span>
-        </button>
-      </div>
     </div>
 
-    <div class="mp-notice-bar" id="offlineNotice" hidden>
-      <span><strong>Tic-Tac-Toe is Online only.</strong> Turn Online on to create or join a 2-player room.</span>
-      <button type="button" class="mp-btn mp-btn-primary mp-btn-sm" id="btnTurnOnline">Turn Online on</button>
-    </div>
-
-    <div class="ttt-topic-grid" id="topicGrid">
-      <a class="mp-panel ttt-topic-card" data-category="grammar" href="/multiplayer/tic-tac-toe/should/?topic=should">
-        <div class="ttt-topic-top">
-          <div class="ttt-topic-mark" aria-hidden="true">X/O</div>
-          <span class="ttt-topic-meta">Grammar · 2 players · Online</span>
+    <div class="mp-topic-grid" id="topicGrid">
+      <button type="button" class="mp-topic-card" data-category="grammar" data-topic="should" data-title="Should">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">X/O</span>
+          <span class="mp-topic-meta">Grammar · 18 questions</span>
         </div>
         <div>
-          <h2 class="mp-panel-title">Should</h2>
-          <p class="mp-panel-desc">Rock, paper, scissors decides who starts. Answer Should questions correctly to claim your square.</p>
+          <h2 class="mp-topic-title">Should</h2>
+          <p class="mp-topic-desc">Rock, paper, scissors decides who starts. Answer Should questions correctly to claim your square.</p>
         </div>
-        <div class="ttt-topic-foot">
-          <span class="ttt-topic-meta" data-mode-tag>Online only</span>
-          <span data-cta>Open lobby →</span>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
         </div>
-      </a>
+      </button>
 
-      <a class="mp-panel ttt-topic-card" data-category="grammar" href="/multiplayer/tic-tac-toe/should/?topic=present-continuous-vs-simple-present">
-        <div class="ttt-topic-top">
-          <div class="ttt-topic-mark" aria-hidden="true">⚡</div>
-          <span class="ttt-topic-meta">Grammar · 2 players · Online</span>
+      <button type="button" class="mp-topic-card" data-category="grammar" data-topic="present-continuous-vs-simple-present" data-title="Present Continuous vs Simple Present">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">⚡</span>
+          <span class="mp-topic-meta">Grammar · 18 questions</span>
         </div>
         <div>
-          <h2 class="mp-panel-title">Present Continuous vs Simple Present</h2>
-          <p class="mp-panel-desc">Choose the right tense for routines vs. actions happening now and order sentences to claim X or O.</p>
+          <h2 class="mp-topic-title">Present Continuous vs Simple Present</h2>
+          <p class="mp-topic-desc">Choose the right tense for routines vs. actions happening now and order sentences to claim X or O.</p>
         </div>
-        <div class="ttt-topic-foot">
-          <span class="ttt-topic-meta" data-mode-tag>Online only</span>
-          <span data-cta>Open lobby →</span>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
         </div>
-      </a>
+      </button>
 
-      <a class="mp-panel ttt-topic-card" data-category="vocabulary" href="/multiplayer/tic-tac-toe/should/?topic=simple-present">
-        <div class="ttt-topic-top">
-          <div class="ttt-topic-mark" aria-hidden="true">📅</div>
-          <span class="ttt-topic-meta">Vocabulary · 2 players · Online</span>
+      <button type="button" class="mp-topic-card" data-category="vocabulary" data-topic="simple-present" data-title="Simple Present">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">📅</span>
+          <span class="mp-topic-meta">Vocabulary · 18 questions</span>
         </div>
         <div>
-          <h2 class="mp-panel-title">Simple Present</h2>
-          <p class="mp-panel-desc">Match Do you...? verb phrases and build everyday Simple Present questions to take squares.</p>
+          <h2 class="mp-topic-title">Simple Present</h2>
+          <p class="mp-topic-desc">Match Do you...? verb phrases and build everyday Simple Present questions to take squares.</p>
         </div>
-        <div class="ttt-topic-foot">
-          <span class="ttt-topic-meta" data-mode-tag>Online only</span>
-          <span data-cta>Open lobby →</span>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
         </div>
-      </a>
+      </button>
 
-      <a class="mp-panel ttt-topic-card" data-category="grammar" href="/multiplayer/tic-tac-toe/should/?topic=would-you">
-        <div class="ttt-topic-top">
-          <div class="ttt-topic-mark" aria-hidden="true">💬</div>
-          <span class="ttt-topic-meta">Grammar · 2 players · Online</span>
+      <button type="button" class="mp-topic-card" data-category="grammar" data-topic="would-you" data-title="Would You">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">💬</span>
+          <span class="mp-topic-meta">Grammar · 18 questions</span>
         </div>
         <div>
-          <h2 class="mp-panel-title">Would You</h2>
-          <p class="mp-panel-desc">Practice Would you like to...? questions with Why / Why not reasons to win 3 in a row.</p>
+          <h2 class="mp-topic-title">Would You</h2>
+          <p class="mp-topic-desc">Practice Would you like to...? questions with Why / Why not reasons to win 3 in a row.</p>
         </div>
-        <div class="ttt-topic-foot">
-          <span class="ttt-topic-meta" data-mode-tag>Online only</span>
-          <span data-cta>Open lobby →</span>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
         </div>
-      </a>
-
-      <div class="mp-empty-state" id="vocabEmpty" hidden>
-        <h3>No topics in this category yet</h3>
-        <p>Switch filter tabs to see available Tic-Tac-Toe topics.</p>
-        <button type="button" class="mp-btn mp-btn-secondary mp-btn-sm" id="btnShowGrammar">Show Grammar topics</button>
-      </div>
+      </button>
     </div>
   </main>
+
+  <section class="mp-shell" id="screenMode" hidden>
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <button type="button" class="mp-back-link" id="backFromMode">← Back to topics</button>
+        <h1 class="mp-title">Tic-Tac-Toe</h1>
+        <p class="mp-subtitle" id="modeTopicLabel">Topic: Should</p>
+      </div>
+    </div>
+
+    <div class="mp-mode-choice-grid">
+      <a class="mp-mode-choice-card is-online" id="btnOnline" href="/multiplayer/tic-tac-toe/should/?topic=should&mode=online">
+        <div class="mp-mode-choice-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </div>
+        <div>
+          <h2 class="mp-mode-choice-title">Play online</h2>
+          <p class="mp-mode-choice-desc">Create or join a live 2-player lobby and challenge a friend.</p>
+        </div>
+        <div class="mp-mode-choice-foot">
+          <span class="mp-mode-choice-note">2 players · Invite code</span>
+          <span>Create or join lobby →</span>
+        </div>
+      </a>
+
+      <a class="mp-mode-choice-card is-offline" id="btnOffline" href="/multiplayer/tic-tac-toe/should/?topic=should&mode=offline">
+        <div class="mp-mode-choice-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        </div>
+        <div>
+          <h2 class="mp-mode-choice-title">Play offline</h2>
+          <p class="mp-mode-choice-desc">Play X vs O together on this device. No account needed.</p>
+        </div>
+        <div class="mp-mode-choice-foot">
+          <span class="mp-mode-choice-note">2 players · Same screen</span>
+          <span>Set up match →</span>
+        </div>
+      </a>
+    </div>
+  </section>
 
   <footer class="site-footer">
     <div class="footer-inner">
@@ -224,92 +177,64 @@
   <script src="/script.js"></script>
   <script>
     (function () {
-      var MODE_KEY = "mrsheyhaki-mp-mode";
-      var modeSwitch = document.getElementById("modeSwitch");
-      var modeStateText = document.getElementById("modeStateText");
-      var modeSubLabel = document.getElementById("modeSubLabel");
-      var offlineNotice = document.getElementById("offlineNotice");
-      var btnTurnOnline = document.getElementById("btnTurnOnline");
-      var vocabEmpty = document.getElementById("vocabEmpty");
-      var btnShowGrammar = document.getElementById("btnShowGrammar");
+      var screenTopics = document.getElementById("screenTopics");
+      var screenMode = document.getElementById("screenMode");
+      var modeTopicLabel = document.getElementById("modeTopicLabel");
+      var btnOnline = document.getElementById("btnOnline");
+      var btnOffline = document.getElementById("btnOffline");
+      var backFromMode = document.getElementById("backFromMode");
       var tabs = Array.prototype.slice.call(document.querySelectorAll(".mp-filter-tab"));
-      var cards = Array.prototype.slice.call(document.querySelectorAll(".ttt-topic-card"));
-
-      function readInitialMode() {
-        var q = new URLSearchParams(location.search).get("mode");
-        if (q === "offline" || q === "online") return q;
-        try {
-          var saved = localStorage.getItem(MODE_KEY);
-          if (saved === "offline" || saved === "online") return saved;
-        } catch (e) {}
-        return "online";
-      }
-
-      var currentMode = readInitialMode();
-      var currentFilter = "all";
-
-      function applyMode(mode) {
-        currentMode = mode === "offline" ? "offline" : "online";
-        var isOnline = currentMode === "online";
-        try { localStorage.setItem(MODE_KEY, currentMode); } catch (e) {}
-
-        modeSwitch.setAttribute("aria-checked", isOnline ? "true" : "false");
-        modeStateText.textContent = isOnline ? "Online" : "Offline";
-        modeSubLabel.textContent = isOnline ? "2 players · Live room" : "Online required for this game";
-        offlineNotice.hidden = isOnline;
-
-        cards.forEach(function (card) {
-          card.classList.toggle("is-offline-blocked", !isOnline);
-          var cta = card.querySelector("[data-cta]");
-          if (cta) cta.textContent = isOnline ? "Open lobby →" : "Turn Online on →";
-        });
-      }
+      var cards = Array.prototype.slice.call(document.querySelectorAll("#topicGrid .mp-topic-card"));
 
       function applyFilter(filter) {
-        currentFilter = filter;
         tabs.forEach(function (tab) {
           var active = tab.getAttribute("data-filter") === filter;
           tab.classList.toggle("is-active", active);
           tab.setAttribute("aria-selected", active ? "true" : "false");
         });
-        var visibleCount = 0;
         cards.forEach(function (card) {
           var match = filter === "all" || card.getAttribute("data-category") === filter;
           card.hidden = !match;
-          if (match) visibleCount++;
         });
-        if (vocabEmpty) vocabEmpty.hidden = visibleCount > 0;
+      }
+
+      function openMode(topicId, title) {
+        var enc = encodeURIComponent(topicId);
+        modeTopicLabel.textContent = "Topic: " + title;
+        btnOnline.href = "/multiplayer/tic-tac-toe/should/?topic=" + enc + "&mode=online";
+        btnOffline.href = "/multiplayer/tic-tac-toe/should/?topic=" + enc + "&mode=offline";
+        screenTopics.hidden = true;
+        screenMode.hidden = false;
+        window.scrollTo(0, 0);
       }
 
       cards.forEach(function (card) {
-        card.addEventListener("click", function (ev) {
-          if (currentMode === "offline") {
-            ev.preventDefault();
-            applyMode("online");
-            offlineNotice.hidden = true;
-          }
+        card.addEventListener("click", function () {
+          openMode(card.getAttribute("data-topic"), card.getAttribute("data-title") || "");
         });
       });
 
-      modeSwitch.addEventListener("click", function () {
-        applyMode(currentMode === "online" ? "offline" : "online");
+      backFromMode.addEventListener("click", function () {
+        screenMode.hidden = true;
+        screenTopics.hidden = false;
+        window.scrollTo(0, 0);
       });
-      if (btnTurnOnline) {
-        btnTurnOnline.addEventListener("click", function () { applyMode("online"); });
-      }
-      if (btnShowGrammar) {
-        btnShowGrammar.addEventListener("click", function () { applyFilter("grammar"); });
-      }
+
       tabs.forEach(function (tab) {
         tab.addEventListener("click", function () {
           applyFilter(tab.getAttribute("data-filter"));
         });
       });
 
+      var qTopic = new URLSearchParams(location.search).get("topic");
+      if (qTopic) {
+        var matchCard = cards.filter(function (c) { return c.getAttribute("data-topic") === qTopic; })[0];
+        if (matchCard) openMode(qTopic, matchCard.getAttribute("data-title") || qTopic);
+      }
+
       var yr = document.getElementById("year");
       if (yr) yr.textContent = new Date().getFullYear();
 
-      applyMode(currentMode);
       applyFilter("all");
     })();
   </script>

@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Word Bridge · Vocabulary | Mr. Sheyhaki</title>
-  <meta name="description" content="Online vocabulary game. Change one letter at a time to turn the start word into the goal word, taking turns with your team." />
+  <meta name="description" content="Change one letter at a time to turn the start word into the goal word. Choose a CEFR level, then play online with a team or offline on one device." />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/lobby.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -53,7 +54,8 @@
     }
 
     * { box-sizing: border-box; }
-    html, body {
+    html.mp-lock-scroll,
+    body.wb-in-app {
       height: 100%;
       margin: 0;
       overflow: hidden;
@@ -64,7 +66,12 @@
         radial-gradient(800px 500px at 110% 110%, rgba(251, 191, 36, 0.2), transparent 60%),
         linear-gradient(160deg, var(--bg), var(--bg2));
     }
-    body { height: 100dvh; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+    body.wb-in-app { height: 100dvh; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+    body.wb-in-app .site-topbar,
+    body.wb-in-app .mp-shell,
+    body.wb-in-app .site-footer {
+      display: none !important;
+    }
     .hidden { display: none !important; }
     button { font: inherit; cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -228,30 +235,200 @@
     }
   </style>
 </head>
-<body>
-  <div class="wb-app">
+<body class="mp-lobby-body mp-theme-amber has-site-topbar">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand-mark">Mr. Sheyhaki</a>
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="/" class="topbar-link">Home</a>
+        <a href="/learningarcade/" class="topbar-link">Arcade</a>
+        <a href="/multiplayer/" class="topbar-link active" aria-current="page">Multiplayer</a>
+        <a href="/tools/" class="topbar-link">Tools</a>
+        <a href="/resources/" class="topbar-link">Resources</a>
+        <a href="/about/" class="topbar-link">About</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="mobile-nav-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="/learningarcade/profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+    <nav class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/learningarcade/">Arcade</a>
+      <a href="/multiplayer/" class="active" aria-current="page">Multiplayer</a>
+      <a href="/tools/">Tools</a>
+      <a href="/resources/">Resources</a>
+      <a href="/about/">About</a>
+    </nav>
+  </header>
+
+  <main class="mp-shell" id="screenTopics">
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <a class="mp-back-link" href="/multiplayer/">← Multiplayer</a>
+        <h1 class="mp-title">Word Bridge</h1>
+        <p class="mp-subtitle">1–6 players · Choose a CEFR vocabulary level, then play online or offline</p>
+      </div>
+    </div>
+
+    <div class="mp-toolbar">
+      <div class="mp-filter-tabs" role="tablist" aria-label="Filter topics">
+        <button type="button" class="mp-filter-tab is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="mp-filter-tab" data-filter="grammar" role="tab" aria-selected="false">Grammar</button>
+        <button type="button" class="mp-filter-tab" data-filter="vocabulary" role="tab" aria-selected="false">Vocabulary</button>
+      </div>
+    </div>
+
+    <div class="mp-topic-grid" id="topicGrid">
+      <button type="button" class="mp-topic-card" data-level="A1" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">🌱</div>
+          <span class="mp-topic-meta">Vocabulary · CEFR A1 · 4–6 letters</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">A1 · Everyday Basics</h2>
+          <p class="mp-topic-desc">Turn one word into another one letter at a time using familiar everyday beginner words.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-level="A2" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">📘</div>
+          <span class="mp-topic-meta">Vocabulary · CEFR A2 · 4–6 letters</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">A2 · Daily Life</h2>
+          <p class="mp-topic-desc">Bridge common verbs, places, and household objects in cooperative or solo rounds.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-level="B1" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">🧭</div>
+          <span class="mp-topic-meta">Vocabulary · CEFR B1 · 4–6 letters</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">B1 · Intermediate Bridge</h2>
+          <p class="mp-topic-desc">Tackle longer word ladders with wider intermediate school and travel vocabulary.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-level="B2" data-category="vocabulary">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">🏆</div>
+          <span class="mp-topic-meta">Vocabulary · CEFR B2 · 4–6 letters</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">B2 · Advanced Challenge</h2>
+          <p class="mp-topic-desc">Rich upper-intermediate vocabulary puzzles that reward clever one-letter pivots.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="mp-empty-state" id="emptyTopics" hidden>
+      <p>No grammar topics in Word Bridge yet — select All or Vocabulary to choose a CEFR level.</p>
+      <button type="button" class="mp-btn mp-btn-secondary mp-btn-sm" id="btnResetFilter">Show all topics</button>
+    </div>
+  </main>
+
+  <main class="mp-shell" id="screenMode" hidden>
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <button type="button" class="mp-back-link" id="modeBackTopics">← Back to topics</button>
+        <h1 class="mp-title" id="modeTopicTitle">Word Bridge</h1>
+        <p class="mp-subtitle" id="modeTopicSub">Choose how you want to play this level</p>
+      </div>
+    </div>
+
+    <div class="mp-mode-choice-grid">
+      <button type="button" class="mp-mode-choice-card is-online" id="btnModeOnline">
+        <span class="mp-mode-choice-ico" aria-hidden="true">🌐</span>
+        <h2 class="mp-mode-choice-title">Play online</h2>
+        <p class="mp-mode-choice-desc">2–6 players · Create or join a room code and take turns building the word bridge live.</p>
+        <span class="mp-mode-choice-cta">Create or join lobby →</span>
+      </button>
+
+      <button type="button" class="mp-mode-choice-card is-offline" id="btnModeOffline">
+        <span class="mp-mode-choice-ico" aria-hidden="true">🏫</span>
+        <h2 class="mp-mode-choice-title">Play offline</h2>
+        <p class="mp-mode-choice-desc">1–4 players on one device · Solo puzzle or pass-and-play · No account needed.</p>
+        <span class="mp-mode-choice-cta">Set up match →</span>
+      </button>
+    </div>
+  </main>
+
+  <div class="wb-app hidden" id="wbApp">
     <header class="wb-top">
       <div class="wb-topbar-mid">
-        <a class="wb-back" id="backBtn" href="/multiplayer/" aria-label="Back to Multiplayer">
+        <a class="wb-back" id="backBtn" href="/multiplayer/word-bridge/" aria-label="Back to Topics">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-          Multiplayer
+          Topics
         </a>
         <span class="wb-brand"><i>W</i><span>Word Bridge</span></span>
       </div>
       <div class="wb-top-actions">
-        <span class="wb-conn" id="connBadge">Connecting…</span>
+        <span class="wb-conn hidden" id="connBadge">Connecting…</span>
         <button type="button" class="wb-chip-btn" id="soundBtn" aria-pressed="false">🔊 Sound</button>
       </div>
     </header>
+
+    <!-- Offline setup -->
+    <section class="wb-center hidden" id="screenOfflineSetup">
+      <div class="wb-panel accented wb-lobby" style="max-height:100%;overflow:auto;">
+        <div>
+          <div class="wb-kicker">Offline · One device</div>
+          <h2 style="margin-top:4px;">Set up Word Bridge</h2>
+        </div>
+        <div>
+          <div class="wb-opt-label">Players</div>
+          <div class="wb-opts" id="offCountOpts"></div>
+        </div>
+        <div id="offNameGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;"></div>
+        <div>
+          <div class="wb-opt-label">Level</div>
+          <div class="wb-opts" id="offLevelOpts"></div>
+          <div class="wb-level-help" id="offLevelHelp"></div>
+        </div>
+        <div>
+          <div class="wb-opt-label">Word length</div>
+          <div class="wb-opts" id="offLengthOpts"></div>
+        </div>
+        <div class="wb-lobby-actions">
+          <button type="button" class="wb-btn ghost" id="offBackBtn">← Back</button>
+          <button type="button" class="wb-btn" id="offStartBtn">Start bridge →</button>
+        </div>
+        <div class="wb-status" id="offSetupStatus"></div>
+      </div>
+    </section>
 
     <!-- Login gate -->
     <section class="wb-center hidden" id="loginGate">
       <div class="wb-panel wb-home">
         <div class="wb-hero-mark">🔐</div>
-        <h1>Sign in to play</h1>
-        <p class="wb-muted">Word Bridge is an online game. Sign in to create or join a room with your team.</p>
+        <h1>Sign in to play online</h1>
+        <p class="wb-muted">Online rooms need a signed-in account. You can also play offline on this device without signing in.</p>
         <div class="wb-home-grid">
           <a class="wb-btn block" id="loginLink" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/word-bridge/">Sign in</a>
+          <button type="button" class="wb-btn ghost block" id="loginOfflineBtn">Play offline instead</button>
         </div>
       </div>
     </section>
@@ -402,7 +579,19 @@
     </div>
   </div>
 
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Multiplayer</p>
+      <div class="footer-links">
+        <a class="footer-link" href="/contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
   <script src="/theme.js"></script>
+  <script src="/script.js"></script>
   <script src="/learningarcade/vendor/load-supabase.js"></script>
   <script src="/learningarcade/auth-system/auth.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
@@ -431,7 +620,9 @@
     var $ = function (id) { return document.getElementById(id); };
     var socket = null, accessToken = null, myId = null;
     var room = null, game = null;
+    var mode = null; // "online" | "offline" | null
     var level = "A1", length = 4;
+    var offCount = 1, offPlayers = [];
     var selected = 0, typed = null;
     var lastState = null;
     var busy = false;
@@ -485,8 +676,17 @@
     }
 
     /* ================= helpers ================= */
+    var APP_SCREENS = ["screenOfflineSetup", "loginGate", "screenHome", "screenLobby", "screenGame"];
     function show(id) {
-      ["loginGate", "screenHome", "screenLobby", "screenGame"].forEach(function (s) { $(s).classList.toggle("hidden", s !== id); });
+      var isTopicOrMode = id === "screenTopics" || id === "screenMode";
+      $("screenTopics").hidden = id !== "screenTopics";
+      $("screenMode").hidden = id !== "screenMode";
+      $("wbApp").classList.toggle("hidden", isTopicOrMode);
+      document.body.classList.toggle("wb-in-app", !isTopicOrMode);
+      document.documentElement.classList.toggle("mp-lock-scroll", !isTopicOrMode);
+      APP_SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); });
+      if ($("connBadge")) $("connBadge").classList.toggle("hidden", mode !== "online");
+      if (isTopicOrMode) window.scrollTo({ top: 0, behavior: "auto" });
     }
     function setStatus(el, msg, kind) {
       el.textContent = msg || "";
@@ -511,11 +711,15 @@
       return COLORS[n % COLORS.length];
     }
     function playerName(id) {
+      if (mode === "offline") {
+        var op = offPlayers.find(function (x) { return x.id === id; });
+        return op ? op.name : "Player";
+      }
       if (!room) return "Player";
       var p = (room.players || []).find(function (x) { return x.id === id; });
       return p ? (p.displayName || p.username || "Player") : "Player";
     }
-    function isHost() { return room && room.hostId === myId; }
+    function isHost() { return mode === "offline" ? true : (room && room.hostId === myId); }
 
     function setConn(state, text) {
       var b = $("connBadge");
@@ -741,7 +945,7 @@
     }
 
     function renderGame() {
-      var mine = game.status === "playing" && game.turnId === myId;
+      var mine = game.status === "playing" && (mode === "offline" || game.turnId === myId);
       var word = game.currentWord;
       if (selected >= word.length) selected = 0;
 
@@ -758,7 +962,7 @@
       renderKeys(mine);
 
       var disabled = !mine || busy;
-      $("passBtn").disabled = disabled;
+      $("passBtn").disabled = disabled || (mode === "offline" && offPlayers.length < 2);
       $("submitBtn").disabled = disabled || !typed || typed === word[selected];
       $("clearBtn").disabled = disabled || !typed;
       if (game.status === "playing" && !mine) {
@@ -773,6 +977,10 @@
       t.className = "wb-turn" + (mine ? " mine" : "");
       if (game.status !== "playing") {
         t.textContent = "Game over";
+      } else if (mode === "offline") {
+        t.textContent = offPlayers.length > 1
+          ? ("🎯 " + playerName(game.turnId) + "'s turn — change one letter")
+          : "🎯 Your turn — change one letter";
       } else if (mine) {
         t.textContent = "🎯 Your turn — change one letter";
       } else {
@@ -868,7 +1076,7 @@
     }
 
     function pressLetter(ch) {
-      if (!game || game.status !== "playing" || game.turnId !== myId || busy) return;
+      if (!game || game.status !== "playing" || (mode !== "offline" && game.turnId !== myId) || busy) return;
       SFX.type();
       typed = ch;
       if (ch === game.currentWord[selected]) typed = null;
@@ -898,11 +1106,57 @@
       });
     }
 
-    function submitMove() {
-      if (!game || game.status !== "playing" || game.turnId !== myId) return;
+    async function submitMove() {
+      if (!game || game.status !== "playing" || (mode !== "offline" && game.turnId !== myId) || busy) return;
       var word = candidateWord();
       if (!word || word === game.currentWord) {
         setHint("Change one letter first.", true);
+        return;
+      }
+      if (mode === "offline") {
+        busy = true;
+        renderGame();
+        try {
+          var res = await fetch("/api/word-bridge/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ currentWord: game.currentWord, word: word, level: game.level, length: game.length })
+          });
+          var data = await res.json();
+          busy = false;
+          if (!data || !data.ok) {
+            SFX.wrong();
+            shake();
+            setHint((data && data.error) || "Try another valid English word.", true);
+            renderGame();
+            return;
+          }
+          var diffIdx = typeof data.changedAt === "number" ? data.changedAt : (typeof data.changedIndex === "number" ? data.changedIndex : selected);
+          var curName = playerName(game.turnId);
+          game.moves += 1;
+          game.currentWord = word;
+          game.chain.push({ type: "move", word: word, playerName: offPlayers.length > 1 ? curName : "" });
+          typed = null;
+          setHint("");
+          pendingFlip = diffIdx;
+          if (word === game.targetWord) {
+            game.status = "finished";
+            game.winnerId = game.turnId;
+            SFX.win();
+            startConfetti();
+            renderGame();
+            showEnd();
+          } else {
+            SFX.move();
+            advanceOfflineTurn();
+            renderGame();
+          }
+          pendingFlip = null;
+        } catch (err) {
+          busy = false;
+          toast("Could not check word. Please try again.", "error");
+          renderGame();
+        }
         return;
       }
       emit("wb:move", { word: word }, function (res) {
@@ -913,15 +1167,33 @@
       });
     }
 
+    function advanceOfflineTurn() {
+      if (!game || !offPlayers.length) return;
+      var idx = offPlayers.findIndex(function (p) { return p.id === game.turnId; });
+      var next = (idx + 1) % offPlayers.length;
+      if (next === 0) game.round += 1;
+      game.turnId = offPlayers[next].id;
+    }
+
     function passTurn() {
-      if (!game || game.turnId !== myId) return;
+      if (!game || game.status !== "playing") return;
+      if (mode === "offline") {
+        if (offPlayers.length < 2) return;
+        SFX.pass();
+        typed = null;
+        game.chain.push({ type: "pass", word: "pass", playerName: playerName(game.turnId) });
+        advanceOfflineTurn();
+        renderGame();
+        return;
+      }
+      if (game.turnId !== myId) return;
       typed = null;
       emit("wb:pass", {}, function () {});
     }
 
     /* keyboard support on desktop */
     document.addEventListener("keydown", function (e) {
-      if (!game || game.status !== "playing" || game.turnId !== myId) return;
+      if (!game || game.status !== "playing" || (mode !== "offline" && game.turnId !== myId)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       var k = e.key;
       if (/^[a-zA-Z]$/.test(k)) {
@@ -962,7 +1234,9 @@
       });
       var host = isHost();
       $("againBtn").classList.toggle("hidden", !host);
+      $("lobbyBtn").textContent = mode === "offline" ? "Change settings" : "Back to lobby";
       $("lobbyBtn").classList.toggle("hidden", !host);
+      $("endLeaveBtn").textContent = mode === "offline" ? "Back to topics" : "Leave room";
       $("endWait").textContent = host ? "" : "Waiting for the host to start a new round…";
       $("endOverlay").classList.remove("hidden");
     }
@@ -994,14 +1268,18 @@
       return true;
     }
 
-    /* Back to the Multiplayer page. If you are in a room, leave it first. */
+    /* Back to Topics. If you are in a room, leave it first. */
     $("backBtn").addEventListener("click", function (e) {
-      if (!room || !socket || !socket.connected) return; // plain link: goes to /multiplayer/
       e.preventDefault();
-      if (!window.confirm("Leave this room and go back to Multiplayer?")) return;
-      var go = function () { location.href = "/multiplayer/"; };
-      socket.emit("room:leave", {}, function () { go(); });
-      setTimeout(go, 800); // never leave the player stuck if the server is slow
+      if (mode === "online" && room && socket && socket.connected) {
+        if (!window.confirm("Leave this room and go back to topics?")) return;
+        socket.emit("room:leave", {}, function () {
+          room = null; game = null; lastState = null; mode = null; hideEnd(); show("screenTopics");
+        });
+        setTimeout(function () { room = null; game = null; lastState = null; mode = null; hideEnd(); show("screenTopics"); }, 800);
+        return;
+      }
+      game = null; lastState = null; mode = null; hideEnd(); show("screenTopics");
     });
 
     $("soundBtn").addEventListener("click", function () {
@@ -1051,6 +1329,12 @@
     });
 
     function leaveRoom() {
+      if (mode === "offline") {
+        game = null; lastState = null; typed = null; selected = 0; mode = null;
+        hideEnd();
+        show("screenTopics");
+        return;
+      }
       emit("room:leave", {}, function () {
         room = null; game = null; lastState = null; typed = null; selected = 0;
         hideEnd();
@@ -1061,9 +1345,16 @@
     $("endLeaveBtn").addEventListener("click", leaveRoom);
 
     $("againBtn").addEventListener("click", function () {
+      if (mode === "offline") { startOfflinePuzzle(); return; }
       emit("wb:rematch", {}, function (res) { if (res && res.ok === false) toast(res.error, "error"); });
     });
     $("lobbyBtn").addEventListener("click", function () {
+      if (mode === "offline") {
+        hideEnd();
+        renderOfflineSetup();
+        show("screenOfflineSetup");
+        return;
+      }
       emit("game:backToLobby", {}, function (res) { if (res && res.ok === false) toast(res.error, "error"); });
     });
 
@@ -1071,19 +1362,187 @@
     $("passBtn").addEventListener("click", passTurn);
     $("clearBtn").addEventListener("click", function () { SFX.tap(); typed = null; renderGame(); });
 
-    /* ================= start ================= */
-    renderSound();
-    (async function init() {
+    /* ================= topics + mode choice + offline setup ================= */
+    function applyTopicFilter(filter) {
+      document.querySelectorAll("#screenTopics .mp-filter-tab").forEach(function (tab) {
+        var active = tab.getAttribute("data-filter") === filter;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      var visible = 0;
+      document.querySelectorAll("#topicGrid .mp-topic-card").forEach(function (card) {
+        var match = filter === "all" || card.getAttribute("data-category") === filter;
+        card.hidden = !match;
+        if (match) visible++;
+      });
+      if ($("emptyTopics")) $("emptyTopics").hidden = visible > 0;
+    }
+
+    function openTopicMode(lv) {
+      var found = LEVELS.find(function (l) { return l.id === lv; }) || LEVELS[0];
+      level = found.id;
+      if ($("modeTopicTitle")) $("modeTopicTitle").textContent = found.label + " · Word Bridge";
+      if ($("modeTopicSub")) $("modeTopicSub").textContent = found.help + " · Choose Online or Offline";
+      show("screenMode");
+    }
+
+    function renderOfflineSetup() {
+      var co = $("offCountOpts");
+      co.innerHTML = "";
+      [1, 2, 3, 4].forEach(function (n) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "wb-opt" + (n === offCount ? " on" : "");
+        b.textContent = n === 1 ? "Solo" : n + " players";
+        b.addEventListener("click", function () { SFX.tap(); offCount = n; renderOfflineSetup(); });
+        co.appendChild(b);
+      });
+
+      var ng = $("offNameGrid");
+      var prev = Array.prototype.map.call(ng.querySelectorAll("input"), function (i) { return i.value; });
+      ng.innerHTML = "";
+      for (var i = 0; i < offCount; i++) {
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "wb-input";
+        inp.style.cssText = "letter-spacing:normal;text-transform:none;text-align:left;font-size:0.95rem;padding:10px 12px;";
+        inp.maxLength = 18;
+        inp.placeholder = offCount === 1 ? "Your name" : "Player " + (i + 1);
+        inp.value = prev[i] || (offCount === 1 ? "Player" : "Player " + (i + 1));
+        ng.appendChild(inp);
+      }
+
+      var lv = $("offLevelOpts");
+      lv.innerHTML = "";
+      LEVELS.forEach(function (l) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "wb-opt" + (l.id === level ? " on" : "");
+        b.textContent = l.label;
+        b.addEventListener("click", function () { SFX.tap(); level = l.id; renderOfflineSetup(); });
+        lv.appendChild(b);
+      });
+      $("offLevelHelp").textContent = (LEVELS.find(function (l) { return l.id === level; }) || LEVELS[0]).help;
+
+      var ln = $("offLengthOpts");
+      ln.innerHTML = "";
+      LENGTHS.forEach(function (n) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "wb-opt" + (n === length ? " on" : "");
+        b.textContent = n + " letters";
+        b.addEventListener("click", function () { SFX.tap(); length = n; renderOfflineSetup(); });
+        ln.appendChild(b);
+      });
+    }
+
+    async function startOfflinePuzzle() {
+      var ng = $("offNameGrid");
+      var inputs = ng ? ng.querySelectorAll("input") : [];
+      if (inputs.length) {
+        var names = Array.prototype.map.call(inputs, function (inp, idx) {
+          return inp.value.trim() || (offCount === 1 ? "Player" : "Player " + (idx + 1));
+        });
+        var uniq = names.filter(function (n, idx, a) { return a.indexOf(n) === idx; });
+        if (uniq.length !== names.length) {
+          setStatus($("offSetupStatus"), "Each player needs a different name.", "error");
+          return;
+        }
+        offPlayers = names.map(function (name, idx) { return { id: "o" + idx, name: name }; });
+      }
+      if (!offPlayers.length) offPlayers = [{ id: "o0", name: "Player" }];
+      setStatus($("offSetupStatus"), "Building puzzle…");
+      try {
+        var res = await fetch("/api/word-bridge/puzzle?level=" + encodeURIComponent(level) + "&length=" + encodeURIComponent(length));
+        var data = await res.json();
+        if (!data || !data.ok || !data.puzzle) throw new Error((data && data.error) || "Could not load puzzle.");
+        var p = data.puzzle;
+        setStatus($("offSetupStatus"), "");
+        hideEnd();
+        mode = "offline";
+        selected = 0;
+        typed = null;
+        pendingFlip = null;
+        game = {
+          type: "word-bridge",
+          status: "playing",
+          round: 1,
+          moves: 0,
+          level: p.level || level,
+          length: p.length || length,
+          startWord: p.startWord,
+          currentWord: p.startWord,
+          targetWord: p.targetWord,
+          minSteps: p.minSteps || 0,
+          turnId: offPlayers[0].id,
+          winnerId: null,
+          chain: [{ type: "start", word: p.startWord }]
+        };
+        renderGame();
+        show("screenGame");
+      } catch (err) {
+        setStatus($("offSetupStatus"), err.message || "Could not start offline game.", "error");
+      }
+    }
+
+    document.querySelectorAll("#screenTopics .mp-filter-tab").forEach(function (tab) {
+      tab.addEventListener("click", function () { applyTopicFilter(tab.getAttribute("data-filter")); });
+    });
+    if ($("btnResetFilter")) {
+      $("btnResetFilter").addEventListener("click", function () { applyTopicFilter("all"); });
+    }
+    document.querySelectorAll("#topicGrid [data-level]").forEach(function (btnTopic) {
+      btnTopic.addEventListener("click", function () {
+        ensureAudio(); SFX.tap();
+        openTopicMode(btnTopic.getAttribute("data-level"));
+      });
+    });
+    $("modeBackTopics").addEventListener("click", function () { show("screenTopics"); });
+    $("btnModeOffline").addEventListener("click", function () {
+      ensureAudio(); SFX.tap();
+      mode = "offline";
+      renderOfflineSetup();
+      show("screenOfflineSetup");
+    });
+    $("offBackBtn").addEventListener("click", function () { openTopicMode(level); });
+    $("offStartBtn").addEventListener("click", function () { ensureAudio(); SFX.tap(); startOfflinePuzzle(); });
+
+    async function startOnlineEntry() {
+      mode = "online";
       var ok = await ensureLoggedIn();
       if (!ok) { show("loginGate"); return; }
       show("screenHome");
       connectSocket();
+    }
+    $("btnModeOnline").addEventListener("click", function () {
+      ensureAudio(); SFX.tap();
+      startOnlineEntry();
+    });
+    if ($("loginOfflineBtn")) {
+      $("loginOfflineBtn").addEventListener("click", function () {
+        mode = "offline";
+        renderOfflineSetup();
+        show("screenOfflineSetup");
+      });
+    }
+
+    /* ================= start ================= */
+    renderSound();
+    (async function init() {
+      var yr = document.getElementById("year");
+      if (yr) yr.textContent = new Date().getFullYear();
+      applyTopicFilter("all");
+      show("screenTopics");
 
       var params = new URLSearchParams(location.search);
       var roomParam = params.get("room");
       if (roomParam) {
+        mode = "online";
+        var ok = await ensureLoggedIn();
+        if (!ok) { show("loginGate"); return; }
+        show("screenHome");
+        connectSocket();
         $("joinCode").value = roomParam;
-        // Join once the socket is connected
         var tries = 0;
         var timer = setInterval(function () {
           tries += 1;
@@ -1095,6 +1554,12 @@
             setStatus($("homeStatus"), "Could not connect. Try again.", "error");
           }
         }, 200);
+        return;
+      }
+
+      var lvParam = (params.get("topic") || params.get("level") || "").trim().toUpperCase();
+      if (LEVELS.some(function (l) { return l.id === lvParam; })) {
+        openTopicMode(lvParam);
       }
     })();
   })();

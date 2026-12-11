@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Penalty Shootout · Multiplayer | Mr. Sheyhaki</title>
-  <meta name="description" content="Penalty Shootout for two players. Pick Grammar or Vocabulary, toggle Online or Offline, and start kicking." />
+  <meta name="description" content="Penalty Shootout for two players. Pick a topic, then create an online lobby or play offline on this device." />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="stylesheet" href="/multiplayer/lobby.css" />
@@ -12,83 +12,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    .pk-hub-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 1rem;
-    }
-    .pk-hub-card {
-      display: flex;
-      flex-direction: column;
-      gap: 0.8rem;
-      padding: 1.35rem;
-      text-decoration: none;
-      color: inherit;
-      border-radius: 18px;
-      border: 1px solid var(--site-border);
-      background: var(--site-surface);
-      box-shadow: var(--mp-card-shadow);
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, box-shadow 0.16s ease;
-    }
-    .pk-hub-card::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 4px;
-      background: linear-gradient(90deg, #10b981, #06b6d4);
-    }
-    .pk-hub-card[data-category="grammar"]::before {
-      background: linear-gradient(90deg, #8b5cf6, #ec4899);
-    }
-    .pk-hub-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--mp-accent-border);
-      box-shadow: 0 16px 34px var(--site-shadow);
-    }
-    .pk-hub-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-    .pk-hub-ico {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      display: grid;
-      place-items: center;
-      background: var(--mp-accent-soft);
-      color: var(--mp-accent);
-      font-size: 1.25rem;
-      flex-shrink: 0;
-    }
-    .pk-hub-meta {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--site-muted);
-      text-align: right;
-      line-height: 1.4;
-    }
-    .pk-hub-foot {
-      margin-top: auto;
-      padding-top: 0.8rem;
-      border-top: 1px solid var(--site-border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 700;
-      font-size: 0.88rem;
-      color: var(--mp-accent);
-    }
-    .pk-hub-mode-tag {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--site-muted);
-    }
-  </style>
 </head>
 <body class="pk-page mp-lobby-body mp-theme-green has-site-topbar">
 
@@ -120,12 +43,12 @@
     </nav>
   </header>
 
-  <main class="mp-shell">
+  <main class="mp-shell" id="screenTopics">
     <div class="mp-subhead">
       <div class="mp-subhead-left">
         <a class="mp-back-link" href="/multiplayer/">← Multiplayer</a>
         <h1 class="mp-title">Penalty Shootout</h1>
-        <p class="mp-subtitle">2 players · Choose Grammar or Vocabulary, then play online or on one device</p>
+        <p class="mp-subtitle">2 players · Choose a topic, then create an online lobby or play offline</p>
       </div>
     </div>
 
@@ -135,111 +58,140 @@
         <button type="button" class="mp-filter-tab" data-filter="grammar" role="tab" aria-selected="false">Grammar</button>
         <button type="button" class="mp-filter-tab" data-filter="vocabulary" role="tab" aria-selected="false">Vocabulary</button>
       </div>
+    </div>
 
-      <div class="mp-mode-switch-wrap">
-        <div class="mp-mode-switch-text">
-          <span class="mp-mode-switch-title">Online play</span>
-          <span class="mp-mode-switch-sub" id="modeSubLabel">Create or join a live room</span>
+    <div class="mp-topic-grid" id="subjectGrid">
+      <button type="button" class="mp-topic-card" data-category="grammar" data-subject="t2t1-u12-should" data-title="Should or shouldn't?">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">👍</span>
+          <span class="mp-topic-meta">Grammar · 10 questions</span>
         </div>
-        <button type="button" class="mp-mode-switch" id="modeSwitch" role="switch" aria-checked="true" aria-label="Toggle online or offline play">
-          <span class="mp-mode-track" aria-hidden="true"><span class="mp-mode-thumb"></span></span>
-          <span class="mp-mode-state" id="modeStateText">Online</span>
-        </button>
+        <div>
+          <h2 class="mp-topic-title">Should or shouldn't?</h2>
+          <p class="mp-topic-desc">Advice and rules: choose between should, shouldn't, and the right form.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-category="grammar" data-subject="present-continuous" data-title="Present Continuous">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">🏃</span>
+          <span class="mp-topic-meta">Grammar · 55 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Present Continuous</h2>
+          <p class="mp-topic-desc">am / is / are, -ing forms, reordering words, and fill-in-the-blank sentences.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-category="vocabulary" data-subject="t2t1-u07-home" data-title="Home vocabulary">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">🏠</span>
+          <span class="mp-topic-meta">Vocabulary · 13 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Home vocabulary</h2>
+          <p class="mp-topic-desc">Rooms, furniture, and everyday household words.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-category="grammar" data-subject="present-continuous-vs-simple-present" data-title="Present Continuous vs Simple Present">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">⚡</span>
+          <span class="mp-topic-meta">Grammar · 24 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Present Continuous vs Simple Present</h2>
+          <p class="mp-topic-desc">Compare routines vs actions right now, fix errors, and choose the right tense.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-category="vocabulary" data-subject="simple-present" data-title="Simple Present">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">📅</span>
+          <span class="mp-topic-meta">Vocabulary · 26 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Simple Present</h2>
+          <p class="mp-topic-desc">Everyday verb phrases, Do you...? questions, and word-box blanks.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+
+      <button type="button" class="mp-topic-card" data-category="grammar" data-subject="would-you" data-title="Would You">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">💬</span>
+          <span class="mp-topic-meta">Grammar · 22 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Would You</h2>
+          <p class="mp-topic-desc">Would you like to...? prompts, answers, word order, and Why / Why not reasons.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
+    </div>
+  </main>
+
+  <section class="mp-shell" id="screenMode" hidden>
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <button type="button" class="mp-back-link" id="backFromMode">← Back to topics</button>
+        <h1 class="mp-title">Penalty Shootout</h1>
+        <p class="mp-subtitle" id="modeTopicLabel">Topic: Should or shouldn't?</p>
       </div>
     </div>
 
-    <div class="pk-hub-grid" id="subjectGrid">
-      <a class="pk-hub-card" data-category="grammar" data-subject="t2t1-u12-should" href="/multiplayer/penalty-shootout/online/?subject=t2t1-u12-should">
-        <div class="pk-hub-top">
-          <div class="pk-hub-ico" aria-hidden="true">👍</div>
-          <span class="pk-hub-meta">Grammar · Teen2Teen 1 · Unit 12<br />10 questions</span>
+    <div class="mp-mode-choice-grid">
+      <a class="mp-mode-choice-card is-online" id="btnOnline" href="/multiplayer/penalty-shootout/online/?subject=t2t1-u12-should">
+        <div class="mp-mode-choice-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         </div>
         <div>
-          <h2 class="mp-panel-title">Should or shouldn't?</h2>
-          <p class="mp-panel-desc">Advice and rules: choose between should, shouldn't, and the right form.</p>
+          <h2 class="mp-mode-choice-title">Play online</h2>
+          <p class="mp-mode-choice-desc">Create or join a live lobby and invite a friend to play.</p>
         </div>
-        <div class="pk-hub-foot">
-          <span class="pk-hub-mode-tag" data-mode-tag>Online · 2 players</span>
-          <span data-cta>Open lobby →</span>
+        <div class="mp-mode-choice-foot">
+          <span class="mp-mode-choice-note">2 players · Invite code</span>
+          <span>Create or join lobby →</span>
         </div>
       </a>
 
-      <a class="pk-hub-card" data-category="grammar" data-subject="present-continuous" href="/multiplayer/penalty-shootout/online/?subject=present-continuous">
-        <div class="pk-hub-top">
-          <div class="pk-hub-ico" aria-hidden="true">🏃</div>
-          <span class="pk-hub-meta">Grammar · Present continuous<br />55 questions</span>
+      <a class="mp-mode-choice-card is-offline" id="btnOffline" href="/multiplayer/penalty-shootout/offline/?subject=t2t1-u12-should">
+        <div class="mp-mode-choice-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
         </div>
         <div>
-          <h2 class="mp-panel-title">Present Continuous</h2>
-          <p class="mp-panel-desc">am / is / are, -ing forms, reordering words, and fill-in-the-blank sentences.</p>
+          <h2 class="mp-mode-choice-title">Play offline</h2>
+          <p class="mp-mode-choice-desc">Pass and play on this device. No account needed.</p>
         </div>
-        <div class="pk-hub-foot">
-          <span class="pk-hub-mode-tag" data-mode-tag>Online · 2 players</span>
-          <span data-cta>Open lobby →</span>
-        </div>
-      </a>
-
-      <a class="pk-hub-card" data-category="vocabulary" data-subject="t2t1-u07-home" href="/multiplayer/penalty-shootout/online/?subject=t2t1-u07-home">
-        <div class="pk-hub-top">
-          <div class="pk-hub-ico" aria-hidden="true">🏠</div>
-          <span class="pk-hub-meta">Vocabulary · Teen2Teen 1 · Unit 7<br />13 questions</span>
-        </div>
-        <div>
-          <h2 class="mp-panel-title">Home vocabulary</h2>
-          <p class="mp-panel-desc">Rooms, furniture, and everyday household words.</p>
-        </div>
-        <div class="pk-hub-foot">
-          <span class="pk-hub-mode-tag" data-mode-tag>Online · 2 players</span>
-          <span data-cta>Open lobby →</span>
-        </div>
-      </a>
-
-      <a class="pk-hub-card" data-category="grammar" data-subject="present-continuous-vs-simple-present" href="/multiplayer/penalty-shootout/online/?subject=present-continuous-vs-simple-present">
-        <div class="pk-hub-top">
-          <div class="pk-hub-ico" aria-hidden="true">⚡</div>
-          <span class="pk-hub-meta">Grammar · Mixed contrast<br />24 questions</span>
-        </div>
-        <div>
-          <h2 class="mp-panel-title">Present Continuous vs Simple Present</h2>
-          <p class="mp-panel-desc">Compare routines vs actions right now, fix errors, and choose the right tense.</p>
-        </div>
-        <div class="pk-hub-foot">
-          <span class="pk-hub-mode-tag" data-mode-tag>Online · 2 players</span>
-          <span data-cta>Open lobby →</span>
-        </div>
-      </a>
-
-      <a class="pk-hub-card" data-category="vocabulary" data-subject="simple-present" href="/multiplayer/penalty-shootout/online/?subject=simple-present">
-        <div class="pk-hub-top">
-          <div class="pk-hub-ico" aria-hidden="true">📅</div>
-          <span class="pk-hub-meta">Vocabulary · Do you...? &amp; Routines<br />26 questions</span>
-        </div>
-        <div>
-          <h2 class="mp-panel-title">Simple Present</h2>
-          <p class="mp-panel-desc">Everyday verb phrases, Do you...? questions, and word-box blanks.</p>
-        </div>
-        <div class="pk-hub-foot">
-          <span class="pk-hub-mode-tag" data-mode-tag>Online · 2 players</span>
-          <span data-cta>Open lobby →</span>
-        </div>
-      </a>
-
-      <a class="pk-hub-card" data-category="grammar" data-subject="would-you" href="/multiplayer/penalty-shootout/online/?subject=would-you">
-        <div class="pk-hub-top">
-          <div class="pk-hub-ico" aria-hidden="true">💬</div>
-          <span class="pk-hub-meta">Grammar · Would you like to...? &amp; Why<br />22 questions</span>
-        </div>
-        <div>
-          <h2 class="mp-panel-title">Would You</h2>
-          <p class="mp-panel-desc">Would you like to...? prompts, answers, word order, and Why / Why not reasons.</p>
-        </div>
-        <div class="pk-hub-foot">
-          <span class="pk-hub-mode-tag" data-mode-tag>Online · 2 players</span>
-          <span data-cta>Open lobby →</span>
+        <div class="mp-mode-choice-foot">
+          <span class="mp-mode-choice-note">2 players · Same screen</span>
+          <span>Set up match →</span>
         </div>
       </a>
     </div>
-  </main>
+  </section>
 
   <footer class="site-footer">
     <div class="footer-inner">
@@ -256,47 +208,16 @@
   <script src="/script.js"></script>
   <script>
     (function () {
-      var MODE_KEY = "mrsheyhaki-mp-mode";
-      var modeSwitch = document.getElementById("modeSwitch");
-      var modeStateText = document.getElementById("modeStateText");
-      var modeSubLabel = document.getElementById("modeSubLabel");
+      var screenTopics = document.getElementById("screenTopics");
+      var screenMode = document.getElementById("screenMode");
+      var modeTopicLabel = document.getElementById("modeTopicLabel");
+      var btnOnline = document.getElementById("btnOnline");
+      var btnOffline = document.getElementById("btnOffline");
+      var backFromMode = document.getElementById("backFromMode");
       var tabs = Array.prototype.slice.call(document.querySelectorAll(".mp-filter-tab"));
-      var cards = Array.prototype.slice.call(document.querySelectorAll(".pk-hub-card"));
-
-      function readInitialMode() {
-        var q = new URLSearchParams(location.search).get("mode");
-        if (q === "offline" || q === "online") return q;
-        try {
-          var saved = localStorage.getItem(MODE_KEY);
-          if (saved === "offline" || saved === "online") return saved;
-        } catch (e) {}
-        return "online";
-      }
-
-      var currentMode = readInitialMode();
-      var currentFilter = "all";
-
-      function applyMode(mode) {
-        currentMode = mode === "offline" ? "offline" : "online";
-        var isOnline = currentMode === "online";
-        try { localStorage.setItem(MODE_KEY, currentMode); } catch (e) {}
-
-        modeSwitch.setAttribute("aria-checked", isOnline ? "true" : "false");
-        modeStateText.textContent = isOnline ? "Online" : "Offline";
-        modeSubLabel.textContent = isOnline ? "Create or join a live room" : "Same device · No account needed";
-
-        cards.forEach(function (card) {
-          var id = card.getAttribute("data-subject");
-          card.href = (isOnline ? "/multiplayer/penalty-shootout/online/?subject=" : "/multiplayer/penalty-shootout/offline/?subject=") + encodeURIComponent(id);
-          var tag = card.querySelector("[data-mode-tag]");
-          var cta = card.querySelector("[data-cta]");
-          if (tag) tag.textContent = isOnline ? "Online · 2 players" : "Offline · Same device";
-          if (cta) cta.textContent = isOnline ? "Open lobby →" : "Play offline →";
-        });
-      }
+      var cards = Array.prototype.slice.call(document.querySelectorAll("#subjectGrid .mp-topic-card"));
 
       function applyFilter(filter) {
-        currentFilter = filter;
         tabs.forEach(function (tab) {
           var active = tab.getAttribute("data-filter") === filter;
           tab.classList.toggle("is-active", active);
@@ -308,8 +229,26 @@
         });
       }
 
-      modeSwitch.addEventListener("click", function () {
-        applyMode(currentMode === "online" ? "offline" : "online");
+      function openMode(subjectId, title) {
+        var enc = encodeURIComponent(subjectId);
+        modeTopicLabel.textContent = "Topic: " + title;
+        btnOnline.href = "/multiplayer/penalty-shootout/online/?subject=" + enc;
+        btnOffline.href = "/multiplayer/penalty-shootout/offline/?subject=" + enc;
+        screenTopics.hidden = true;
+        screenMode.hidden = false;
+        window.scrollTo(0, 0);
+      }
+
+      cards.forEach(function (card) {
+        card.addEventListener("click", function () {
+          openMode(card.getAttribute("data-subject"), card.getAttribute("data-title") || "");
+        });
+      });
+
+      backFromMode.addEventListener("click", function () {
+        screenMode.hidden = true;
+        screenTopics.hidden = false;
+        window.scrollTo(0, 0);
       });
 
       tabs.forEach(function (tab) {
@@ -318,10 +257,15 @@
         });
       });
 
+      var qSub = new URLSearchParams(location.search).get("subject");
+      if (qSub) {
+        var matchCard = cards.filter(function (c) { return c.getAttribute("data-subject") === qSub; })[0];
+        if (matchCard) openMode(qSub, matchCard.getAttribute("data-title") || qSub);
+      }
+
       var yr = document.getElementById("year");
       if (yr) yr.textContent = new Date().getFullYear();
 
-      applyMode(currentMode);
       applyFilter("all");
     })();
   </script>

@@ -240,6 +240,40 @@
 
     <div id="app" class="hidden">
 
+      <!-- Offline Setup (same-device 2-player) -->
+      <section id="screenOfflineSetup" class="hidden" aria-label="Offline match setup">
+        <div class="mp-panel mp-setup-panel" style="max-width:640px;margin:0 auto;">
+          <div>
+            <h2 class="mp-panel-title">Offline Pass &amp; Play</h2>
+            <p class="mp-panel-desc">2 players on one device · No account needed</p>
+          </div>
+          <div class="ttt-topic-picker">
+            <span class="mp-field-label">Topic</span>
+            <div class="ttt-topic-pills" id="offlineTopicList"></div>
+          </div>
+          <div class="mp-entry-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
+            <div>
+              <label class="mp-field-label" for="offP1">Player 1 (X)</label>
+              <input class="mp-code-input" style="letter-spacing:normal;text-transform:none;text-align:left;" id="offP1" type="text" maxlength="18" placeholder="Player 1" value="Player 1" />
+            </div>
+            <div>
+              <label class="mp-field-label" for="offP2">Player 2 (O)</label>
+              <input class="mp-code-input" style="letter-spacing:normal;text-transform:none;text-align:left;" id="offP2" type="text" maxlength="18" placeholder="Player 2" value="Player 2" />
+            </div>
+          </div>
+          <div class="mp-rules-summary" id="offlineRulesSummary">
+            <strong>How offline play works:</strong> Players take turns on this device. Answer your prompt correctly to place <strong>X</strong> or <strong>O</strong>. If you pass or miss, your opponent places their mark!
+          </div>
+          <div class="mp-lobby-actions">
+            <p class="mp-status" id="offlineSetupStatus" aria-live="polite"></p>
+            <div class="mp-action-pair">
+              <a class="mp-btn mp-btn-ghost" id="btnOfflineBackMode" href="/multiplayer/tic-tac-toe/">← Back</a>
+              <button type="button" class="mp-btn mp-btn-primary" id="btnOfflineStart">Start match</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Home: Create or Join -->
       <section id="screenHome" aria-label="Create or join a lobby">
         <div class="mp-entry-grid">
@@ -411,12 +445,24 @@
       "simple-present": { title: "Simple Present", subtitle: "Vocabulary & Questions · 2 players · Answer Do you...? prompts to place your mark" },
       "would-you": { title: "Would You", subtitle: "Grammar & Reasons · 2 players · Would you like to...? & Why to place your mark" }
     };
-    var urlTopic = (new URLSearchParams(location.search).get("topic") || "").trim();
+    var WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    var FALLBACK_QUESTIONS = [
+      { type: "choice", subject: "You look tired.", q: "You ___ go to bed early tonight.", options: ["should", "shouldn't"], answer: 0 },
+      { type: "choice", subject: "It is raining.", q: "You ___ forget your umbrella.", options: ["should", "shouldn't"], answer: 1 },
+      { type: "order", promptHint: "Put the words in order.", chips: ["You", "should", "drink", "water."], answer: "You should drink water." }
+    ];
+    var params0 = new URLSearchParams(location.search);
+    var urlTopic = (params0.get("topic") || "").trim();
     var selectedTopic = TOPIC_META[urlTopic] ? urlTopic : "should";
+    var urlMode = (params0.get("mode") || "").trim().toLowerCase();
+    var urlRoom = (params0.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    var isOffline = urlMode === "offline" && !urlRoom;
 
     var $ = function (id) { return document.getElementById(id); };
     var socket = null, accessToken = null, myId = null;
     var room = null, game = null;
+    var offlinePlayers = { p1: "Player 1", p2: "Player 2" };
+    var offlineDeck = [], offlineCursor = 0;
     var myHand = null, lastRpsRound = -1;
     var prevBoard = null, prevTurnKey = null, prevPhase = null, prevResult = null, shownEnd = false;
 
@@ -427,6 +473,9 @@
       if ($("pageTitle")) $("pageTitle").textContent = meta.title + " · Tic-Tac-Toe";
       if ($("pageSubtitle")) $("pageSubtitle").textContent = meta.subtitle;
       if ($("rulesTopicName")) $("rulesTopicName").textContent = meta.title;
+      if ($("btnOfflineBackMode")) $("btnOfflineBackMode").href = "/multiplayer/tic-tac-toe/?topic=" + encodeURIComponent(id);
+      var backLinkEl = document.querySelector(".mp-back-link");
+      if (backLinkEl) backLinkEl.href = "/multiplayer/tic-tac-toe/?topic=" + encodeURIComponent(id);
     }
     syncTopicHeader(selectedTopic);
 
@@ -509,12 +558,13 @@
       }
     }
     function show(name) {
+      if ($("screenOfflineSetup")) $("screenOfflineSetup").classList.toggle("hidden", name !== "offlineSetup");
       $("screenHome").classList.toggle("hidden", name !== "home");
       $("screenLobby").classList.toggle("hidden", name !== "lobby");
       $("screenGame").classList.toggle("hidden", name !== "game");
       document.body.classList.toggle("mp-playing", name === "game");
     }
-    function isHost() { return !!(room && myId && room.hostId === myId); }
+    function isHost() { return isOffline ? true : !!(room && myId && room.hostId === myId); }
     function confetti() {
       var colours = ["#f472b6", "#fbbf24", "#34d399", "#38bdf8", "#a78bfa"];
       for (var i = 0; i < 40; i++) {
@@ -530,10 +580,12 @@
       }
     }
     function label(id) {
+      if (isOffline) return offlinePlayers[id] || "Player";
       var p = room && room.players.filter(function (x) { return x.id === id; })[0];
       return p ? (p.displayName || p.username) : "Player";
     }
     function opponentId() {
+      if (isOffline) return "p2";
       if (!room) return null;
       var o = room.players.filter(function (x) { return x.id !== myId; })[0];
       return o ? o.id : null;
@@ -759,9 +811,10 @@
 
     /* ================= game ================= */
     function renderGame() {
-      var me = myId, them = opponentId();
+      var me = isOffline ? "p1" : myId;
+      var them = isOffline ? "p2" : opponentId();
       var mySym = game.symbols[me] || "", themSym = game.symbols[them] || "";
-      $("plMe").innerHTML = '<span class="sym ' + mySym + '">' + (mySym || "·") + '</span><span class="name">You</span>';
+      $("plMe").innerHTML = '<span class="sym ' + mySym + '">' + (mySym || "·") + '</span><span class="name">' + esc(isOffline ? label(me) : "You") + "</span>";
       $("plThem").innerHTML = '<span class="name">' + esc(label(them)) + '</span><span class="sym ' + themSym + '">' + (themSym || "·") + "</span>";
       $("themLbl").textContent = label(them);
 
@@ -832,18 +885,34 @@
       $("rpsArea").classList.add("hidden");
       $("playArea").classList.remove("hidden");
       var t = game.turn;
-      var iAnswer = t.stage === "answer" && t.activeId === myId;
-      var iMark = t.stage === "mark" && t.markBy === myId;
+      var iAnswer = t.stage === "answer" && (isOffline || t.activeId === myId);
+      var iMark = t.stage === "mark" && (isOffline || t.markBy === myId);
       var key = t.number + ":" + t.stage;
 
       $("stepLine").textContent = "Question " + t.number + " of " + t.total;
       var bar = $("turnBar");
       if (t.stage === "answer") {
-        if (iAnswer) { bar.textContent = "Your turn. Answer the question, or skip it."; bar.className = "turnbar mine"; }
-        else { bar.textContent = label(t.activeId) + " is answering…"; bar.className = "turnbar"; }
+        if (isOffline) {
+          bar.textContent = label(t.activeId) + " (" + game.symbols[t.activeId] + "): Answer the prompt, or skip it.";
+          bar.className = "turnbar mine";
+        } else if (iAnswer) {
+          bar.textContent = "Your turn. Answer the question, or skip it.";
+          bar.className = "turnbar mine";
+        } else {
+          bar.textContent = label(t.activeId) + " is answering…";
+          bar.className = "turnbar";
+        }
       } else {
-        if (iMark) { bar.textContent = "Tap an empty square to place your " + game.symbols[myId] + "."; bar.className = "turnbar mine"; }
-        else { bar.textContent = "Waiting for " + label(t.markBy) + " to place a mark…"; bar.className = "turnbar"; }
+        if (isOffline) {
+          bar.textContent = label(t.markBy) + " (" + game.symbols[t.markBy] + "): Tap an empty square to place " + game.symbols[t.markBy] + ".";
+          bar.className = "turnbar mine";
+        } else if (iMark) {
+          bar.textContent = "Tap an empty square to place your " + game.symbols[myId] + ".";
+          bar.className = "turnbar mine";
+        } else {
+          bar.textContent = "Waiting for " + label(t.markBy) + " to place a mark…";
+          bar.className = "turnbar";
+        }
       }
 
       if (prevTurnKey !== key) { sfx("whoosh"); prevTurnKey = key; }
@@ -888,7 +957,12 @@
         }
         $("qcard").innerHTML = head + subj + qline + hint + answerRow + resultLine(t);
         $("qcard").querySelectorAll("[data-choice]").forEach(function (b) {
-          b.addEventListener("click", function () { sfx("tap"); socket.emit("ttt:answer", { choice: Number(b.getAttribute("data-choice")) }, onAck); });
+          b.addEventListener("click", function () {
+            sfx("tap");
+            var idx = Number(b.getAttribute("data-choice"));
+            if (isOffline) offlineSubmitAnswer({ choice: idx });
+            else socket.emit("ttt:answer", { choice: idx }, onAck);
+          });
         });
       } else {
         var bPrefix = q.bPrefix != null ? q.bPrefix : "B: ";
@@ -924,7 +998,8 @@
           sfx("tap");
           orderState.placed.push(idx);
           if (orderState.placed.length === q.chips.length) {
-            socket.emit("ttt:answer", { order: orderState.placed.slice() }, onAck);
+            if (isOffline) offlineSubmitAnswer({ order: orderState.placed.slice() });
+            else socket.emit("ttt:answer", { order: orderState.placed.slice() }, onAck);
           } else {
             renderGame();
           }
@@ -964,7 +1039,9 @@
       $("board").querySelectorAll(".cell.open").forEach(function (b) {
         b.addEventListener("click", function () {
           sfx("tap");
-          socket.emit("ttt:mark", { cell: Number(b.getAttribute("data-i")) }, onAck);
+          var cell = Number(b.getAttribute("data-i"));
+          if (isOffline) offlineMarkCell(cell);
+          else socket.emit("ttt:mark", { cell: cell }, onAck);
         });
       });
     }
@@ -974,18 +1051,19 @@
       $("blurLayer").classList.add("hidden");
       $("rpsArea").classList.add("hidden");
       $("playArea").classList.remove("hidden");
-      $("turnBar").textContent = game.winnerId === "draw" ? "It's a draw." : (game.winnerId === myId ? "You won!" : label(game.winnerId) + " won.");
+      var w = game.winnerId;
+      $("turnBar").textContent = w === "draw" ? "It's a draw." : (isOffline ? label(w) + " won!" : (w === myId ? "You won!" : label(w) + " won."));
       $("turnBar").className = "turnbar";
       $("qcard").innerHTML = '<div class="qmeta"><span>Game over</span><span></span></div><div class="qline">' +
-        (game.winnerId === "draw" ? "A draw!" : game.winnerId === myId ? "Great job! 🎉" : "Good game!") + "</div>";
+        (w === "draw" ? "A draw!" : (isOffline ? esc(label(w)) + " wins! 🎉" : (w === myId ? "Great job! 🎉" : "Good game!"))) + "</div>";
       renderBoard({ stage: "over" }, false);
       $("stepLine").textContent = "Game over";
       $("gameFoot").classList.remove("hidden");
 
       if (!shownEnd) {
         shownEnd = true;
-        var w = game.winnerId;
         if (w === "draw") { sfx("draw"); $("endEmoji").textContent = "🤝"; $("endTitle").textContent = "Draw!"; $("endSub").textContent = "The board is full."; }
+        else if (isOffline) { sfx("win"); confetti(); $("endEmoji").textContent = "🏆"; $("endTitle").textContent = label(w) + " wins!"; $("endSub").textContent = "Three in a row (" + game.symbols[w] + ")."; }
         else if (w === myId) { sfx("win"); confetti(); $("endEmoji").textContent = "🏆"; $("endTitle").textContent = "You win!"; $("endSub").textContent = "Nice work."; }
         else { sfx("lose"); $("endEmoji").textContent = "🙂"; $("endTitle").textContent = label(w) + " wins"; $("endSub").textContent = "Try again?"; }
         $("btnRematch").classList.toggle("hidden", !isHost());
@@ -1038,7 +1116,8 @@
       $("gameFoot").addEventListener("click", function (ev) {
         if (ev.target.closest("#btnCant")) {
           sfx("skip");
-          socket.emit("ttt:cant", {}, onAck);
+          if (isOffline) offlineCantAnswer();
+          else socket.emit("ttt:cant", {}, onAck);
         } else if (ev.target.closest("#btnLeaveGame")) {
           if (window.confirm("Leave this game?")) leave();
         }
@@ -1049,8 +1128,16 @@
         shownEnd = false; prevBoard = null; prevPhase = null; prevTurnKey = null; prevResult = null; orderState = { key: null, placed: [] };
         myHand = null; lastRpsRound = -1;
         $("endOverlay").classList.add("hidden");
-        socket.emit("ttt:rematch", {}, function (res) { if (res && res.ok === false) setStatus($("endStatus"), res.error, "error"); });
+        if (isOffline) startOfflineMatch();
+        else socket.emit("ttt:rematch", {}, function (res) { if (res && res.ok === false) setStatus($("endStatus"), res.error, "error"); });
       });
+
+      if ($("btnOfflineStart")) {
+        $("btnOfflineStart").addEventListener("click", function () {
+          sfx("tap");
+          startOfflineMatch();
+        });
+      }
 
       $("myHand").addEventListener("click", function () {
         if (game && game.rps && game.rps.chosen[myId]) return;
@@ -1068,7 +1155,168 @@
       });
     }
 
+    /* ================= offline engine ================= */
+    function shuffleArr(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    }
+    function renderOfflineTopics() {
+      var box = $("offlineTopicList");
+      if (!box) return;
+      box.innerHTML = Object.keys(TOPIC_META).map(function (id) {
+        return '<button type="button" class="ttt-topic-pill' + (id === selectedTopic ? " is-on" : "") + '" data-off-topic="' + esc(id) + '">' + esc(TOPIC_META[id].title) + "</button>";
+      }).join("");
+      box.querySelectorAll("[data-off-topic]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          sfx("tap");
+          selectedTopic = btn.getAttribute("data-off-topic");
+          syncTopicHeader(selectedTopic);
+          renderOfflineTopics();
+        });
+      });
+    }
+    async function loadOfflineQuestions(topicId) {
+      try {
+        var res = await fetch("/api/ttt/questions?topic=" + encodeURIComponent(topicId));
+        var data = await res.json();
+        if (data && data.ok && Array.isArray(data.questions) && data.questions.length) {
+          return data.questions;
+        }
+      } catch (e) {}
+      return FALLBACK_QUESTIONS.slice();
+    }
+    async function startOfflineMatch() {
+      var p1 = ($("offP1") && $("offP1").value.trim()) || "Player 1";
+      var p2 = ($("offP2") && $("offP2").value.trim()) || "Player 2";
+      if (p1.toLowerCase() === p2.toLowerCase()) {
+        setStatus($("offlineSetupStatus"), "Please use different names for Player 1 and Player 2.", "error");
+        return;
+      }
+      setStatus($("offlineSetupStatus"), "Loading questions…");
+      offlinePlayers = { p1: p1, p2: p2 };
+      var raw = await loadOfflineQuestions(selectedTopic);
+      offlineDeck = shuffleArr(raw);
+      offlineCursor = 0;
+      setStatus($("offlineSetupStatus"), "");
+      shownEnd = false; prevBoard = null; prevPhase = null; prevTurnKey = null; prevResult = null; orderState = { key: null, placed: [] };
+      var q = offlineNextQuestion(1);
+      game = {
+        type: "tictactoe-should",
+        topic: selectedTopic,
+        phase: "turn",
+        board: Array(9).fill(null),
+        symbols: { p1: "X", p2: "O" },
+        winnerId: null,
+        winLine: null,
+        turn: {
+          stage: "answer",
+          number: 1,
+          total: offlineDeck.length,
+          activeId: "p1",
+          markBy: "p1",
+          result: null,
+          reveal: "",
+          question: q
+        }
+      };
+      show("game");
+      renderGame();
+    }
+    function offlineNextQuestion(num) {
+      if (offlineCursor >= offlineDeck.length) {
+        offlineDeck = shuffleArr(offlineDeck);
+        offlineCursor = 0;
+      }
+      var item = offlineDeck[offlineCursor++];
+      return Object.assign({}, item, { number: num, total: offlineDeck.length });
+    }
+    function offlineSubmitAnswer(payload) {
+      if (!game || !game.turn || game.turn.stage !== "answer") return;
+      var t = game.turn;
+      var q = t.question;
+      var other = t.activeId === "p1" ? "p2" : "p1";
+      var correct = false;
+      var revealText = "";
+      if (q.type === "choice") {
+        correct = Number(payload.choice) === Number(q.answer);
+        revealText = (q.options && q.options[q.answer]) || "";
+      } else {
+        var built = Array.isArray(payload.order) ? payload.order.map(function (idx) { return q.chips[idx]; }).join(" ") : "";
+        correct = built.trim().toLowerCase() === String(q.answer || "").trim().toLowerCase();
+        revealText = q.answer || "";
+      }
+      t.result = correct ? "correct" : "wrong";
+      t.reveal = revealText;
+      t.markBy = correct ? t.activeId : other;
+      t.stage = "mark";
+      renderGame();
+    }
+    function offlineCantAnswer() {
+      if (!game || !game.turn || game.turn.stage !== "answer") return;
+      var t = game.turn;
+      var other = t.activeId === "p1" ? "p2" : "p1";
+      t.result = "cant";
+      t.reveal = "";
+      t.markBy = other;
+      t.stage = "mark";
+      renderGame();
+    }
+    function offlineMarkCell(cellIdx) {
+      if (!game || !game.turn || game.turn.stage !== "mark") return;
+      if (cellIdx < 0 || cellIdx > 8 || game.board[cellIdx]) return;
+      var t = game.turn;
+      var markSym = game.symbols[t.markBy];
+      game.board[cellIdx] = markSym;
+
+      var winLine = null;
+      for (var i = 0; i < WIN_LINES.length; i++) {
+        var line = WIN_LINES[i];
+        if (game.board[line[0]] && game.board[line[0]] === game.board[line[1]] && game.board[line[1]] === game.board[line[2]]) {
+          winLine = line;
+          break;
+        }
+      }
+      if (winLine) {
+        game.phase = "over";
+        game.winnerId = t.markBy;
+        game.winLine = winLine;
+        renderGame();
+        return;
+      }
+      if (game.board.every(Boolean)) {
+        game.phase = "over";
+        game.winnerId = "draw";
+        game.winLine = null;
+        renderGame();
+        return;
+      }
+      var nextActive = t.activeId === "p1" ? "p2" : "p1";
+      var nextNum = t.number + 1;
+      orderState = { key: null, placed: [] };
+      game.turn = {
+        stage: "answer",
+        number: nextNum,
+        total: offlineDeck.length,
+        activeId: nextActive,
+        markBy: nextActive,
+        result: null,
+        reveal: "",
+        question: offlineNextQuestion(nextNum)
+      };
+      renderGame();
+    }
+
     function leave() {
+      if (isOffline) {
+        game = null; prevBoard = null; prevPhase = null; shownEnd = false;
+        $("endOverlay").classList.add("hidden");
+        show("offlineSetup");
+        return;
+      }
       if (!socket) return;
       socket.emit("room:leave", {}, function () {
         room = null; game = null; prevBoard = null; prevPhase = null; shownEnd = false;
@@ -1082,6 +1330,13 @@
 
     (async function init() {
       bind();
+      if (isOffline) {
+        $("loginGate").classList.add("hidden");
+        $("app").classList.remove("hidden");
+        renderOfflineTopics();
+        show("offlineSetup");
+        return;
+      }
       var ok = await ensureLoggedIn();
       if (!ok) return;
       connectSocket();

@@ -1151,7 +1151,7 @@
 
       <!-- 3. Tic-Tac-Toe -->
       <div class="mp-card-wrap">
-        <a class="mp-game-card accent-rose" href="/multiplayer/tic-tac-toe/" data-game="tic-tac-toe" data-offline="false" data-base="/multiplayer/tic-tac-toe/">
+        <a class="mp-game-card accent-rose" href="/multiplayer/tic-tac-toe/" data-game="tic-tac-toe" data-offline="true" data-base="/multiplayer/tic-tac-toe/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <!-- 3x3 Board -->
@@ -1213,7 +1213,7 @@
           </div>
           <p class="mp-game-desc">Rock, paper, scissors decides who starts. Answer grammar questions correctly to claim your X or O square.</p>
           <div class="mp-game-foot">
-            <span class="mp-game-mode-note" data-mode-note>Online only</span>
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Offline</span>
             <span class="mp-game-cta" data-cta>Choose topic →</span>
           </div>
         </div>
@@ -1221,9 +1221,9 @@
         <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=tic-tac-toe" data-quick="tic-tac-toe"><span aria-hidden="true">⚡</span> Quick match</a>
       </div>
 
-      <!-- 5. Word Bridge (Vocabulary, online) -->
+      <!-- 5. Word Bridge (Vocabulary, online + offline) -->
       <div class="mp-card-wrap">
-        <a class="mp-game-card accent-amber" href="/multiplayer/word-bridge/" data-game="word-bridge" data-offline="false" data-base="/multiplayer/word-bridge/">
+        <a class="mp-game-card accent-amber" href="/multiplayer/word-bridge/" data-game="word-bridge" data-offline="true" data-base="/multiplayer/word-bridge/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <defs>
@@ -1320,8 +1320,8 @@
           </div>
           <p class="mp-game-desc">Change one letter per turn to turn the start word into the goal word. Real words only, and everyone helps build the bridge. Levels A1–B2, 4 to 6 letters.</p>
           <div class="mp-game-foot">
-            <span class="mp-game-mode-note is-supported" data-mode-note>Online only</span>
-            <span class="mp-game-cta" data-cta>Create or join →</span>
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Offline</span>
+            <span class="mp-game-cta" data-cta>Choose topic →</span>
           </div>
         </div>
       </a>
@@ -1427,7 +1427,7 @@
 
       <!-- 4. Match Making -->
       <div class="mp-card-wrap">
-        <a class="mp-game-card accent-violet" href="/multiplayer/match-making/" data-game="match-making" data-offline="false" data-base="/multiplayer/match-making/">
+        <a class="mp-game-card accent-violet" href="/multiplayer/match-making/" data-game="match-making" data-offline="true" data-base="/multiplayer/match-making/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
             <!-- Timer / Race Progress Bar at top -->
@@ -1482,7 +1482,7 @@
           </div>
           <p class="mp-game-desc">Match pictures to words in Family Words or pick the right plural form before the timer runs out.</p>
           <div class="mp-game-foot">
-            <span class="mp-game-mode-note" data-mode-note>Online only</span>
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Offline</span>
             <span class="mp-game-cta" data-cta>Choose topic →</span>
           </div>
         </div>
@@ -1566,31 +1566,18 @@
         if (authNote) authNote.hidden = !isOnline;
 
         cards.forEach(function (card) {
-          var supportsOffline = card.getAttribute("data-offline") === "true";
           var base = card.getAttribute("data-base");
           var noteEl = card.querySelector("[data-mode-note]");
           var ctaEl = card.querySelector("[data-cta]");
 
-          if (isOnline) {
-            card.classList.remove("is-online-only-muted");
-            card.href = supportsOffline ? (base + "?mode=online") : base;
-            if (noteEl) {
-              noteEl.textContent = supportsOffline ? "Online & Offline" : "Online only";
-              noteEl.classList.toggle("is-supported", supportsOffline);
-            }
-            if (ctaEl) {
-              ctaEl.textContent = "Choose topic →";
-            }
-          } else {
-            card.classList.toggle("is-online-only-muted", !supportsOffline);
-            card.href = supportsOffline ? (base + "?mode=offline") : (base + "?mode=offline");
-            if (noteEl) {
-              noteEl.textContent = supportsOffline ? "Available offline" : "Online only";
-              noteEl.classList.toggle("is-supported", supportsOffline);
-            }
-            if (ctaEl) {
-              ctaEl.textContent = supportsOffline ? "Choose topic →" : "Requires Online →";
-            }
+          card.classList.remove("is-online-only-muted");
+          card.href = base;
+          if (noteEl) {
+            noteEl.textContent = "Online & Offline";
+            noteEl.classList.add("is-supported");
+          }
+          if (ctaEl) {
+            ctaEl.textContent = "Choose topic →";
           }
         });
       }

@@ -731,7 +731,7 @@
   document.querySelectorAll("#segLevel button").forEach(function (b) { b.onclick = function () { setLevel(b.getAttribute("data-lvl")); }; });
   function syncTopicLabels() {
     var meta = getTopicMeta(state.topic);
-    if ($("modeTopicLabel")) $("modeTopicLabel").textContent = meta.title;
+    if ($("modeTopicLabel")) $("modeTopicLabel").textContent = "Topic: " + meta.title;
     if ($("offlineTopicLabel")) $("offlineTopicLabel").textContent = "Topic: " + meta.title;
     if ($("onlineTopicLabel")) $("onlineTopicLabel").textContent = "Live Board · 2–4 players · " + meta.title;
     if ($("lobbyTopicLabel")) $("lobbyTopicLabel").textContent = meta.title + " · 2–4 players";
@@ -1622,40 +1622,11 @@
     }
   }
 
-  // —— Mode switch & Skill filter on Topics screen ——
-  var SL_MODE_KEY = "mrsheyhaki-mp-mode";
-  var slModeSwitch = $("slModeSwitch");
-  var slModeStateText = $("slModeStateText");
-  var slModeSubLabel = $("slModeSubLabel");
+  // —— Skill filter & Topic selection (Topic -> Mode Choice -> Setup/Lobby) ——
   var slVocabEmpty = $("slVocabEmpty");
   var slShowGrammar = $("slShowGrammar");
   var slFilterTabs = Array.prototype.slice.call(document.querySelectorAll("#slFilterTabs .mp-filter-tab"));
-  var slTopicCards = Array.prototype.slice.call(document.querySelectorAll("#topicGrid .sl-topic-card"));
-
-  function readPreferredMode() {
-    var q = new URLSearchParams(location.search).get("mode");
-    if (q === "offline" || q === "online") return q;
-    try {
-      var saved = localStorage.getItem(SL_MODE_KEY);
-      if (saved === "offline" || saved === "online") return saved;
-    } catch (e) {}
-    return "online";
-  }
-
-  var preferredMode = readPreferredMode();
-
-  function applyPreferredMode(nextMode) {
-    preferredMode = nextMode === "offline" ? "offline" : "online";
-    var isOnline = preferredMode === "online";
-    try { localStorage.setItem(SL_MODE_KEY, preferredMode); } catch (e) {}
-    if (slModeSwitch) slModeSwitch.setAttribute("aria-checked", isOnline ? "true" : "false");
-    if (slModeStateText) slModeStateText.textContent = isOnline ? "Online" : "Offline";
-    if (slModeSubLabel) slModeSubLabel.textContent = isOnline ? "Create or join a live room" : "Same device · Up to 4 players";
-    slTopicCards.forEach(function (card) {
-      var cta = card.querySelector("[data-topic-cta]");
-      if (cta) cta.textContent = isOnline ? "Play online" : "Play offline";
-    });
-  }
+  var slTopicCards = Array.prototype.slice.call(document.querySelectorAll("#topicGrid .mp-topic-card"));
 
   function applyTopicFilter(filter) {
     slFilterTabs.forEach(function (tab) {
@@ -1672,12 +1643,6 @@
     if (slVocabEmpty) slVocabEmpty.hidden = visibleCount > 0;
   }
 
-  if (slModeSwitch) {
-    slModeSwitch.addEventListener("click", function () {
-      sfx("click");
-      applyPreferredMode(preferredMode === "online" ? "offline" : "online");
-    });
-  }
   if (slShowGrammar) {
     slShowGrammar.addEventListener("click", function () {
       sfx("click");
@@ -1690,7 +1655,6 @@
       applyTopicFilter(tab.getAttribute("data-filter"));
     });
   });
-  applyPreferredMode(preferredMode);
   applyTopicFilter("all");
 
   // —— Events ——
@@ -1698,11 +1662,7 @@
     card.onclick = function () {
       sfx("click");
       selectTopic(card.getAttribute("data-topic"));
-      if (preferredMode === "online") {
-        startOnlineFlow();
-      } else {
-        showScreen("screenOffline");
-      }
+      showScreen("screenMode");
     };
   });
   if ($("backFromMode")) {
@@ -1716,10 +1676,10 @@
     sfx("click");
     startOnlineFlow();
   };
-  $("backFromOffline").onclick = function () { showScreen("screenTopics"); };
+  $("backFromOffline").onclick = function () { showScreen("screenMode"); };
   $("backFromOnline").onclick = function () {
     if (socket) { socket.emit("room:leave"); }
-    showScreen("screenTopics");
+    showScreen("screenMode");
   };
   $("btnStartOffline").onclick = startOffline;
   $("diceBtn").onclick = function () {

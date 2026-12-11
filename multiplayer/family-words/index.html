@@ -218,7 +218,7 @@
       <div class="mp-subhead-left">
         <a class="mp-back-link" href="/multiplayer/match-making/" id="backLink">← Match Making</a>
         <h1 class="mp-title" id="fwPageTitle">Family Words</h1>
-        <p class="mp-subtitle" id="fwPageSub">Match Making · Vocabulary · Online only (1–10 players)</p>
+        <p class="mp-subtitle" id="fwPageSub">Match Making · Vocabulary · Online or Offline</p>
       </div>
       <div class="mp-identity hidden" id="userIdentity">
         <div class="mp-identity-avatar" id="userAvatar">P</div>
@@ -227,11 +227,6 @@
           <span class="mp-conn-state" id="connBadge"><span class="mp-conn-dot"></span><span id="connText">Connecting…</span></span>
         </div>
       </div>
-    </div>
-
-    <div class="mp-notice-bar" id="fwOfflineNotice" hidden>
-      <span><strong>Family Words is Online only.</strong> Sign in to create or join a live vocabulary room.</span>
-      <a class="mp-btn mp-btn-secondary mp-btn-sm" href="/multiplayer/?mode=offline">Back to offline games</a>
     </div>
 
     <!-- Not logged in -->
@@ -245,6 +240,54 @@
     </div>
 
     <div id="app" class="hidden">
+
+      <!-- Offline Setup -->
+      <section id="screenOfflineSetup" class="hidden" aria-label="Offline match setup">
+        <div class="mp-panel mp-setup-panel" style="max-width:640px;margin:0 auto;">
+          <div>
+            <h2 class="mp-panel-title">Offline Match Setup</h2>
+            <p class="mp-panel-desc">1–4 players on one device · Timed matching challenge · No account needed</p>
+          </div>
+          <div>
+            <span class="mp-field-label">Topic</span>
+            <div class="mp-pick-list" id="offGamePicks">
+              <button type="button" class="mp-pick-btn" data-off-game="family-words">
+                <div><strong>Picture Match</strong><span>Pick the family word for each picture</span></div>
+                <span class="mp-pick-check" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="mp-pick-btn" data-off-game="plural-forms">
+                <div><strong>Singular &amp; Plural</strong><span>Choose the plural form of each word</span></div>
+                <span class="mp-pick-check" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+          <div>
+            <span class="mp-field-label">Players</span>
+            <div class="mp-seg-group" id="offCountGroup">
+              <button type="button" class="mp-seg-btn is-active" data-off-count="1">Solo</button>
+              <button type="button" class="mp-seg-btn" data-off-count="2">2 players</button>
+              <button type="button" class="mp-seg-btn" data-off-count="3">3 players</button>
+              <button type="button" class="mp-seg-btn" data-off-count="4">4 players</button>
+            </div>
+          </div>
+          <div id="offNamesWrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.65rem;"></div>
+          <div>
+            <span class="mp-field-label">Time limit</span>
+            <div class="mp-seg-group" id="offTimeGroup">
+              <button type="button" class="mp-seg-btn" data-off-sec="60">1 min</button>
+              <button type="button" class="mp-seg-btn is-active" data-off-sec="90">1 min 30</button>
+              <button type="button" class="mp-seg-btn" data-off-sec="120">2 min</button>
+            </div>
+          </div>
+          <div class="mp-lobby-actions">
+            <p class="mp-status" id="offSetupStatus" aria-live="polite"></p>
+            <div class="mp-action-pair">
+              <a class="mp-btn mp-btn-ghost" id="btnOffBack" href="/multiplayer/match-making/">← Back</a>
+              <button type="button" class="mp-btn mp-btn-primary" id="btnOffStart">Start match</button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- Home: Create or Join -->
       <section id="screenHome" aria-label="Create or join a lobby">
@@ -351,6 +394,7 @@
           <span class="g-count" id="gCount">Picture 1 / 16</span>
           <span class="g-timer" id="gTimer">--:--</span>
         </div>
+        <p class="feedback" id="gTurnLine" style="margin:0 0 0.6rem;color:var(--mp-accent);display:none;"></p>
         <div class="g-stage" id="gStage">
           <div class="pic-wrap" id="picWrap"><img id="gPic" alt="" /></div>
           <div class="word-wrap hidden" id="wordWrap"><p class="big-word" id="gWord"></p></div>
@@ -399,10 +443,15 @@
       ? location.origin
       : "https://mrsheyhaki-multiplayer.onrender.com";
     var TIME_OPTIONS = [60, 90, 120];
+    var urlParams0 = new URLSearchParams(location.search);
+    var initGameParam = (urlParams0.get("game") || "").trim() === "plural-forms" ? "plural-forms" : "family-words";
+    var isOffline = (urlParams0.get("mode") || "").trim().toLowerCase() === "offline" && !(urlParams0.get("room") || "").trim();
 
     var $ = function (id) { return document.getElementById(id); };
     var socket = null, accessToken = null, myId = null;
     var room = null, question = null, endsAt = 0, answered = false, timerHandle = null, pickedLabel = null;
+    var offCfg = { gameType: initGameParam, count: 1, timeLimit: 90 };
+    var offMatch = null, offAdvanceTimer = null;
 
     function setStatus(el, text, kind) {
       if (!el) return;
@@ -417,6 +466,7 @@
       txt.textContent = label;
     }
     function show(name) {
+      if ($("screenOfflineSetup")) $("screenOfflineSetup").classList.toggle("hidden", name !== "offlineSetup");
       $("screenHome").classList.toggle("hidden", name !== "home");
       $("screenLobby").classList.toggle("hidden", name !== "lobby");
       $("screenGame").classList.toggle("hidden", name !== "game");
@@ -457,7 +507,7 @@
     function me() {
       return room ? room.players.filter(function (p) { return p.id === myId; })[0] : null;
     }
-    function isHost() { return room && myId && room.hostId === myId; }
+    function isHost() { return isOffline ? true : !!(room && myId && room.hostId === myId); }
 
     var authRetried = false;
     async function getAccessToken(forceRefresh) {
@@ -736,6 +786,9 @@
       var el = $("gTimer");
       el.textContent = fmtTime(left);
       el.classList.toggle("low", left <= 10);
+      if (isOffline && offMatch && !offMatch.ended && left <= 0) {
+        finishOfflineMatch();
+      }
     }
 
     function showEnd(rows) {
@@ -744,6 +797,8 @@
         return '<div class="end-row' + (i === 0 ? " first" : "") + '"><span>' + (i + 1) + ". " + esc(r.displayName) +
           '</span><span class="pts">' + r.points + " pts · " + r.correct + " right</span></div>";
       }).join("") || '<p class="muted" style="padding:1rem;text-align:center;">No scores yet.</p>';
+      $("btnBackLobby").textContent = isOffline ? "Play again" : "Back to lobby";
+      $("btnEndLeave").textContent = isOffline ? "Change settings" : "Leave lobby";
       $("btnBackLobby").classList.toggle("hidden", !isHost());
       show("end");
     }
@@ -847,6 +902,10 @@
       });
       $("btnEndLeave").addEventListener("click", leave);
       $("btnBackLobby").addEventListener("click", function () {
+        if (isOffline) {
+          startOfflineMatch();
+          return;
+        }
         socket.emit("game:backToLobby", {}, function (res) {
           if (res && res.ok === false) setStatus($("endStatus"), res.error, "error");
           else { question = null; answered = false; }
@@ -864,14 +923,228 @@
         if (!c || answered) return;
         answered = true;
         pickedLabel = c.textContent;
+        document.querySelectorAll(".chip").forEach(function (x) { x.disabled = true; });
+        if (isOffline) {
+          handleOfflineAnswer(Number(c.getAttribute("data-i")), pickedLabel);
+          return;
+        }
         socket.emit("fw:answer", { choice: Number(c.getAttribute("data-i")) }, function (res) {
           if (res && res.ok === false) { answered = false; setStatus($("lobbyStatus"), res.error, "error"); }
         });
-        document.querySelectorAll(".chip").forEach(function (x) { x.disabled = true; });
+      });
+      if ($("btnOffStart")) {
+        $("btnOffStart").addEventListener("click", startOfflineMatch);
+      }
+      document.querySelectorAll("[data-off-game]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          offCfg.gameType = btn.getAttribute("data-off-game");
+          syncOfflineSetupUI();
+        });
+      });
+      document.querySelectorAll("[data-off-count]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          offCfg.count = Number(btn.getAttribute("data-off-count")) || 1;
+          syncOfflineSetupUI();
+        });
+      });
+      document.querySelectorAll("[data-off-sec]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          offCfg.timeLimit = Number(btn.getAttribute("data-off-sec")) || 90;
+          syncOfflineSetupUI();
+        });
       });
     }
 
+    function syncHeaderForGameType(gt) {
+      var isPlural = gt === "plural-forms";
+      if ($("fwPageTitle")) $("fwPageTitle").textContent = isPlural ? "Singular & Plural" : "Family Words";
+      if ($("fwPageSub")) $("fwPageSub").textContent = "Match Making · " + (isPlural ? "Grammar" : "Vocabulary") + " · " + (isOffline ? "Offline (1–4 players)" : "Online (1–10 players)");
+      if ($("backLink")) $("backLink").href = "/multiplayer/match-making/?topic=" + encodeURIComponent(gt);
+      if ($("btnOffBack")) $("btnOffBack").href = "/multiplayer/match-making/?topic=" + encodeURIComponent(gt);
+    }
+
+    function syncOfflineSetupUI() {
+      syncHeaderForGameType(offCfg.gameType);
+      document.querySelectorAll("[data-off-game]").forEach(function (b) {
+        var on = b.getAttribute("data-off-game") === offCfg.gameType;
+        b.classList.toggle("on", on);
+        var chk = b.querySelector(".mp-pick-check");
+        if (chk) chk.textContent = on ? "✓" : "";
+      });
+      document.querySelectorAll("[data-off-count]").forEach(function (b) {
+        b.classList.toggle("is-active", Number(b.getAttribute("data-off-count")) === offCfg.count);
+      });
+      document.querySelectorAll("[data-off-sec]").forEach(function (b) {
+        b.classList.toggle("is-active", Number(b.getAttribute("data-off-sec")) === offCfg.timeLimit);
+      });
+      var wrap = $("offNamesWrap");
+      if (!wrap) return;
+      var prev = Array.prototype.map.call(wrap.querySelectorAll("input"), function (inp) { return inp.value; });
+      wrap.innerHTML = "";
+      for (var i = 0; i < offCfg.count; i++) {
+        var box = document.createElement("div");
+        var lbl = document.createElement("label");
+        lbl.className = "mp-field-label";
+        lbl.textContent = offCfg.count === 1 ? "Your name" : "Player " + (i + 1);
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "mp-code-input";
+        inp.style.cssText = "letter-spacing:normal;text-transform:none;text-align:left;";
+        inp.maxLength = 18;
+        inp.placeholder = offCfg.count === 1 ? "Player" : "Player " + (i + 1);
+        inp.value = prev[i] || (offCfg.count === 1 ? "Player" : "Player " + (i + 1));
+        box.appendChild(lbl);
+        box.appendChild(inp);
+        wrap.appendChild(box);
+      }
+    }
+
+    function shuffleList(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    var FALLBACK_PLURAL = [
+      { prompt: "a child", label: "children", choices: ["childs", "children", "childes"] },
+      { prompt: "a person", label: "people", choices: ["persons", "people", "peoples"] },
+      { prompt: "a watch", label: "watches", choices: ["watchs", "watches", "watchies"] },
+      { prompt: "a country", label: "countries", choices: ["countrys", "countries", "countryes"] },
+      { prompt: "a man", label: "men", choices: ["mans", "men", "mens"] },
+      { prompt: "a woman", label: "women", choices: ["womans", "women", "womens"] }
+    ];
+
+    async function startOfflineMatch() {
+      if (offAdvanceTimer) { clearTimeout(offAdvanceTimer); offAdvanceTimer = null; }
+      var inputs = $("offNamesWrap").querySelectorAll("input");
+      var names = Array.prototype.map.call(inputs, function (inp, idx) {
+        return inp.value.trim() || (offCfg.count === 1 ? "Player" : "Player " + (idx + 1));
+      });
+      var unique = names.filter(function (n, idx, a) { return a.indexOf(n) === idx; });
+      if (unique.length !== names.length) {
+        setStatus($("offSetupStatus"), "Please give each player a different name.", "error");
+        return;
+      }
+      setStatus($("offSetupStatus"), "Loading round…");
+      var items = [];
+      try {
+        var res = await fetch("/api/family-words/bank");
+        var data = await res.json();
+        if (data && data.ok) {
+          if (offCfg.gameType === "plural-forms" && Array.isArray(data.pluralForms)) {
+            items = data.pluralForms.map(function (it) {
+              return { prompt: it.singular, label: it.plural, choices: shuffleList(it.choices || [it.plural]) };
+            });
+          } else if (Array.isArray(data.familyWords)) {
+            var allLabels = data.familyWords.map(function (it) { return it.label; });
+            items = data.familyWords.map(function (it) {
+              var distractors = shuffleList(allLabels.filter(function (l) { return l !== it.label; })).slice(0, 2);
+              return { image: it.image, audio: it.audio, label: it.label, choices: shuffleList([it.label].concat(distractors)) };
+            });
+          }
+        }
+      } catch (e) {}
+      if (!items.length) items = FALLBACK_PLURAL.slice();
+      items = shuffleList(items);
+
+      setStatus($("offSetupStatus"), "");
+      offMatch = {
+        items: items,
+        index: 0,
+        turnIdx: 0,
+        ended: false,
+        players: names.map(function (n) { return { displayName: n, points: 0, correct: 0, answered: false, connected: true }; })
+      };
+      endsAt = Date.now() + offCfg.timeLimit * 1000;
+      answered = false;
+      renderOfflineStep();
+      show("game");
+      startTimer();
+    }
+
+    function renderOfflineStep() {
+      if (!offMatch || offMatch.ended) return;
+      var item = offMatch.items[offMatch.index];
+      question = {
+        index: offMatch.index,
+        total: offMatch.items.length,
+        image: item.image,
+        prompt: item.prompt,
+        choices: item.choices,
+        label: item.label,
+        audio: item.audio
+      };
+      answered = false;
+      renderQuestion();
+      var turnEl = $("gTurnLine");
+      if (turnEl) {
+        if (offMatch.players.length > 1) {
+          turnEl.style.display = "block";
+          turnEl.textContent = "🎯 Turn: " + offMatch.players[offMatch.turnIdx].displayName;
+        } else {
+          turnEl.style.display = "none";
+        }
+      }
+      renderBoard(offMatch.players.slice().sort(function (a, b) { return b.points - a.points; }));
+    }
+
+    function handleOfflineAnswer(choiceIdx, chosenText) {
+      if (!offMatch || offMatch.ended) return;
+      var item = offMatch.items[offMatch.index];
+      var correct = chosenText === item.label || (question.choices[choiceIdx] === item.label);
+      var p = offMatch.players[offMatch.turnIdx];
+      var fb = $("gFeedback");
+      if (correct) {
+        p.points += 10;
+        p.correct += 1;
+        fb.textContent = "Yes! +10 🎉";
+        fb.className = "feedback ok";
+      } else {
+        fb.textContent = "Not quite — the answer is “" + item.label + "”";
+        fb.className = "feedback no";
+      }
+      if (item.audio) {
+        try { var snd = new Audio(item.audio); var pr = snd.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      }
+      markChips(item.label, chosenText, correct);
+      renderBoard(offMatch.players.slice().sort(function (a, b) { return b.points - a.points; }));
+      offAdvanceTimer = setTimeout(function () {
+        offAdvanceTimer = null;
+        if (!offMatch || offMatch.ended) return;
+        offMatch.index += 1;
+        offMatch.turnIdx = (offMatch.turnIdx + 1) % offMatch.players.length;
+        if (offMatch.index >= offMatch.items.length) {
+          finishOfflineMatch();
+        } else {
+          renderOfflineStep();
+        }
+      }, 1050);
+    }
+
+    function finishOfflineMatch() {
+      if (!offMatch || offMatch.ended) return;
+      offMatch.ended = true;
+      if (offAdvanceTimer) { clearTimeout(offAdvanceTimer); offAdvanceTimer = null; }
+      var rows = offMatch.players.slice().sort(function (a, b) {
+        if (b.points !== a.points) return b.points - a.points;
+        return b.correct - a.correct;
+      });
+      showEnd(rows);
+    }
+
     function leave() {
+      if (isOffline) {
+        stopTimer();
+        if (offAdvanceTimer) { clearTimeout(offAdvanceTimer); offAdvanceTimer = null; }
+        offMatch = null;
+        question = null;
+        answered = false;
+        show("offlineSetup");
+        return;
+      }
       if (!socket) return;
       socket.emit("room:leave", {}, function () {
         room = null; question = null; answered = false; stopTimer();
@@ -883,15 +1156,17 @@
     }
 
     (async function init() {
-      var params = new URLSearchParams(location.search);
-      if (params.get("game") === "plural-forms") {
-        if ($("fwPageTitle")) $("fwPageTitle").textContent = "Singular & Plural";
-        if ($("fwPageSub")) $("fwPageSub").textContent = "Match Making · Grammar · Online only (1–10 players)";
-      }
-      if (params.get("mode") === "offline" && $("fwOfflineNotice")) {
-        $("fwOfflineNotice").hidden = false;
-      }
+      var yr = document.getElementById("year");
+      if (yr) yr.textContent = new Date().getFullYear();
+      syncHeaderForGameType(initGameParam);
       bind();
+      if (isOffline) {
+        $("loginGate").classList.add("hidden");
+        $("app").classList.remove("hidden");
+        syncOfflineSetupUI();
+        show("offlineSetup");
+        return;
+      }
       var ok = await ensureLoggedIn();
       if (!ok) return;
       connectSocket();

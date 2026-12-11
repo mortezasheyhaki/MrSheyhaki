@@ -20,6 +20,18 @@ export const HM_TOPICS = {
     title: "Food",
     words: ["apple", "orange", "onion", "egg", "mango", "banana", "peach",
             "strawberry", "tomato", "potato", "pepper", "bean", "sandwich", "salad"]
+  },
+  animals: {
+    id: "animals",
+    title: "Animals",
+    words: ["tiger", "zebra", "giraffe", "monkey", "rabbit", "dolphin", "elephant",
+            "penguin", "turtle", "hamster", "parrot", "kangaroo", "panda", "donkey"]
+  },
+  school: {
+    id: "school",
+    title: "School",
+    words: ["pencil", "eraser", "notebook", "teacher", "student", "library", "science",
+            "history", "English", "backpack", "homework", "classroom", "markers", "schedule"].map((w) => w.toLowerCase())
   }
 };
 
