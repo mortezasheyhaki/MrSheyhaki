@@ -179,17 +179,86 @@
     { id: 155, promptLabel: "Fill in the blanks (positive, negative, or question)", q: "[[0]] they [[1]] (come) to the meeting?", type: "type", blanks: [function (t) { return t === "are"; }, function (t) { return t === "coming"; }], model: "Are they coming to the meeting?" }
   ];
 
+  var SP_WORD_BOX = ["drink", "eat", "go", "have", "listen", "live", "need", "read", "speak", "watch"];
+  var SIMPLE_PRESENT_QUESTIONS = [
+    { id: 201, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ in a small apartment?", choices: ["live", "watch", "drink"], answer: 0, ui: "chips" },
+    { id: 202, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ tea in the evening?", choices: ["eat", "drink", "speak"], answer: 1, ui: "chips" },
+    { id: 203, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ fruit every day?", choices: ["eat", "read", "listen"], answer: 0, ui: "chips" },
+    { id: 204, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ to rock music?", choices: ["watch", "listen", "speak"], answer: 1, ui: "chips" },
+    { id: 205, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ three languages?", choices: ["speak", "need", "live"], answer: 0, ui: "chips" },
+    { id: 206, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ breakfast with your family?", choices: ["have", "work", "go"], answer: 0, ui: "chips" },
+    { id: 207, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ shows on Netflix?", choices: ["read", "watch", "listen"], answer: 1, ui: "chips" },
+    { id: 208, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ the news on your phone?", choices: ["read", "eat", "drink"], answer: 0, ui: "chips" },
+    { id: 209, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ in a bank or on weekends?", choices: ["like", "work", "drink"], answer: 1, ui: "chips" },
+    { id: 210, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ Spanish on Saturday afternoons?", choices: ["study", "live", "have"], answer: 0, ui: "chips" },
+    { id: 211, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ to English class on Tuesdays?", choices: ["go", "watch", "need"], answer: 0, ui: "chips" },
+    { id: 212, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ a new phone or new clothes?", choices: ["need", "speak", "read"], answer: 0, ui: "chips" },
+    { id: 213, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ cats or oranges?", choices: ["like", "work", "listen"], answer: 0, ui: "chips" },
+    { id: 214, promptLabel: "Simple Present · Verb phrases", q: "Do you _____ a new house or apartment?", choices: ["want", "listen", "eat"], answer: 0, ui: "chips" },
+    { id: 215, promptLabel: "Simple Present · Questions", q: "_____ you have a blue car or a tablet?", choices: ["Do", "Does", "Are"], answer: 0, ui: "chips" },
+    { id: 216, promptLabel: "Simple Present · Questions", q: "_____ she drink coffee in the morning?", choices: ["Do", "Does", "Is"], answer: 1, ui: "chips" },
+    { id: 217, promptLabel: "Simple Present · Negatives", q: "He _____ eat fast food every day.", choices: ["don't", "doesn't", "isn't"], answer: 1, ui: "chips" },
+    { id: 218, promptLabel: "Simple Present · 3rd person", q: "My sister _____ Chinese food on Fridays.", choices: ["eat", "eats", "eating"], answer: 1, ui: "chips" },
+    { id: 219, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] near here? / in a house or an apartment?", type: "type", blanks: [function (t) { return t === "live"; }], model: "live" },
+    { id: 220, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] brothers and sisters? / a cat or a dog?", type: "type", blanks: [function (t) { return t === "have"; }], model: "have" },
+    { id: 221, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] TV on your phone? / YouTube videos?", type: "type", blanks: [function (t) { return t === "watch"; }], model: "watch" },
+    { id: 222, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] to pop music? / to classical music?", type: "type", blanks: [function (t) { return t === "listen"; }], model: "listen" },
+    { id: 223, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] a newspaper? / magazines?", type: "type", blanks: [function (t) { return t === "read"; }], model: "read" },
+    { id: 224, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] meat? / a lot of chocolate?", type: "type", blanks: [function (t) { return t === "eat"; }], model: "eat" },
+    { id: 225, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] orange juice? / tea?", type: "type", blanks: [function (t) { return t === "drink"; }], model: "drink" },
+    { id: 226, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] Spanish? / Arabic?", type: "type", blanks: [function (t) { return t === "speak"; }], model: "speak" },
+    { id: 227, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] a new phone? / a new car?", type: "type", blanks: [function (t) { return t === "need" || t === "want"; }], model: "need" },
+    { id: 228, promptLabel: "Complete with a verb from the word box", wordBox: SP_WORD_BOX, q: "Do you [[0]] to a gym? / to the movies on weekends?", type: "type", blanks: [function (t) { return t === "go"; }], model: "go" }
+  ];
+
+  var WOULD_YOU_QUESTIONS = [
+    { id: 301, promptLabel: "Would you like to...?", q: "_____ you like to travel around the world? Why?", choices: ["Do", "Would", "Are"], answer: 1, ui: "chips" },
+    { id: 302, promptLabel: "Would you like to...?", q: "Would you like _____ in a rock band? Why or why not?", choices: ["play", "playing", "to play"], answer: 2, ui: "chips" },
+    { id: 303, promptLabel: "Would you like to...?", q: "A: Would you like to write a book?\nB: Yes, I _____. Why? Because I love stories!", choices: ["would", "do", "am"], answer: 0, ui: "chips" },
+    { id: 304, promptLabel: "Would you like to...?", q: "A: Would you like to be in a movie?\nB: No, I _____ like to, because I'm shy.", choices: ["don't", "wouldn't", "can't"], answer: 1, ui: "chips" },
+    { id: 305, promptLabel: "Would you like to...? + Why?", q: "A: Would you like to work in a restaurant?\nB: Yes, because _____.", choices: ["I love cooking food", "I hate kitchens", "I don't eat dinner"], answer: 0 },
+    { id: 306, promptLabel: "Would you like to...? + Why not?", q: "A: Would you like to have a big, fast car?\nB: No, I wouldn't. _____", choices: ["Because gas is expensive.", "Because I love fast cars.", "Yes, I would love to."], answer: 0 },
+    { id: 307, promptLabel: "Would you like to...?", q: "Would you like to _____ to painting classes? Why?", choices: ["go", "going", "went"], answer: 0, ui: "chips" },
+    { id: 308, promptLabel: "Would you like to...? + Why?", q: "Would you like to learn to play a musical instrument? Ask for a reason:", choices: ["Why? / Why not?", "When are you?", "Who does it?"], answer: 0, ui: "chips" },
+    { id: 309, promptLabel: "Would you like to...? + Why?", q: "A: Would you like to be a journalist?\nB: Yes, I would love to _____ I enjoy interviewing people.", choices: ["because", "so", "but"], answer: 0, ui: "chips" },
+    { id: 310, promptLabel: "Would you like to...? + Why?", q: "A: Would you like to meet a famous person?\nB: Yes! _____ I want to take a photo with them.", choices: ["Because", "Why not", "Would"], answer: 0, ui: "chips" },
+    { id: 311, promptLabel: "Would you like to...?", q: "Would you like _____ Chinese? Why or why not?", choices: ["learn", "learning", "to learn"], answer: 2, ui: "chips" },
+    { id: 312, promptLabel: "Would you like to...? + Why?", q: "A: Would you like to play soccer for the New England Revolution?\nB: Yes, because _____.", choices: ["soccer is my favorite sport", "I don't like sports", "I can't run"], answer: 0 },
+    { id: 313, promptLabel: "Would you like to...? + Why not?", q: "A: Would you like to work for a computer company?\nB: No, I wouldn't, because _____.", choices: ["I don't like sitting all day", "I love coding", "computers are my hobby"], answer: 0 },
+    { id: 314, promptLabel: "Would you like to...? + Why?", q: "Would you like to live in a _____ country? Why or why not?", choices: ["different", "difference", "differently"], answer: 0, ui: "chips" },
+    { id: 315, promptLabel: "Would you like to...?", q: "Would you like to _____ cooking lessons? Why?", choices: ["take", "taking", "took"], answer: 0, ui: "chips" },
+    { id: 316, promptLabel: "Complete the Would you question", q: "[[0]] you [[1]] to travel around the world? Why?", type: "type", blanks: [function (t) { return t === "would"; }, function (t) { return t === "like"; }], model: "Would you like to travel around the world? Why?" },
+    { id: 317, promptLabel: "Complete the answer and reason", q: "Yes, I [[0]] like to be a journalist [[1]] I love writing news stories.", type: "type", blanks: [function (t) { return t === "would"; }, function (t) { return t === "because"; }], model: "Yes, I would like to be a journalist because I love writing news stories." },
+    { id: 318, promptLabel: "Complete the negative answer", q: "No, I [[0]] like to work in a restaurant because it is very stressful.", type: "type", blanks: [function (t) { return /^(wouldn't|would not)$/.test(t); }], model: "wouldn't" },
+    { id: 319, promptLabel: "Complete the question", q: "Would you like [[0]] [[1]] Chinese? Why or why not?", type: "type", blanks: [function (t) { return t === "to"; }, function (t) { return t === "learn"; }], model: "to learn" },
+    { id: 320, promptLabel: "Complete the question", q: "Would you like to [[0]] a famous person? Why?", type: "type", blanks: [function (t) { return t === "meet"; }], model: "meet" },
+    { id: 321, promptLabel: "Put the words in order", hint: "Don't forget the question mark.", q: "you / Would / to / a book / write / like / ?", type: "type", check: function (t) { return /^would you like to write a book\??$/.test(t); }, model: "Would you like to write a book?" },
+    { id: 322, promptLabel: "Put the words in order", hint: "Don't forget the question mark.", q: "take / Would / cooking lessons / you / to / like / ?", type: "type", check: function (t) { return /^would you like to take cooking lessons\??$/.test(t); }, model: "Would you like to take cooking lessons?" },
+    { id: 323, promptLabel: "Write a short Would you answer + Why", q: "Would you like to live in a different country? Answer with Yes/No and 'because...'", type: "type", check: function (t) { return /(yes|no|would|wouldn't)/.test(t) && /because/.test(t) && t.split(/\s+/).length >= 5; }, model: "Yes, I would because I want to see new places." },
+    { id: 324, promptLabel: "Write a short Would you answer + Why", q: "Would you like to play in a rock band? Answer with Yes/No and 'because...'", type: "type", check: function (t) { return /(yes|no|would|wouldn't)/.test(t) && /because/.test(t) && t.split(/\s+/).length >= 5; }, model: "Yes, I would like to because I love music." }
+  ];
+
   var DEFAULT_TOPIC = "simple-present-vs-continuous";
   var TOPICS = {
     "simple-present-vs-continuous": {
       id: "simple-present-vs-continuous",
-      title: "Simple Present vs Present Continuous",
+      title: "Present Continuous vs Simple Present",
       questions: QUESTIONS,
     },
     "present-continuous": {
       id: "present-continuous",
       title: "Present Continuous",
       questions: PRESENT_CONTINUOUS_QUESTIONS,
+    },
+    "simple-present": {
+      id: "simple-present",
+      title: "Simple Present",
+      questions: SIMPLE_PRESENT_QUESTIONS,
+    },
+    "would-you": {
+      id: "would-you",
+      title: "Would You",
+      questions: WOULD_YOU_QUESTIONS,
     },
   };
   var LEVELS = { beginner: QUESTIONS, elementary: [] };
@@ -664,7 +733,7 @@
     var meta = getTopicMeta(state.topic);
     if ($("modeTopicLabel")) $("modeTopicLabel").textContent = meta.title;
     if ($("offlineTopicLabel")) $("offlineTopicLabel").textContent = "Topic: " + meta.title;
-    if ($("onlineTopicLabel")) $("onlineTopicLabel").textContent = "Grammar Board · 2–4 players · " + meta.title;
+    if ($("onlineTopicLabel")) $("onlineTopicLabel").textContent = "Live Board · 2–4 players · " + meta.title;
     if ($("lobbyTopicLabel")) $("lobbyTopicLabel").textContent = meta.title + " · 2–4 players";
     if ($("lobbyTopicName")) $("lobbyTopicName").textContent = meta.title;
   }

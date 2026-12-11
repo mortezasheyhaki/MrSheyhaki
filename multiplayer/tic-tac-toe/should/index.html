@@ -113,7 +113,17 @@
     .qline { font-family: "Fredoka", sans-serif; font-size: clamp(1.15rem, 4.6vw, 1.5rem); font-weight: 600; line-height: 1.25; }
     .hint { font-size: .9rem; color: var(--muted); }
     .answers { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-    .answers .btn { font-size: clamp(.92rem, 3.6vw, 1.05rem); min-height: 58px; }
+    .answers .btn { font-size: clamp(.9rem, 3.4vw, 1.02rem); min-height: 58px; line-height: 1.25; }
+    @media (max-width: 440px) { .answers { grid-template-columns: 1fr; } }
+    .ttt-topic-picker { display: flex; flex-direction: column; gap: .45rem; }
+    .ttt-topic-pills { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .ttt-topic-pill {
+      font: inherit; font-size: .84rem; font-weight: 700; padding: .45rem .78rem;
+      border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--text);
+      cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+    }
+    .ttt-topic-pill.is-on { background: var(--mp-accent); border-color: var(--mp-accent); color: #fff; }
+    .ttt-topic-pill:disabled { opacity: .65; cursor: default; }
     .slots { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 48px; align-items: center; padding: .4rem; border-radius: 14px; border: 2px dashed var(--line); }
     .chips { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 48px; }
     .chip { font: inherit; font-weight: 700; font-size: clamp(.9rem, 3.6vw, 1.02rem); padding: .5rem .75rem; border-radius: 12px; border: 0; cursor: pointer; color: var(--text); background: var(--card2); box-shadow: 0 3px 0 rgba(0,0,0,.15); }
@@ -206,8 +216,8 @@
     <div class="mp-subhead">
       <div class="mp-subhead-left">
         <a class="mp-back-link" href="/multiplayer/tic-tac-toe/">← Tic-Tac-Toe</a>
-        <h1 class="mp-title">Should · Tic-Tac-Toe</h1>
-        <p class="mp-subtitle">Grammar Duel · 2 players · Answer Should questions to place your mark</p>
+        <h1 class="mp-title" id="pageTitle">Should · Tic-Tac-Toe</h1>
+        <p class="mp-subtitle" id="pageSubtitle">2 players · Answer questions to place your mark</p>
       </div>
       <div class="mp-identity hidden" id="userIdentity">
         <div class="mp-identity-avatar" id="userAvatar">P</div>
@@ -294,8 +304,13 @@
               </div>
             </div>
 
-            <div class="mp-rules-summary">
-              <strong>How the match starts:</strong> Both players play Rock-Paper-Scissors to decide who plays <strong>X</strong> first, then take turns answering <em>Should</em> grammar prompts.
+            <div class="ttt-topic-picker">
+              <span class="mp-field-label">Topic</span>
+              <div class="ttt-topic-pills" id="lobbyTopicList"></div>
+            </div>
+
+            <div class="mp-rules-summary" id="lobbyRulesSummary">
+              <strong>How the match starts:</strong> Both players play Rock-Paper-Scissors to decide who plays <strong>X</strong> first, then take turns answering <em id="rulesTopicName">Should</em> prompts.
             </div>
 
             <div class="mp-lobby-actions">
@@ -390,12 +405,30 @@
       : "https://mrsheyhaki-multiplayer.onrender.com";
     var HANDS = ["rock", "paper", "scissors"];
     var ICON = { rock: "✊", paper: "✋", scissors: "✌️" };
+    var TOPIC_META = {
+      "should": { title: "Should", subtitle: "Grammar Duel · 2 players · Answer Should questions to place your mark" },
+      "present-continuous-vs-simple-present": { title: "Present Continuous vs Simple Present", subtitle: "Grammar Duel · 2 players · Compare tenses to place your mark" },
+      "simple-present": { title: "Simple Present", subtitle: "Vocabulary & Questions · 2 players · Answer Do you...? prompts to place your mark" },
+      "would-you": { title: "Would You", subtitle: "Grammar & Reasons · 2 players · Would you like to...? & Why to place your mark" }
+    };
+    var urlTopic = (new URLSearchParams(location.search).get("topic") || "").trim();
+    var selectedTopic = TOPIC_META[urlTopic] ? urlTopic : "should";
 
     var $ = function (id) { return document.getElementById(id); };
     var socket = null, accessToken = null, myId = null;
     var room = null, game = null;
     var myHand = null, lastRpsRound = -1;
     var prevBoard = null, prevTurnKey = null, prevPhase = null, prevResult = null, shownEnd = false;
+
+    function syncTopicHeader(topicId) {
+      var id = TOPIC_META[topicId] ? topicId : selectedTopic;
+      var meta = TOPIC_META[id] || TOPIC_META["should"];
+      document.title = meta.title + " · Tic-Tac-Toe | Mr. Sheyhaki";
+      if ($("pageTitle")) $("pageTitle").textContent = meta.title + " · Tic-Tac-Toe";
+      if ($("pageSubtitle")) $("pageSubtitle").textContent = meta.subtitle;
+      if ($("rulesTopicName")) $("rulesTopicName").textContent = meta.title;
+    }
+    syncTopicHeader(selectedTopic);
 
     /* ================= sound effects ================= */
     var ctx = null, muted = false;
@@ -636,6 +669,13 @@
     /* ================= room state ================= */
     function applyRoom(r) {
       room = r;
+      if (r.tttTopic && TOPIC_META[r.tttTopic]) {
+        selectedTopic = r.tttTopic;
+      }
+      if (r.game && r.game.topic && TOPIC_META[r.game.topic]) {
+        selectedTopic = r.game.topic;
+      }
+      syncTopicHeader(selectedTopic);
       if (r.status === "lobby" || !r.game || r.game.type !== "tictactoe-should") {
         if (r.status === "lobby") { renderLobby(); show("lobby"); }
         else { show("home"); }
@@ -652,6 +692,25 @@
       $("lobbyCode").textContent = room.code;
       $("inviteLink").value = inviteUrl(room.code);
       $("playerCount").textContent = room.players.length + " / 2";
+
+      var topics = room.tttTopics || Object.keys(TOPIC_META).map(function (k) { return { id: k, title: TOPIC_META[k].title }; });
+      var activeTopic = room.tttTopic || selectedTopic;
+      var topicBox = $("lobbyTopicList");
+      if (topicBox) {
+        topicBox.innerHTML = topics.map(function (t) {
+          var on = t.id === activeTopic;
+          return '<button type="button" class="ttt-topic-pill' + (on ? " is-on" : "") + '" data-ttt-topic="' + esc(t.id) + '"' + (isHost() ? "" : " disabled") + ">" + esc(t.title) + "</button>";
+        }).join("");
+        topicBox.querySelectorAll("[data-ttt-topic]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!isHost()) return;
+            sfx("tap");
+            socket.emit("ttt:setTopic", { topic: btn.getAttribute("data-ttt-topic") }, function (res) {
+              if (res && res.ok === false) setStatus($("lobbyStatus"), res.error, "error");
+            });
+          });
+        });
+      }
 
       var rows = room.players.map(function (p, idx) {
         var name = p.displayName || p.username || "Player";
@@ -806,15 +865,17 @@
     function renderQuestion(t, iAnswer) {
       var q = t.question;
       if (!q) { $("qcard").innerHTML = ""; return; }
-      var head = '<div class="qmeta"><span>' + (q.type === "choice" ? "Yes or no" : "Put the words in order") + "</span><span>" + q.number + " / " + q.total + "</span></div>";
+      var metaTitle = q.metaLabel || (q.type === "choice" ? "Yes or no" : "Put the words in order");
+      var head = '<div class="qmeta"><span>' + esc(metaTitle) + "</span><span>" + q.number + " / " + q.total + "</span></div>";
       if (t.stage === "answer" && !iAnswer) {
         head += '<div class="waiting-banner">' + esc(label(t.activeId)) + " is answering…</div>";
       }
 
       if (q.type === "choice") {
-        var subj = '<div class="subject">A: ' + esc(q.subject) + (q.note ? ' <span class="hint">(' + esc(q.note) + ")</span>" : "") + "</div>";
+        var prefix = q.subjectPrefix != null ? q.subjectPrefix : "A: ";
+        var subj = q.subject ? ('<div class="subject">' + esc(prefix) + esc(q.subject) + (q.note ? ' <span class="hint">(' + esc(q.note) + ")</span>" : "") + "</div>") : "";
         var qline = '<div class="qline">' + esc(q.q) + "</div>";
-        var hint = '<div class="hint">Hint: ' + esc(q.hint) + "</div>";
+        var hint = q.hint ? '<div class="hint">Hint: ' + esc(q.hint) + "</div>" : "";
         var answerRow = "";
         if (t.stage === "answer" && iAnswer) {
           answerRow = '<div class="answers">' + q.options.map(function (o, i) {
@@ -830,9 +891,11 @@
           b.addEventListener("click", function () { sfx("tap"); socket.emit("ttt:answer", { choice: Number(b.getAttribute("data-choice")) }, onAck); });
         });
       } else {
-        var bLine = '<div class="reveal-line">B: ' + esc(q.b) + "</div>";
+        var bPrefix = q.bPrefix != null ? q.bPrefix : "B: ";
+        var bLine = q.b ? '<div class="reveal-line">' + esc(bPrefix) + esc(q.b) + "</div>" : "";
+        var promptHint = q.promptHint || "Answer the question by putting the words in order.";
         var builder = t.stage === "answer" ? orderBuilder(q, t, iAnswer) : "";
-        $("qcard").innerHTML = head + '<div class="hint">Answer the question by putting the words in order.</div>' + bLine + builder + resultLine(t);
+        $("qcard").innerHTML = head + '<div class="hint">' + esc(promptHint) + "</div>" + bLine + builder + resultLine(t);
         if (iAnswer) wireOrder(q);
       }
     }
@@ -944,7 +1007,7 @@
           return;
         }
         setStatus($("homeStatus"), "Creating lobby…");
-        sendRoomAction("room:create", { gameType: "tictactoe-should" }, $("homeStatus"));
+        sendRoomAction("room:create", { gameType: "tictactoe-should", topic: selectedTopic }, $("homeStatus"));
       });
       $("btnJoin").addEventListener("click", function () {
         var code = ($("joinCode").value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -969,7 +1032,7 @@
       });
       $("btnStart").addEventListener("click", function () {
         sfx("tap");
-        socket.emit("ttt:start", {}, function (res) { if (res && res.ok === false) setStatus($("lobbyStatus"), res.error, "error"); });
+        socket.emit("ttt:start", { topic: (room && room.tttTopic) || selectedTopic }, function (res) { if (res && res.ok === false) setStatus($("lobbyStatus"), res.error, "error"); });
       });
       $("btnLeaveLobby").addEventListener("click", leave);
       $("gameFoot").addEventListener("click", function (ev) {

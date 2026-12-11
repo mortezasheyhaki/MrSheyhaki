@@ -36,6 +36,9 @@ import {
 } from "../games/snakesLadders.js";
 import { TOPICS, normalizeTopicId } from "../games/slQuestions.js";
 import {
+  TTT_TOPICS,
+  TTT_TOPIC_LIST,
+  normalizeTttTopicId,
   createTttShouldState,
   publicTttState,
   submitRps as tttSubmitRps,
@@ -99,6 +102,9 @@ function publicRoom(room) {
     slTopicTitle: TOPICS[normalizeTopicId(room.slTopic)].title,
     qpTopic: normalizeQpTopicId(room.qpTopic),
     qpTopicTitle: QP_TOPICS[normalizeQpTopicId(room.qpTopic)].title,
+    tttTopic: normalizeTttTopicId(room.tttTopic),
+    tttTopicTitle: TTT_TOPICS[normalizeTttTopicId(room.tttTopic)].title,
+    tttTopics: TTT_TOPIC_LIST,
     familySettings: room.familySettings || { timeLimit: FW_DEFAULT_SECONDS, gameType: "family-words" },
     familyGames: FAMILY_GAME_CHOICES,
   };
@@ -366,6 +372,15 @@ export const roomManager = {
     if (room.hostId !== playerId) return { ok: false, error: "Only host can choose the topic" };
     if (room.status !== "lobby") return { ok: false, error: "Game already started" };
     room.qpTopic = normalizeQpTopicId(topic);
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  setTttTopic(playerId, topic) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only host can choose the topic" };
+    if (room.status !== "lobby") return { ok: false, error: "Game already started" };
+    room.tttTopic = normalizeTttTopicId(topic);
     return { ok: true, room: publicRoom(room) };
   },
 
@@ -675,7 +690,7 @@ export const roomManager = {
 
   // ─── Tic-Tac-Toe (Should) ───────────────────────────────────────
 
-  tttStart(playerId) {
+  tttStart(playerId, topic) {
     const room = findRoomByPlayerId(playerId);
     if (!room) return { ok: false, error: "Not in a room" };
     if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the game" };
@@ -683,7 +698,9 @@ export const roomManager = {
     if (room.players.length !== 2) return { ok: false, error: "You need 2 players to start." };
 
     const ids = room.players.map((p) => p.id);
-    room.game = createTttShouldState(ids);
+    const topicId = normalizeTttTopicId(topic || room.tttTopic);
+    room.tttTopic = topicId;
+    room.game = createTttShouldState(ids, topicId);
     room.gameType = "tictactoe-should";
     room.maxPlayers = 2;
     room.status = "playing";
@@ -755,7 +772,9 @@ export const roomManager = {
     if (room.players.length !== 2) return { ok: false, error: "Need 2 players for a rematch" };
 
     const ids = room.players.map((p) => p.id);
-    room.game = createTttShouldState(ids);
+    const topicId = normalizeTttTopicId(room.tttTopic);
+    room.tttTopic = topicId;
+    room.game = createTttShouldState(ids, topicId);
     room.gameType = "tictactoe-should";
     room.status = "playing";
     return { ok: true, room: publicRoom(room) };

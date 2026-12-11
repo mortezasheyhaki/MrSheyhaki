@@ -110,6 +110,9 @@ export function attachSocket(io) {
         if (payload?.gameType === "question-pickup") {
           const qtp = roomManager.setQpTopic(player.id, payload.topic);
           if (qtp.ok) result.room = qtp.room;
+        } else if (payload?.gameType === "tictactoe-should") {
+          const ttp = roomManager.setTttTopic(player.id, payload.topic);
+          if (ttp.ok) result.room = ttp.room;
         } else {
           const tp = roomManager.setSlTopic(player.id, payload.topic);
           if (tp.ok) result.room = tp.room;
@@ -622,10 +625,21 @@ socket.on("game:start", (payload, ack) => {
       if (result.everyoneAnswered) scheduleFamilyNext(io, result.roomCode, 1200);
     });
 
-    // ── Tic-Tac-Toe (Should) ───────────────────────────────────────
+    // ── Tic-Tac-Toe ────────────────────────────────────────────────
 
-    socket.on("ttt:start", (_payload, ack) => {
-      const result = roomManager.tttStart(player.id);
+    socket.on("ttt:setTopic", (payload, ack) => {
+      const result = roomManager.setTttTopic(player.id, payload?.topic);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("ttt:start", (payload, ack) => {
+      const result = roomManager.tttStart(player.id, payload?.topic);
       if (!result.ok) {
         socket.emit("room:error", { error: result.error });
         if (typeof ack === "function") ack(result);
@@ -633,7 +647,7 @@ socket.on("game:start", (payload, ack) => {
       }
       clearTttTimer(result.room.code);
       emitRoom(io, result.room);
-      console.log(`[game] ${brief} started Tic-Tac-Toe (Should) in ${result.room.code}`);
+      console.log(`[game] ${brief} started Tic-Tac-Toe (${result.room.tttTopic}) in ${result.room.code}`);
       if (typeof ack === "function") ack(result);
     });
 

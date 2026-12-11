@@ -169,6 +169,611 @@ const ORDER_QUESTIONS = [
   },
 ];
 
+const PC_VS_SP_QUESTIONS = [
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Situation: ",
+    subject: "I can't talk right now.",
+    note: "happening now",
+    q: "Because I ______ lunch at the moment.",
+    hint: "happening right now",
+    options: ["am having", "have"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Routine: ",
+    subject: "Every Wednesday after school.",
+    note: "habit",
+    q: "Which sentence is correct?",
+    hint: "weekly routine",
+    options: [
+      "I usually play football after school on Wednesdays.",
+      "I'm usually playing football after school on Wednesdays.",
+    ],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Time words: ",
+    subject: "always · never · now",
+    note: "grammar rule",
+    q: "Which word is NOT used with the Simple Present?",
+    hint: "right now",
+    options: ["now", "always"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Time words: ",
+    subject: "Today · Sometimes · Now",
+    note: "grammar rule",
+    q: "Which word is NOT used with the Present Continuous?",
+    hint: "frequency",
+    options: ["Today", "Sometimes"],
+    correct: 1,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Compare: ",
+    subject: "Routine vs. today",
+    note: "contrast",
+    q: "I usually ______ jeans, but today I ______ a suit.",
+    hint: "usually vs. today",
+    options: ["wear / am wearing", "am wearing / wear"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Fix the mistake: ",
+    subject: "I'm not knowing how to cook.",
+    note: "stative verb",
+    q: "Choose the correct sentence:",
+    hint: "'know' is not continuous",
+    options: ["I don't know how to cook.", "I'm not know how to cook."],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Fix the mistake: ",
+    subject: "Sarah and Michael watching a film.",
+    note: "plural subject",
+    q: "Choose the correct sentence:",
+    hint: "Sarah and Michael = they",
+    options: ["Sarah and Michael are watching a film.", "Sarah and Michael is watching a film."],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Fact: ",
+    subject: "Lilly hates cake, except today.",
+    note: "contrast",
+    q: "Lilly doesn't usually eat cake, but today she ______ chocolate cake.",
+    hint: "today = now",
+    options: ["is eating", "eats"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Fix the mistake: ",
+    subject: "Who are George live with?",
+    note: "question",
+    q: "Choose the correct question:",
+    hint: "George = he",
+    options: ["Who does George live with?", "Who is George live with?"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Context: ",
+    subject: "Look! Listen! Right now!",
+    note: "now",
+    q: "Emma and Jack ______ for their exam at the moment.",
+    hint: "happening now",
+    options: ["are studying", "study"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Permanent vs. Temporary: ",
+    subject: "I live in a small city in France.",
+    note: "meaning",
+    q: "Why does this sentence use Simple Present?",
+    hint: "always true",
+    options: ["It's a permanent fact / routine.", "It's happening only right now."],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Present Continuous vs Simple Present",
+    subjectPrefix: "Finish the sentence: ",
+    subject: "I'm not in the office today because...",
+    note: "temporary",
+    q: "Choose the best ending:",
+    hint: "today",
+    options: ["... I'm visiting my aunt.", "... I visiting my aunt."],
+    correct: 0,
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Order the question about right now.",
+    bPrefix: "B: ",
+    b: "I'm doing my homework right now.",
+    words: ["What", "are", "you", "doing", "now?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Order the daily routine question.",
+    bPrefix: "B: ",
+    b: "She goes to school near downtown.",
+    words: ["Where", "does", "Lana", "go", "daily?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Order the Present Continuous sentence.",
+    bPrefix: "Context: ",
+    b: "Look! The children are in the kitchen.",
+    words: ["They", "are", "making", "dinner", "now."],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Order the Present Continuous question.",
+    bPrefix: "B: ",
+    b: "They are going to the library.",
+    words: ["Where", "are", "your", "friends", "going?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Order the Simple Present negative sentence.",
+    bPrefix: "Context: ",
+    b: "A daily habit",
+    words: ["I", "don't", "watch", "TV", "daily."],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Order the Present Continuous contrast sentence.",
+    bPrefix: "Context: ",
+    b: "Today is different from normal.",
+    words: ["She", "is", "wearing", "jeans", "today."],
+  },
+];
+
+const SIMPLE_PRESENT_QUESTIONS = [
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ in a small apartment?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "place to stay",
+    options: ["live", "drink"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ tea in the evening?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "tea or coffee",
+    options: ["eat", "drink"],
+    correct: 1,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ fruit every day?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "healthy food",
+    options: ["eat", "listen"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ to rock or pop music?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "with headphones",
+    options: ["watch", "listen"],
+    correct: 1,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ English and Spanish?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "languages",
+    options: ["speak", "need"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ breakfast with your family?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "meals / pets / things",
+    options: ["have", "work"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ shows on Netflix or YouTube videos?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "screen / TV",
+    options: ["read", "watch"],
+    correct: 1,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ the news or magazines?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "newspapers / books",
+    options: ["read", "eat"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ to a gym or English class?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "travel to a place",
+    options: ["go", "like"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Verb phrases",
+    subjectPrefix: "Question: ",
+    subject: "Do you ______ a new phone or new clothes?",
+    note: "5.13 vocab",
+    q: "Choose the right verb:",
+    hint: "something necessary",
+    options: ["need", "listen"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Questions",
+    subjectPrefix: "Complete: ",
+    subject: "______ your sister work in a bank?",
+    note: "she",
+    q: "Choose Do or Does:",
+    hint: "your sister = she",
+    options: ["Does", "Do"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Simple Present · Negatives",
+    subjectPrefix: "Complete: ",
+    subject: "I ______ study on Saturday afternoons.",
+    note: "negative",
+    q: "Choose don't or doesn't:",
+    hint: "subject = I",
+    options: ["don't", "doesn't"],
+    correct: 0,
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Make a 'Do you...?' question.",
+    bPrefix: "B: ",
+    b: "Yes, I live in a small apartment.",
+    words: ["Do", "you", "live", "near", "here?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Make a 'Do you...?' question.",
+    bPrefix: "B: ",
+    b: "Yes, I drink coffee in the morning.",
+    words: ["Do", "you", "drink", "coffee", "daily?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Make a 'Do you...?' question.",
+    bPrefix: "B: ",
+    b: "Yes, I speak three languages.",
+    words: ["Do", "you", "speak", "three", "languages?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Make a 'Do you...?' question.",
+    bPrefix: "B: ",
+    b: "No, I don't work on weekends.",
+    words: ["Do", "you", "work", "on", "weekends?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Make a 'Do you...?' question.",
+    bPrefix: "B: ",
+    b: "Yes, I have a blue car.",
+    words: ["Do", "you", "have", "a", "car?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Make a 'Do you...?' question.",
+    bPrefix: "B: ",
+    b: "Yes, I watch shows on Netflix.",
+    words: ["Do", "you", "watch", "Netflix", "shows?"],
+  },
+];
+
+const WOULD_YOU_QUESTIONS = [
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to travel around the world?",
+    note: "Why?",
+    q: "Choose the natural answer with a reason:",
+    hint: "travel around the world",
+    options: [
+      "Yes, I'd love to because I love seeing new countries.",
+      "Yes, I am travel because I like.",
+    ],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to play in a rock band?",
+    note: "Why / Why not?",
+    q: "Choose the correct negative reply:",
+    hint: "I wouldn't...",
+    options: [
+      "No, I wouldn't, because I can't play an instrument.",
+      "No, I don't would, because music.",
+    ],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to write a book?",
+    note: "grammar",
+    q: "Complete: ______ you like to write a book? Why?",
+    hint: "polite question",
+    options: ["Would", "Are"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like ______ in a movie?",
+    note: "Why or why not?",
+    q: "Choose the right verb form:",
+    hint: "like + to + verb",
+    options: ["to be", "being"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to work in a restaurant? Why not?",
+    note: "reason",
+    q: "Choose the best reason for 'No, I wouldn't':",
+    hint: "Why not?",
+    options: [
+      "Because the work is too fast and stressful.",
+      "Because I love eating fast food.",
+    ],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to have a big, fast car?",
+    note: "Why / Why not?",
+    q: "Choose the correct answer + reason:",
+    hint: "Why?",
+    options: [
+      "Yes, I would, because driving fast is exciting!",
+      "Yes, I like, so I wouldn't.",
+    ],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to go to painting classes?",
+    note: "follow-up",
+    q: "After your partner answers Yes or No, what do you ask?",
+    hint: "ask for a reason",
+    options: ["Why? / Why not?", "Where do you live?"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to learn to play a musical instrument?",
+    note: "Why?",
+    q: "Yes, I would love to ______ I really enjoy music.",
+    hint: "connector for reasons",
+    options: ["because", "but"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to be a journalist?",
+    note: "Why?",
+    q: "Choose the matching reason:",
+    hint: "journalist job",
+    options: [
+      "Yes, because I like interviewing people and writing news.",
+      "Yes, because I hate reading articles.",
+    ],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to meet a famous person? Why?",
+    note: "short answer",
+    q: "B: Yes, ______! Because I want a selfie with them.",
+    hint: "short reply",
+    options: ["I would", "I do"],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to play soccer for the New England Revolution?",
+    note: "Why?",
+    q: "Choose the right answer:",
+    hint: "soccer team",
+    options: [
+      "Yes, I would! Because soccer is my favorite sport.",
+      "No, I would, because I love soccer.",
+    ],
+    correct: 0,
+  },
+  {
+    type: "choice",
+    metaLabel: "Would you like to...? & Why",
+    subjectPrefix: "A: ",
+    subject: "Would you like to work for a computer company or take cooking lessons?",
+    note: "grammar",
+    q: "Would you like ______ Chinese or live in a different country?",
+    hint: "to + base verb",
+    options: ["to learn", "learning"],
+    correct: 0,
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Build the 'Would you like to...?' question.",
+    bPrefix: "Follow-up: ",
+    b: "Yes, I would! Because I want to see the world.",
+    words: ["Would", "you", "like", "to", "travel?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Build the 'Would you like to...?' question.",
+    bPrefix: "Follow-up: ",
+    b: "Why? Because I love reading and stories!",
+    words: ["Would", "you", "write", "a", "book?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Build the 'Would you like to...?' question.",
+    bPrefix: "Follow-up: ",
+    b: "Yes, I would love to learn Chinese!",
+    words: ["Would", "you", "like", "to", "learn?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Build the 'Would you like to...?' question.",
+    bPrefix: "Follow-up: ",
+    b: "No, I wouldn't! Why not? It looks difficult.",
+    words: ["Would", "you", "be", "a", "journalist?"],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Put the 'Why?' reason answer in order.",
+    bPrefix: "Question: ",
+    b: "Would you like to take cooking lessons? Why?",
+    words: ["Yes,", "because", "I", "love", "cooking."],
+  },
+  {
+    type: "order",
+    metaLabel: "Put the words in order",
+    promptHint: "Put the 'Why not?' reason answer in order.",
+    bPrefix: "Question: ",
+    b: "Would you like to live in a different country? Why not?",
+    words: ["No,", "because", "I", "miss", "home."],
+  },
+];
+
+export const TTT_DEFAULT_TOPIC = "should";
+
+export const TTT_TOPICS = {
+  should: {
+    id: "should",
+    title: "Should",
+    questions: [...CHOICE_QUESTIONS, ...ORDER_QUESTIONS],
+  },
+  "present-continuous-vs-simple-present": {
+    id: "present-continuous-vs-simple-present",
+    title: "Present Continuous vs Simple Present",
+    questions: PC_VS_SP_QUESTIONS,
+  },
+  "simple-present": {
+    id: "simple-present",
+    title: "Simple Present",
+    questions: SIMPLE_PRESENT_QUESTIONS,
+  },
+  "would-you": {
+    id: "would-you",
+    title: "Would You",
+    questions: WOULD_YOU_QUESTIONS,
+  },
+};
+
+export const TTT_TOPIC_LIST = Object.values(TTT_TOPICS).map((t) => ({
+  id: t.id,
+  title: t.title,
+  count: t.questions.length,
+}));
+
+export function normalizeTttTopicId(topic) {
+  return topic && TTT_TOPICS[topic] ? topic : TTT_DEFAULT_TOPIC;
+}
+
 function shuffle(arr) {
   const copy = arr.slice();
   for (let i = copy.length - 1; i > 0; i--) {
@@ -182,6 +787,8 @@ function buildQuestion(raw) {
   if (raw.type === "choice") {
     return {
       type: "choice",
+      metaLabel: raw.metaLabel || null,
+      subjectPrefix: raw.subjectPrefix != null ? raw.subjectPrefix : "A: ",
       subject: raw.subject,
       note: raw.note || "",
       q: raw.q,
@@ -199,6 +806,9 @@ function buildQuestion(raw) {
   const answerText = raw.words.join(" ");
   return {
     type: "order",
+    metaLabel: raw.metaLabel || null,
+    promptHint: raw.promptHint || null,
+    bPrefix: raw.bPrefix != null ? raw.bPrefix : "B: ",
     b: raw.b,
     chips,
     answerText,
@@ -206,9 +816,9 @@ function buildQuestion(raw) {
   };
 }
 
-function createDeck() {
-  const combined = [...CHOICE_QUESTIONS, ...ORDER_QUESTIONS];
-  return shuffle(combined).map(buildQuestion);
+function createDeck(topicId) {
+  const bank = TTT_TOPICS[normalizeTttTopicId(topicId)].questions;
+  return shuffle(bank).map(buildQuestion);
 }
 
 function publicQuestion(q, number, total) {
@@ -218,6 +828,8 @@ function publicQuestion(q, number, total) {
       type: "choice",
       number,
       total,
+      metaLabel: q.metaLabel || null,
+      subjectPrefix: q.subjectPrefix != null ? q.subjectPrefix : "A: ",
       subject: q.subject,
       note: q.note,
       q: q.q,
@@ -229,18 +841,25 @@ function publicQuestion(q, number, total) {
     type: "order",
     number,
     total,
+    metaLabel: q.metaLabel || null,
+    promptHint: q.promptHint || null,
+    bPrefix: q.bPrefix != null ? q.bPrefix : "B: ",
     b: q.b,
     chips: q.chips,
   };
 }
 
-export function createTttShouldState(playerIds) {
+export function createTttShouldState(playerIds, topic = TTT_DEFAULT_TOPIC) {
   if (!Array.isArray(playerIds) || playerIds.length !== 2) {
     throw new Error("Tic-Tac-Toe needs exactly 2 players");
   }
-  const deck = createDeck();
+  const topicId = normalizeTttTopicId(topic);
+  const meta = TTT_TOPICS[topicId];
+  const deck = createDeck(topicId);
   return {
     type: "tictactoe-should",
+    topic: topicId,
+    topicTitle: meta.title,
     playerIds: playerIds.slice(0, 2),
     phase: "rps", // rps | turn | over
     symbols: {}, // playerId -> "X" | "O"
@@ -283,8 +902,11 @@ export function publicTttState(game) {
     };
   }
 
+  const topicId = normalizeTttTopicId(game.topic);
   return {
     type: game.type,
+    topic: topicId,
+    topicTitle: game.topicTitle || TTT_TOPICS[topicId].title,
     phase: game.phase,
     symbols: { ...game.symbols },
     xId: game.xId,
@@ -354,7 +976,7 @@ export function submitRps(game, playerId, choice) {
 
 function getNextQuestion(game) {
   if (game.qIndex >= game.deck.length) {
-    game.deck = createDeck();
+    game.deck = createDeck(game.topic);
     game.qIndex = 0;
   }
   const q = game.deck[game.qIndex];
