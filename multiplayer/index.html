@@ -405,7 +405,14 @@
       --stage-bg-a: #fef3c7;
       --stage-bg-b: #ccfbf1;
       --stage-card-bg: #ffffff;
-      --stage-card-border: rgba(217, 119, 6, 0.22);
+      --stage-card-border: rgba(13, 148, 136, 0.42);
+      --wb-tile-text: #0f766e;
+      --wb-hi-bg: #fde68a;
+      --wb-hi-stroke: #d97706;
+      --wb-hi-text: #92400e;
+      --wb-goal-bg: #ccfbf1;
+      --wb-goal-stroke: #0d9488;
+      --wb-goal-text: #0f766e;
     }
     html[data-theme="dark"] .mp-game-card.accent-amber {
       --card-ink: #fbbf24;
@@ -413,6 +420,15 @@
       --card-border: rgba(251, 191, 36, 0.4);
       --stage-bg-a: #2a1f08;
       --stage-bg-b: #0b2e2c;
+      --stage-card-bg: #0f292e;
+      --stage-card-border: rgba(45, 212, 191, 0.42);
+      --wb-tile-text: #5eead4;
+      --wb-hi-bg: #78350f;
+      --wb-hi-stroke: #fbbf24;
+      --wb-hi-text: #fef3c7;
+      --wb-goal-bg: #134e4a;
+      --wb-goal-stroke: #2dd4bf;
+      --wb-goal-text: #ccfbf1;
     }
 
     .mp-game-card.accent-violet {
@@ -644,6 +660,68 @@
     .mp-mm-tile-b { transform-box: fill-box; transform-origin: center; animation: mpMmPulse2 4.2s ease-out infinite; }
     .mp-mm-bar { transform-box: fill-box; transform-origin: left center; animation: mpMmBarFill 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
 
+    /* 5. Word Bridge Animations */
+    @keyframes mpWbArcFlow {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -32; }
+    }
+    @keyframes mpWbArcLeft {
+      0%, 8% { stroke-dashoffset: 120; opacity: 0.25; }
+      24%, 86% { stroke-dashoffset: 0; opacity: 1; }
+      95%, 100% { stroke-dashoffset: 0; opacity: 0.25; }
+    }
+    @keyframes mpWbArcRight {
+      0%, 38% { stroke-dashoffset: 120; opacity: 0.25; }
+      56%, 86% { stroke-dashoffset: 0; opacity: 1; }
+      95%, 100% { stroke-dashoffset: 0; opacity: 0.25; }
+    }
+    @keyframes mpWbStartBounce {
+      0%, 100% { transform: translateY(0); }
+      12% { transform: translateY(-4px) scale(1.06); }
+      24% { transform: translateY(0) scale(1); }
+    }
+    @keyframes mpWbMidStep {
+      0%, 16% { opacity: 0.28; transform: translateY(8px) scale(0.92); }
+      28%, 84% { opacity: 1; transform: translateY(0) scale(1); }
+      94%, 100% { opacity: 0.28; transform: translateY(8px) scale(0.92); }
+    }
+    @keyframes mpWbMidFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes mpWbGoalPop {
+      0%, 48% { transform: scale(1); }
+      58% { transform: scale(1.08) translateY(-3px); }
+      68%, 100% { transform: scale(1); }
+    }
+    @keyframes mpWbSparkHop {
+      0%, 6% { transform: translate(0px, 0px) scale(0.7); opacity: 0; }
+      12% { transform: translate(0px, 0px) scale(1.1); opacity: 1; }
+      28% { transform: translate(104px, -32px) scale(1); opacity: 1; }
+      44% { transform: translate(172px, -32px) scale(1.08); opacity: 1; }
+      58% { transform: translate(278px, 0px) scale(1.2); opacity: 1; }
+      72%, 100% { transform: translate(278px, 0px) scale(0.4); opacity: 0; }
+    }
+    @keyframes mpWbStarBurst {
+      0%, 52%, 84%, 100% { opacity: 0; transform: scale(0.5) rotate(-15deg); }
+      60%, 74% { opacity: 1; transform: scale(1.1) rotate(8deg); }
+    }
+    @keyframes mpWbWaveSlide {
+      0%, 100% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+    }
+
+    .mp-wb-arc-flow { stroke-dasharray: 6 10; animation: mpWbArcFlow 1.8s linear infinite; }
+    .mp-wb-arc-left { stroke-dasharray: 120; animation: mpWbArcLeft 4.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .mp-wb-arc-right { stroke-dasharray: 120; animation: mpWbArcRight 4.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .mp-wb-start-hi { transform-box: fill-box; transform-origin: center; animation: mpWbStartBounce 4.4s ease-out infinite; }
+    .mp-wb-mid-group { transform-box: fill-box; transform-origin: center; animation: mpWbMidStep 4.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .mp-wb-mid-float { transform-box: fill-box; transform-origin: center; animation: mpWbMidFloat 2.8s ease-in-out infinite; }
+    .mp-wb-goal-hi { transform-box: fill-box; transform-origin: center; animation: mpWbGoalPop 4.4s ease-out infinite; }
+    .mp-wb-spark { transform-box: fill-box; transform-origin: center; animation: mpWbSparkHop 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .mp-wb-star { transform-box: fill-box; transform-origin: center; animation: mpWbStarBurst 4.4s ease-out infinite; }
+    .mp-wb-wave { animation: mpWbWaveSlide 3.6s ease-in-out infinite; }
+
     /* Card Content Area */
     .mp-game-content {
       display: flex;
@@ -742,12 +820,31 @@
       .mp-mm-beam-2,
       .mp-mm-tile-a,
       .mp-mm-tile-b,
-      .mp-mm-bar {
+      .mp-mm-bar,
+      .mp-wb-arc-flow,
+      .mp-wb-arc-left,
+      .mp-wb-arc-right,
+      .mp-wb-start-hi,
+      .mp-wb-mid-group,
+      .mp-wb-mid-float,
+      .mp-wb-goal-hi,
+      .mp-wb-spark,
+      .mp-wb-star,
+      .mp-wb-wave {
         animation: none !important;
       }
-      .mp-ttt-win {
+      .mp-ttt-win,
+      .mp-wb-arc-left,
+      .mp-wb-arc-right {
         stroke-dashoffset: 0 !important;
         opacity: 1 !important;
+      }
+      .mp-wb-mid-group {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .mp-wb-spark {
+        opacity: 0 !important;
       }
     }
 
@@ -1129,28 +1226,86 @@
         <a class="mp-game-card accent-amber" href="/multiplayer/word-bridge/" data-game="word-bridge" data-offline="false" data-base="/multiplayer/word-bridge/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
-            <!-- Start word tiles -->
-            <g>
-              <rect x="34" y="50" width="38" height="46" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
-              <rect x="78" y="50" width="38" height="46" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
-              <rect x="122" y="50" width="38" height="46" rx="10" fill="var(--stage-card-bg, #fff)" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
-              <rect x="166" y="50" width="38" height="46" rx="10" fill="#fde68a" stroke="#d97706" stroke-width="2" />
+            <defs>
+              <linearGradient id="mpWbBridgeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#0d9488" />
+                <stop offset="50%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#059669" />
+              </linearGradient>
+            </defs>
+
+            <!-- Soft decorative water ripples under the bridge -->
+            <g class="mp-wb-wave" opacity="0.35">
+              <path d="M 152 138 Q 170 133 188 138 T 224 138" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M 164 146 Q 180 142 196 146 T 218 146" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" opacity="0.7" />
             </g>
-            <!-- Bridge arc -->
-            <path d="M 196 40 Q 236 4 276 40" fill="none" stroke="#0d9488" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 7" />
-            <!-- Goal word tiles -->
+
+            <!-- Flowing guide bridge arc -->
+            <path d="M 67 90 Q 207 0 347 90" fill="none" stroke="url(#mpWbBridgeGrad)" stroke-width="3" stroke-linecap="round" opacity="0.2" />
+            <path class="mp-wb-arc-flow" d="M 67 90 Q 207 0 347 90" fill="none" stroke="url(#mpWbBridgeGrad)" stroke-width="3" stroke-linecap="round" opacity="0.45" />
+
+            <!-- Sequential active bridge arcs (WORD -> WARD -> WARM) -->
+            <path class="mp-wb-arc-left" d="M 67 90 Q 90 42 124 42" fill="none" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round" />
+            <path class="mp-wb-arc-right" d="M 256 42 Q 308 42 347 90" fill="none" stroke="#0d9488" stroke-width="3.6" stroke-linecap="round" />
+
+            <!-- Start word tiles: W O R D -->
             <g>
-              <rect x="222" y="90" width="38" height="46" rx="10" fill="#ffffff" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
-              <rect x="266" y="90" width="38" height="46" rx="10" fill="#ffffff" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
-              <rect x="310" y="90" width="38" height="46" rx="10" fill="#ffffff" stroke="rgba(13,148,136,0.45)" stroke-width="2" />
+              <rect x="18" y="90" width="30" height="38" rx="8" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
+              <text x="33" y="116" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-tile-text)">W</text>
+
+              <g class="mp-wb-start-hi">
+                <rect x="52" y="90" width="30" height="38" rx="8" fill="var(--wb-hi-bg)" stroke="var(--wb-hi-stroke)" stroke-width="2.2" />
+                <text x="67" y="116" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-hi-text)">O</text>
+              </g>
+
+              <rect x="86" y="90" width="30" height="38" rx="8" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
+              <text x="101" y="116" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-tile-text)">R</text>
+
+              <rect x="120" y="90" width="30" height="38" rx="8" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
+              <text x="135" y="116" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-tile-text)">D</text>
             </g>
-            <text x="53" y="82" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">S</text>
-            <text x="97" y="82" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">T</text>
-            <text x="141" y="82" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">A</text>
-            <text x="185" y="82" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#92400e">C</text>
-            <text x="241" y="122" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">G</text>
-            <text x="285" y="122" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">O</text>
-            <text x="329" y="122" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#0f766e">D</text>
+
+            <!-- Mid-bridge stepping word: W A R D -->
+            <g class="mp-wb-mid-float">
+              <g class="mp-wb-mid-group">
+                <rect x="124" y="22" width="30" height="38" rx="8" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
+                <text x="139" y="48" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-tile-text)">W</text>
+
+                <rect x="158" y="22" width="30" height="38" rx="8" fill="var(--wb-hi-bg)" stroke="var(--wb-hi-stroke)" stroke-width="2.2" />
+                <text x="173" y="48" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-hi-text)">A</text>
+
+                <rect x="192" y="22" width="30" height="38" rx="8" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
+                <text x="207" y="48" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-tile-text)">R</text>
+
+                <rect x="226" y="22" width="30" height="38" rx="8" fill="var(--wb-hi-bg)" stroke="var(--wb-hi-stroke)" stroke-width="2.2" />
+                <text x="241" y="48" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-hi-text)">D</text>
+              </g>
+            </g>
+
+            <!-- Goal word tiles: W A R M -->
+            <g>
+              <rect x="230" y="90" width="30" height="38" rx="8" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
+              <text x="245" y="116" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-tile-text)">W</text>
+
+              <rect x="264" y="90" width="30" height="38" rx="8" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
+              <text x="279" y="116" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-tile-text)">A</text>
+
+              <rect x="298" y="90" width="30" height="38" rx="8" fill="var(--stage-card-bg)" stroke="var(--stage-card-border)" stroke-width="2" />
+              <text x="313" y="116" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-tile-text)">R</text>
+
+              <g class="mp-wb-goal-hi">
+                <rect x="332" y="90" width="30" height="38" rx="8" fill="var(--wb-goal-bg)" stroke="var(--wb-goal-stroke)" stroke-width="2.2" />
+                <text x="347" y="116" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="var(--wb-goal-text)">M</text>
+              </g>
+            </g>
+
+            <!-- Traveling bridge spark -->
+            <circle class="mp-wb-spark" cx="67" cy="90" r="5.5" fill="#f59e0b" stroke="#ffffff" stroke-width="2" />
+
+            <!-- Goal sparkle when bridge completes -->
+            <g class="mp-wb-star">
+              <path d="M 355 72 L 357.5 78 L 363.5 80.5 L 357.5 83 L 355 89 L 352.5 83 L 346.5 80.5 L 352.5 78 Z" fill="#f59e0b" />
+            </g>
           </svg>
         </div>
 
