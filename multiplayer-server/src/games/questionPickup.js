@@ -1,39 +1,105 @@
 /**
- * Question Pickup — a classroom speaking game for 2 to 4 players.
+ * Question Pickup — a classroom vocabulary & speaking race game for 2 to 4 players.
+ *
+ * Topics:
+ *   - "simple-present-continuous": Simple Present and Present Continuous (19 vocabulary/speaking questions)
+ *   - "simple-present": Simple Present (38 common verb-phrase "Do you...?" vocabulary questions)
  *
  * Each turn the active player draws a card. Question cards are answered out loud
- * or in writing; the group decides. Movement cards move the player one space.
+ * or checked with the AI Assistant. Movement cards move the player one space.
  * Players advance one step for each answered question. First to FINISH_STEPS wins.
- *
- * The server is authoritative for online games. Offline play runs the same rules
- * in the browser (multiplayer/question-pickup/qp-core.js).
  */
 
 export const QP_MIN_PLAYERS = 2;
 export const QP_MAX_PLAYERS = 4;
 export const QP_FINISH_STEPS = 10;
+export const QP_DEFAULT_TOPIC = "simple-present-continuous";
 
-export const QP_QUESTIONS = [
-  { id: 1, text: "Why are you studying English?" },
-  { id: 2, text: "When do you usually do your English homework?" },
-  { id: 3, text: "What color pen are you writing with?" },
-  { id: 4, text: "What time do you start work / school?" },
-  { id: 5, text: "What do you usually have in your bag?" },
-  { id: 6, text: "Who's sitting on your right?" },
-  { id: 7, text: "What do you do in your free time?" },
-  { id: 8, text: "What's the teacher doing now?" },
-  { id: 9, text: "Think of one person in your family. What's he / she doing now?" },
-  { id: 10, text: "What book are you reading right now?" },
-  { id: 11, text: "Do you know anybody who is in college? What are they studying?" },
-  { id: 12, text: "When do you usually go on vacation?" },
-  { id: 13, text: "How do you relax on vacation?" },
-  { id: 14, text: "What do you usually do after work / school?" },
-  { id: 15, text: "What's the person on your left doing now?" },
-  { id: 16, text: "What language are you speaking now?" },
-  { id: 17, text: "What language do you usually speak at home?" },
-  { id: 18, text: "How do you usually go to class?" },
-  { id: 19, text: "What are you wearing?" }
-];
+export const QP_TOPICS = {
+  "simple-present-continuous": {
+    id: "simple-present-continuous",
+    title: "Simple Present and Present Continuous",
+    category: "Vocabulary",
+    questions: [
+      { id: 1, text: "Why are you studying English?" },
+      { id: 2, text: "When do you usually do your English homework?" },
+      { id: 3, text: "What color pen are you writing with?" },
+      { id: 4, text: "What time do you start work / school?" },
+      { id: 5, text: "What do you usually have in your bag?" },
+      { id: 6, text: "Who's sitting on your right?" },
+      { id: 7, text: "What do you do in your free time?" },
+      { id: 8, text: "What's the teacher doing now?" },
+      { id: 9, text: "Think of one person in your family. What's he / she doing now?" },
+      { id: 10, text: "What book are you reading right now?" },
+      { id: 11, text: "Do you know anybody who is in college? What are they studying?" },
+      { id: 12, text: "When do you usually go on vacation?" },
+      { id: 13, text: "How do you relax on vacation?" },
+      { id: 14, text: "What do you usually do after work / school?" },
+      { id: 15, text: "What's the person on your left doing now?" },
+      { id: 16, text: "What language are you speaking now?" },
+      { id: 17, text: "What language do you usually speak at home?" },
+      { id: 18, text: "How do you usually go to class?" },
+      { id: 19, text: "What are you wearing?" }
+    ]
+  },
+  "simple-present": {
+    id: "simple-present",
+    title: "Simple Present",
+    category: "Vocabulary",
+    questions: [
+      { id: 101, text: "Do you live in a small apartment?" },
+      { id: 102, text: "Do you live near here or near downtown?" },
+      { id: 103, text: "Do you like fish?" },
+      { id: 104, text: "Do you like oranges?" },
+      { id: 105, text: "Do you like cats?" },
+      { id: 106, text: "Do you have a dog or a cat?" },
+      { id: 107, text: "Do you have brothers and sisters?" },
+      { id: 108, text: "Do you have a blue car?" },
+      { id: 109, text: "Do you have a tablet?" },
+      { id: 110, text: "Do you have breakfast with your family?" },
+      { id: 111, text: "Do you drink coffee in the morning?" },
+      { id: 112, text: "Do you drink tea in the evening?" },
+      { id: 113, text: "Do you drink orange juice?" },
+      { id: 114, text: "Do you eat fruit every day?" },
+      { id: 115, text: "Do you eat fast food?" },
+      { id: 116, text: "Do you eat Chinese food?" },
+      { id: 117, text: "Do you eat meat or a lot of chocolate?" },
+      { id: 118, text: "Do you listen to rock music?" },
+      { id: 119, text: "Do you listen to pop music or classical music?" },
+      { id: 120, text: "Do you listen to the radio?" },
+      { id: 121, text: "Do you listen to music in your car?" },
+      { id: 122, text: "Do you watch TV in the morning?" },
+      { id: 123, text: "Do you watch shows on Netflix or YouTube videos?" },
+      { id: 124, text: "Do you read the news on your phone?" },
+      { id: 125, text: "Do you read a newspaper or magazines?" },
+      { id: 126, text: "Do you speak three languages?" },
+      { id: 127, text: "Do you speak Chinese?" },
+      { id: 128, text: "Do you speak Spanish or Arabic?" },
+      { id: 129, text: "Do you work on weekends?" },
+      { id: 130, text: "Do you work in a bank or an office?" },
+      { id: 131, text: "Do you study on Saturday afternoons?" },
+      { id: 132, text: "Do you study Spanish or English?" },
+      { id: 133, text: "Do you go to English class on Tuesdays?" },
+      { id: 134, text: "Do you go to a gym or to the movies on weekends?" },
+      { id: 135, text: "Do you need new clothes?" },
+      { id: 136, text: "Do you need a new car?" },
+      { id: 137, text: "Do you want a new phone?" },
+      { id: 138, text: "Do you want a new house or apartment?" }
+    ]
+  }
+};
+
+export const QP_QUESTIONS = QP_TOPICS[QP_DEFAULT_TOPIC].questions;
+
+export function normalizeQpTopicId(topic) {
+  const clean = String(topic || "").trim().toLowerCase();
+  if (clean && Object.prototype.hasOwnProperty.call(QP_TOPICS, clean)) return clean;
+  return QP_DEFAULT_TOPIC;
+}
+
+export function qpTopicQuestions(topic) {
+  return QP_TOPICS[normalizeQpTopicId(topic)].questions;
+}
 
 // Movement cards can come up again for any player.
 export const QP_MOVES = [
@@ -41,11 +107,19 @@ export const QP_MOVES = [
   { id: "back", move: -1, text: "Go back one space." }
 ];
 
-export function qpCardById(id) {
-  return QP_QUESTIONS.find((q) => q.id === id) || QP_MOVES.find((m) => m.id === id) || null;
+export function qpCardById(id, topic) {
+  if (topic) {
+    const q = qpTopicQuestions(topic).find((item) => item.id === id);
+    if (q) return q;
+  }
+  for (const t of Object.values(QP_TOPICS)) {
+    const q = t.questions.find((item) => item.id === id);
+    if (q) return q;
+  }
+  return QP_MOVES.find((m) => m.id === id) || null;
 }
 
-export function createQuestionPickupState(playerIds) {
+export function createQuestionPickupState(playerIds, topic = QP_DEFAULT_TOPIC) {
   if (!playerIds || playerIds.length < QP_MIN_PLAYERS || playerIds.length > QP_MAX_PLAYERS) {
     throw new Error(`Question Pickup needs ${QP_MIN_PLAYERS} to ${QP_MAX_PLAYERS} players`);
   }
@@ -54,6 +128,7 @@ export function createQuestionPickupState(playerIds) {
   playerIds.forEach((id) => { positions[id] = 0; seen[id] = []; });
   return {
     type: "question-pickup",
+    topic: normalizeQpTopicId(topic),
     status: "playing",       // playing | finished
     playerIds: playerIds.slice(0, QP_MAX_PLAYERS),
     turnIndex: 0,
@@ -105,8 +180,9 @@ export function drawCard(game, playerId, playerName = "Player") {
   if (err) return { ok: false, error: err };
   if (game.current) return { ok: false, error: "Finish this question first." };
 
+  const topicQuestions = qpTopicQuestions(game.topic);
   const seen = new Set(game.seen[playerId]);
-  const freeQuestions = QP_QUESTIONS.filter((q) => !seen.has(q.id));
+  const freeQuestions = topicQuestions.filter((q) => !seen.has(q.id));
   // Movement cards are always in the mix, so a player is never stuck with no card.
   const pool = [...freeQuestions, ...QP_MOVES];
   const card = pool[Math.floor(Math.random() * pool.length)];
@@ -139,7 +215,8 @@ export function resolveCard(game, playerId, outcome, playerName = "Player") {
     return { ok: false, error: "No question to answer" };
   }
   const cardId = game.current.cardId;
-  const card = qpCardById(cardId);
+  const topicQuestions = qpTopicQuestions(game.topic);
+  const card = qpCardById(cardId, game.topic);
   if (!["answered", "pass", "skip", "stuck"].includes(outcome)) {
     return { ok: false, error: "Unknown option" };
   }
@@ -160,7 +237,7 @@ export function resolveCard(game, playerId, outcome, playerName = "Player") {
   if (outcome === "skip") {
     pushLog(game, `${playerName} skipped a question.`);
     game.current = null;
-    const left = QP_QUESTIONS.filter((q) => !game.seen[playerId].includes(q.id));
+    const left = topicQuestions.filter((q) => !game.seen[playerId].includes(q.id));
     if (left.length === 0) {
       advanceTurn(game);
       game.message = "No questions left for you, next player.";
@@ -179,11 +256,18 @@ export function resolveCard(game, playerId, outcome, playerName = "Player") {
 /** What every client may see. */
 export function publicQuestionPickupState(game, players) {
   if (!game || game.type !== "question-pickup") return null;
+  const topicId = normalizeQpTopicId(game.topic);
+  const topicMeta = QP_TOPICS[topicId];
+  const topicQuestions = topicMeta.questions;
   const names = {};
   (players || []).forEach((p) => { names[p.id] = p.displayName || p.username || "Player"; });
-  const current = game.current ? qpCardById(game.current.cardId) : null;
+  const current = game.current ? qpCardById(game.current.cardId, topicId) : null;
+  const qIndex = current ? topicQuestions.findIndex((q) => q.id === current.id) : -1;
   return {
     type: game.type,
+    topic: topicId,
+    topicTitle: topicMeta.title,
+    category: topicMeta.category,
     status: game.status,
     playerIds: game.playerIds,
     names,
@@ -192,9 +276,16 @@ export function publicQuestionPickupState(game, players) {
     round: game.round,
     positions: game.positions,
     finishSteps: QP_FINISH_STEPS,
-    current: current && game.current ? { id: current.id, text: current.text, playerId: game.current.playerId } : null,
+    current: current && game.current
+      ? {
+          id: current.id,
+          number: qIndex >= 0 ? qIndex + 1 : null,
+          text: current.text,
+          playerId: game.current.playerId
+        }
+      : null,
     seenCounts: Object.fromEntries(Object.entries(game.seen).map(([k, v]) => [k, v.length])),
-    questionsTotal: QP_QUESTIONS.length,
+    questionsTotal: topicQuestions.length,
     winnerId: game.winnerId,
     log: game.log,
     message: game.message,

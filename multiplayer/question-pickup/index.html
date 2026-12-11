@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Question Pickup · Speaking | Mr. Sheyhaki</title>
-  <meta name="description" content="Classroom speaking game for 2 to 4 players. Draw a question, answer it, and race to the finish. Offline on one device or online with an AI answer check." />
+  <title>Question Pickup · Vocabulary Topics | Mr. Sheyhaki</title>
+  <meta name="description" content="Classroom vocabulary speaking game for 2 to 4 players. Pick Simple Present or Simple Present and Present Continuous, play offline or online, and check answers with the AI Assistant." />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -127,21 +127,40 @@
     .qp-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(109, 40, 217, 0.14); }
     textarea.qp-input { resize: none; min-height: 96px; font-weight: 600; line-height: 1.5; }
 
-    /* ---------- home ---------- */
-    .qp-hero { display: grid; grid-template-columns: 1fr; gap: 18px; }
-    .qp-deck-art { position: relative; height: 150px; margin: 4px 0 2px; }
-    .qp-deck-art span { position: absolute; top: 0; left: 50%; width: 170px; height: 110px; margin-left: -85px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1rem; color: var(--ink-2); padding: 12px; text-align: center; line-height: 1.25; }
-    .qp-deck-art span:nth-child(1) { transform: rotate(-9deg) translateX(-62px) translateY(10px); background: linear-gradient(160deg, #ede9fe, #fce7f3); }
-    .qp-deck-art span:nth-child(2) { transform: rotate(7deg) translateX(58px) translateY(8px); background: linear-gradient(160deg, #fef3c7, #ffedd5); }
-    .qp-deck-art span:nth-child(3) { transform: translateY(-8px); background: linear-gradient(160deg, #ffffff, #f5f3ff); color: var(--brand); border-color: rgba(109,40,217,.25); }
-    .qp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .qp-mode { position: relative; overflow: hidden; text-align: left; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 22px; padding: 20px; display: grid; gap: 8px; transition: transform 0.18s ease, border-color 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm); }
-    .qp-mode:hover { transform: translateY(-3px); border-color: var(--brand); box-shadow: var(--shadow); }
-    .qp-mode .mico { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; font-size: 1.5rem; background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 10px 20px -10px rgba(109,40,217,.7); }
-    .qp-mode .mico.alt { background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 10px 20px -10px rgba(14,165,233,.7); }
-    .qp-mode b { font-family: var(--display); font-size: 1.22rem; font-weight: 800; }
-    .qp-mode span.d { font-size: 0.88rem; color: var(--ink-2); line-height: 1.45; }
-    .qp-mode .tag { justify-self: start; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); background: var(--surface-3); padding: 4px 9px; border-radius: 999px; }
+    /* ---------- topic page & mode toolbar ---------- */
+    .qp-panel.wide { width: min(820px, 100%); }
+    .qp-topic-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .qp-switch-wrap { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+    .qp-switch-lbl { font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
+    .qp-switch { display: inline-flex; align-items: center; gap: 8px; border: none; background: transparent; padding: 0; color: var(--ink); font-weight: 800; font-size: 0.85rem; }
+    .qp-switch-track { width: 42px; height: 24px; border-radius: 999px; background: var(--ink-3); padding: 3px; display: flex; align-items: center; transition: background 0.2s ease; }
+    .qp-switch[aria-checked="true"] .qp-switch-track { background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+    .qp-switch-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .qp-switch[aria-checked="true"] .qp-switch-thumb { transform: translateX(18px); }
+    .qp-topics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .qp-topic-card { position: relative; overflow: hidden; text-align: left; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 10px; transition: transform 0.18s ease, border-color 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm); }
+    .qp-topic-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+    .qp-topic-card.alt::before { background: linear-gradient(90deg, #0ea5e9, #10b981); }
+    .qp-topic-card:hover { transform: translateY(-3px); border-color: var(--brand); box-shadow: var(--shadow); }
+    .qp-topic-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .qp-topic-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-3); color: var(--brand); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+    .qp-topic-count { font-size: 0.78rem; font-weight: 800; color: var(--ink-3); }
+    .qp-topic-card h3 { font-size: 1.24rem; line-height: 1.2; font-weight: 800; }
+    .qp-topic-card p { margin: 0; font-size: 0.88rem; color: var(--ink-2); line-height: 1.45; }
+    .qp-topic-sample { font-size: 0.8rem; font-weight: 600; color: var(--ink-3); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; line-height: 1.35; }
+    .qp-topic-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.84rem; font-weight: 800; color: var(--brand); }
+    .qp-topic-foot span.sub { font-size: 0.75rem; font-weight: 700; color: var(--ink-3); }
+    .qp-topic-pill-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .qp-link-btn { border: none; background: transparent; color: var(--brand); font-weight: 800; font-size: 0.82rem; padding: 4px 6px; border-radius: 8px; }
+    .qp-link-btn:hover { background: var(--surface-3); }
+    .qp-lobby-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qp-lobby-topic-btn { border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink-2); border-radius: 14px; padding: 10px 12px; text-align: left; font-weight: 800; font-size: 0.85rem; line-height: 1.3; transition: border-color 0.2s, background 0.2s, color 0.2s; }
+    .qp-lobby-topic-btn.on { border-color: var(--brand); background: var(--surface-3); color: var(--brand); }
+    .qp-card-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .qp-listen-btn { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 5px 11px; font-size: 0.76rem; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
+    .qp-listen-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .qp-ai-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.74rem; font-weight: 800; color: var(--brand); text-transform: uppercase; letter-spacing: 0.06em; }
+    .qp-ai-bar small { color: var(--ink-3); font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 0.76rem; }
 
     /* ---------- setup ---------- */
     .qp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; }
@@ -295,13 +314,13 @@
       .qp-stagecard { min-height: 0; }
       .qp-deck { height: 100%; width: min(100%, 360px); }
     }
+    @media (max-width: 640px) {
+      .qp-topics-grid { grid-template-columns: 1fr; }
+      .qp-lobby-topics { grid-template-columns: 1fr; }
+    }
     @media (max-width: 560px) {
       .qp-app { padding: 10px 10px 12px; gap: 10px; }
-      .qp-modes { grid-template-columns: 1fr; }
       .qp-names { grid-template-columns: 1fr; }
-      .qp-mode { padding: 16px; }
-      .qp-deck-art { height: 120px; }
-      .qp-deck-art span { width: 140px; height: 92px; margin-left: -70px; font-size: .88rem; }
       .qp-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .qp-actions .qp-btn { min-height: 52px; flex-direction: row; font-size: .95rem; }
       .qp-brand-text small { display: none; }
@@ -376,7 +395,7 @@
         <div class="qp-logo" aria-hidden="true">QP</div>
         <div class="qp-brand-text">
           <b>Question Pickup</b>
-          <small>Speaking · Race to the finish</small>
+          <small>Vocabulary · Race to the finish</small>
         </div>
       </div>
       <div class="qp-top-right">
@@ -385,33 +404,50 @@
       </div>
     </header>
 
-    <!-- Home -->
-    <section class="qp-stage" id="screenHome">
-      <div class="qp-panel">
-        <div class="qp-hero">
-          <div class="qp-deck-art" aria-hidden="true">
-            <span>Why are you studying English?</span>
-            <span>Move forward one space</span>
-            <span>What are you wearing?</span>
-          </div>
-          <div>
-            <span class="qp-eyebrow">Speaking game · 2 to 4 players</span>
-            <h1 style="margin-top:12px">Question Pickup</h1>
-            <p class="qp-muted" style="margin-top:10px">Draw a card, answer it out loud, and race your friends to the finish line. Play on one device in class, or online from every phone.</p>
+    <!-- Topic Page (Entry) -->
+    <section class="qp-stage" id="screenTopics">
+      <div class="qp-panel wide">
+        <div class="qp-topic-bar">
+          <span class="qp-eyebrow">Vocabulary topics · 2 to 4 players</span>
+          <div class="qp-switch-wrap">
+            <span class="qp-switch-lbl" id="topicModeDesc">Play mode:</span>
+            <button type="button" class="qp-switch" id="topicModeSwitch" role="switch" aria-checked="true" aria-label="Toggle online or offline play">
+              <span class="qp-switch-track" aria-hidden="true"><span class="qp-switch-thumb"></span></span>
+              <span id="topicModeLabel">Online</span>
+            </button>
           </div>
         </div>
-        <div class="qp-modes">
-          <button type="button" class="qp-mode" id="modeOffline">
-            <span class="mico" aria-hidden="true">🏫</span>
-            <b>Offline</b>
-            <span class="d">One device for the whole class. Answer out loud, tap the result, and pass the device.</span>
-            <span class="tag">Classroom</span>
+        <div>
+          <h1>Question Pickup</h1>
+          <p class="qp-muted" style="margin-top:8px">Choose a vocabulary topic below. Play offline on one device or online with a room code — both modes include the AI Assistant to check spoken or typed answers.</p>
+        </div>
+        <div class="qp-topics-grid">
+          <button type="button" class="qp-topic-card" data-topic="simple-present-continuous">
+            <div class="qp-topic-head">
+              <span class="qp-topic-badge">Vocabulary</span>
+              <span class="qp-topic-count">19 questions</span>
+            </div>
+            <h3>Simple Present and Present Continuous</h3>
+            <p>Talk about daily habits, routines, and what is happening right now using everyday verb phrases.</p>
+            <div class="qp-topic-sample">“Why are you studying English?” · “What are you wearing?”</div>
+            <div class="qp-topic-foot">
+              <span class="sub">Offline &amp; Online · AI Assistant</span>
+              <span data-topic-cta>Open online →</span>
+            </div>
           </button>
-          <button type="button" class="qp-mode" id="modeOnline">
-            <span class="mico alt" aria-hidden="true">🌐</span>
-            <b>Online</b>
-            <span class="d">Each player uses their own phone. Type or speak, and the AI checks your answer.</span>
-            <span class="tag">Room code</span>
+
+          <button type="button" class="qp-topic-card alt" data-topic="simple-present">
+            <div class="qp-topic-head">
+              <span class="qp-topic-badge">Vocabulary</span>
+              <span class="qp-topic-count">38 questions</span>
+            </div>
+            <h3>Simple Present</h3>
+            <p>Practice everyday verb phrases (live, like, drink, eat, listen, speak, have, watch, study, read, work, need, want, go).</p>
+            <div class="qp-topic-sample">“Do you live in a small apartment?” · “Do you drink coffee in the morning?”</div>
+            <div class="qp-topic-foot">
+              <span class="sub">Offline &amp; Online · AI Assistant</span>
+              <span data-topic-cta>Open online →</span>
+            </div>
           </button>
         </div>
       </div>
@@ -420,7 +456,13 @@
     <!-- Offline setup -->
     <section class="qp-stage hidden" id="screenOfflineSetup">
       <div class="qp-panel">
-        <span class="qp-eyebrow">Offline · one device</span>
+        <div class="qp-topic-pill-row">
+          <span class="qp-eyebrow" id="offlineTopicPill">Offline · Vocabulary</span>
+          <div>
+            <button type="button" class="qp-link-btn" id="offlineSwitchOnline">Switch to Online</button>
+            <button type="button" class="qp-link-btn" id="offlineChangeTopic">Change topic</button>
+          </div>
+        </div>
         <h2>Who is playing?</h2>
         <div>
           <div class="qp-label">Number of players</div>
@@ -431,7 +473,7 @@
           <div class="qp-names" id="nameInputs"></div>
         </div>
         <div class="qp-row" style="margin-top:4px">
-          <button type="button" class="qp-btn ghost" id="offlineBack">Back</button>
+          <button type="button" class="qp-btn ghost" id="offlineBack">← Topics</button>
           <button type="button" class="qp-btn qp-grow lg" id="offlineStart">Start game →</button>
         </div>
       </div>
@@ -440,17 +482,27 @@
     <!-- Login gate -->
     <section class="qp-stage hidden" id="screenLogin">
       <div class="qp-panel" style="text-align:center;justify-items:center">
-        <span class="qp-eyebrow">Online</span>
+        <span class="qp-eyebrow" id="loginTopicPill">Online · Vocabulary</span>
         <h2>Sign in to play online</h2>
-        <p class="qp-muted">Online rooms need a signed-in account. Offline play works without signing in.</p>
-        <a class="qp-btn lg" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/question-pickup/">Sign in</a>
+        <p class="qp-muted">Online rooms need a signed-in account. You can still play this topic offline right now without signing in.</p>
+        <div class="qp-row" style="justify-content:center;width:100%">
+          <a class="qp-btn lg" id="loginLink" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/question-pickup/?mode=online">Sign in</a>
+          <button type="button" class="qp-btn ghost" id="loginTryOffline">Play Offline instead</button>
+        </div>
+        <button type="button" class="qp-link-btn" id="loginBackTopics">← Back to topics</button>
       </div>
     </section>
 
     <!-- Online home -->
     <section class="qp-stage hidden" id="screenOnlineHome">
       <div class="qp-panel">
-        <span class="qp-eyebrow">Online · each on own device</span>
+        <div class="qp-topic-pill-row">
+          <span class="qp-eyebrow" id="onlineTopicPill">Online · Vocabulary</span>
+          <div>
+            <button type="button" class="qp-link-btn" id="onlineSwitchOffline">Switch to Offline</button>
+            <button type="button" class="qp-link-btn" id="onlineChangeTopic">Change topic</button>
+          </div>
+        </div>
         <h2>Create or join a room</h2>
         <button type="button" class="qp-btn lg block" id="createBtn">Create a new room</button>
         <div class="qp-label" style="text-align:center;margin:4px 0 0">or join a friend</div>
@@ -465,8 +517,18 @@
     <!-- Lobby -->
     <section class="qp-stage hidden" id="screenLobby">
       <div class="qp-panel">
-        <span class="qp-eyebrow">Room code · share it</span>
+        <div class="qp-topic-pill-row">
+          <span class="qp-eyebrow">Room code · share it</span>
+          <span class="qp-topic-badge" id="lobbyTopicBadge">Vocabulary</span>
+        </div>
         <div class="qp-code" id="roomCode">------</div>
+        <div>
+          <div class="qp-label">Vocabulary topic</div>
+          <div class="qp-lobby-topics" id="lobbyTopicOpts">
+            <button type="button" class="qp-lobby-topic-btn" data-lobby-topic="simple-present-continuous">Simple Present and Present Continuous</button>
+            <button type="button" class="qp-lobby-topic-btn" data-lobby-topic="simple-present">Simple Present</button>
+          </div>
+        </div>
         <div class="qp-label" id="playerCount" style="margin:0">Players</div>
         <div class="qp-players" id="lobbyPlayers"></div>
         <p class="qp-muted" id="lobbyHint"></p>
@@ -497,32 +559,86 @@
   (function () {
     "use strict";
 
+    var MODE_KEY = "mrsheyhaki-mp-mode";
     var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
       ? location.origin
       : "https://mrsheyhaki-multiplayer.onrender.com";
     var FINISH = 10;
     var MOVE_TEXT = ["Move forward one space.", "Go back one space."];
-    var QUESTIONS = [
-      "Why are you studying English?",
-      "When do you usually do your English homework?",
-      "What color pen are you writing with?",
-      "What time do you start work / school?",
-      "What do you usually have in your bag?",
-      "Who's sitting on your right?",
-      "What do you do in your free time?",
-      "What's the teacher doing now?",
-      "Think of one person in your family. What's he / she doing now?",
-      "What book are you reading right now?",
-      "Do you know anybody who is in college? What are they studying?",
-      "When do you usually go on vacation?",
-      "How do you relax on vacation?",
-      "What do you usually do after work / school?",
-      "What's the person on your left doing now?",
-      "What language are you speaking now?",
-      "What language do you usually speak at home?",
-      "How do you usually go to class?",
-      "What are you wearing?"
-    ];
+    var TOPICS = {
+      "simple-present-continuous": {
+        id: "simple-present-continuous",
+        title: "Simple Present and Present Continuous",
+        category: "Vocabulary",
+        questions: [
+          "Why are you studying English?",
+          "When do you usually do your English homework?",
+          "What color pen are you writing with?",
+          "What time do you start work / school?",
+          "What do you usually have in your bag?",
+          "Who's sitting on your right?",
+          "What do you do in your free time?",
+          "What's the teacher doing now?",
+          "Think of one person in your family. What's he / she doing now?",
+          "What book are you reading right now?",
+          "Do you know anybody who is in college? What are they studying?",
+          "When do you usually go on vacation?",
+          "How do you relax on vacation?",
+          "What do you usually do after work / school?",
+          "What's the person on your left doing now?",
+          "What language are you speaking now?",
+          "What language do you usually speak at home?",
+          "How do you usually go to class?",
+          "What are you wearing?"
+        ]
+      },
+      "simple-present": {
+        id: "simple-present",
+        title: "Simple Present",
+        category: "Vocabulary",
+        questions: [
+          "Do you live in a small apartment?",
+          "Do you live near here or near downtown?",
+          "Do you like fish?",
+          "Do you like oranges?",
+          "Do you like cats?",
+          "Do you have a dog or a cat?",
+          "Do you have brothers and sisters?",
+          "Do you have a blue car?",
+          "Do you have a tablet?",
+          "Do you have breakfast with your family?",
+          "Do you drink coffee in the morning?",
+          "Do you drink tea in the evening?",
+          "Do you drink orange juice?",
+          "Do you eat fruit every day?",
+          "Do you eat fast food?",
+          "Do you eat Chinese food?",
+          "Do you eat meat or a lot of chocolate?",
+          "Do you listen to rock music?",
+          "Do you listen to pop music or classical music?",
+          "Do you listen to the radio?",
+          "Do you listen to music in your car?",
+          "Do you watch TV in the morning?",
+          "Do you watch shows on Netflix or YouTube videos?",
+          "Do you read the news on your phone?",
+          "Do you read a newspaper or magazines?",
+          "Do you speak three languages?",
+          "Do you speak Chinese?",
+          "Do you speak Spanish or Arabic?",
+          "Do you work on weekends?",
+          "Do you work in a bank or an office?",
+          "Do you study on Saturday afternoons?",
+          "Do you study Spanish or English?",
+          "Do you go to English class on Tuesdays?",
+          "Do you go to a gym or to the movies on weekends?",
+          "Do you need new clothes?",
+          "Do you need a new car?",
+          "Do you want a new phone?",
+          "Do you want a new house or apartment?"
+        ]
+      }
+    };
+    var DEFAULT_TOPIC = "simple-present-continuous";
     var COLORS = ["#7c3aed", "#db2777", "#0891b2", "#d97706"];
     var CONFETTI = ["#7c3aed", "#db2777", "#f59e0b", "#10b981", "#0ea5e9", "#fbbf24"];
 
@@ -612,7 +728,7 @@
     renderSound();
 
     /* ---------- screens + toast ---------- */
-    var SCREENS = ["screenHome", "screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
+    var SCREENS = ["screenTopics", "screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
     function show(id) { SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); }); }
     var toastTimer = null;
     function toast(msg, isError) {
@@ -624,9 +740,48 @@
     }
     function setMsg(id, msg, state) { var n = $(id); n.textContent = msg || ""; n.className = "qp-msg" + (state === "good" ? " good" : state === "bad" ? " bad" : ""); }
 
-    /* ---------- shared board state ---------- */
-    // view = { players:[{id,name,pos}], turnId, round, status, winnerId, current, log, message, me, isHost }
+    /* ---------- topic + mode + shared board state ---------- */
+    // view = { topic, players:[{id,name,pos}], turnId, round, status, winnerId, current, log, message, me, isHost }
     var view = null, mode = null, pendingAi = null, checking = false, answerText = "";
+    var preferredMode = "online";
+    var selectedTopic = DEFAULT_TOPIC;
+
+    function normalizeTopic(id) {
+      var k = String(id || "").trim().toLowerCase();
+      return Object.prototype.hasOwnProperty.call(TOPICS, k) ? k : DEFAULT_TOPIC;
+    }
+    function activeTopicId() {
+      return normalizeTopic((view && view.topic) || selectedTopic);
+    }
+    function activeTopicMeta() {
+      return TOPICS[activeTopicId()];
+    }
+    function activeQuestions() {
+      return activeTopicMeta().questions;
+    }
+    function syncTopicPills() {
+      var t = activeTopicMeta();
+      if ($("offlineTopicPill")) $("offlineTopicPill").textContent = "Offline · " + t.title;
+      if ($("onlineTopicPill")) $("onlineTopicPill").textContent = "Online · " + t.title;
+      if ($("loginTopicPill")) $("loginTopicPill").textContent = "Online · " + t.title;
+      if ($("loginLink")) {
+        var redir = "/multiplayer/question-pickup/?mode=online&topic=" + encodeURIComponent(t.id);
+        $("loginLink").href = "/learningarcade/auth-system/login.html?redirect=" + encodeURIComponent(redir);
+      }
+    }
+    function speakQuestionAloud(text) {
+      if (!("speechSynthesis" in window) || !text) {
+        toast("Audio reading is not supported in this browser.", true);
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(String(text));
+        u.lang = "en-US";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
 
     function nameOf(id) {
       var p = view && view.players.find(function (x) { return x.id === id; });
@@ -643,7 +798,7 @@
       var track = $("track");
       track.innerHTML = "";
       var head = el("div", "qp-track-head");
-      head.appendChild(el("h3", "", "Race to the finish"));
+      head.appendChild(el("h3", "", activeTopicMeta().title));
       head.appendChild(el("span", "qp-finishflag", "🏁 " + FINISH + " steps"));
       track.appendChild(head);
 
@@ -722,10 +877,13 @@
 
       var isMove = MOVE_TEXT.indexOf(view.current.text) !== -1;
       var owner = view.current.playerId;
+      var qList = activeQuestions();
+      var qIdx = qList.indexOf(view.current.text);
+      var qNum = view.current.number || (qIdx >= 0 ? qIdx + 1 : 1);
       var card = el("div", "qp-card" + (isMove ? " move" : ""));
       var top2 = el("div", "qp-card-top");
-      top2.appendChild(el("span", "qp-chip", isMove ? "⚡ Movement" : "💬 Question"));
-      top2.appendChild(el("span", "qp-num", isMove ? "→" : String(QUESTIONS.indexOf(view.current.text) + 1)));
+      top2.appendChild(el("span", "qp-chip", isMove ? "⚡ Movement" : ("💬 Vocabulary · " + activeTopicMeta().title)));
+      top2.appendChild(el("span", "qp-num", isMove ? "→" : String(qNum)));
       card.appendChild(top2);
 
       if (isMove) {
@@ -735,18 +893,28 @@
         card.appendChild(el("p", "qp-question", view.current.text));
       }
 
+      var tools = el("div", "qp-card-tools");
       var who = el("div", "qp-who");
       var av = el("span", "av", initials(nameOf(owner)));
       av.style.background = colorAt(indexOf(owner));
       who.appendChild(av);
-      who.appendChild(document.createTextNode(nameOf(owner) + (owner === view.me ? " answers" : " answers")));
-      card.appendChild(who);
-      card.appendChild(el("div", "qp-card-foot", owner === view.me || mode === "offline"
-        ? "Answer out loud in class, then choose an option."
+      who.appendChild(document.createTextNode(nameOf(owner) + " answers"));
+      tools.appendChild(who);
+      if (!isMove) {
+        var listenBtn = el("button", "qp-listen-btn", "🔊 Listen");
+        listenBtn.type = "button";
+        listenBtn.addEventListener("click", function () { speakQuestionAloud(view.current.text); });
+        tools.appendChild(listenBtn);
+      }
+      card.appendChild(tools);
+      card.appendChild(el("div", "qp-card-foot", (owner === view.me || mode === "offline")
+        ? (mode === "offline"
+          ? "Answer out loud or use the AI Assistant below to check your sentence."
+          : "Type or speak your answer, then check it with the AI Assistant.")
         : "Everyone listens. " + nameOf(owner) + " answers."));
       area.appendChild(card);
 
-      if (mode === "online" && owner === view.me && !isMove) {
+      if (!isMove && (mode === "offline" || owner === view.me)) {
         renderAnswerBox(card);
       }
     }
@@ -830,19 +998,23 @@
       if (view.status === "finished") renderWin();
     }
 
-    /* ---------- offline (same rules as the server) ---------- */
+    /* ---------- offline (same rules as the server + AI Assistant) ---------- */
     var off = null;
     function offlineStart(names) {
       mode = "offline";
-      off = { names: names, pos: names.map(function () { return 0; }), seen: names.map(function () { return []; }),
+      pendingAi = null;
+      answerText = "";
+      off = { topic: selectedTopic, names: names, pos: names.map(function () { return 0; }), seen: names.map(function () { return []; }),
               turn: 0, round: 1, current: null, status: "playing", winner: null, log: [], message: "Draw a card to begin." };
       lastPos = {};
+      lastOfflineTurn = 0;
       syncOfflineView();
       showPassScreen();
       show("screenGame");
     }
     function syncOfflineView() {
       view = {
+        topic: off.topic,
         players: off.names.map(function (n, i) { return { id: "o" + i, name: n, pos: off.pos[i] }; }),
         turnId: "o" + off.turn, round: off.round, status: off.status,
         winnerId: off.winner === null ? null : "o" + off.winner,
@@ -855,6 +1027,8 @@
       off.turn = (off.turn + 1) % off.names.length;
       if (off.turn === 0) off.round += 1;
       off.current = null;
+      pendingAi = null;
+      answerText = "";
     }
     function offlineWin(i) {
       if (off.pos[i] < FINISH) return false;
@@ -863,7 +1037,10 @@
     }
     function offlineDraw() {
       var i = off.turn, seen = off.seen[i], free = [];
-      QUESTIONS.forEach(function (q, n) { if (seen.indexOf(n) === -1) free.push({ id: n, text: q, move: 0 }); });
+      var qList = TOPICS[normalizeTopic(off.topic)].questions;
+      pendingAi = null;
+      answerText = "";
+      qList.forEach(function (q, n) { if (seen.indexOf(n) === -1) free.push({ id: n, text: q, move: 0 }); });
       MOVE_TEXT.forEach(function (t, n) { free.push({ id: "m" + n, text: t, move: n === 0 ? 1 : -1 }); });
       var card = free[Math.floor(Math.random() * free.length)];
       if (card.move !== 0) {
@@ -877,13 +1054,16 @@
         return syncOfflineView();
       }
       off.current = card;
-      off.message = "Answer out loud, then choose an option.";
+      off.message = "Answer out loud or check with the AI Assistant, then choose an option.";
       SFX.draw();
       syncOfflineView();
     }
     function offlineResolve(outcome) {
       var i = off.turn, card = off.current;
       if (!card) return;
+      pendingAi = null;
+      answerText = "";
+      var qList = TOPICS[normalizeTopic(off.topic)].questions;
       if (off.seen[i].indexOf(card.id) === -1) off.seen[i].push(card.id);
       if (outcome === "answered") {
         off.pos[i] += 1;
@@ -896,7 +1076,7 @@
         off.log.push(off.names[i] + " skipped.");
         SFX.skip();
         off.current = null;
-        var left = QUESTIONS.filter(function (q, n) { return off.seen[i].indexOf(n) === -1; });
+        var left = qList.filter(function (q, n) { return off.seen[i].indexOf(n) === -1; });
         if (left.length === 0) { offlineAdvance(); off.message = "No questions left for you."; }
         else { return offlineDraw(); }
       } else {
@@ -935,9 +1115,13 @@
     var socket = null, accessToken = null, myId = null, room = null, roomState = null;
     var recognition = null, listening = false;
 
-    /* answer box: type or speak, then the AI check */
+    /* answer box: type or speak, then the AI Assistant check */
     function renderAnswerBox(card) {
       var wrap = el("div", "qp-answer");
+      var aiBar = el("div", "qp-ai-bar");
+      aiBar.appendChild(el("span", "", "🤖 AI Assistant"));
+      aiBar.appendChild(el("small", "", mode === "offline" ? "Optional check" : "Checks grammar & vocabulary"));
+      wrap.appendChild(aiBar);
       if (pendingAi && pendingAi.accepted) {
         wrap.appendChild(renderVerdict(pendingAi));
         card.appendChild(wrap);
@@ -961,7 +1145,7 @@
       wrap.appendChild(row);
       if (!speechOk) wrap.appendChild(el("div", "qp-note", "Speech input works in Chrome, Edge and Safari. You can type instead."));
       if (pendingAi && !pendingAi.accepted) wrap.appendChild(renderVerdict(pendingAi));
-      wrap.appendChild(btn(checking ? "Checking your answer…" : "Check my answer", "block", function () { checkAnswer(ta.value); }, checking, "✨"));
+      wrap.appendChild(btn(checking ? "AI Assistant is checking…" : "Ask AI Assistant", "block", function () { checkAnswer(ta.value); }, checking, "✨"));
       card.appendChild(wrap);
     }
 
@@ -996,7 +1180,7 @@
     function checkAnswer(text) {
       var answer = String(text || "").trim();
       if (!answer) { toast("Type or say your answer first.", true); return; }
-      var q = roomState && roomState.current;
+      var q = view && view.current;
       if (!q) return;
       checking = true;
       answerText = answer;
@@ -1004,12 +1188,12 @@
       fetch(SERVER_URL + "/api/question-pickup/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q.text, answer: answer })
+        body: JSON.stringify({ question: q.text, answer: answer, topic: activeTopicId() })
       }).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
         .then(function (res) {
           checking = false;
           if (!res.data || res.data.ok === false) {
-            toast((res.data && res.data.error) || "The AI could not check this answer.", true);
+            toast((res.data && res.data.error) || "The AI Assistant could not check this answer.", true);
             renderCard(); renderFooter();
             return;
           }
@@ -1019,7 +1203,7 @@
         })
         .catch(function () {
           checking = false;
-          toast("Could not reach the AI. Check your connection and try again.", true);
+          toast("Could not reach the AI Assistant. Check your connection and try again.", true);
           renderCard(); renderFooter();
         });
     }
@@ -1060,7 +1244,7 @@
     }
     function onAnswered() {
       if (mode === "offline") return offlineResolve("answered");
-      if (!pendingAi || !pendingAi.accepted) { toast("Check your answer first.", true); return; }
+      if (!pendingAi || !pendingAi.accepted) { toast("Ask the AI Assistant to check your answer first.", true); return; }
       pendingAi = null;
       answerText = "";
       socket.emit("qp:resolve", { outcome: "answered" }, function (res) { if (res && res.ok === false) toast(res.error, true); });
@@ -1068,7 +1252,7 @@
     function playAgain() {
       if (mode === "offline") { offlineStart(off.names); return; }
       socket.emit("game:backToLobby", {}, function () {
-        socket.emit("qp:start", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+        socket.emit("qp:start", { topic: selectedTopic }, function (res) { if (res && res.ok === false) toast(res.error, true); });
       });
     }
     function goMenu() {
@@ -1077,12 +1261,62 @@
         room = null; roomState = null;
       }
       mode = null; view = null; pendingAi = null; answerText = "";
-      show("screenHome");
+      show("screenTopics");
     }
+
+    /* topic page + mode navigation */
+    function readPreferredMode() {
+      var q = new URLSearchParams(location.search).get("mode");
+      if (q === "offline" || q === "online") return q;
+      try {
+        var saved = localStorage.getItem(MODE_KEY);
+        if (saved === "offline" || saved === "online") return saved;
+      } catch (e) {}
+      return "online";
+    }
+    function applyTopicMode(nextMode) {
+      preferredMode = nextMode === "offline" ? "offline" : "online";
+      var isOnline = preferredMode === "online";
+      try { localStorage.setItem(MODE_KEY, preferredMode); } catch (e) {}
+      var sw = $("topicModeSwitch");
+      if (sw) sw.setAttribute("aria-checked", isOnline ? "true" : "false");
+      if ($("topicModeLabel")) $("topicModeLabel").textContent = isOnline ? "Online" : "Offline";
+      document.querySelectorAll("[data-topic-cta]").forEach(function (elCta) {
+        elCta.textContent = isOnline ? "Open online →" : "Play offline →";
+      });
+    }
+    function openSelectedTopic(topicId, overrideMode) {
+      selectedTopic = normalizeTopic(topicId);
+      if (overrideMode) applyTopicMode(overrideMode);
+      syncTopicPills();
+      if (preferredMode === "offline") {
+        mode = "offline";
+        renderOfflineSetup();
+        show("screenOfflineSetup");
+      } else {
+        mode = "online";
+        if (!accessToken) { show("screenLogin"); return; }
+        show("screenOnlineHome");
+        connectIfNeeded();
+      }
+    }
+    if ($("topicModeSwitch")) {
+      $("topicModeSwitch").addEventListener("click", function () {
+        SFX.tick();
+        applyTopicMode(preferredMode === "online" ? "offline" : "online");
+      });
+    }
+    document.querySelectorAll("[data-topic]").forEach(function (btnTopic) {
+      btnTopic.addEventListener("click", function () {
+        SFX.tick();
+        openSelectedTopic(btnTopic.getAttribute("data-topic"));
+      });
+    });
 
     /* offline setup */
     var countChoice = 2;
     function renderOfflineSetup() {
+      syncTopicPills();
       var opts = $("countOpts");
       opts.innerHTML = "";
       [2, 3, 4].forEach(function (n) {
@@ -1114,14 +1348,13 @@
       if (unique.length !== names.length) { toast("Each player needs a different name.", true); return; }
       offlineStart(names);
     });
-    $("offlineBack").addEventListener("click", function () { show("screenHome"); });
-    $("modeOffline").addEventListener("click", function () { mode = "offline"; renderOfflineSetup(); show("screenOfflineSetup"); });
-    $("modeOnline").addEventListener("click", function () {
-      mode = "online";
-      if (!accessToken) { show("screenLogin"); return; }
-      show("screenOnlineHome");
-      connectIfNeeded();
-    });
+    $("offlineBack").addEventListener("click", function () { show("screenTopics"); });
+    $("offlineChangeTopic").addEventListener("click", function () { show("screenTopics"); });
+    $("offlineSwitchOnline").addEventListener("click", function () { openSelectedTopic(selectedTopic, "online"); });
+    $("onlineChangeTopic").addEventListener("click", function () { show("screenTopics"); });
+    $("onlineSwitchOffline").addEventListener("click", function () { openSelectedTopic(selectedTopic, "offline"); });
+    $("loginTryOffline").addEventListener("click", function () { openSelectedTopic(selectedTopic, "offline"); });
+    $("loginBackTopics").addEventListener("click", function () { show("screenTopics"); });
 
     /* socket + room */
     function connectIfNeeded() {
@@ -1148,6 +1381,7 @@
 
     function applyRoom(r) {
       room = r;
+      if (r && r.qpTopic) selectedTopic = normalizeTopic(r.qpTopic);
       var g = r && r.game && r.game.type === "question-pickup" ? r.game : null;
       if (!g || r.status === "lobby") {
         roomState = null;
@@ -1155,12 +1389,14 @@
         show("screenLobby");
         return;
       }
+      if (g.topic) selectedTopic = normalizeTopic(g.topic);
       var prev = roomState;
       roomState = g;
       view = {
+        topic: normalizeTopic(g.topic || selectedTopic),
         players: g.playerIds.map(function (id) { return { id: id, name: g.names[id] || "Player", pos: g.positions[id] || 0 }; }),
         turnId: g.turnId, round: g.round, status: g.status, winnerId: g.winnerId,
-        current: g.current ? { id: g.current.id, text: g.current.text, playerId: g.current.playerId } : null,
+        current: g.current ? { id: g.current.id, number: g.current.number, text: g.current.text, playerId: g.current.playerId } : null,
         log: g.log || [], message: g.message, me: myId, isHost: r.hostId === myId
       };
       if (prev && prev.current && (!g.current || g.current.id !== prev.current.id)) { pendingAi = null; answerText = ""; }
@@ -1172,6 +1408,15 @@
 
     function renderLobby() {
       $("roomCode").textContent = room ? room.code : "------";
+      var roomTopic = normalizeTopic((room && room.qpTopic) || selectedTopic);
+      selectedTopic = roomTopic;
+      if ($("lobbyTopicBadge")) $("lobbyTopicBadge").textContent = TOPICS[roomTopic].title;
+      var host = room && room.hostId === myId;
+      document.querySelectorAll("[data-lobby-topic]").forEach(function (b) {
+        var tId = b.getAttribute("data-lobby-topic");
+        b.classList.toggle("on", tId === roomTopic);
+        b.disabled = !host;
+      });
       var ps = room ? room.players : [];
       $("playerCount").textContent = "Players · " + ps.length + " of 4";
       var list = $("lobbyPlayers");
@@ -1188,17 +1433,26 @@
       for (var k = ps.length; k < 2; k++) {
         list.appendChild(el("div", "qp-player qp-empty-seat", "Waiting for a player…"));
       }
-      var host = room && room.hostId === myId;
       $("startOnlineBtn").disabled = !host || ps.length < 2;
       $("startOnlineBtn").textContent = host ? "Start game →" : "Waiting for host…";
       $("lobbyHint").textContent = host
         ? (ps.length < 2 ? "Share the code. You need 2 to 4 players to start." : "Everyone is in? Start the game.")
-        : "The host starts the game when everyone has joined.";
+        : "The host picks the topic and starts the game when everyone has joined.";
     }
+
+    document.querySelectorAll("[data-lobby-topic]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!room || room.hostId !== myId || !socket || !socket.connected) return;
+        var tId = b.getAttribute("data-lobby-topic");
+        socket.emit("qp:setTopic", { topic: tId }, function (res) {
+          if (res && res.ok === false) setMsg("lobbyMsg", res.error, "bad");
+        });
+      });
+    });
 
     $("createBtn").addEventListener("click", function () {
       if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", "bad"); return; }
-      socket.emit("room:create", { gameType: "question-pickup" }, function (res) {
+      socket.emit("room:create", { gameType: "question-pickup", topic: selectedTopic }, function (res) {
         if (res && res.ok === false) setMsg("onlineHomeMsg", res.error, "bad");
         else if (res && res.room) applyRoom(res.room);
       });
@@ -1215,7 +1469,7 @@
     $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
     $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
     $("startOnlineBtn").addEventListener("click", function () {
-      socket.emit("qp:start", {}, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, "bad"); });
+      socket.emit("qp:start", { topic: selectedTopic }, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, "bad"); });
     });
     $("leaveLobbyBtn").addEventListener("click", function () {
       socket.emit("room:leave", {}, function () { room = null; roomState = null; show("screenOnlineHome"); });
@@ -1262,12 +1516,19 @@
 
     /* start */
     (async function init() {
+      var params = new URLSearchParams(location.search);
+      var topicParam = params.get("topic");
+      if (topicParam && Object.prototype.hasOwnProperty.call(TOPICS, topicParam)) {
+        selectedTopic = topicParam;
+      }
+      applyTopicMode(readPreferredMode());
+      syncTopicPills();
       renderOfflineSetup();
-      show("screenHome");
+      show("screenTopics");
       await ensureSession();
 
       // Opened from quick match (or a room link): join the room straight away
-      var roomParam = new URLSearchParams(location.search).get("room");
+      var roomParam = params.get("room");
       if (roomParam && accessToken) {
         mode = "online";
         connectIfNeeded();
@@ -1277,6 +1538,11 @@
           if (socket && socket.connected) { clearInterval(timer); joinByCode(roomParam); }
           else if (tries > 60) { clearInterval(timer); show("screenOnlineHome"); setMsg("onlineHomeMsg", "Could not connect. Try again.", "bad"); }
         }, 200);
+        return;
+      }
+
+      if (topicParam && Object.prototype.hasOwnProperty.call(TOPICS, topicParam)) {
+        openSelectedTopic(topicParam, params.get("mode"));
       }
     })();
   })();

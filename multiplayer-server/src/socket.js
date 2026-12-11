@@ -107,8 +107,13 @@ export function attachSocket(io) {
         if (gt.ok) result.room = gt.room;
       }
       if (payload?.topic) {
-        const tp = roomManager.setSlTopic(player.id, payload.topic);
-        if (tp.ok) result.room = tp.room;
+        if (payload?.gameType === "question-pickup") {
+          const qtp = roomManager.setQpTopic(player.id, payload.topic);
+          if (qtp.ok) result.room = qtp.room;
+        } else {
+          const tp = roomManager.setSlTopic(player.id, payload.topic);
+          if (tp.ok) result.room = tp.room;
+        }
       }
       socket.join(roomChannel(result.room.code));
       socket.emit("room:update", result.room);
@@ -453,8 +458,19 @@ socket.on("game:start", (payload, ack) => {
 
     // ── Question Pickup (online classroom game) ────────────────────
 
-    socket.on("qp:start", (_payload, ack) => {
-      const result = roomManager.qpStart(player.id);
+    socket.on("qp:setTopic", (payload, ack) => {
+      const result = roomManager.setQpTopic(player.id, payload?.topic);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("qp:start", (payload, ack) => {
+      const result = roomManager.qpStart(player.id, { topic: payload?.topic });
       if (!result.ok) {
         socket.emit("room:error", { error: result.error });
         if (typeof ack === "function") ack(result);

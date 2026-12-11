@@ -64,6 +64,8 @@ import {
 } from "../games/hangman.js";
 import {
   QP_MAX_PLAYERS,
+  QP_TOPICS,
+  normalizeQpTopicId,
   createQuestionPickupState,
   drawCard,
   resolveCard,
@@ -95,6 +97,8 @@ function publicRoom(room) {
     gameType: room.gameType || null,
     slTopic: room.slTopic || normalizeTopicId(null),
     slTopicTitle: TOPICS[normalizeTopicId(room.slTopic)].title,
+    qpTopic: normalizeQpTopicId(room.qpTopic),
+    qpTopicTitle: QP_TOPICS[normalizeQpTopicId(room.qpTopic)].title,
     familySettings: room.familySettings || { timeLimit: FW_DEFAULT_SECONDS, gameType: "family-words" },
     familyGames: FAMILY_GAME_CHOICES,
   };
@@ -353,6 +357,15 @@ export const roomManager = {
     if (room.hostId !== playerId) return { ok: false, error: "Only host can choose the topic" };
     if (room.status !== "lobby") return { ok: false, error: "Game already started" };
     room.slTopic = normalizeTopicId(topic);
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  setQpTopic(playerId, topic) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only host can choose the topic" };
+    if (room.status !== "lobby") return { ok: false, error: "Game already started" };
+    room.qpTopic = normalizeQpTopicId(topic);
     return { ok: true, room: publicRoom(room) };
   },
 
@@ -796,14 +809,16 @@ export const roomManager = {
 
   // ─── Question Pickup ─────────────────────────────────────────────
 
-  qpStart(playerId) {
+  qpStart(playerId, settings = {}) {
     const room = findRoomByPlayerId(playerId);
     if (!room) return { ok: false, error: "Not in a room" };
     if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the game" };
     if (room.status !== "lobby") return { ok: false, error: "Game already started" };
     if (room.players.length < 2) return { ok: false, error: "You need at least 2 players to start." };
     if (room.players.length > QP_MAX_PLAYERS) return { ok: false, error: "Question Pickup allows up to 4 players." };
-    room.game = createQuestionPickupState(room.players.map((p) => p.id));
+    const topic = normalizeQpTopicId(settings.topic || room.qpTopic);
+    room.qpTopic = topic;
+    room.game = createQuestionPickupState(room.players.map((p) => p.id), topic);
     room.gameType = "question-pickup";
     room.maxPlayers = QP_MAX_PLAYERS;
     room.status = "playing";

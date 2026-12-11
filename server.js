@@ -16,6 +16,7 @@ import { roomManager } from "./multiplayer-server/src/rooms/roomManager.js";
 import { createIsHeSheRouter } from "./multiplayer-server/src/api/isHeSheRoutes.js";
 import { createStarterExamRouter } from "./multiplayer-server/src/api/starterExamRoutes.js";
 import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
+import { createQuestionPickupRouter } from "./multiplayer-server/src/api/questionPickupRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -192,6 +193,7 @@ app.get(["/j/:code", "/j/:code/"], (_req, res) => {
 app.use(createIsHeSheRouter());
 app.use(createStarterExamRouter());
 app.use(createUnit1ExamRouter());
+app.use(createQuestionPickupRouter());
 
 // ── Gemini retry + fallback helpers ─────────────────────────────────────────
 // Models to try in order. The first is the main model; the rest are backups

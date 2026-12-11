@@ -9,7 +9,7 @@ function getGeminiClient() {
   return new GoogleGenAI({ apiKey, httpOptions: { headers: { "User-Agent": "aistudio-build" } } });
 }
 
-const MODELS = ["gemini-4-hydrogen", "gemini-2.0-flash"];
+const MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
 const RETRIES = 2;
 
 function isBusy(err) {
@@ -35,9 +35,22 @@ async function generate(ai, request) {
   throw lastErr;
 }
 
-function buildPrompt(question, answer) {
+function buildPrompt(question, answer, topic) {
+  const isSimplePresent = String(topic || "").toLowerCase() === "simple-present";
+  const topicGuide = isSimplePresent
+    ? [
+        "Topic: Simple Present Vocabulary ('Do you...?' everyday verb phrases such as live, like, drink, eat, listen to, speak, have, watch, study, read, work, need, want, go).",
+        "Accept natural Simple Present responses such as 'Yes, I do. I live in an apartment.', 'No, I don't like fish.', 'Yes, I drink coffee every morning.', or concise natural short answers like 'Yes, I do.' / 'No, I don't.'",
+        "Check for Simple Present verb form errors (e.g. 'I am live', 'I no like', 'I listening to music', missing 'to' after listen/go) and vocabulary usage."
+      ].join("\n")
+    : [
+        "Topic: Simple Present and Present Continuous Vocabulary & Speaking.",
+        "Pay special attention to habits/routines (Simple Present: 'I usually...') vs actions happening right now (Present Continuous: 'I am / I'm ...ing')."
+      ].join("\n");
+
   return [
-    "You are a friendly English teacher checking a student's spoken or written answer.",
+    "You are a friendly English teacher AI Assistant checking a student's spoken or written answer.",
+    topicGuide,
     "The student answers a personal question about themselves or their life. Accept any answer that",
     "is a sensible, grammatically reasonable response to the question, even if the facts are the student's own.",
     "Reject only if the answer does not respond to the question, is unclear, or contains grammar or vocabulary",
@@ -59,6 +72,7 @@ export function createQuestionPickupRouter() {
   router.post("/api/question-pickup/check", async (req, res) => {
     const question = String(req.body?.question || "").trim().slice(0, 300);
     const answer = String(req.body?.answer || "").trim().slice(0, 800);
+    const topic = String(req.body?.topic || "").trim().slice(0, 80);
     if (!question) return res.status(400).json({ ok: false, error: "Missing question" });
     if (!answer) return res.status(400).json({ ok: false, error: "Type or say an answer first." });
 
@@ -67,10 +81,10 @@ export function createQuestionPickupRouter() {
 
     try {
       const response = await generate(ai, {
-        contents: buildPrompt(question, answer),
+        contents: buildPrompt(question, answer, topic),
         config: { responseMimeType: "application/json" }
       });
-      const text = typeof response.text === "function" ? response.text() : response.text;
+      const text = response?.text;
       let data;
       try {
         data = JSON.parse(String(text || "").replace(/```json|```/g, "").trim());
