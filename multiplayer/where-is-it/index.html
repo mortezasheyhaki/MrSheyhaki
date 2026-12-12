@@ -393,24 +393,44 @@
     }
   
     /* ---------- Where is it / are they? additions ---------- */
+    .qp-finishflag, .qp-lane-top .s, .qp-num, .qp-rank .steps { font-variant-numeric: tabular-nums; }
     .wii-role { font-size: 0.74rem; font-weight: 700; color: var(--ink-3); }
-    .wii-pic { width: 100%; aspect-ratio: 1 / 1; flex: 0 0 auto; border-radius: 18px; overflow: hidden; background: var(--surface-2); border: 1.5px dashed var(--line); display: grid; place-items: center; }
-    .wii-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .wii-pic .ph { font-family: var(--display); font-weight: 800; color: var(--ink-3); text-align: center; padding: 16px; font-size: 1rem; }
-    .wii-qline { font-family: var(--display); font-weight: 700; font-size: clamp(1.4rem, 3.4vw, 2rem); line-height: 1.2; margin: auto 0; }
-    .wii-input { min-height: 92px; font-size: 1.05rem; }
+    .wii-focus-line { font-size: 0.84rem; font-weight: 700; color: var(--ink-2); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wii-focus-line strong { color: var(--brand); font-weight: 800; }
+    .wii-pic { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 290px; flex: 0 0 auto; border-radius: 18px; overflow: hidden; background: #faf8ff; border: 1.5px solid var(--line); padding: 10px; display: grid; place-items: center; }
+    .wii-pic.is-loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 25%, rgba(109, 40, 217, 0.08) 50%, transparent 75%); background-size: 200% 100%; animation: wiiShimmer 1.3s linear infinite; }
+    @keyframes wiiShimmer { to { background-position: -200% 0; } }
+    .wii-pic img { width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0; transition: opacity 0.2s ease; }
+    .wii-pic img.is-ready { opacity: 1; }
+    .wii-pic .ph { font-family: var(--display); font-weight: 800; color: #4b4870; text-align: center; padding: 16px; font-size: 1rem; display: grid; gap: 6px; place-items: center; }
+    .wii-pic .ph small { font-family: var(--body); font-size: 0.78rem; font-weight: 600; color: #7c78a0; }
+    .wii-qline { font-family: var(--display); font-weight: 700; font-size: clamp(1.4rem, 3.4vw, 2rem); line-height: 1.2; margin: 6px 0; }
+    .wii-ask-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .wii-ask-btns { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .wii-hint-banner { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: 0.82rem; font-weight: 700; color: var(--ink-2); }
+    .wii-answer-box { display: flex; gap: 10px; align-items: stretch; }
+    .wii-input { flex: 1; min-width: 0; min-height: 92px; font-size: 1.02rem; }
     .wii-actions { width: 100%; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
     .wii-actions .qp-btn { min-height: 56px; }
+    .wii-match-note { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 13px; font-size: 0.84rem; font-weight: 800; }
+    .wii-match-note.is-match { background: rgba(5, 150, 105, 0.12); color: var(--ok); }
+    .wii-match-note.is-compare { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
     .wii-answers { display: grid; gap: 8px; }
     .wii-ans { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
-    .wii-ans-l { font-size: 0.7rem; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+    .wii-ans-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .wii-ans-l { font-size: 0.7rem; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; }
     .wii-ans-t { font-weight: 700; font-size: 1.02rem; line-height: 1.4; }
+    .wii-share-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .wii-share-row .qp-btn { min-height: 42px; padding: 8px 12px; font-size: 0.86rem; border-radius: 13px; }
     .wii-cover-name { font-family: var(--display); font-weight: 800; }
     @media (max-width: 860px) {
-      .wii-pic { width: min(100%, 42vh); margin: 0 auto; aspect-ratio: 1 / 1; }
+      .wii-pic { width: min(100%, 40vh); max-height: 210px; margin: 0 auto; aspect-ratio: 4 / 3; }
       .wii-qline { font-size: clamp(1.15rem, 5vw, 1.5rem); margin: 4px 0; }
-      .wii-input { min-height: 56px; font-size: 0.95rem; }
+      .wii-input { min-height: 58px; font-size: 0.95rem; }
       .wii-actions .qp-btn { min-height: 46px; }
+    }
+    @media (max-width: 520px) {
+      .wii-share-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -542,6 +562,10 @@
           <span class="qp-topic-badge">2 players</span>
         </div>
         <div class="qp-code" id="roomCode">------</div>
+        <div class="wii-share-row">
+          <button type="button" class="qp-btn ghost" id="copyCodeBtn">Copy code</button>
+          <button type="button" class="qp-btn soft" id="copyLinkBtn">Copy invite link</button>
+        </div>
         <div class="qp-label" id="playerCount" style="margin:0">Players</div>
         <div class="qp-players" id="lobbyPlayers"></div>
         <p class="qp-muted" id="lobbyHint"></p>
@@ -762,10 +786,60 @@
     //      me (0|1|null), picture, question, reveal, hint, log, waitText, footerBtn,
     //      onSubmit, onSkip, onNext }
     var draft = "";
+    var cardSig = "";
+    var starterOpen = false;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    var activeRec = null;
+
+    function normAns(s) {
+      return String(s || "").toLowerCase()
+        .replace(/['’]/g, "'")
+        .replace(/\bit's\b/g, "it is")
+        .replace(/\bthey're\b/g, "they are")
+        .replace(/\bshe's\b/g, "she is")
+        .replace(/\bhe's\b/g, "he is")
+        .replace(/[^a-z0-9\s/]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function answersMatch(typed, model) {
+      var a = normAns(typed);
+      var b = normAns(model);
+      if (!a || !b) return false;
+      if (a === b) return true;
+      var parts = b.split("/").map(function (p) { return p.trim(); });
+      if (parts.length > 1) {
+        var base = parts[0].split(" ").slice(0, -1).join(" ");
+        var alts = [parts[0]].concat(parts.slice(1).map(function (w) { return (base ? base + " " : "") + w; }));
+        if (alts.some(function (alt) { return a === alt; })) return true;
+      }
+      return false;
+    }
+
+    function starterHintFor(question) {
+      var q = String(question || "").toLowerCase();
+      if (q.indexOf("are the ") > -1) return "Starter: \"They're in / on / under / at ...\"";
+      if (q.indexOf("baby") > -1) return "Starter: \"She's / He's / It's in ...\"";
+      return "Starter: \"It's in / on / under ...\"";
+    }
+
+    function stopDictation() {
+      if (activeRec) {
+        try { activeRec.abort(); } catch (e) {}
+        activeRec = null;
+      }
+    }
 
     function renderGame(v) {
       drawTrack(v);
-      drawCard(v);
+      var nextSig = [v.round, v.phase, v.me, v.holder, v.asker, v.picture && v.picture.id, v.picture && v.picture.loading, v.question, v.reveal && v.reveal.typed].join("|");
+      if (nextSig !== cardSig) {
+        cardSig = nextSig;
+        starterOpen = false;
+        stopDictation();
+        drawCard(v);
+      }
       drawFooter(v);
     }
 
@@ -789,7 +863,7 @@
         top.appendChild(el("span", "n", n + (v.me === i ? " · you" : "")));
         top.appendChild(el("span", "s", "asked " + (v.done[i] || 0)));
         main.appendChild(top);
-        main.appendChild(el("div", "wii-role", i === v.holder ? "🖼 Looks at the picture" : "❓ Asks the question"));
+        main.appendChild(el("div", "wii-role", i === v.holder ? "🖼 Holds the picture" : "❓ Asks & writes"));
         lane.appendChild(main);
         lanes.appendChild(lane);
       });
@@ -804,10 +878,24 @@
     function picBox(pic) {
       var box = el("div", "wii-pic");
       if (pic && pic.loading) {
+        box.classList.add("is-loading");
         box.appendChild(el("div", "ph", "Loading picture…"));
       } else if (pic && isUrl(pic.image)) {
+        box.classList.add("is-loading");
         var img = el("img");
         img.alt = pic.title || "Picture";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("load", function () {
+          box.classList.remove("is-loading");
+          img.classList.add("is-ready");
+        });
+        img.addEventListener("error", function () {
+          box.classList.remove("is-loading");
+          box.innerHTML = "";
+          var ph = el("div", "ph", "🖼 " + ((pic && pic.title) || "Picture"));
+          ph.appendChild(el("small", "", "Could not load external picture"));
+          box.appendChild(ph);
+        });
         img.src = pic.image;
         box.appendChild(img);
       } else {
@@ -816,9 +904,17 @@
       return box;
     }
 
-    function answerRow(label, text) {
+    function answerRow(label, text, speakable) {
       var row = el("div", "wii-ans");
-      row.appendChild(el("div", "wii-ans-l", label));
+      var head = el("div", "wii-ans-head");
+      head.appendChild(el("div", "wii-ans-l", label));
+      if (speakable && text) {
+        var lb = el("button", "qp-listen-btn", "🔊 Listen");
+        lb.type = "button";
+        lb.addEventListener("click", function () { speak(text); });
+        head.appendChild(lb);
+      }
+      row.appendChild(head);
       row.appendChild(el("div", "wii-ans-t", text));
       return row;
     }
@@ -834,36 +930,104 @@
 
       var card = el("div", "qp-card wii-card");
       var top = el("div", "qp-card-top");
-      var chip = isReveal ? "✅ Answer" : iHold ? "🖼 Your picture" : iAsk ? "❓ Your question" : "👀 Waiting";
+      var chip = isReveal ? "✅ Answer reveal" : iHold ? "🖼 Your picture" : iAsk ? "❓ Your question" : "👀 Waiting";
       top.appendChild(el("span", "qp-chip", chip));
       top.appendChild(el("span", "qp-num", String(v.round)));
       card.appendChild(top);
 
       if (iHold) {
+        if (v.picture && v.picture.title) {
+          var fl = el("p", "wii-focus-line");
+          fl.appendChild(document.createTextNode("Look for: "));
+          fl.appendChild(el("strong", "", v.picture.title));
+          card.appendChild(fl);
+        }
         card.appendChild(picBox(v.picture));
-        card.appendChild(el("p", "qp-card-foot", v.names[v.asker] + " will ask you the question. Answer out loud. " + v.names[v.asker] + " writes your answer."));
+        card.appendChild(el("p", "qp-card-foot", v.names[v.asker] + " will ask you the question. Answer out loud so " + v.names[v.asker] + " can write it."));
       } else if (iAsk) {
         card.appendChild(el("p", "wii-qline", v.question || ""));
-        var tools = el("div", "qp-card-tools");
+        var tools = el("div", "wii-ask-tools");
         tools.appendChild(el("span", "qp-who", "Ask " + v.names[v.holder] + " out loud"));
+        var btns = el("div", "wii-ask-btns");
         var listen = el("button", "qp-listen-btn", "🔊 Listen");
         listen.type = "button";
         listen.addEventListener("click", function () { speak(v.question); });
-        tools.appendChild(listen);
+        btns.appendChild(listen);
+        var starterBtn = el("button", "qp-listen-btn", "💡 Starter");
+        starterBtn.type = "button";
+        btns.appendChild(starterBtn);
+        tools.appendChild(btns);
         card.appendChild(tools);
+
+        var hintBanner = el("p", "wii-hint-banner hidden", starterHintFor(v.question));
+        card.appendChild(hintBanner);
+        starterBtn.addEventListener("click", function () {
+          starterOpen = !starterOpen;
+          hintBanner.classList.toggle("hidden", !starterOpen);
+          starterBtn.textContent = starterOpen ? "Hide starter" : "💡 Starter";
+        });
+
+        var ansBox = el("div", "wii-answer-box");
         var ta = el("textarea", "qp-input wii-input");
-        ta.placeholder = "Write the answer you hear…";
+        ta.placeholder = "Write the answer you hear… (Enter to submit)";
         ta.maxLength = MAX_ANSWER;
         ta.value = draft;
         ta.setAttribute("aria-label", "Written answer");
         ta.addEventListener("input", function () { draft = ta.value; });
-        card.appendChild(ta);
+        ta.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            v.onSubmit(draft);
+          }
+        });
+        ansBox.appendChild(ta);
+
+        if (SR) {
+          var mic = el("button", "qp-speak", "🎤");
+          mic.type = "button";
+          mic.title = "Dictate answer";
+          mic.setAttribute("aria-label", "Dictate answer with microphone");
+          mic.addEventListener("click", function () {
+            if (activeRec) {
+              stopDictation();
+              mic.classList.remove("on");
+              return;
+            }
+            try {
+              var rec = new SR();
+              rec.lang = "en-US";
+              rec.interimResults = false;
+              rec.maxAlternatives = 1;
+              activeRec = rec;
+              mic.classList.add("on");
+              rec.onresult = function (ev) {
+                var txt = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+                if (txt) {
+                  draft = (draft ? draft.trim() + " " : "") + txt;
+                  ta.value = draft;
+                }
+              };
+              rec.onerror = function () { toast("Could not hear speech. Try typing.", true); };
+              rec.onend = function () { activeRec = null; mic.classList.remove("on"); };
+              rec.start();
+            } catch (e) {
+              activeRec = null;
+              mic.classList.remove("on");
+              toast("Microphone is not available here.", true);
+            }
+          });
+          ansBox.appendChild(mic);
+        }
+        card.appendChild(ansBox);
+        setTimeout(function () { try { ta.focus(); } catch (e) {} }, 40);
       } else if (isReveal && v.reveal) {
         card.appendChild(picBox(v.reveal.picture));
         card.appendChild(el("p", "wii-qline", v.reveal.question));
+        var matched = answersMatch(v.reveal.typed, v.reveal.modelAnswer);
+        card.appendChild(el("div", "wii-match-note " + (matched ? "is-match" : "is-compare"), matched ? "✓ Matches the model answer!" : "Compare your answer with the model answer below."));
         var box = el("div", "wii-answers");
-        box.appendChild(answerRow("Written by " + v.names[v.asker], v.reveal.typed));
-        box.appendChild(answerRow("Model answer", v.reveal.modelAnswer));
+        box.appendChild(answerRow("Written by " + v.names[v.asker], v.reveal.typed, false));
+        box.appendChild(answerRow("Model answer", v.reveal.modelAnswer, true));
         card.appendChild(box);
       } else {
         card.appendChild(el("p", "wii-qline", "Waiting…"));
@@ -896,14 +1060,30 @@
       f.appendChild(w);
     }
 
+    function spawnConfetti(host) {
+      var wrap = el("div", "qp-confetti");
+      var colors = ["#7c3aed", "#db2777", "#f59e0b", "#10b981", "#38bdf8"];
+      for (var i = 0; i < 36; i++) {
+        var p = document.createElement("i");
+        p.style.left = Math.random() * 100 + "%";
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty("--dx", (Math.random() - 0.5) * 140 + "px");
+        p.style.animationDuration = (1.6 + Math.random() * 1.4) + "s";
+        p.style.animationDelay = (Math.random() * 0.45) + "s";
+        wrap.appendChild(p);
+      }
+      host.appendChild(wrap);
+    }
+
     /* end screen */
     function showFinish(names, done, canAgain, onAgain) {
       document.querySelectorAll(".qp-win").forEach(function (n) { n.remove(); });
       var overlay = el("div", "qp-win");
+      spawnConfetti(overlay);
       var card = el("div", "qp-win-card");
       card.appendChild(el("div", "qp-trophy", "🏆"));
       card.appendChild(el("h2", "", "Game over!"));
-      card.appendChild(el("p", "qp-muted", "Great speaking and writing, everyone."));
+      card.appendChild(el("p", "qp-muted", "Great speaking and writing across all " + ROUNDS + " rounds."));
       var list = el("div", "qp-podium");
       names.forEach(function (n, i) {
         var r = el("div", "qp-rank" + (i === 0 ? " first" : ""));
@@ -948,6 +1128,7 @@
       off = { names: names, round: 0, holder: 0, asker: 1, st: { usedPics: [], usedQs: {} }, card: null,
               phase: "cover-holder", reveal: null, done: [0, 0], log: [] };
       draft = "";
+      cardSig = "";
       show("screenGame");
       offNextRound();
     }
@@ -960,6 +1141,7 @@
       off.card = pickCard(off.st);
       off.reveal = null;
       draft = "";
+      cardSig = "";
       off.phase = "cover-holder";
       offRender();
     }
@@ -1017,13 +1199,15 @@
       off.log.push(off.names[off.asker] + " wrote the answer to “" + q.text + "”");
       if (off.log.length > 8) off.log.shift();
       off.phase = "revealed";
-      SFX.reveal();
+      if (answersMatch(off.reveal.typed, q.answer)) SFX.ok();
+      else SFX.reveal();
       offRender();
     }
 
     function offSkip() {
       off.card = pickCard(off.st);
       draft = "";
+      cardSig = "";
       off.log.push(off.names[off.asker] + " skipped a question.");
       off.phase = "cover-holder";
       offRender();
@@ -1213,10 +1397,11 @@
     /* ---------- navigation ---------- */
     function goMenu() {
       removeFinish();
+      stopDictation();
       if (socket && socket.connected && room && rs) {
         socket.emit("room:leave", {}, function () {});
       }
-      room = null; rs = null; myCard = null; off = null; draft = "";
+      room = null; rs = null; myCard = null; off = null; draft = ""; cardSig = "";
       document.querySelectorAll(".qp-cover").forEach(function (n) { n.remove(); });
       show("screenMode");
     }
@@ -1234,6 +1419,9 @@
         inp.maxLength = 18;
         inp.value = prev[i] || "";
         inp.setAttribute("aria-label", "Player " + (i + 1) + " name");
+        inp.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") $("offlineStart").click();
+        });
         wrap.appendChild(sw); wrap.appendChild(inp);
         names.appendChild(wrap);
       }
@@ -1264,6 +1452,21 @@
     $("leaveLobbyBtn").addEventListener("click", function () {
       socket.emit("room:leave", {}, function () { room = null; rs = null; show("screenOnlineHome"); });
     });
+    $("copyCodeBtn").addEventListener("click", function () {
+      var c = room && room.code ? room.code : "";
+      if (!c) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(c).then(function () { toast("Copied code " + c); }).catch(function () { toast("Room code: " + c); });
+      } else toast("Room code: " + c);
+    });
+    $("copyLinkBtn").addEventListener("click", function () {
+      var c = room && room.code ? room.code : "";
+      if (!c) return;
+      var url = location.origin + "/multiplayer/where-is-it/?room=" + encodeURIComponent(c);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { toast("Invite link copied!"); }).catch(function () { toast("Share link: " + url); });
+      } else toast("Share link: " + url);
+    });
     $("backBtn").addEventListener("click", function (e) {
       e.preventDefault();
       if (room && socket && socket.connected && rs) {
@@ -1275,7 +1478,7 @@
     $("offlineStart").addEventListener("click", function () {
       var inputs = $("nameInputs").querySelectorAll("input");
       var names = Array.prototype.map.call(inputs, function (i, n) { return i.value.trim() || ("Player " + (n + 1)); });
-      if (names[0] === names[1]) { toast("Each player needs a different name.", true); return; }
+      if (names[0].toLowerCase() === names[1].toLowerCase()) { toast("Each player needs a different name.", true); return; }
       offStart(names);
     });
 

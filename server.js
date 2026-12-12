@@ -17,6 +17,16 @@ import { createIsHeSheRouter } from "./multiplayer-server/src/api/isHeSheRoutes.
 import { createStarterExamRouter } from "./multiplayer-server/src/api/starterExamRoutes.js";
 import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
 import { createQuestionPickupRouter } from "./multiplayer-server/src/api/questionPickupRoutes.js";
+import {
+  generatePuzzle as generateWbPuzzle,
+  isRealWord as isWbRealWord,
+  normalizeLevel as normalizeWbLevel,
+  normalizeLength as normalizeWbLength,
+} from "./multiplayer-server/src/games/wordBridge.js";
+import { FAMILY_PICTURES } from "./multiplayer-server/src/games/familyWords.js";
+import { PLURAL_ITEMS } from "./multiplayer-server/src/games/pluralForms.js";
+import { TTT_TOPICS, normalizeTttTopicId } from "./multiplayer-server/src/games/tictactoeShould.js";
+import { HM_TOPICS } from "./multiplayer-server/src/games/hangman.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1186,6 +1196,102 @@ app.post("/api/admin/change-password", requireAdmin, (req, res) => {
     if (tok !== current) adminSessions.delete(tok);
   }
   return res.json({ ok: true });
+});
+
+// ── Shared Offline Game Data & Word-Bridge Validation Routes ────────────────
+app.get("/api/word-bridge/puzzle", (req, res) => {
+  const level = normalizeWbLevel(req.query.level);
+  const length = normalizeWbLength(req.query.length);
+  const puzzle = generateWbPuzzle(level, length);
+  res.json({ ok: true, puzzle });
+});
+
+app.post("/api/word-bridge/check", (req, res) => {
+  const currentWord = String(req.body?.currentWord || "").trim().toLowerCase();
+  const word = String(req.body?.word || "").trim().toLowerCase();
+  const length = normalizeWbLength(req.body?.length || currentWord.length);
+  const used = Array.isArray(req.body?.used)
+    ? req.body.used.map((w) => String(w || "").trim().toLowerCase())
+    : [];
+
+  if (!new RegExp(`^[a-z]{${length}}$`).test(word)) {
+    return res.json({
+      ok: false,
+      error: `Use a ${length}-letter word with no spaces or numbers.`,
+    });
+  }
+  if (currentWord.length !== length) {
+    return res.status(400).json({ ok: false, error: "Invalid current word." });
+  }
+  let changedAt = -1;
+  let diffs = 0;
+  for (let i = 0; i < word.length; i++) {
+    if (word[i] !== currentWord[i]) {
+      diffs += 1;
+      changedAt = i;
+    }
+  }
+  if (diffs !== 1) {
+    return res.json({ ok: false, error: "Change exactly one letter." });
+  }
+  if (used.includes(word)) {
+    return res.json({ ok: false, error: "That word is already in the chain." });
+  }
+  if (!isWbRealWord(word, length)) {
+    return res.json({ ok: false, error: `"${word.toUpperCase()}" is not a real word.` });
+  }
+  return res.json({ ok: true, word, changedAt });
+});
+
+app.get("/api/family-words/bank", (_req, res) => {
+  res.json({
+    ok: true,
+    family: FAMILY_PICTURES,
+    plurals: PLURAL_ITEMS,
+  });
+});
+
+app.get("/api/ttt/questions", (req, res) => {
+  const topicId = normalizeTttTopicId(String(req.query.topic || "").trim());
+  const topic = TTT_TOPICS[topicId];
+  res.json({
+    ok: true,
+    topic: topicId,
+    title: topic.title,
+    questions: topic.questions.map((raw) =>
+      raw.type === "choice"
+        ? {
+            type: "choice",
+            metaLabel: raw.metaLabel || null,
+            subjectPrefix: raw.subjectPrefix != null ? raw.subjectPrefix : "A: ",
+            subject: raw.subject,
+            note: raw.note || "",
+            q: raw.q,
+            hint: raw.hint || "",
+            options: raw.options.slice(),
+            correct: raw.correct,
+          }
+        : {
+            type: "order",
+            metaLabel: raw.metaLabel || null,
+            promptHint: raw.promptHint || null,
+            bPrefix: raw.bPrefix != null ? raw.bPrefix : "B: ",
+            b: raw.b,
+            words: raw.words.slice(),
+          }
+    ),
+  });
+});
+
+app.get("/api/hangman/topics", (_req, res) => {
+  res.json({
+    ok: true,
+    topics: Object.values(HM_TOPICS).map((t) => ({
+      id: t.id,
+      title: t.title,
+      words: t.words,
+    })),
+  });
 });
 
 // ── Static Assets & Clean Fallbacks ─────────────────────────────────────────
