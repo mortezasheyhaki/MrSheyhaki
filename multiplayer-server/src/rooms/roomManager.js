@@ -66,6 +66,17 @@ import {
   publicHangmanState,
 } from "../games/hangman.js";
 import {
+  WII_MAX_PLAYERS,
+  createWhereIsItState,
+  startRound as wiiStartRound,
+  submitAnswer as wiiSubmitAnswer,
+  skipQuestion as wiiSkipQuestion,
+  nextRound as wiiNextRound,
+  cardsFor as wiiCardsFor,
+  cardFor as wiiCardFor,
+  publicWhereIsItState,
+} from "../games/whereIsIt.js";
+import {
   QP_MAX_PLAYERS,
   QP_TOPICS,
   normalizeQpTopicId,
@@ -127,6 +138,11 @@ function publicRoom(room) {
 
   if (room.game && room.game.type === "hangman") {
     base.game = publicHangmanState(room.game, room.players);
+    return base;
+  }
+
+  if (room.game && room.game.type === "where-is-it") {
+    base.game = publicWhereIsItState(room.game, room.players);
     return base;
   }
 
@@ -352,6 +368,7 @@ export const roomManager = {
     else if (gameType === "tictactoe-should") room.maxPlayers = 2;
     else if (gameType === "word-bridge") room.maxPlayers = WB_MAX_PLAYERS;
     else if (gameType === "question-pickup") room.maxPlayers = QP_MAX_PLAYERS;
+    else if (gameType === "where-is-it") room.maxPlayers = WII_MAX_PLAYERS;
     else if (gameType === "hangman") room.maxPlayers = HM_MAX_PLAYERS;
     else room.maxPlayers = config.maxPlayersPerRoom;
     return { ok: true, room: publicRoom(room) };
@@ -866,6 +883,64 @@ export const roomManager = {
     if (!res.ok) return res;
     if (room.game.status === "finished") room.status = "ended";
     return { ok: true, room: publicRoom(room) };
+  },
+
+  // ─── Where is it / are they? ─────────────────────────────────────
+
+  wiiStart(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the game" };
+    if (room.status !== "lobby") return { ok: false, error: "Game already started" };
+    if (room.players.length !== WII_MAX_PLAYERS) {
+      return { ok: false, error: "Where is it needs exactly 2 players." };
+    }
+    room.game = createWhereIsItState(room.players.map((p) => p.id));
+    room.gameType = "where-is-it";
+    room.maxPlayers = WII_MAX_PLAYERS;
+    room.status = "playing";
+    wiiStartRound(room.game);
+    return { ok: true, room: publicRoom(room), cards: wiiCardsFor(room.game) };
+  },
+
+  wiiSubmit(playerId, answer) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "where-is-it") {
+      return { ok: false, error: "No Where is it game running" };
+    }
+    const me = room.players.find((p) => p.id === playerId);
+    const res = wiiSubmitAnswer(room.game, playerId, answer, me?.displayName || me?.username);
+    if (!res.ok) return res;
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  wiiSkip(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "where-is-it") {
+      return { ok: false, error: "No Where is it game running" };
+    }
+    const me = room.players.find((p) => p.id === playerId);
+    const res = wiiSkipQuestion(room.game, playerId, me?.displayName || me?.username);
+    if (!res.ok) return res;
+    return { ok: true, room: publicRoom(room), cards: wiiCardsFor(room.game) };
+  },
+
+  wiiNext(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "where-is-it") {
+      return { ok: false, error: "No Where is it game running" };
+    }
+    const res = wiiNextRound(room.game);
+    if (!res.ok) return res;
+    if (room.game.status === "finished") room.status = "ended";
+    return { ok: true, room: publicRoom(room), cards: wiiCardsFor(room.game) };
+  },
+
+  /** Private card for one player (used again after a reconnect). */
+  wiiCardFor(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "where-is-it") return null;
+    return wiiCardFor(room.game, playerId);
   },
 
   wbStart(playerId, settings = {}) {

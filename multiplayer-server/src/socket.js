@@ -73,12 +73,16 @@ export function attachSocket(io) {
       socket.join(roomChannel(recon.room.code));
       socket.emit("room:update", recon.room);
       emitRoom(io, recon.room);
+      if (recon.room.game && recon.room.game.type === "where-is-it") {
+        const card = roomManager.wiiCardFor(player.id);
+        if (card) socket.emit("wii:card", card);
+      }
     }
 
     socket.emit("server:hello", {
       ok: true,
       phase: 4,
-      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup", "hangman"],
+      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup", "hangman", "where-is-it"],
       message: "Authenticated multiplayer server — A or An + Snakes & Ladders + Family Words + Tic-Tac-Toe ready",
       player: {
         id: player.id,
@@ -710,12 +714,69 @@ socket.on("game:start", (payload, ack) => {
       if (typeof ack === "function") ack(result);
     });
 
+    // ── Where is it / are they? ────────────────────────────────────
+
+    socket.on("wii:start", (_payload, ack) => {
+      const result = roomManager.wiiStart(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      emitWiiCards(io, result.cards);
+      console.log(`[game] ${brief} started Where is it in ${result.room.code}`);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("wii:submit", (payload, ack) => {
+      const result = roomManager.wiiSubmit(player.id, payload?.answer);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("wii:skip", (_payload, ack) => {
+      const result = roomManager.wiiSkip(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      emitWiiCards(io, result.cards);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("wii:next", (_payload, ack) => {
+      const result = roomManager.wiiNext(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      emitWiiCards(io, result.cards);
+      if (typeof ack === "function") ack(result);
+    });
+
     socket.on("disconnect", (reason) => {
       console.log(`[socket] ${brief} disconnected (${reason})`);
       removeFromQueues(player.id);
       const info = roomManager.markDisconnected(socket.id);
       if (info?.room) emitRoom(io, info.room);
     });
+  });
+}
+
+/** Sends each player only their own private card (picture or question). */
+function emitWiiCards(io, cards) {
+  Object.entries(cards || {}).forEach(([playerId, card]) => {
+    io.to(`user:${playerId}`).emit("wii:card", card);
   });
 }
 

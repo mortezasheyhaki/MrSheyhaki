@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Where is it / are they? | Mr. Sheyhaki</title>
+  <meta name="description" content="Two-player speaking game. One student looks at a picture, the other asks the question out loud and writes the answer. Play offline or online." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/lobby.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f1fb;
+      --bg-grad-a: rgba(109, 40, 217, 0.16);
+      --bg-grad-b: rgba(236, 72, 153, 0.12);
+      --surface: #ffffff;
+      --surface-2: #f7f5fd;
+      --surface-3: #eeeafb;
+      --ink: #18133a;
+      --ink-2: #4b4870;
+      --ink-3: #8b88a8;
+      --line: rgba(24, 19, 58, 0.09);
+      --brand: #6d28d9;
+      --brand-2: #db2777;
+      --gold: #f59e0b;
+      --gold-2: #fbbf24;
+      --ok: #059669;
+      --bad: #e11d48;
+      --move: #fff7d6;
+      --shadow-sm: 0 2px 6px rgba(24, 19, 58, 0.06);
+      --shadow: 0 18px 40px -12px rgba(24, 19, 58, 0.22);
+      --radius: 22px;
+      --display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+      --body: "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+    html[data-theme="dark"] {
+      --bg: #0c0a1d;
+      --bg-grad-a: rgba(124, 58, 237, 0.28);
+      --bg-grad-b: rgba(236, 72, 153, 0.2);
+      --surface: #171433;
+      --surface-2: #1e1a40;
+      --surface-3: #262152;
+      --ink: #f4f2ff;
+      --ink-2: #c4c0ea;
+      --ink-3: #8f8bb8;
+      --line: rgba(255, 255, 255, 0.09);
+      --brand: #a78bfa;
+      --brand-2: #f472b6;
+      --gold: #fbbf24;
+      --gold-2: #fde68a;
+      --ok: #34d399;
+      --bad: #fb7185;
+      --move: #3b2f0a;
+      --shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.6);
+    }
+
+    * { box-sizing: border-box; }
+    html.mp-lock-scroll,
+    body.qp-in-app { height: 100%; margin: 0; overflow: hidden; }
+    body.qp-in-app {
+      height: 100dvh;
+      font-family: var(--body);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 600px at -10% -15%, var(--bg-grad-a), transparent 60%),
+        radial-gradient(900px 600px at 110% 115%, var(--bg-grad-b), transparent 60%),
+        var(--bg);
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+    body.qp-in-app::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.35;
+      background-image: radial-gradient(rgba(24, 19, 58, 0.08) 1px, transparent 1px);
+      background-size: 22px 22px; z-index: 0;
+    }
+    html[data-theme="dark"] body.qp-in-app::before { opacity: 0.25; background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); }
+    body.qp-in-app .site-topbar,
+    body.qp-in-app .mp-shell,
+    body.qp-in-app .site-footer {
+      display: none !important;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+    .hidden { display: none !important; }
+
+    /* ---------- app shell ---------- */
+    .qp-app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; max-width: 1080px; margin: 0 auto; width: 100%; }
+    .qp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .qp-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .qp-logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; font-family: var(--display); font-weight: 800; font-size: 0.95rem; box-shadow: 0 8px 18px -6px rgba(109, 40, 217, 0.6); flex: 0 0 auto; }
+    .qp-brand-text { min-width: 0; }
+    .qp-brand-text b { display: block; font-family: var(--display); font-size: 1.12rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
+    .qp-brand-text small { display: block; font-size: 0.72rem; font-weight: 700; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase; }
+    .qp-top-right { display: flex; align-items: center; gap: 8px; }
+    .qp-pill { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); font-weight: 700; font-size: 0.8rem; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+    a.qp-pill:hover { color: var(--brand); border-color: var(--brand); }
+    .qp-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+    .qp-pill.live .dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18); }
+    .qp-pill.err .dot { background: var(--bad); }
+    .qp-iconbtn { width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); font-size: 1rem; display: grid; place-items: center; color: var(--ink); }
+    .qp-iconbtn:hover { border-color: var(--brand); }
+    .qp-back svg { width: 15px; height: 15px; }
+
+    .qp-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+    .qp-panel { position: relative; width: min(680px, 100%); max-height: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow); padding: clamp(18px, 3vw, 30px); overflow: auto; display: flex; flex-direction: column; gap: 16px; }
+    .qp-panel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, var(--brand), var(--brand-2), var(--gold)); border-radius: 28px 28px 0 0; }
+    .qp-eyebrow { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; background: var(--surface-3); color: var(--brand); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.02em; }
+    h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1; font-weight: 800; }
+    h2 { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; }
+    .qp-muted { color: var(--ink-2); margin: 0; line-height: 1.55; font-size: 0.97rem; }
+    .qp-label { font-size: 0.72rem; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+    .qp-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .qp-grow { flex: 1; min-width: 0; }
+
+    /* ---------- buttons ---------- */
+    .qp-btn { position: relative; border: none; border-radius: 16px; padding: 14px 20px; min-height: 50px; font-weight: 800; font-size: 0.98rem; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 10px 22px -10px rgba(109, 40, 217, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25); transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+    .qp-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+    .qp-btn:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+    .qp-btn.ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+    .qp-btn.ok { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 10px 22px -10px rgba(5, 150, 105, 0.7), inset 0 1px 0 rgba(255,255,255,.25); }
+    .qp-btn.warn { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #2a1a00; box-shadow: 0 10px 22px -10px rgba(245, 158, 11, 0.8), inset 0 1px 0 rgba(255,255,255,.4); }
+    .qp-btn.soft { background: var(--surface-3); color: var(--brand); box-shadow: none; }
+    .qp-btn.block { width: 100%; }
+    .qp-btn.lg { min-height: 58px; font-size: 1.05rem; border-radius: 18px; }
+    .qp-btn .ico { font-size: 1.1rem; line-height: 1; }
+
+    /* ---------- inputs ---------- */
+    .qp-input { width: 100%; padding: 13px 16px; border-radius: 15px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); font-weight: 700; font-size: 1rem; transition: border-color 0.2s, box-shadow 0.2s; }
+    .qp-input::placeholder { color: var(--ink-3); font-weight: 600; }
+    .qp-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(109, 40, 217, 0.14); }
+    textarea.qp-input { resize: none; min-height: 96px; font-weight: 600; line-height: 1.5; }
+
+    /* ---------- topic page & mode toolbar ---------- */
+    .qp-panel.wide { width: min(980px, 100%); }
+    .qp-topic-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .qp-switch-wrap { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+    .qp-switch-lbl { font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
+    .qp-switch { display: inline-flex; align-items: center; gap: 8px; border: none; background: transparent; padding: 0; color: var(--ink); font-weight: 800; font-size: 0.85rem; }
+    .qp-switch-track { width: 42px; height: 24px; border-radius: 999px; background: var(--ink-3); padding: 3px; display: flex; align-items: center; transition: background 0.2s ease; }
+    .qp-switch[aria-checked="true"] .qp-switch-track { background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+    .qp-switch-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .qp-switch[aria-checked="true"] .qp-switch-thumb { transform: translateX(18px); }
+    .qp-topics-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .qp-topic-card { position: relative; overflow: hidden; text-align: left; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px; transition: transform 0.18s ease, border-color 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm); }
+    .qp-topic-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+    .qp-topic-card.alt::before { background: linear-gradient(90deg, #0ea5e9, #10b981); }
+    .qp-topic-card.warm::before { background: linear-gradient(90deg, #f59e0b, #ec4899); }
+    .qp-topic-card:hover { transform: translateY(-3px); border-color: var(--brand); box-shadow: var(--shadow); }
+    .qp-topic-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .qp-topic-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-3); color: var(--brand); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+    .qp-topic-count { font-size: 0.78rem; font-weight: 800; color: var(--ink-3); }
+    .qp-topic-card h3 { font-size: 1.18rem; line-height: 1.22; font-weight: 800; }
+    .qp-topic-card p { margin: 0; font-size: 0.86rem; color: var(--ink-2); line-height: 1.45; }
+    .qp-topic-sample { font-size: 0.79rem; font-weight: 600; color: var(--ink-3); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; line-height: 1.35; }
+    .qp-topic-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.84rem; font-weight: 800; color: var(--brand); }
+    .qp-topic-foot span.sub { font-size: 0.74rem; font-weight: 700; color: var(--ink-3); }
+    .qp-topic-pill-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .qp-link-btn { border: none; background: transparent; color: var(--brand); font-weight: 800; font-size: 0.82rem; padding: 4px 6px; border-radius: 8px; }
+    .qp-link-btn:hover { background: var(--surface-3); }
+    .qp-lobby-topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+    .qp-lobby-topic-btn { border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink-2); border-radius: 14px; padding: 10px 12px; text-align: left; font-weight: 800; font-size: 0.85rem; line-height: 1.3; transition: border-color 0.2s, background 0.2s, color 0.2s; }
+    .qp-lobby-topic-btn.on { border-color: var(--brand); background: var(--surface-3); color: var(--brand); }
+    .qp-card-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .qp-listen-btn { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 5px 11px; font-size: 0.76rem; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
+    .qp-listen-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .qp-ai-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.74rem; font-weight: 800; color: var(--brand); text-transform: uppercase; letter-spacing: 0.06em; }
+    .qp-ai-bar small { color: var(--ink-3); font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 0.76rem; }
+
+    /* ---------- setup ---------- */
+    .qp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; }
+    .qp-seg button { border: none; background: transparent; color: var(--ink-2); padding: 12px 8px; border-radius: 13px; font-weight: 800; font-size: 0.95rem; transition: background .2s, color .2s; }
+    .qp-seg button.on { background: var(--surface); color: var(--brand); box-shadow: var(--shadow-sm); }
+    .qp-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .qp-namefield { position: relative; }
+    .qp-namefield .sw { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; border-radius: 50%; pointer-events: none; }
+    .qp-namefield input { padding-left: 32px; }
+
+    /* ---------- game board ---------- */
+    .qp-game { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px; }
+    .qp-track { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 16px 14px; overflow: hidden; }
+    .qp-track-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .qp-track-head h3 { font-size: 1.02rem; font-weight: 800; }
+    .qp-finishflag { font-size: 0.72rem; font-weight: 800; color: var(--gold); letter-spacing: .08em; text-transform: uppercase; }
+    .qp-lanes { display: grid; gap: 10px; overflow-x: hidden; overflow-y: auto; min-height: 0; align-content: start; padding: 2px 4px 2px 2px; }
+    .qp-lane { min-width: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding: 9px 10px; border-radius: 16px; background: var(--surface-2); border: 1px solid transparent; transition: border-color .3s, background .3s, transform .3s; }
+    .qp-lane.active { border-color: var(--brand); background: var(--surface-3); transform: translateX(3px); }
+    .qp-av { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-family: var(--display); font-weight: 800; color: #fff; font-size: 0.95rem; box-shadow: 0 6px 12px -6px rgba(0,0,0,.5); }
+    .qp-lane-main { min-width: 0; display: grid; gap: 6px; }
+    .qp-lane-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 800; font-size: 0.9rem; }
+    .qp-lane-top .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .qp-lane-top .s { font-family: var(--display); font-size: 0.85rem; color: var(--ink-3); flex: 0 0 auto; }
+    .qp-path { position: relative; height: 22px; }
+    .qp-path::before { content: ""; position: absolute; left: 9px; right: 9px; top: 50%; height: 6px; transform: translateY(-50%); border-radius: 999px; background: var(--surface-3); }
+    .qp-path .fill { position: absolute; left: 9px; top: 50%; height: 6px; transform: translateY(-50%); border-radius: 999px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); transition: width .7s cubic-bezier(.2,.8,.2,1); width: 0; }
+    .qp-path .cell { position: absolute; top: 50%; width: 8px; height: 8px; margin-left: -4px; transform: translateY(-50%); border-radius: 50%; background: var(--ink-3); opacity: .45; }
+    .qp-path .cell.hit { background: #fff; opacity: 1; box-shadow: 0 0 0 2px var(--brand); }
+    .qp-path .goal { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 14px; line-height: 1; }
+    .qp-path .tok { position: absolute; top: 50%; width: 22px; height: 22px; margin-left: -11px; transform: translateY(-50%); border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 4px 10px -2px rgba(0,0,0,.4); transition: left .75s cubic-bezier(.34,1.45,.5,1); }
+    .qp-path .tok.bump { animation: qpBump .5s ease; }
+    @keyframes qpBump { 0%{transform:translateY(-50%) scale(1)} 40%{transform:translateY(-50%) scale(1.35)} 100%{transform:translateY(-50%) scale(1)} }
+    .qp-turnhint { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); display: flex; align-items: center; gap: 8px; min-height: 1.2em; }
+    .qp-log { font-size: 0.78rem; color: var(--ink-3); line-height: 1.55; margin: 0; overflow: hidden; max-height: 4.6em; }
+    .qp-log span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .qp-stagecard { position: relative; min-height: 0; display: grid; place-items: center; perspective: 1400px; }
+    .qp-deck { position: relative; width: min(100%, 380px); height: min(100%, 420px); display: grid; place-items: center; }
+    .qp-deck .pile { position: absolute; width: 100%; height: 100%; border-radius: 26px; background: linear-gradient(160deg, var(--brand), var(--brand-2)); box-shadow: 0 16px 30px -14px rgba(109,40,217,.6); }
+    .qp-deck .pile.p1 { transform: translate(7px, 8px) rotate(2.2deg); opacity: .55; }
+    .qp-deck .pile.p2 { transform: translate(-6px, 5px) rotate(-1.6deg); opacity: .8; }
+    .qp-deck .pile.p3 { transform: translate(2px, 2px); }
+    .qp-deck .pile .pattern { position: absolute; inset: 14px; border-radius: 18px; border: 2px dashed rgba(255,255,255,.35); display: grid; place-items: center; color: #fff; font-family: var(--display); font-weight: 800; font-size: 3rem; opacity: .9; }
+    .qp-card { position: relative; width: 100%; height: 100%; border-radius: 26px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 22px 22px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; overflow: hidden; text-align: left; animation: qpFlipIn .75s cubic-bezier(.2,.8,.25,1) both; transform-style: preserve-3d; }
+    .qp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+    .qp-card.move { background: linear-gradient(165deg, #fff9e0, #ffe9a8); color: #2a1a00; border-color: rgba(245, 158, 11, .35); }
+    html[data-theme="dark"] .qp-card.move { background: linear-gradient(165deg, #3b2f0a, #5a4612); color: var(--ink); }
+    .qp-card.move::before { background: linear-gradient(90deg, var(--gold), #f97316); }
+    .qp-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .qp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface-3); color: var(--brand); font-size: 0.7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .qp-card.move .qp-chip { background: rgba(245,158,11,.22); color: #92400e; }
+    html[data-theme="dark"] .qp-card.move .qp-chip { color: var(--gold-2); }
+    .qp-num { font-family: var(--display); font-weight: 800; font-size: 2.6rem; line-height: 1; color: var(--surface-3); }
+    .qp-question { font-family: var(--display); font-weight: 700; font-size: clamp(1.5rem, 3.6vw, 2.2rem); line-height: 1.18; letter-spacing: -0.015em; margin: auto 0; }
+    .qp-who { font-weight: 800; font-size: 0.9rem; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+    .qp-who .av { width: 26px; height: 26px; border-radius: 9px; display: inline-grid; place-items: center; color: #fff; font-family: var(--display); font-weight: 800; font-size: .8rem; }
+    .qp-card-foot { font-size: 0.84rem; font-weight: 700; color: var(--ink-2); line-height: 1.45; }
+    .qp-card.move .qp-question { font-size: clamp(1.6rem, 4.2vw, 2.4rem); }
+    .qp-card.move .qp-move-art { font-size: 4.2rem; line-height: 1; animation: qpWiggle 1.4s ease-in-out infinite; }
+    @keyframes qpFlipIn { 0% { transform: rotateY(-90deg) scale(.92); opacity: 0; } 60% { opacity: 1; } 100% { transform: rotateY(0) scale(1); opacity: 1; } }
+    @keyframes qpWiggle { 0%,100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+    .qp-idle { text-align: center; display: grid; gap: 10px; justify-items: center; }
+    .qp-idle .big { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -0.02em; }
+    .qp-idle p { margin: 0; color: var(--ink-2); font-weight: 600; max-width: 30ch; }
+
+    .qp-footer { grid-column: 1 / -1; display: flex; align-items: stretch; gap: 10px; }
+    .qp-actions { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .qp-actions .qp-btn { min-height: 56px; padding: 10px 8px; flex-direction: column; gap: 3px; font-size: .9rem; }
+    .qp-actions .qp-btn .ico { font-size: 1.25rem; }
+    .qp-wait { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-weight: 700; font-size: .95rem; }
+    .qp-wait .dots::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: qpDots 1.2s steps(4) infinite; }
+    @keyframes qpDots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
+    .qp-draw { width: 100%; min-height: 60px; font-size: 1.12rem; }
+    .qp-draw .ico { font-size: 1.4rem; }
+    .qp-footer .spacer { flex: 1; }
+
+    /* answer box + AI */
+    .qp-answer { width: 100%; display: grid; gap: 10px; }
+    .qp-answer-row { display: flex; gap: 10px; align-items: stretch; }
+    .qp-speak { flex: 0 0 auto; width: 58px; border: none; border-radius: 18px; color: #fff; font-size: 1.4rem; background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 10px 20px -10px rgba(14,165,233,.8); transition: transform .15s; }
+    .qp-speak:hover { transform: translateY(-1px); }
+    .qp-speak.on { background: linear-gradient(135deg, #e11d48, #db2777); animation: qpPulse 1s ease-in-out infinite; }
+    @keyframes qpPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(225,29,72,.5) } 50% { box-shadow: 0 0 0 12px rgba(225,29,72,0) } }
+    .qp-note { font-size: .8rem; color: var(--ink-3); font-weight: 600; }
+    .qp-ai { display: grid; gap: 8px; }
+    .qp-verdict { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; font-weight: 700; font-size: .95rem; line-height: 1.4; animation: qpFlipIn .5s ease both; }
+    .qp-verdict .vi { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; }
+    .qp-verdict.ok { background: rgba(5,150,105,.12); color: var(--ok); }
+    .qp-verdict.ok .vi { background: var(--ok); }
+    .qp-verdict.no { background: rgba(225,29,72,.10); color: var(--bad); }
+    .qp-verdict.no .vi { background: var(--bad); }
+    .qp-mistakes { display: grid; gap: 8px; max-height: 150px; overflow: auto; }
+    .qp-mistake { background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: 14px; padding: 10px 12px; font-size: .9rem; line-height: 1.45; }
+    .qp-mistake .w { text-decoration: line-through; color: var(--bad); font-weight: 700; }
+    .qp-mistake .f { color: var(--ok); font-weight: 800; }
+    .qp-mistake .t { color: var(--ink-2); font-size: .82rem; margin-top: 3px; }
+
+    /* pass screen */
+    .qp-cover { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 22px; text-align: center; color: #fff; background: radial-gradient(700px 400px at 50% 30%, rgba(109,40,217,.92), rgba(12,10,29,.97)); backdrop-filter: blur(6px); animation: qpFade .35s ease both; border-radius: var(--radius); overflow: hidden; }
+    .qp-cover::after { content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.2); animation: qpSpin 22s linear infinite; }
+    @keyframes qpSpin { to { transform: rotate(360deg); } }
+    @keyframes qpFade { from { opacity: 0; } to { opacity: 1; } }
+    .qp-cover-inner { position: relative; z-index: 1; display: grid; justify-items: center; gap: 16px; }
+    .qp-cover .qp-av { width: 84px; height: 84px; border-radius: 28px; font-size: 2.2rem; border: 4px solid rgba(255,255,255,.2); }
+    .qp-cover h2 { color: #fff; font-size: clamp(2rem, 5vw, 2.8rem); }
+    .qp-cover p { margin: 0; color: rgba(255,255,255,.78); font-weight: 600; }
+    .qp-cover .qp-btn { min-width: 220px; background: #fff; color: var(--brand); box-shadow: 0 14px 30px -12px rgba(0,0,0,.5); }
+    .qp-cover .kick { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-2); }
+
+    /* win */
+    .qp-win { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; padding: 18px; background: rgba(12,10,29,.55); backdrop-filter: blur(4px); border-radius: var(--radius); }
+    .qp-win-card { position: relative; width: min(440px, 100%); background: var(--surface); border-radius: 28px; padding: 26px 22px 22px; box-shadow: var(--shadow); text-align: center; display: grid; gap: 14px; justify-items: center; animation: qpPop .6s cubic-bezier(.2,1.2,.3,1) both; overflow: hidden; }
+    @keyframes qpPop { from { transform: scale(.7) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .qp-trophy { font-size: 4.4rem; line-height: 1; animation: qpBob 1.6s ease-in-out infinite; }
+    @keyframes qpBob { 0%,100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-8px) rotate(4deg) } }
+    .qp-win-card h2 { font-size: 2rem; }
+    .qp-podium { display: grid; gap: 8px; width: 100%; }
+    .qp-rank { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; font-size: .92rem; }
+    .qp-rank .pos { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-3); color: var(--ink-2); font-family: var(--display); }
+    .qp-rank.first { background: linear-gradient(135deg, #fff7d1, #ffe08a); border-color: rgba(245,158,11,.4); color: #3b2500; }
+    .qp-rank.first .pos { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #2a1a00; }
+    .qp-rank .steps { font-family: var(--display); color: var(--ink-3); font-size: .85rem; }
+    .qp-rank .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qp-win-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+    .qp-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .qp-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: qpFall linear forwards; }
+    @keyframes qpFall { to { transform: translate3d(var(--dx, 0px), 110vh, 0) rotate(720deg); } }
+
+    /* lobby */
+    .qp-code { font-family: var(--display); font-weight: 800; font-size: clamp(2.4rem, 8vw, 3.4rem); letter-spacing: .22em; text-align: center; padding: 14px; border-radius: 20px; background: var(--surface-2); border: 1px dashed rgba(109,40,217,.35); color: var(--brand); }
+    .qp-players { display: grid; gap: 8px; }
+    .qp-player { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 800; }
+    .qp-player .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qp-host { font-size: .68rem; font-weight: 800; letter-spacing: .08em; color: #2a1a00; background: linear-gradient(135deg, #fbbf24, #f59e0b); padding: 4px 9px; border-radius: 999px; }
+    .qp-empty-seat { border: 1px dashed var(--line); color: var(--ink-3); font-weight: 700; background: transparent; }
+
+    .qp-msg { min-height: 1.3em; font-weight: 700; font-size: .92rem; margin: 0; color: var(--ink-2); }
+    .qp-msg.bad { color: var(--bad); }
+    .qp-msg.good { color: var(--ok); }
+
+    /* toast */
+    .qp-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--surface); border-radius: 16px; padding: 12px 18px; font-weight: 700; font-size: .92rem; box-shadow: var(--shadow); max-width: calc(100% - 28px); text-align: center; animation: qpPop .35s ease both; }
+    .qp-toast.error { background: var(--bad); color: #fff; }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 860px) {
+      .qp-game { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+      .qp-track { padding: 12px; }
+      .qp-lane { min-width: 0; }
+      .qp-stagecard { min-height: 0; }
+      .qp-deck { height: 100%; width: min(100%, 360px); }
+      .qp-topics-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .qp-topics-grid { grid-template-columns: 1fr; }
+      .qp-lobby-topics { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .qp-app { padding: 10px 10px 12px; gap: 10px; }
+      .qp-names { grid-template-columns: 1fr; }
+      .qp-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .qp-actions .qp-btn { min-height: 52px; flex-direction: row; font-size: .95rem; }
+      .qp-brand-text small { display: none; }
+      .qp-pill .lbl { display: none; }
+      .qp-card { padding: 18px; }
+      .qp-question { font-size: clamp(1.35rem, 6vw, 1.8rem); }
+      .qp-num { font-size: 2rem; }
+      .qp-track-head .qp-finishflag { display: none; }
+      .qp-win-actions { grid-template-columns: 1fr; }
+    }
+    @media (max-height: 700px) {
+      .qp-deck { height: min(100%, 340px); }
+      .qp-question { font-size: clamp(1.3rem, 3.2vw, 1.8rem); }
+      .qp-card { padding: 16px; gap: 10px; }
+      .qp-actions .qp-btn { min-height: 50px; }
+    }
+    /* ---------- phone layout: everything fits on screen, no page scroll ---------- */
+    @media (max-width: 860px) {
+      .qp-app { padding: 8px 10px 10px; gap: 8px; }
+      .qp-brand-text small { display: none; }
+      .qp-game { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+      .qp-track { padding: 10px; gap: 6px; border-radius: 18px; }
+      .qp-track-head, .qp-log { display: none; }
+      .qp-lanes { gap: 6px; overflow: visible; }
+      .qp-lane { padding: 6px 8px; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; border-radius: 12px; }
+      .qp-av { width: 28px; height: 28px; font-size: .8rem; border-radius: 10px; }
+      .qp-lane-top { font-size: .82rem; }
+      .qp-lane-main { gap: 3px; }
+      .qp-path { height: 16px; }
+      .qp-path::before, .qp-path .fill { height: 4px; }
+      .qp-path .cell { width: 6px; height: 6px; margin-left: -3px; }
+      .qp-path .tok { width: 16px; height: 16px; margin-left: -8px; border-width: 2px; }
+      .qp-path .goal { font-size: 11px; }
+      .qp-turnhint { font-size: .75rem; min-height: 0; }
+      .qp-stagecard { min-height: 0; overflow: hidden; }
+      .qp-deck { width: 100%; height: 100%; }
+      .qp-card { min-height: 0; padding: 14px; gap: 8px; justify-content: flex-start; overflow-y: auto; border-radius: 22px; }
+      .qp-card-top { gap: 6px; }
+      .qp-num { font-size: 1.6rem; }
+      .qp-card .qp-question { font-size: clamp(1.15rem, 5vw, 1.5rem); margin: 4px 0; }
+      .qp-card.move .qp-move-art { font-size: 2.6rem; }
+      .qp-card-foot { font-size: .78rem; }
+      .qp-answer { gap: 8px; }
+      .qp-input { padding: 10px 12px; font-size: .95rem; }
+      textarea.qp-input { min-height: 58px; }
+      .qp-speak { width: 48px; font-size: 1.2rem; border-radius: 14px; }
+      .qp-note { display: none; }
+      .qp-verdict { padding: 8px 10px; font-size: .85rem; }
+      .qp-mistakes { max-height: 96px; }
+      .qp-footer { gap: 6px; }
+      .qp-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .qp-actions .qp-btn { min-height: 46px; padding: 8px 10px; flex-direction: row; font-size: .9rem; border-radius: 14px; }
+      .qp-draw { min-height: 52px; font-size: 1rem; }
+    }
+    @media (max-width: 860px) and (max-height: 640px) {
+      .qp-lane { padding: 4px 8px; }
+      .qp-deck-art { height: 100px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  
+    /* ---------- Where is it / are they? additions ---------- */
+    .wii-role { font-size: 0.74rem; font-weight: 700; color: var(--ink-3); }
+    .wii-pic { width: 100%; aspect-ratio: 1 / 1; flex: 0 0 auto; border-radius: 18px; overflow: hidden; background: var(--surface-2); border: 1.5px dashed var(--line); display: grid; place-items: center; }
+    .wii-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .wii-pic .ph { font-family: var(--display); font-weight: 800; color: var(--ink-3); text-align: center; padding: 16px; font-size: 1rem; }
+    .wii-qline { font-family: var(--display); font-weight: 700; font-size: clamp(1.4rem, 3.4vw, 2rem); line-height: 1.2; margin: auto 0; }
+    .wii-input { min-height: 92px; font-size: 1.05rem; }
+    .wii-actions { width: 100%; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+    .wii-actions .qp-btn { min-height: 56px; }
+    .wii-answers { display: grid; gap: 8px; }
+    .wii-ans { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
+    .wii-ans-l { font-size: 0.7rem; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+    .wii-ans-t { font-weight: 700; font-size: 1.02rem; line-height: 1.4; }
+    .wii-cover-name { font-family: var(--display); font-weight: 800; }
+    @media (max-width: 860px) {
+      .wii-pic { width: min(100%, 42vh); margin: 0 auto; aspect-ratio: 1 / 1; }
+      .wii-qline { font-size: clamp(1.15rem, 5vw, 1.5rem); margin: 4px 0; }
+      .wii-input { min-height: 56px; font-size: 0.95rem; }
+      .wii-actions .qp-btn { min-height: 46px; }
+    }
+  </style>
+</head>
+<body class="mp-lobby-body mp-theme-violet has-site-topbar">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand-mark">Mr. Sheyhaki</a>
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="/" class="topbar-link">Home</a>
+        <a href="/learningarcade/" class="topbar-link">Arcade</a>
+        <a href="/multiplayer/" class="topbar-link active" aria-current="page">Multiplayer</a>
+        <a href="/tools/" class="topbar-link">Tools</a>
+        <a href="/resources/" class="topbar-link">Resources</a>
+        <a href="/about/" class="topbar-link">About</a>
+      </nav>
+      <div class="topbar-actions">
+        <a href="/learningarcade/profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mode choice -->
+  <main class="mp-shell" id="screenMode">
+    <div class="mp-subhead">
+      <div class="mp-subhead-left">
+        <a class="mp-back-link" href="/multiplayer/">← Multiplayer</a>
+        <h1 class="mp-title">Where is it / are they?</h1>
+        <p class="mp-subtitle">2 players · One player looks at a picture, the other asks the question and writes the answer</p>
+      </div>
+    </div>
+
+    <div class="mp-mode-choice-grid">
+      <button type="button" class="mp-mode-choice-card is-online" id="btnModeOnline">
+        <span class="mp-mode-choice-ico" aria-hidden="true">🌐</span>
+        <h2 class="mp-mode-choice-title">Play online</h2>
+        <p class="mp-mode-choice-desc">2 players · Each player joins with a room code on their own device. Sign-in required.</p>
+        <span class="mp-mode-choice-cta">Create or join a room →</span>
+      </button>
+
+      <button type="button" class="mp-mode-choice-card is-offline" id="btnModeOffline">
+        <span class="mp-mode-choice-ico" aria-hidden="true">🏫</span>
+        <h2 class="mp-mode-choice-title">Play offline</h2>
+        <p class="mp-mode-choice-desc">2 players · Pass-and-play on one device · No account needed.</p>
+        <span class="mp-mode-choice-cta">Set up match →</span>
+      </button>
+    </div>
+  </main>
+
+  <div class="qp-app hidden" id="wiiApp">
+    <header class="qp-top">
+      <div class="qp-brand">
+        <a class="qp-pill qp-back" id="backBtn" href="/multiplayer/where-is-it/" aria-label="Back to menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          <span class="lbl">Menu</span>
+        </a>
+        <div class="qp-logo" aria-hidden="true">?</div>
+        <div class="qp-brand-text">
+          <b>Where is it / are they?</b>
+          <small>Speaking · Ask and write</small>
+        </div>
+      </div>
+      <div class="qp-top-right">
+        <span class="qp-pill hidden" id="connBadge"><span class="dot"></span><span class="lbl">Connecting…</span></span>
+        <button type="button" class="qp-iconbtn" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔊</button>
+      </div>
+    </header>
+
+    <!-- Offline setup -->
+    <section class="qp-stage hidden" id="screenOfflineSetup">
+      <div class="qp-panel">
+        <div class="qp-topic-pill-row">
+          <span class="qp-eyebrow">Offline · 2 players</span>
+          <div><button type="button" class="qp-link-btn" id="offlineSwitchOnline">Switch to Online</button></div>
+        </div>
+        <h2>Who is playing?</h2>
+        <div>
+          <div class="qp-label">Names</div>
+          <div class="qp-names" id="nameInputs"></div>
+        </div>
+        <p class="qp-muted">Each round, one player looks at a picture. The other player reads the question, asks it out loud, and writes the answer. Then they swap. The game has 8 rounds.</p>
+        <div class="qp-row" style="margin-top:4px">
+          <button type="button" class="qp-btn ghost" id="offlineBack">← Menu</button>
+          <button type="button" class="qp-btn qp-grow lg" id="offlineStart">Start game →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Login gate -->
+    <section class="qp-stage hidden" id="screenLogin">
+      <div class="qp-panel" style="text-align:center;justify-items:center">
+        <span class="qp-eyebrow">Online · 2 players</span>
+        <h2>Sign in to play online</h2>
+        <p class="qp-muted">Online rooms need a signed-in account. You can still play offline right now without signing in.</p>
+        <div class="qp-row" style="justify-content:center;width:100%">
+          <a class="qp-btn lg" id="loginLink" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/where-is-it/?mode=online">Sign in</a>
+          <button type="button" class="qp-btn ghost" id="loginTryOffline">Play Offline instead</button>
+        </div>
+        <button type="button" class="qp-link-btn" id="loginBackMode">← Back</button>
+      </div>
+    </section>
+
+    <!-- Online home -->
+    <section class="qp-stage hidden" id="screenOnlineHome">
+      <div class="qp-panel">
+        <div class="qp-topic-pill-row">
+          <span class="qp-eyebrow">Online · 2 players</span>
+          <div>
+            <button type="button" class="qp-link-btn" id="onlineSwitchOffline">Switch to Offline</button>
+            <button type="button" class="qp-link-btn" id="onlineBackMode">← Back</button>
+          </div>
+        </div>
+        <h2>Create or join a room</h2>
+        <button type="button" class="qp-btn lg block" id="createBtn">Create a new room</button>
+        <div class="qp-label" style="text-align:center;margin:4px 0 0">or join a friend</div>
+        <div class="qp-row">
+          <input class="qp-input qp-grow" id="joinCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.22em;text-align:center;font-weight:800" />
+          <button type="button" class="qp-btn" id="joinBtn">Join</button>
+        </div>
+        <p class="qp-msg" id="onlineHomeMsg"></p>
+      </div>
+    </section>
+
+    <!-- Lobby -->
+    <section class="qp-stage hidden" id="screenLobby">
+      <div class="qp-panel">
+        <div class="qp-topic-pill-row">
+          <span class="qp-eyebrow">Room code · share it</span>
+          <span class="qp-topic-badge">2 players</span>
+        </div>
+        <div class="qp-code" id="roomCode">------</div>
+        <div class="qp-label" id="playerCount" style="margin:0">Players</div>
+        <div class="qp-players" id="lobbyPlayers"></div>
+        <p class="qp-muted" id="lobbyHint"></p>
+        <div class="qp-row">
+          <button type="button" class="qp-btn ghost" id="leaveLobbyBtn">Leave room</button>
+          <button type="button" class="qp-btn qp-grow lg" id="startOnlineBtn">Start game →</button>
+        </div>
+        <p class="qp-msg" id="lobbyMsg"></p>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section class="qp-game hidden" id="screenGame">
+      <aside class="qp-track" id="track"></aside>
+      <div class="qp-stagecard" id="cardArea"></div>
+      <div class="qp-footer" id="gameFooter"></div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Multiplayer</p>
+      <div class="footer-links">
+        <a class="footer-link" href="/contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
+  <div class="qp-toast hidden" id="toast" role="status"></div>
+
+  <script src="/theme.js"></script>
+  <script src="/script.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+
+    var MODE_KEY = "mrsheyhaki-wii-mode";
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin
+      : "https://mrsheyhaki-multiplayer.onrender.com";
+    var ROUNDS = 8;
+    var MAX_ANSWER = 200;
+    var COLORS = ["#7c3aed", "#db2777"];
+
+    /* Placeholder pictures. Replace each image with its CDN link.
+       Keep this list identical to WII_PICTURES in multiplayer-server/src/games/whereIsIt.js */
+    var PICTURES = [
+      { id: "laptop", title: "Laptop", image: "https://cdn.imgurl.ir/uploads/x567478_.png", questions: [
+        { text: "Where is the laptop?", answer: "It's on the desk / table." }
+      ] },
+      { id: "phone", title: "Phone", image: "https://cdn.imgurl.ir/uploads/x567478_.png", questions: [
+        { text: "Where is the phone?", answer: "It's on the desk / table." }
+      ] },
+      { id: "bag", title: "Bag", image: "https://cdn.imgurl.ir/uploads/x567478_.png", questions: [
+        { text: "Where is the bag?", answer: "It's on the chair." }
+      ] },
+      { id: "ball", title: "Ball", image: "https://cdn.imgurl.ir/uploads/v7286_.png", questions: [
+        { text: "Where is the ball?", answer: "It's under the chair." }
+      ] },
+      { id: "students", title: "Students", image: "https://cdn.imgurl.ir/uploads/j409571_.png", questions: [
+        { text: "Where are the students?", answer: "They're at school." }
+      ] },
+      { id: "kids", title: "Kids", image: "https://cdn.imgurl.ir/uploads/l464719_.png", questions: [
+        { text: "Where are the kids?", answer: "They're at home." }
+      ] },
+      { id: "plates", title: "Plates", image: "https://cdn.imgurl.ir/uploads/d18719_.png", questions: [
+        { text: "Where are the plates?", answer: "They're in the sink." }
+      ] },
+      { id: "eggs", title: "Eggs", image: "https://cdn.imgurl.ir/uploads/l2455_.png", questions: [
+        { text: "Where are the eggs?", answer: "They're in the fridge." }
+      ] },
+      { id: "bed", title: "Bed", image: "https://cdn.imgurl.ir/uploads/h20083_.png", questions: [
+        { text: "Where is the bed?", answer: "It's in the bedroom." }
+      ] },
+      { id: "chairs", title: "Chairs", image: "https://cdn.imgurl.ir/uploads/f415271_.png", questions: [
+        { text: "Where are the chairs?", answer: "They're in the living room." }
+      ] },
+      { id: "baby", title: "Baby", image: "https://cdn.imgurl.ir/uploads/h28886_.png", questions: [
+        { text: "Where is the baby?", answer: "She's in the bathtub." }
+      ] },
+      { id: "fridge", title: "Fridge", image: "https://cdn.imgurl.ir/uploads/k406118_.png", questions: [
+        { text: "Where is the fridge?", answer: "It's in the kitchen." }
+      ] },
+      { id: "shower", title: "Shower", image: "https://cdn.imgurl.ir/uploads/i51041_.png", questions: [
+        { text: "Where is the shower?", answer: "It's in the bathroom." }
+      ] },
+      { id: "shoes", title: "Shoes", image: "https://cdn.imgurl.ir/uploads/q002_.png", questions: [
+        { text: "Where are the shoes?", answer: "They're under the chair." }
+      ] }
+    ];
+
+    var $ = function (id) { return document.getElementById(id); };
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+    function btn(label, cls, onClick, disabled, icon) {
+      var b = el("button", "qp-btn " + (cls || ""));
+      b.type = "button";
+      if (icon) b.appendChild(el("span", "ico", icon));
+      b.appendChild(document.createTextNode(label));
+      if (disabled) b.disabled = true;
+      b.addEventListener("click", onClick);
+      return b;
+    }
+    function initials(name) {
+      var p = String(name || "P").trim().split(/\s+/);
+      return ((p[0] || "P")[0] + (p[1] ? p[1][0] : "")).toUpperCase();
+    }
+    function colorAt(i) { return COLORS[i % COLORS.length]; }
+    function isUrl(s) { return /^https?:\/\//i.test(String(s || "")); }
+
+    /* ---------- sound (synthesized, no files) ---------- */
+    var muted = false, ctx = null;
+    try { muted = localStorage.getItem("wii-muted") === "1"; } catch (e) {}
+    function ac() {
+      if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+    function tone(f, d, type, v, delay) {
+      if (muted) return;
+      var c = ac(); if (!c) return;
+      var t = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v || 0.14, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + d + 0.04);
+    }
+    var SFX = {
+      turn: function () { tone(880, 0.1, "sine", 0.12); tone(1175, 0.16, "sine", 0.12, 0.09); },
+      tick: function () { tone(1400, 0.03, "square", 0.03); },
+      ok: function () { tone(660, 0.12, "sine", 0.14); tone(990, 0.2, "sine", 0.14, 0.1); },
+      bad: function () { tone(190, 0.2, "sawtooth", 0.07); tone(150, 0.26, "sawtooth", 0.07, 0.12); },
+      reveal: function () { tone(523, 0.12, "triangle", 0.12); tone(784, 0.2, "triangle", 0.12, 0.1); },
+      win: function () {
+        [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.16, i * 0.1); });
+        [1047, 1319, 1568].forEach(function (f, i) { tone(f, 0.5, "sine", 0.12, 0.45 + i * 0.09); });
+      }
+    };
+    function renderSound() {
+      var b = $("soundBtn");
+      b.textContent = muted ? "🔇" : "🔊";
+      b.setAttribute("aria-pressed", muted ? "true" : "false");
+    }
+    $("soundBtn").addEventListener("click", function () {
+      muted = !muted;
+      try { localStorage.setItem("wii-muted", muted ? "1" : "0"); } catch (e) {}
+      renderSound();
+      if (!muted) SFX.turn();
+    });
+    renderSound();
+
+    function speak(text) {
+      if (!("speechSynthesis" in window) || !text) { toast("Audio reading is not supported in this browser.", true); return; }
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(String(text));
+        u.lang = "en-US"; u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    /* ---------- screens + toast ---------- */
+    var APP_SCREENS = ["screenOfflineSetup", "screenLogin", "screenOnlineHome", "screenLobby", "screenGame"];
+    function show(id) {
+      var isMode = id === "screenMode";
+      $("screenMode").hidden = !isMode;
+      $("wiiApp").classList.toggle("hidden", isMode);
+      document.body.classList.toggle("qp-in-app", !isMode);
+      document.documentElement.classList.toggle("mp-lock-scroll", !isMode);
+      APP_SCREENS.forEach(function (s) { $(s).classList.toggle("hidden", s !== id); });
+      if (isMode) window.scrollTo({ top: 0, behavior: "auto" });
+    }
+    var toastTimer = null;
+    function toast(msg, isError) {
+      var t = $("toast");
+      t.textContent = msg;
+      t.className = "qp-toast" + (isError ? " error" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.add("hidden"); }, 2600);
+    }
+    function setMsg(id, msg, state) { var n = $(id); n.textContent = msg || ""; n.className = "qp-msg" + (state === "good" ? " good" : state === "bad" ? " bad" : ""); }
+
+    /* ---------- card deck (same rules as the server) ---------- */
+    function freeCards(st) {
+      var out = [];
+      PICTURES.forEach(function (pic) {
+        var used = st.usedQs[pic.id] || [];
+        pic.questions.forEach(function (_q, idx) { if (used.indexOf(idx) === -1) out.push({ pic: pic, idx: idx }); });
+      });
+      return out;
+    }
+    function burn(st, c) {
+      if (!st.usedQs[c.pic.id]) st.usedQs[c.pic.id] = [];
+      st.usedQs[c.pic.id].push(c.idx);
+      if (st.usedPics.indexOf(c.pic.id) === -1) st.usedPics.push(c.pic.id);
+    }
+    function pickCard(st) {
+      var free = freeCards(st);
+      if (!free.length) { st.usedQs = {}; st.usedPics = []; free = freeCards(st); }
+      var fresh = free.filter(function (c) { return st.usedPics.indexOf(c.pic.id) === -1; });
+      var pool = fresh.length ? fresh : free;
+      var c = pool[Math.floor(Math.random() * pool.length)];
+      burn(st, c);
+      return c;
+    }
+
+    /* ---------- shared renderer (offline and online use the same screen) ---------- */
+    // v: { names, done, holder, asker, round, rounds, phase ("ask"|"revealed"|"finished"),
+    //      me (0|1|null), picture, question, reveal, hint, log, waitText, footerBtn,
+    //      onSubmit, onSkip, onNext }
+    var draft = "";
+
+    function renderGame(v) {
+      drawTrack(v);
+      drawCard(v);
+      drawFooter(v);
+    }
+
+    function drawTrack(v) {
+      var track = $("track");
+      track.innerHTML = "";
+      var head = el("div", "qp-track-head");
+      head.appendChild(el("h3", "", "Where is it / are they?"));
+      head.appendChild(el("span", "qp-finishflag", "Round " + v.round + " / " + v.rounds));
+      track.appendChild(head);
+
+      var lanes = el("div", "qp-lanes");
+      v.names.forEach(function (n, i) {
+        var active = v.phase !== "finished" && i === v.asker;
+        var lane = el("div", "qp-lane" + (active ? " active" : ""));
+        var av = el("div", "qp-av", initials(n));
+        av.style.background = colorAt(i);
+        lane.appendChild(av);
+        var main = el("div", "qp-lane-main");
+        var top = el("div", "qp-lane-top");
+        top.appendChild(el("span", "n", n + (v.me === i ? " · you" : "")));
+        top.appendChild(el("span", "s", "asked " + (v.done[i] || 0)));
+        main.appendChild(top);
+        main.appendChild(el("div", "wii-role", i === v.holder ? "🖼 Looks at the picture" : "❓ Asks the question"));
+        lane.appendChild(main);
+        lanes.appendChild(lane);
+      });
+      track.appendChild(lanes);
+      track.appendChild(el("div", "qp-turnhint", v.hint || ""));
+
+      var log = el("p", "qp-log");
+      (v.log || []).slice(-4).forEach(function (line) { log.appendChild(el("span", "", line)); });
+      track.appendChild(log);
+    }
+
+    function picBox(pic) {
+      var box = el("div", "wii-pic");
+      if (pic && pic.loading) {
+        box.appendChild(el("div", "ph", "Loading picture…"));
+      } else if (pic && isUrl(pic.image)) {
+        var img = el("img");
+        img.alt = pic.title || "Picture";
+        img.src = pic.image;
+        box.appendChild(img);
+      } else {
+        box.appendChild(el("div", "ph", "🖼 " + ((pic && pic.title) || "Picture") + " · image coming soon"));
+      }
+      return box;
+    }
+
+    function answerRow(label, text) {
+      var row = el("div", "wii-ans");
+      row.appendChild(el("div", "wii-ans-l", label));
+      row.appendChild(el("div", "wii-ans-t", text));
+      return row;
+    }
+
+    function drawCard(v) {
+      var area = $("cardArea");
+      area.innerHTML = "";
+      if (v.phase === "finished") return;
+
+      var isReveal = v.phase === "revealed";
+      var iHold = !isReveal && v.me === v.holder;
+      var iAsk = !isReveal && v.me === v.asker;
+
+      var card = el("div", "qp-card wii-card");
+      var top = el("div", "qp-card-top");
+      var chip = isReveal ? "✅ Answer" : iHold ? "🖼 Your picture" : iAsk ? "❓ Your question" : "👀 Waiting";
+      top.appendChild(el("span", "qp-chip", chip));
+      top.appendChild(el("span", "qp-num", String(v.round)));
+      card.appendChild(top);
+
+      if (iHold) {
+        card.appendChild(picBox(v.picture));
+        card.appendChild(el("p", "qp-card-foot", v.names[v.asker] + " will ask you the question. Answer out loud. " + v.names[v.asker] + " writes your answer."));
+      } else if (iAsk) {
+        card.appendChild(el("p", "wii-qline", v.question || ""));
+        var tools = el("div", "qp-card-tools");
+        tools.appendChild(el("span", "qp-who", "Ask " + v.names[v.holder] + " out loud"));
+        var listen = el("button", "qp-listen-btn", "🔊 Listen");
+        listen.type = "button";
+        listen.addEventListener("click", function () { speak(v.question); });
+        tools.appendChild(listen);
+        card.appendChild(tools);
+        var ta = el("textarea", "qp-input wii-input");
+        ta.placeholder = "Write the answer you hear…";
+        ta.maxLength = MAX_ANSWER;
+        ta.value = draft;
+        ta.setAttribute("aria-label", "Written answer");
+        ta.addEventListener("input", function () { draft = ta.value; });
+        card.appendChild(ta);
+      } else if (isReveal && v.reveal) {
+        card.appendChild(picBox(v.reveal.picture));
+        card.appendChild(el("p", "wii-qline", v.reveal.question));
+        var box = el("div", "wii-answers");
+        box.appendChild(answerRow("Written by " + v.names[v.asker], v.reveal.typed));
+        box.appendChild(answerRow("Model answer", v.reveal.modelAnswer));
+        card.appendChild(box);
+      } else {
+        card.appendChild(el("p", "wii-qline", "Waiting…"));
+      }
+      area.appendChild(card);
+    }
+
+    function drawFooter(v) {
+      var f = $("gameFooter");
+      f.innerHTML = "";
+      if (v.phase === "finished") return;
+      if (v.phase === "revealed") {
+        f.appendChild(btn(v.round >= v.rounds ? "See results" : "Next round", "qp-draw", v.onNext, false, "→"));
+        return;
+      }
+      if (v.footerBtn) {
+        f.appendChild(btn(v.footerBtn.label, "qp-draw", v.footerBtn.onClick, false, "→"));
+        return;
+      }
+      if (v.me === v.asker) {
+        var row = el("div", "wii-actions");
+        row.appendChild(btn("Submit answer", "ok", function () { v.onSubmit(draft); }, false, "✓"));
+        row.appendChild(btn("Skip", "soft", v.onSkip, false, "↻"));
+        f.appendChild(row);
+        return;
+      }
+      var w = el("div", "qp-wait");
+      w.appendChild(el("span", "", v.waitText || "Waiting"));
+      w.appendChild(el("span", "dots"));
+      f.appendChild(w);
+    }
+
+    /* end screen */
+    function showFinish(names, done, canAgain, onAgain) {
+      document.querySelectorAll(".qp-win").forEach(function (n) { n.remove(); });
+      var overlay = el("div", "qp-win");
+      var card = el("div", "qp-win-card");
+      card.appendChild(el("div", "qp-trophy", "🏆"));
+      card.appendChild(el("h2", "", "Game over!"));
+      card.appendChild(el("p", "qp-muted", "Great speaking and writing, everyone."));
+      var list = el("div", "qp-podium");
+      names.forEach(function (n, i) {
+        var r = el("div", "qp-rank" + (i === 0 ? " first" : ""));
+        r.appendChild(el("span", "pos", String(i + 1)));
+        r.appendChild(el("span", "nm", n));
+        r.appendChild(el("span", "steps", "asked " + (done[i] || 0)));
+        list.appendChild(r);
+      });
+      card.appendChild(list);
+      var actions = el("div", "qp-win-actions");
+      actions.appendChild(btn(canAgain ? "Play again" : "Waiting for host…", "", onAgain, !canAgain, "↺"));
+      actions.appendChild(btn("Menu", "ghost", goMenu, false, "⌂"));
+      card.appendChild(actions);
+      overlay.appendChild(card);
+      $("screenGame").appendChild(overlay);
+      SFX.win();
+    }
+
+    function removeFinish() { document.querySelectorAll(".qp-win").forEach(function (n) { n.remove(); }); }
+
+    /* pass-the-device cover (offline) */
+    function showCover(kicker, name, idx, text, label, onClick) {
+      document.querySelectorAll(".qp-cover").forEach(function (n) { n.remove(); });
+      var cover = el("div", "qp-cover");
+      var inner = el("div", "qp-cover-inner");
+      inner.appendChild(el("div", "kick", kicker));
+      var av = el("div", "qp-av", initials(name));
+      av.style.background = colorAt(idx);
+      inner.appendChild(av);
+      inner.appendChild(el("h2", "", name + ", " + text));
+      inner.appendChild(el("p", "", "Only " + name + " should look at the screen."));
+      inner.appendChild(btn(label, "", function () { cover.remove(); SFX.turn(); onClick(); }));
+      cover.appendChild(inner);
+      $("screenGame").appendChild(cover);
+      SFX.turn();
+    }
+
+    /* ---------- offline (pass and play) ---------- */
+    var off = null;
+
+    function offStart(names) {
+      off = { names: names, round: 0, holder: 0, asker: 1, st: { usedPics: [], usedQs: {} }, card: null,
+              phase: "cover-holder", reveal: null, done: [0, 0], log: [] };
+      draft = "";
+      show("screenGame");
+      offNextRound();
+    }
+
+    function offNextRound() {
+      if (off.round >= ROUNDS) { off.phase = "finished"; offRender(); return; }
+      off.round += 1;
+      off.holder = (off.round - 1) % 2;
+      off.asker = 1 - off.holder;
+      off.card = pickCard(off.st);
+      off.reveal = null;
+      draft = "";
+      off.phase = "cover-holder";
+      offRender();
+    }
+
+    function offRender() {
+      removeFinish();
+      var p = off.phase;
+      if (p === "finished") {
+        renderGame({ names: off.names, done: off.done, holder: off.holder, asker: off.asker, round: ROUNDS, rounds: ROUNDS, phase: "finished", me: null, log: off.log });
+        showFinish(off.names, off.done, true, function () { offStart(off.names); });
+        return;
+      }
+
+      var me = null, phase = "ask", picture = null, question = null, reveal = null, footerBtn = null, hint = "";
+      if (p === "cover-holder" || p === "holder") me = off.holder;
+      if (p === "cover-asker" || p === "asker") me = off.asker;
+      if (p === "revealed") phase = "revealed";
+      var pic = off.card.pic;
+      if (me === off.holder) picture = pic;
+      if (me === off.asker) question = pic.questions[off.card.idx].text;
+      if (p === "revealed") reveal = off.reveal;
+      if (p === "holder") {
+        footerBtn = { label: "Done, pass to " + off.names[off.asker], onClick: function () { off.phase = "cover-asker"; offRender(); } };
+      }
+      if (p === "asker") hint = "Ask the question. Write the answer you hear.";
+      if (p === "revealed") hint = "Compare the answers, then go to the next round.";
+      if (p === "holder") hint = "Answer " + off.names[off.asker] + " out loud.";
+
+      renderGame({
+        names: off.names, done: off.done, holder: off.holder, asker: off.asker,
+        round: off.round, rounds: ROUNDS, phase: phase, me: me,
+        picture: picture, question: question, reveal: reveal, hint: hint, log: off.log,
+        footerBtn: footerBtn, waitText: "",
+        onSubmit: offSubmit, onSkip: offSkip, onNext: offNextRound
+      });
+
+      if (p === "cover-holder") {
+        showCover("Look at the picture", off.names[off.holder], off.holder, "look at the picture", "I'm ready", function () {
+          off.phase = "holder"; offRender();
+        });
+      } else if (p === "cover-asker") {
+        showCover("Ask the question", off.names[off.asker], off.asker, "it's your turn to ask", "I'm ready", function () {
+          off.phase = "asker"; offRender();
+        });
+      }
+    }
+
+    function offSubmit(text) {
+      var answer = String(text || "").trim();
+      if (!answer) { toast("Write the answer first.", true); return; }
+      var pic = off.card.pic;
+      var q = pic.questions[off.card.idx];
+      off.reveal = { picture: pic, question: q.text, modelAnswer: q.answer, typed: answer.slice(0, MAX_ANSWER) };
+      off.done[off.asker] += 1;
+      off.log.push(off.names[off.asker] + " wrote the answer to “" + q.text + "”");
+      if (off.log.length > 8) off.log.shift();
+      off.phase = "revealed";
+      SFX.reveal();
+      offRender();
+    }
+
+    function offSkip() {
+      off.card = pickCard(off.st);
+      draft = "";
+      off.log.push(off.names[off.asker] + " skipped a question.");
+      off.phase = "cover-holder";
+      offRender();
+    }
+
+    /* ---------- online ---------- */
+    var socket = null, accessToken = null, myId = null, room = null, rs = null, myCard = null;
+    var preferredMode = "online";
+
+    function nameOf(id) {
+      var n = rs && rs.names ? rs.names[id] : null;
+      return n || "Player";
+    }
+
+    function applyRoom(r) {
+      room = r;
+      var g = r && r.game && r.game.type === "where-is-it" && r.status !== "lobby" ? r.game : null;
+      if (!g) {
+        rs = null; myCard = null;
+        renderLobby();
+        show("screenLobby");
+        return;
+      }
+      var prev = rs;
+      rs = g;
+      if (!prev || prev.round !== g.round) {
+        draft = "";
+        if (prev && prev.round !== g.round) myCard = null;
+      }
+      if (prev && prev.round !== g.round && g.status === "playing") {
+        if (g.holderId === myId) toast("Your turn to look at the picture.");
+        else if (g.askerId === myId) toast("Your turn to ask the question!");
+        SFX.turn();
+      }
+      show("screenGame");
+      renderOnline();
+    }
+
+    function renderOnline() {
+      var g = rs;
+      if (!g) return;
+      var ids = g.playerIds;
+      var names = ids.map(function (id) { return nameOf(id); });
+      var done = ids.map(function (id) { return (g.done && g.done[id]) || 0; });
+      var holder = ids.indexOf(g.holderId);
+      var asker = ids.indexOf(g.askerId);
+      var me = ids.indexOf(myId);
+      var finished = g.status === "finished";
+      var hint = "";
+      if (g.phase === "revealed") hint = "Compare the answers, then go to the next round.";
+      else if (me === asker) hint = "Ask " + names[holder] + " the question out loud.";
+      else if (me === holder) hint = "Answer " + names[asker] + " out loud.";
+
+      renderGame({
+        names: names, done: done, holder: holder, asker: asker,
+        round: g.round, rounds: g.rounds,
+        phase: finished ? "finished" : (g.phase === "revealed" ? "revealed" : "ask"),
+        me: me,
+        picture: (me === holder) ? ((myCard && myCard.picture) || { loading: true }) : null,
+        question: (me === asker && myCard && myCard.question) ? myCard.question.text : null,
+        reveal: g.reveal, hint: hint, log: g.log,
+        waitText: "Waiting for " + names[asker] + " to ask and write",
+        onSubmit: onlineSubmit, onSkip: onlineSkip, onNext: onlineNext
+      });
+
+      if (finished) {
+        var host = room && room.hostId === myId;
+        showFinish(names, done, !!host, onlinePlayAgain);
+      } else {
+        removeFinish();
+      }
+    }
+
+    function onlineSubmit(text) {
+      var answer = String(text || "").trim();
+      if (!answer) { toast("Write the answer first.", true); return; }
+      socket.emit("wii:submit", { answer: answer }, function (res) {
+        if (res && res.ok === false) toast(res.error, true);
+        else { draft = ""; SFX.reveal(); }
+      });
+    }
+    function onlineSkip() {
+      draft = "";
+      socket.emit("wii:skip", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function onlineNext() {
+      draft = "";
+      socket.emit("wii:next", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+    }
+    function onlinePlayAgain() {
+      socket.emit("game:backToLobby", {}, function () {
+        socket.emit("wii:start", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
+      });
+    }
+
+    function renderLobby() {
+      $("roomCode").textContent = room ? room.code : "------";
+      var host = room && room.hostId === myId;
+      var ps = room ? room.players : [];
+      $("playerCount").textContent = "Players · " + ps.length + " of 2";
+      var list = $("lobbyPlayers");
+      list.innerHTML = "";
+      ps.forEach(function (p, i) {
+        var row = el("div", "qp-player");
+        var av = el("div", "qp-av", initials(p.displayName || p.username));
+        av.style.background = colorAt(i);
+        row.appendChild(av);
+        row.appendChild(el("span", "nm", (p.displayName || p.username || "Player") + (p.id === myId ? " (you)" : "")));
+        if (room.hostId === p.id) row.appendChild(el("span", "qp-host", "HOST"));
+        list.appendChild(row);
+      });
+      for (var k = ps.length; k < 2; k++) list.appendChild(el("div", "qp-player qp-empty-seat", "Waiting for a player…"));
+      $("startOnlineBtn").disabled = !host || ps.length < 2;
+      $("startOnlineBtn").textContent = host ? "Start game →" : "Waiting for host…";
+      $("lobbyHint").textContent = host
+        ? (ps.length < 2 ? "Share the code. The second player joins with it." : "Both players are in? Start the game.")
+        : "The host starts the game when both players have joined.";
+    }
+
+    function connectIfNeeded() {
+      if (socket) { if (!socket.connected) socket.connect(); return; }
+      setConn("", "Connecting…");
+      socket = io(SERVER_URL, { auth: { token: accessToken }, transports: ["polling", "websocket"] });
+      socket.on("connect", function () { setConn("live", "Connected"); });
+      socket.on("disconnect", function () { setConn("err", "Disconnected"); });
+      socket.on("server:hello", function (d) {
+        if (d && d.player) myId = d.player.id;
+        if (!(d && d.features && d.features.indexOf("where-is-it") > -1)) setMsg("onlineHomeMsg", "The game server needs an update before online play.", "bad");
+      });
+      socket.on("room:update", function (r) { applyRoom(r); });
+      socket.on("room:error", function (d) { toast(d && d.error ? d.error : "Something went wrong.", true); });
+      socket.on("wii:card", function (card) {
+        myCard = card || null;
+        if (rs) renderOnline();
+      });
+    }
+
+    function setConn(state, text) {
+      var b = $("connBadge");
+      b.classList.remove("hidden");
+      b.className = "qp-pill" + (state ? " " + state : "");
+      b.innerHTML = "";
+      b.appendChild(el("span", "dot"));
+      b.appendChild(el("span", "lbl", text));
+    }
+
+    function joinByCode(code) {
+      var c = String(code || "").trim().toUpperCase();
+      if (!c) { setMsg("onlineHomeMsg", "Enter the room code.", "bad"); return; }
+      if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", "bad"); return; }
+      socket.emit("room:join", { code: c }, function (res) {
+        if (res && res.ok === false) setMsg("onlineHomeMsg", res.error || "Could not join.", "bad");
+        else if (res && res.room) applyRoom(res.room);
+      });
+    }
+
+    /* auth (same pattern as the other online games) */
+    async function getAccessToken(force) {
+      if (!window.LAAuth) return null;
+      if (typeof window.LAAuth.getAccessToken === "function") return await window.LAAuth.getAccessToken(force);
+      if (typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
+      if (!window.LAAuth.getClient) return null;
+      var client = window.LAAuth.getClient();
+      if (!client) return null;
+      for (var i = 0; i < 4; i++) {
+        try {
+          var res = force ? await client.auth.refreshSession() : await client.auth.getSession();
+          if (res.data && res.data.session && res.data.session.access_token) {
+            if (res.data.session.user && res.data.session.user.id) myId = res.data.session.user.id;
+            return res.data.session.access_token;
+          }
+        } catch (e) {}
+        await new Promise(function (r) { setTimeout(r, 300 + i * 200); });
+      }
+      return null;
+    }
+    async function ensureSession() {
+      if (window.LAAuth && typeof window.LAAuth.waitReady === "function") await window.LAAuth.waitReady(8000);
+      if (!window.LAAuth) return false;
+      accessToken = await getAccessToken(false);
+      if (!accessToken) accessToken = await getAccessToken(true);
+      var session = window.LAAuth.getSession ? window.LAAuth.getSession() : null;
+      if (session && session.id && !myId) myId = session.id;
+      return !!accessToken;
+    }
+
+    /* ---------- navigation ---------- */
+    function goMenu() {
+      removeFinish();
+      if (socket && socket.connected && room && rs) {
+        socket.emit("room:leave", {}, function () {});
+      }
+      room = null; rs = null; myCard = null; off = null; draft = "";
+      document.querySelectorAll(".qp-cover").forEach(function (n) { n.remove(); });
+      show("screenMode");
+    }
+
+    function renderOfflineSetup() {
+      var names = $("nameInputs");
+      var prev = Array.prototype.map.call(names.querySelectorAll("input"), function (i) { return i.value; });
+      names.innerHTML = "";
+      for (var i = 0; i < 2; i++) {
+        var wrap = el("div", "qp-namefield");
+        var sw = el("span", "sw");
+        sw.style.background = colorAt(i);
+        var inp = el("input", "qp-input");
+        inp.placeholder = "Player " + (i + 1) + " name";
+        inp.maxLength = 18;
+        inp.value = prev[i] || "";
+        inp.setAttribute("aria-label", "Player " + (i + 1) + " name");
+        wrap.appendChild(sw); wrap.appendChild(inp);
+        names.appendChild(wrap);
+      }
+    }
+
+    function openOnline() {
+      preferredMode = "online";
+      try { localStorage.setItem(MODE_KEY, "online"); } catch (e) {}
+      if (!accessToken) { show("screenLogin"); return; }
+      show("screenOnlineHome");
+      connectIfNeeded();
+    }
+    function openOffline() {
+      preferredMode = "offline";
+      try { localStorage.setItem(MODE_KEY, "offline"); } catch (e) {}
+      renderOfflineSetup();
+      show("screenOfflineSetup");
+    }
+
+    $("btnModeOnline").addEventListener("click", function () { SFX.tick(); openOnline(); });
+    $("btnModeOffline").addEventListener("click", function () { SFX.tick(); openOffline(); });
+    $("offlineBack").addEventListener("click", goMenu);
+    $("loginBackMode").addEventListener("click", goMenu);
+    $("loginTryOffline").addEventListener("click", openOffline);
+    $("offlineSwitchOnline").addEventListener("click", openOnline);
+    $("onlineSwitchOffline").addEventListener("click", openOffline);
+    $("onlineBackMode").addEventListener("click", goMenu);
+    $("leaveLobbyBtn").addEventListener("click", function () {
+      socket.emit("room:leave", {}, function () { room = null; rs = null; show("screenOnlineHome"); });
+    });
+    $("backBtn").addEventListener("click", function (e) {
+      e.preventDefault();
+      if (room && socket && socket.connected && rs) {
+        if (!window.confirm("Leave this game and go back to the menu?")) return;
+      }
+      goMenu();
+    });
+
+    $("offlineStart").addEventListener("click", function () {
+      var inputs = $("nameInputs").querySelectorAll("input");
+      var names = Array.prototype.map.call(inputs, function (i, n) { return i.value.trim() || ("Player " + (n + 1)); });
+      if (names[0] === names[1]) { toast("Each player needs a different name.", true); return; }
+      offStart(names);
+    });
+
+    $("createBtn").addEventListener("click", function () {
+      if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", "bad"); return; }
+      socket.emit("room:create", { gameType: "where-is-it" }, function (res) {
+        if (res && res.ok === false) setMsg("onlineHomeMsg", res.error, "bad");
+        else if (res && res.room) applyRoom(res.room);
+      });
+    });
+    $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
+    $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
+    $("startOnlineBtn").addEventListener("click", function () {
+      socket.emit("wii:start", {}, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, "bad"); });
+    });
+
+    /* ---------- start ---------- */
+    (async function init() {
+      var yr = $("year");
+      if (yr) yr.textContent = new Date().getFullYear();
+      show("screenMode");
+      await ensureSession();
+
+      var params = new URLSearchParams(location.search);
+      var roomParam = params.get("room");
+      if (roomParam && accessToken) {
+        openOnline();
+        var tries = 0;
+        var timer = setInterval(function () {
+          tries += 1;
+          if (socket && socket.connected) { clearInterval(timer); joinByCode(roomParam); }
+          else if (tries > 60) { clearInterval(timer); show("screenOnlineHome"); setMsg("onlineHomeMsg", "Could not connect. Try again.", "bad"); }
+        }, 200);
+        return;
+      }
+      var modeParam = params.get("mode");
+      if (modeParam === "offline") openOffline();
+      else if (modeParam === "online") openOnline();
+    })();
+  })();
+  </script>
+</body>
+</html>
