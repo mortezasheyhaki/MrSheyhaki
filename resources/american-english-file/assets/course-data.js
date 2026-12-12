@@ -241,7 +241,6 @@ COURSE_DATA["american-english-file"].levels.starter.units[3].lessons.a.games = [
   { title: "Plurals Match", url: "plural-match/", label: "Vocabulary" },
   { title: "Singular ↔ Plural Sentences", url: "sing-plur-sentences/", label: "Grammar" },
   { title: "Make Plurals", url: "make-plurals/", label: "Grammar" },
-  { title: "Add -ing", url: "add-ing/", label: "Grammar" },
   { title: "What is it?", url: "what-is-it/", label: "Speaking" },
   { title: "Ask & Answer", url: "q-and-a/", label: "Speaking" },
   { title: "What's in Your Bag?", url: "whats-in-your-bag/", label: "Speaking" },

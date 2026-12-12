@@ -1,312 +1,144 @@
-/* ===== Arcade FX: progress bar, combo, milestone celebration ===== */
+/* Make Plurals (AEF Starter · Unit 3A) — Tactile Word Builder, Speed Quiz & Timed Mode
+   Types:
+   - "s"   : add -s               (pen -> pens, key -> keys)
+   - "es"  : ch/sh/ss/s/x -> -es  (watch -> watches)
+   - "ies" : consonant + y -> i+es (city -> cities) */
 (function () {
-  if (window.ArcadeFX) return;
-  var streak = 0, best = 0, count = 0, lastPct = 0, ctx = null;
-  var CHEERS = [["🌟","Awesome!","10 correct answers!"],["🚀","Superstar!","20 correct — unstoppable!"],["👑","Legend!","30 correct — the best of the best!"]];
-  function tone(f, d, type, v, when) {
-    try {
-      if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); }
-      if (ctx.state === "suspended") ctx.resume();
-      var t = ctx.currentTime + (when || 0), o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type || "sine"; o.frequency.value = f;
-      g.gain.setValueAtTime(v || 0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d + 0.03);
-    } catch (e) {}
-  }
-  function label(n) { return n >= 10 ? "UNSTOPPABLE" : n >= 7 ? "ON FIRE" : n >= 5 ? "HOT STREAK" : n >= 3 ? "NICE" : ""; }
-  function chip() {
-    var el = document.getElementById("afx-combo");
-    if (!el) { el = document.createElement("div"); el.id = "afx-combo"; el.className = "afx-combo"; document.body.appendChild(el); }
-    return el;
-  }
-  function place(el) {
-    el = el || document.getElementById("afx-combo");
-    var app = (document.getElementById("game-app") || document.getElementById("app"));
-    if (!el || !app) return;
-    var a = app.querySelector(".afx-bar") || app.querySelector("header") || app.firstElementChild;
-    if (!a) return;
-    if (a.offsetParent === null) a = app;
-    var r = a.getBoundingClientRect();
-    el.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
-    el.style.top = Math.max(8, a === app ? r.top + 64 : r.bottom + 8) + "px";
-  }
-  function showCombo() {
-    var el = chip(); place(el);
-    el.className = "afx-combo is-on" + (streak >= 5 ? " is-hot" : "");
-    el.innerHTML = '<span class="afx-fire">🔥</span> x' + streak + " <em>" + label(streak) + "</em>";
-    void el.offsetWidth; el.classList.add("is-bump");
-  }
-  function celebrate(n) { burst(CHEERS[Math.min(Math.floor(n / 10) - 1, 2)]); }
-  function burst(c) {
-    var _k = c[1] + "|" + c[2], _n = Date.now(); if (api._bk === _k && _n - (api._bt || 0) < 2500) return; api._bk = _k; api._bt = _n; var _old = document.querySelectorAll(".afx-burst"); for (var _i = 0; _i < _old.length; _i++) if (_old[_i].parentNode) _old[_i].parentNode.removeChild(_old[_i]); 
-    [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.1, i * 0.09); });
-    tone(1568, 0.6, "sine", 0.08, 0.5);
-    var ov = document.createElement("div"); ov.className = "afx-burst";
-    var cols = ["#f59e0b", "#ec4899", "#8b5cf6", "#22c55e", "#3b82f6", "#ef4444"], h = "";
-    for (var i = 0; i < 44; i++) h += '<i style="left:' + Math.random() * 100 + "%;background:" + cols[i % 6] + ";animation-delay:" + (Math.random() * 0.35).toFixed(2) + "s;animation-duration:" + (1.3 + Math.random() * 0.9).toFixed(2) + 's"></i>';
-    ov.innerHTML = h + '<div class="afx-card"><div class="afx-emoji">' + c[0] + '</div><div class="afx-title">' + c[1] + '</div><div class="afx-sub">' + c[2] + "</div></div>";
-    document.body.appendChild(ov);
-    setTimeout(function () { ov.classList.add("is-out"); }, 1900);
-    setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 2300);
-  }
-  function hookRestart() {
-    var L = window.LAFinish;
-    if (L && L.startTimer && !L.__afx) { var st = L.startTimer; L.__afx = 1; L.startTimer = function () { api.reset(); return st.apply(this, arguments); }; }
-  }
-  var api = window.ArcadeFX = {
-    track: null,
-    snd: (function () {
-      var lastT = 0;
-      return {
-        tap: function () { var n = Date.now(); if (n - lastT < 60) return; lastT = n; tone(880, 0.05, "sine", 0.06, 0); tone(1320, 0.04, "sine", 0.03, 0.02); },
-        correct: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.16, "triangle", 0.09, i * 0.07); }); tone(2093, 0.3, "sine", 0.03, 0.3); },
-        wrong: function () { tone(311, 0.14, "sine", 0.09, 0); tone(233, 0.22, "triangle", 0.08, 0.1); },
-        celebrate: function () { [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { tone(f, 0.2, "triangle", 0.09, i * 0.08); }); tone(392, 0.7, "sine", 0.06, 0.1); }
-      };
-    })(),
-    bar: function (pct) {
-      var app = (document.getElementById("game-app") || document.getElementById("app")); if (!app) return;
-      var bar = app.querySelector(".afx-bar");
-      if (!bar) {
-        var anchor = app.querySelector('[id*="rogress"]') || app.querySelector("header"); if (!anchor) return;
-        var host = anchor.closest("header") || anchor.parentElement;
-        bar = document.createElement("div"); bar.className = "afx-bar"; bar.innerHTML = '<i style="width:' + lastPct + '%"></i>';
-        host.parentNode.insertBefore(bar, host.nextSibling);
-      }
-      var fill = bar.firstChild; lastPct = pct;
-      requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct + "%"; }); });
-    },
-    ok: function () {
-      var nw = Date.now(); if (nw - (api._o || 0) < 90) return; api._o = nw;
-      hookRestart(); streak++; count++; if (streak > best) best = streak;
-      if (streak >= 2) { var b = 660 * Math.pow(1.0595, Math.min(streak, 12)); tone(b, 0.09, "triangle", 0.08, 0); tone(b * 1.5, 0.14, "triangle", 0.07, 0.07); showCombo(); }
-      if (count % 10 === 0 && !api.noMilestone) setTimeout(function () { celebrate(count); }, 250);
-    },
-    bad: function () {
-      var nw = Date.now(); if (nw - (api._b || 0) < 90) return; api._b = nw;
-      hookRestart();
-      if (streak >= 3) { tone(300, 0.12, "sawtooth", 0.05, 0); tone(200, 0.2, "sawtooth", 0.05, 0.09); }
-      if (streak >= 2) { var el = chip(); el.className = "afx-combo is-lost"; el.textContent = "Combo lost"; setTimeout(function () { el.className = "afx-combo"; }, 1200); }
-      streak = 0;
-    },
-    cheer: function (i, n, sub) {
-      var T = [["🎉", "Great job!"], ["🌟", "Brilliant!"], ["🏆", "Champion!"]];
-      var c = T[i >= n - 1 && n > 1 ? 2 : Math.min(i, 1)];
-      burst([c[0], c[1], sub || ("Part " + (i + 1) + " of " + n + " complete")]);
-    },
-    reset: function () { streak = 0; best = 0; count = 0; lastPct = 0; var el = document.getElementById("afx-combo"); if (el) el.className = "afx-combo"; }
-  };
-  function sync() {
-    var app = (document.getElementById("game-app") || document.getElementById("app")); if (!app) return;
-    place();
-    var bar = app.querySelector(".afx-bar");
-    if (bar && bar.offsetParent === null) { bar.parentNode.removeChild(bar); bar = null; }
-    var badge = null, hasBar = false, els = app.querySelectorAll('[class*="-badge"],[class*="-progress"],[id*="rogress"]');
-    for (var i = 0; i < els.length; i++) {
-      var t = els[i].textContent.trim(); if (els[i].offsetParent === null) continue;
-      if (/^(?:[A-Za-z]{1,9}\s*)?\d+\s*(?:\/|of)\s*\d+$/.test(t)) { if (!badge) badge = els[i]; }
-      else if (!t && /progress/.test(els[i].className) && !els[i].classList.contains("afx-bar")) hasBar = true;
-    }
-    if (app.querySelector('[class$="-bar"]:not(.afx-bar),[class$="-track"],[class*="-bar-fill"],[class*="-track-fill"],[class*="-progress-fill"]')) return;
-    if (!badge && api.track) { try { api.bar(api.track()); } catch (e) {} return; }
-    if (!badge || hasBar) return;
-    var m = badge.textContent.trim().match(/^(?:[A-Za-z]{1,9}\s*)?(\d+)\s*(?:\/|of)\s*(\d+)$/), pct = Math.min(100, Math.round(m[1] / m[2] * 100));
-    if (!bar) {
-      var host = badge.closest("header") || badge.parentElement;
-      bar = document.createElement("div"); bar.className = "afx-bar"; bar.innerHTML = '<i style="width:' + lastPct + '%"></i>';
-      host.parentNode.insertBefore(bar, host.nextSibling);
-    }
-    var fill = bar.firstChild; lastPct = pct;
-    requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct + "%"; }); });
-  }
-  var q = 0;
-  function start() {
-    var app = (document.getElementById("game-app") || document.getElementById("app")); if (!app) return;
-    new MutationObserver(function () { if (q) return; q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(app, { childList: true, subtree: true, characterData: true });
-    window.addEventListener("resize", function () { place(); });
-    window.addEventListener("scroll", function () { place(); }, { passive: true });
-    document.addEventListener("click", function (e) {
-      var t = e.target && e.target.closest ? e.target.closest("button, [role=button], .mc-left-item, .mc-right-item") : null;
-      if (t && !t.disabled) api.snd.tap();
-    }, true);
-    sync();
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-})();
-window.ArcadeFX && (ArcadeFX.noMilestone = true);
+  "use strict";
 
-/* Make Plurals – add -s / -es / y→i+es · AEF Starter Unit 3A
-   Modes: Basic | Timed (player chooses duration) */
-(function () {
-  const GAME_ID = "starter-3a-make-plurals";
-  const RECORD_KEY = "mp-timed-record-3a";
-  const TIMER_OPTIONS = [30, 60, 90, 120];
+  var GAME_ID = "starter-3a-make-plurals";
+  var RECORD_KEY = "mp-timed-record-3a";
+  var TIMER_OPTIONS = [30, 60, 90, 120];
 
-  /* ---------- sound effects (Web Audio) ---------- */
-  var sfxCtx = null;
-  function getSfxCtx() {
-    if (!sfxCtx) {
-      try { sfxCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-    }
-    if (sfxCtx.state === "suspended") sfxCtx.resume().catch(function () {});
-    return sfxCtx;
-  }
-  function sfxTone(freq, start, dur, type, gain, slideTo) {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    var osc = ctx.createOscillator();
-    var g = ctx.createGain();
-    osc.type = type || "sine";
-    osc.frequency.setValueAtTime(freq, start);
-    if (slideTo) osc.frequency.linearRampToValueAtTime(slideTo, start + dur * 0.85);
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain || 0.1), start + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    osc.connect(g);
-    g.connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + dur + 0.02);
-  }
-  function sfxNoise(start, dur, gain) {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    var bufSize = Math.floor(ctx.sampleRate * dur);
-    var buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-    var data = buf.getChannelData(0);
-    for (var i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.3));
-    var src = ctx.createBufferSource();
-    var g = ctx.createGain();
-    src.buffer = buf;
-    g.gain.setValueAtTime(gain || 0.08, start);
-    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    src.connect(g);
-    g.connect(ctx.destination);
-    src.start(start);
-    src.stop(start + dur + 0.02);
-  }
-  function sfxCorrect() { window.ArcadeFX && ArcadeFX.ok(); if (window.ArcadeFX && ArcadeFX.snd) { ArcadeFX.snd.correct(); return; } (function () {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    var t = ctx.currentTime;
-    sfxTone(523.25, t, 0.09, "triangle", 0.11);
-    sfxTone(659.25, t + 0.07, 0.1, "triangle", 0.1);
-    sfxTone(783.99, t + 0.14, 0.14, "sine", 0.09);
-    sfxTone(1046.5, t + 0.24, 0.18, "sine", 0.06);
-  }).apply(this, arguments); }
-  function sfxWrong() { window.ArcadeFX && ArcadeFX.bad(); if (window.ArcadeFX && ArcadeFX.snd) { ArcadeFX.snd.wrong(); return; } (function () {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    var t = ctx.currentTime;
-    sfxTone(200, t, 0.16, "sawtooth", 0.06, 110);
-    sfxTone(160, t + 0.06, 0.18, "triangle", 0.05, 90);
-    sfxNoise(t, 0.12, 0.04);
-  }).apply(this, arguments); }
-  function sfxClick() { if (window.ArcadeFX && ArcadeFX.snd) { ArcadeFX.snd.tap(); return; } (function () {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    sfxTone(880, ctx.currentTime, 0.04, "sine", 0.05);
-    sfxTone(1320, ctx.currentTime + 0.02, 0.03, "triangle", 0.03);
-  }).apply(this, arguments); }
-  function sfxTick() {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    sfxTone(960, ctx.currentTime, 0.035, "square", 0.035);
-  }
-  function sfxComplete() { if (window.ArcadeFX && ArcadeFX.snd) { ArcadeFX.snd.celebrate(); return; } (function () {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    var t = ctx.currentTime;
-    sfxTone(523.25, t, 0.1, "triangle", 0.1);
-    sfxTone(659.25, t + 0.1, 0.1, "triangle", 0.1);
-    sfxTone(783.99, t + 0.2, 0.12, "triangle", 0.11);
-    sfxTone(1046.5, t + 0.32, 0.22, "sine", 0.09);
-    sfxTone(1318.5, t + 0.48, 0.28, "sine", 0.07);
-  }).apply(this, arguments); }
-  function sfxNewRecord() {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    var t = ctx.currentTime;
-    sfxTone(523.25, t, 0.12, "triangle", 0.1);
-    sfxTone(659.25, t + 0.1, 0.12, "triangle", 0.1);
-    sfxTone(783.99, t + 0.2, 0.12, "triangle", 0.11);
-    sfxTone(1046.5, t + 0.32, 0.15, "sine", 0.1);
-    sfxTone(1318.5, t + 0.48, 0.2, "sine", 0.09);
-    sfxTone(1568, t + 0.68, 0.35, "sine", 0.08);
-  }
-  function sfxStart() {
-    var ctx = getSfxCtx();
-    if (!ctx) return;
-    var t = ctx.currentTime;
-    sfxTone(392, t, 0.08, "triangle", 0.08);
-    sfxTone(523.25, t + 0.08, 0.1, "triangle", 0.09);
-    sfxTone(659.25, t + 0.18, 0.14, "sine", 0.08);
-  }
-
-  // 8 × -s | 8 × -es | 4 × -ies  (A1 / AEF Starter Unit 3)
-  const ITEMS = [
-    { id: "pen",        base: "pen",        type: "s",   ending: "s" },
-    { id: "bag",        base: "bag",        type: "s",   ending: "s" },
-    { id: "book",       base: "book",       type: "s",   ending: "s" },
-    { id: "phone",      base: "phone",      type: "s",   ending: "s" },
-    { id: "key",        base: "key",        type: "s",   ending: "s" },
-    { id: "chair",      base: "chair",      type: "s",   ending: "s" },
-    { id: "desk",       base: "desk",       type: "s",   ending: "s" },
-    { id: "photo",      base: "photo",      type: "s",   ending: "s" },
-    { id: "watch",      base: "watch",      type: "es",  ending: "es" },
-    { id: "box",        base: "box",        type: "es",  ending: "es" },
-    { id: "class",      base: "class",      type: "es",  ending: "es" },
-    { id: "brush",      base: "brush",      type: "es",  ending: "es" },
-    { id: "bus",        base: "bus",        type: "es",  ending: "es" },
-    { id: "dish",       base: "dish",       type: "es",  ending: "es" },
-    { id: "glass",      base: "glass",      type: "es",  ending: "es" },
-    { id: "match",      base: "match",      type: "es",  ending: "es" },
-    { id: "city",       base: "city",       type: "ies", ending: "es" },
-    { id: "country",    base: "country",    type: "ies", ending: "es" },
-    { id: "baby",       base: "baby",       type: "ies", ending: "es" },
-    { id: "dictionary", base: "dictionary", type: "ies", ending: "es" },
+  var ITEMS = [
+    { id: "pen",        base: "pen",        type: "s" },
+    { id: "bag",        base: "bag",        type: "s" },
+    { id: "book",       base: "book",       type: "s" },
+    { id: "phone",      base: "phone",      type: "s" },
+    { id: "key",        base: "key",        type: "s" },
+    { id: "chair",      base: "chair",      type: "s" },
+    { id: "desk",       base: "desk",       type: "s" },
+    { id: "photo",      base: "photo",      type: "s" },
+    { id: "watch",      base: "watch",      type: "es" },
+    { id: "box",        base: "box",        type: "es" },
+    { id: "class",      base: "class",      type: "es" },
+    { id: "brush",      base: "brush",      type: "es" },
+    { id: "bus",        base: "bus",        type: "es" },
+    { id: "dish",       base: "dish",       type: "es" },
+    { id: "glass",      base: "glass",      type: "es" },
+    { id: "match",      base: "match",      type: "es" },
+    { id: "city",       base: "city",       type: "ies" },
+    { id: "country",    base: "country",    type: "ies" },
+    { id: "baby",       base: "baby",       type: "ies" },
+    { id: "dictionary", base: "dictionary", type: "ies" }
   ];
 
-  const app = document.getElementById("game-app");
+  var app = document.getElementById("game-app");
   if (!app) return;
 
-  let phase = "menu";       // menu | timer-select | play | done
-  let mode = "basic";       // basic | timed
-  let timedSeconds = 90;
-  let order = [];
-  let idx = 0;
-  let score = 0;
-  let locked = false;
+  var phase = "menu";        // menu | play | done
+  var playMode = "builder";  // builder | quiz | timed
+  var countChoice = 20;      // 12 | 20
+  var timedSeconds = 90;     // 30 | 60 | 90 | 120
+  var order = [];
+  var idx = 0;
+  var doneCount = 0;
+  var score = 0;
+  var streak = 0;
+  var bestStreak = 0;
+  var mistakes = [];
+  var locked = false;
+
+  // Builder / Timed state
+  var yChanged = false;
+  var attached = null;       // "s" | "es" | null
+  var showHint = false;
+  var enterNext = true;
+  var feedbackHtml = "";
+  var feedbackKind = "";
+  var dragEnd = null;
+
+  // Quiz state
+  var quizOptions = [];
 
   // Timed state
-  let timeLeft = 90;
-  let timerId = null;
-  let isNewRecord = false;
-
-  // Per-item state
-  let stem = "";
-  let yChanged = false;
-  let attached = null;
+  var timeLeft = 90;
+  var timerId = null;
+  var isNewRecord = false;
 
   function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
     }
     return a;
   }
 
-  function current() {
-    return order[idx];
+  function current() { return ITEMS[order[idx]]; }
+
+  function pluralOf(it) {
+    if (it.type === "ies") return it.base.slice(0, -1) + "ies";
+    if (it.type === "es") return it.base + "es";
+    return it.base + "s";
   }
 
-  function recordKeyFor(sec) {
-    return RECORD_KEY + "-" + sec;
+  function builtWord(it, swapY, end) {
+    var stem = (swapY && it.base.slice(-1) === "y") ? it.base.slice(0, -1) + "i" : it.base;
+    return stem + (end || "");
+  }
+
+  function ruleShort(it) {
+    if (it.type === "ies") return "Consonant + y: drop y, add i + -es.";
+    if (it.type === "es") return "Ends in ch, sh, ss, s, or x: add -es.";
+    if (it.base.slice(-1) === "y") return "Vowel + y (e.g. ey): keep y and add -s.";
+    return "Regular noun: just add -s.";
+  }
+
+  function makeQuizOptions(it) {
+    var right = pluralOf(it);
+    var d1, d2;
+    if (it.type === "ies") {
+      d1 = it.base + "s";
+      d2 = it.base + "es";
+    } else if (it.type === "es") {
+      d1 = it.base + "s";
+      d2 = it.base.slice(-1) === "s" ? it.base + "ses" : it.base + "ies";
+    } else if (it.base.slice(-1) === "y") {
+      d1 = it.base.slice(0, -1) + "ies";
+      d2 = it.base + "es";
+    } else {
+      d1 = it.base + "es";
+      d2 = it.base + it.base.slice(-1) + "s";
+    }
+    var uniq = [];
+    [right, d1, d2].forEach(function (w) {
+      if (uniq.indexOf(w) === -1) uniq.push(w);
+    });
+    if (uniq.length < 3) uniq.push(it.base + "ses");
+    return shuffle(uniq.slice(0, 3));
+  }
+
+  function sfx(name) {
+    try {
+      if (window.LASfx && LASfx[name]) LASfx[name]();
+    } catch (e) {}
+  }
+
+  function speak(text) {
+    if (!("speechSynthesis" in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text));
+      u.lang = "en-US";
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
   }
 
   function getRecord(sec) {
     try {
-      const v = localStorage.getItem(recordKeyFor(sec || timedSeconds));
+      var v = localStorage.getItem(RECORD_KEY + "-" + (sec || timedSeconds));
       return v ? parseInt(v, 10) || 0 : 0;
     } catch (e) {
       return 0;
@@ -315,7 +147,7 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
 
   function saveRecord(val, sec) {
     try {
-      localStorage.setItem(recordKeyFor(sec || timedSeconds), String(val));
+      localStorage.setItem(RECORD_KEY + "-" + (sec || timedSeconds), String(val));
     } catch (e) {}
   }
 
@@ -326,13 +158,22 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
     }
   }
 
+  function updateTimerDisplay() {
+    var el = document.getElementById("mp-timer");
+    if (!el) return;
+    var m = Math.floor(timeLeft / 60);
+    var s = timeLeft % 60;
+    el.textContent = m > 0 ? m + ":" + (s < 10 ? "0" : "") + s : s + "s";
+    el.classList.toggle("is-low", timeLeft <= 10);
+  }
+
   function startTimer() {
     stopTimer();
     timeLeft = timedSeconds;
     updateTimerDisplay();
-    timerId = setInterval(() => {
+    timerId = setInterval(function () {
       timeLeft -= 1;
-      if (timeLeft <= 10 && timeLeft > 0) sfxTick();
+      if (timeLeft <= 5 && timeLeft > 0) sfx("click");
       updateTimerDisplay();
       if (timeLeft <= 0) {
         stopTimer();
@@ -341,489 +182,532 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
     }, 1000);
   }
 
-  function updateTimerDisplay() {
-    const el = document.getElementById("mp-timer");
-    if (!el) return;
-    const m = Math.floor(timeLeft / 60);
-    const s = timeLeft % 60;
-    el.textContent = m > 0 ? m + ":" + String(s).padStart(2, "0") : s + "s";
-    el.classList.toggle("is-low", timeLeft <= 10);
+  function pickBalancedItems(limit) {
+    if (limit >= ITEMS.length) return shuffle(ITEMS.map(function (_, i) { return i; }));
+    var sList = shuffle(ITEMS.map(function (it, i) { return it.type === "s" && it.id !== "key" ? i : -1; }).filter(function (i) { return i >= 0; })).slice(0, 3);
+    var keyIdx = ITEMS.findIndex(function (it) { return it.id === "key"; });
+    if (keyIdx >= 0) sList.push(keyIdx);
+    var esList = shuffle(ITEMS.map(function (it, i) { return it.type === "es" ? i : -1; }).filter(function (i) { return i >= 0; })).slice(0, 4);
+    var iesList = shuffle(ITEMS.map(function (it, i) { return it.type === "ies" ? i : -1; }).filter(function (i) { return i >= 0; })).slice(0, 4);
+    return shuffle(sList.concat(esList, iesList));
   }
 
-  function endTimed() {
-    locked = true;
-    isNewRecord = false;
-    const best = getRecord(timedSeconds);
-    if (score > best) {
-      saveRecord(score, timedSeconds);
-      isNewRecord = true;
-      sfxNewRecord();
-    } else {
-      sfxComplete();
-    }
-    phase = "done";
-    render();
-  }
-
-  function start(selectedMode, seconds) {
-    mode = selectedMode || "basic";
-    if (mode === "timed" && seconds) timedSeconds = seconds;
+  /* ---------- menu ---------- */
+  function renderMenu() {
     stopTimer();
-    order = shuffle(ITEMS.slice());
-    idx = 0;
-    score = 0;
-    isNewRecord = false;
-    locked = false;
-    sfxStart();
-
-    if (window.LAFinish) LAFinish.startTimer();
-
-    if (mode === "timed") {
-      startTimer();
-    }
-    loadItem();
-  }
-
-  function loadItem() {
-    locked = false;
-    const it = current();
-    stem = it.base;
-    yChanged = false;
-    attached = null;
-    phase = "play";
-    render();
-  }
-
-  function nextItem() {
-    if (mode === "timed") {
-      if (idx < order.length - 1) {
-        idx += 1;
-      } else {
-        order = shuffle(ITEMS.slice());
-        idx = 0;
+    phase = "menu";
+    var savedInfo = "";
+    try {
+      if (window.LAStars && typeof LAStars.getStars === "function") {
+        var st = LAStars.getStars(GAME_ID) || 0;
+        var bestMs = typeof LAStars.getBestTime === "function" ? LAStars.getBestTime(GAME_ID) : 0;
+        if (st > 0 || bestMs) {
+          savedInfo = "Best: " + (st ? st + " ★" : "") + (st && bestMs ? " · " : "") + (bestMs ? Math.round(bestMs / 1000) + "s" : "");
+        }
       }
-      loadItem();
-    } else {
-      if (idx < order.length - 1) {
-        if (window.ArcadeFX && order.length >= 8 && idx + 1 === Math.floor(order.length / 2)) ArcadeFX.cheer(0, 2, "Halfway there — " + (idx + 1) + " of " + order.length + " done");
-        idx += 1;
-        loadItem();
-      } else {
-        phase = "done";
-        render();
-      }
-    }
-  }
+    } catch (e) {}
 
-  function onYClick() {
-    if (locked) return;
-    const it = current();
-    if (it.type !== "ies") return;
-    if (yChanged) {
-      stem = it.base;
-      yChanged = false;
-      attached = null;
-    } else {
-      sfxClick();
-      stem = it.base.slice(0, -1) + "i";
-      yChanged = true;
-      attached = null;
-    }
-    renderPlay();
-  }
+    var secondPicker = playMode === "timed"
+      ? '<div class="mp-seg-box">' +
+          '<span class="mp-seg-lbl">Timer</span>' +
+          '<div class="mp-seg mp-seg--4">' +
+            TIMER_OPTIONS.map(function (sec) {
+              var lbl = sec < 60 ? sec + "s" : (sec / 60) + "m";
+              return '<button type="button" class="mp-topt' + (timedSeconds === sec ? " on" : "") + '" data-sec="' + sec + '">' + lbl + '</button>';
+            }).join("") +
+          '</div>' +
+        '</div>'
+      : '<div class="mp-seg-box">' +
+          '<span class="mp-seg-lbl">Words</span>' +
+          '<div class="mp-seg mp-seg--2">' +
+            '<button type="button" id="len12" class="' + (countChoice === 12 ? "on" : "") + '">Quick 12</button>' +
+            '<button type="button" id="len20" class="' + (countChoice === 20 ? "on" : "") + '">All 20</button>' +
+          '</div>' +
+        '</div>';
 
-  function attachEnding(end) {
-    if (locked) return;
-    const it = current();
-    if (it.type === "ies" && !yChanged) {
-      flashHint("Tap the y first — change it to i.");
-      return;
-    }
-    attached = end;
-    // Update ending slot in place (no full re-render = no flicker)
-    var slot = document.getElementById("mp-ending");
-    var word = document.getElementById("mp-word");
-    if (slot && word) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "mp-ending is-filled";
-      btn.id = "mp-ending";
-      btn.textContent = end;
-      btn.onclick = function (e) { e.stopPropagation(); clearEnding(); };
-      slot.replaceWith(btn);
-    } else {
-      renderPlay();
-    }
-    setTimeout(check, 260);
-  }
-
-  function clearEnding() {
-    if (locked) return;
-    attached = null;
-    var slot = document.getElementById("mp-ending");
-    if (slot) {
-      var span = document.createElement("span");
-      span.className = "mp-ending is-empty";
-      span.id = "mp-ending";
-      slot.replaceWith(span);
-    } else {
-      renderPlay();
-    }
-  }
-
-  function flashHint(msg) {
-    const el = document.getElementById("mp-hint");
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add("is-warn");
-    setTimeout(() => {
-      el.classList.remove("is-warn");
-      el.textContent = hintFor(current());
-    }, 1400);
-  }
-
-  function hintFor(it) {
-    if (it.type === "s") return "Add -s to make the plural.";
-    if (it.type === "es") return "Add -es (words ending in ch, sh, ss, x…).";
-    return "Tap y → i, then add -es.";
-  }
-
-  function check() {
-    if (locked || !attached) return;
-    locked = true;
-    const it = current();
-    let ok = false;
-
-    if (it.type === "s") {
-      ok = attached === "s" && stem === it.base;
-    } else if (it.type === "es") {
-      ok = attached === "es" && stem === it.base;
-    } else {
-      const expectedStem = it.base.slice(0, -1) + "i";
-      ok = yChanged && stem === expectedStem && attached === "es";
-    }
-
-    const wordEl = document.getElementById("mp-word");
-    const fb = document.getElementById("mp-feedback");
-
-    if (ok) {
-      sfxCorrect();
-      score += 1;
-      if (wordEl) wordEl.classList.add("is-correct");
-      if (fb) {
-        fb.textContent = "Correct! " + pluralOf(it);
-        fb.className = "mp-feedback ok";
-      }
-    } else {
-      sfxWrong();
-      if (wordEl) wordEl.classList.add("is-wrong");
-      if (fb) {
-        fb.textContent = "It's \"" + pluralOf(it) + "\"";
-        fb.className = "mp-feedback bad";
-      }
-    }
-
-    const scoreEl = document.getElementById("mp-score");
-    if (scoreEl) scoreEl.textContent = score;
-
-    setTimeout(() => {
-      if (mode === "timed" && timeLeft <= 0) return;
-      nextItem();
-    }, ok ? 650 : 1100);
-  }
-
-  function pluralOf(it) {
-    if (it.type === "s") return it.base + "s";
-    if (it.type === "es") return it.base + "es";
-    return it.base.slice(0, -1) + "ies";
-  }
-
-  function calcStars() {
-    if (score >= 18) return 3;
-    if (score >= 14) return 2;
-    if (score >= 10) return 1;
-    return 0;
-  }
-
-  function saveStars() {
-    const stars = calcStars();
-    if (window.LAStars) {
-      LAStars.recordPlay(GAME_ID);
-      LAStars.save(GAME_ID, stars);
-    }
-    return stars;
-  }
-
-  /* ---- drag helpers ---- */
-  let dragEnd = null;
-
-  function onTilePointerDown(end, e) {
-    if (locked) return;
-    dragEnd = end;
-    // no is-dragging class — avoids press flicker
-  }
-
-  function onTilePointerUp(end, e) {
-    if (locked) return;
-    attachEnding(end);
-    dragEnd = null;
-  }
-
-  function onDropZoneUp() {
-    if (locked) return;
-    if (dragEnd) {
-      attachEnding(dragEnd);
-      dragEnd = null;
-    }
-  }
-
-  function renderPlay() {
-    const it = current();
-    const showY = it.type === "ies" && !yChanged;
-    const stemBody = showY ? it.base.slice(0, -1) : stem;
-    const yPart = showY
-      ? '<button type="button" class="mp-y" id="mp-y" title="Tap to change y → i">y</button>'
-      : "";
-
-    const endingSlot = attached
-      ? '<button type="button" class="mp-ending is-filled" id="mp-ending">' + attached + '</button>'
-      : '<span class="mp-ending is-empty" id="mp-ending"></span>';
-
-    const progressHtml = mode === "timed"
-      ? '<span class="mc-progress mp-score-badge" id="mp-score" title="Score">' + score + '</span>' +
-        '<span class="mc-progress mp-timer" id="mp-timer">' + timeLeft + 's</span>'
-      : '<span class="mc-progress">' + (idx + 1) + ' / ' + order.length + '</span>';
+    var metaLine = playMode === "timed"
+      ? "Best " + (timedSeconds < 60 ? timedSeconds + "s" : (timedSeconds / 60) + " min") + " score: <strong>" + getRecord(timedSeconds) + "</strong>"
+      : countChoice + " nouns" + (savedInfo ? " · " + savedInfo : "");
 
     app.innerHTML =
       '<header class="mc-topbar">' +
-        '<a class="mc-back" href="../" aria-label="Back">←</a>' +
+        '<a class="mc-back" href="../" aria-label="Back to games">←</a>' +
         '<span class="mc-title">Make Plurals</span>' +
-        progressHtml +
+        '<span class="mc-badge">Unit 3A</span>' +
       '</header>' +
-      '<p class="mc-instruction" id="mp-hint">' + hintFor(it) + '</p>' +
-      '<div class="mp-stage">' +
-        '<div class="mp-word" id="mp-word">' +
-          '<span class="mp-stem">' + stemBody + '</span>' + yPart + endingSlot +
+      '<section class="mc-start">' +
+        '<div class="mp-hero" aria-hidden="true">+s / +es</div>' +
+        '<h1>Make Plurals</h1>' +
+        '<p class="mc-desc">Build the correct plural form for each noun.</p>' +
+        '<ul class="mp-rules">' +
+          '<li><span>Most nouns → add <b>-s</b></span><span class="ex">pen → pens</span></li>' +
+          '<li><span>ch, sh, ss, s, x → add <b>-es</b></span><span class="ex">watch → watches</span></li>' +
+          '<li><span>Consonant + y → <b>y → i + es</b></span><span class="ex">city → cities</span></li>' +
+        '</ul>' +
+        '<div class="mp-setup-stack">' +
+          '<div class="mp-seg-box">' +
+            '<span class="mp-seg-lbl">Mode</span>' +
+            '<div class="mp-seg">' +
+              '<button type="button" id="modeBuilder" class="' + (playMode === "builder" ? "on" : "") + '">Builder</button>' +
+              '<button type="button" id="modeQuiz" class="' + (playMode === "quiz" ? "on" : "") + '">Speed Quiz</button>' +
+              '<button type="button" id="modeTimed" class="' + (playMode === "timed" ? "on" : "") + '">Timed</button>' +
+            '</div>' +
+          '</div>' +
+          secondPicker +
         '</div>' +
-        '<p class="mp-feedback" id="mp-feedback"></p>' +
-        '<div class="mp-tiles">' +
-          '<button type="button" class="mp-tile" data-end="s"' + (locked ? ' disabled' : '') + '>s</button>' +
-          '<button type="button" class="mp-tile" data-end="es"' + (locked ? ' disabled' : '') + '>es</button>' +
+        '<button type="button" class="mc-btn" id="mp-start">Start game →</button>' +
+        '<p class="mp-record">' + metaLine + '</p>' +
+      '</section>';
+
+    document.getElementById("modeBuilder").onclick = function () { sfx("click"); playMode = "builder"; renderMenu(); };
+    document.getElementById("modeQuiz").onclick = function () { sfx("click"); playMode = "quiz"; renderMenu(); };
+    document.getElementById("modeTimed").onclick = function () { sfx("click"); playMode = "timed"; renderMenu(); };
+    var len12 = document.getElementById("len12");
+    var len20 = document.getElementById("len20");
+    if (len12) len12.onclick = function () { sfx("click"); countChoice = 12; renderMenu(); };
+    if (len20) len20.onclick = function () { sfx("click"); countChoice = 20; renderMenu(); };
+    app.querySelectorAll(".mp-topt").forEach(function (b) {
+      b.onclick = function () { sfx("click"); timedSeconds = parseInt(b.getAttribute("data-sec"), 10); renderMenu(); };
+    });
+    document.getElementById("mp-start").onclick = function () { sfx("click"); start(); };
+  }
+
+  function start() {
+    stopTimer();
+    order = playMode === "timed" ? shuffle(ITEMS.map(function (_, i) { return i; })) : pickBalancedItems(countChoice);
+    idx = 0;
+    doneCount = 0;
+    score = 0;
+    streak = 0;
+    bestStreak = 0;
+    mistakes = [];
+    isNewRecord = false;
+    phase = "play";
+    if (window.LAFinish) LAFinish.startTimer();
+    loadItem();
+    if (playMode === "timed") startTimer();
+  }
+
+  function loadItem() {
+    enterNext = true;
+    yChanged = false;
+    attached = null;
+    showHint = false;
+    locked = false;
+    feedbackHtml = "";
+    feedbackKind = "";
+    dragEnd = null;
+    if (playMode === "quiz") quizOptions = makeQuizOptions(current());
+    renderPlay();
+  }
+
+  function topBarHtml() {
+    var streakHtml = streak >= 2 ? '<span>Streak <strong class="mp-streak-num">' + streak + '</strong></span>' : '';
+    if (playMode === "timed") {
+      return (
+        '<header class="mc-topbar">' +
+          '<a class="mc-back" href="../" aria-label="Back to games">←</a>' +
+          '<span class="mc-title">Make Plurals</span>' +
+          '<div class="mp-hud-meta">' +
+            streakHtml +
+            '<span>Score <strong>' + score + '</strong></span>' +
+          '</div>' +
+          '<span class="mp-timer-pill" id="mp-timer">' + timeLeft + 's</span>' +
+        '</header>'
+      );
+    }
+    var pct = Math.round((idx / order.length) * 100);
+    return (
+      '<header class="mc-topbar">' +
+        '<a class="mc-back" href="../" aria-label="Back to games">←</a>' +
+        '<span class="mc-title">Make Plurals</span>' +
+        '<div class="mp-hud-meta">' +
+          streakHtml +
+          '<span>Score <strong>' + score + '/' + doneCount + '</strong></span>' +
         '</div>' +
-        '<p class="mp-tip">Tap an ending — or drag it onto the word</p>' +
-      '</div>';
+        '<span class="mc-progress">' + (idx + 1) + ' / ' + order.length + '</span>' +
+      '</header>' +
+      '<div class="mp-track" aria-hidden="true"><i style="width:' + pct + '%"></i></div>'
+    );
+  }
 
-    if (mode === "timed") updateTimerDisplay();
+  /* ---------- play (Builder & Timed) ---------- */
+  function renderPlay() {
+    if (playMode === "quiz") { renderQuiz(); return; }
 
-    const word = document.getElementById("mp-word");
-    word.addEventListener("pointerup", onDropZoneUp);
+    var it = current();
+    var endsWithY = it.base.slice(-1) === "y";
+    var stemHead = endsWithY ? it.base.slice(0, -1) : it.base;
 
-    const yBtn = document.getElementById("mp-y");
-    if (yBtn) yBtn.onclick = function (e) { e.stopPropagation(); onYClick(); };
-
-    const filled = document.getElementById("mp-ending");
-    if (filled && attached) {
-      filled.onclick = function (e) { e.stopPropagation(); clearEnding(); };
+    var stemHtml = '<span class="mp-stem">' + stemHead + '</span>';
+    if (endsWithY) {
+      if (yChanged) {
+        stemHtml +=
+          '<button type="button" class="mp-dropped-ghost" id="mp-dropped-y" title="Removed y — tap to keep y" aria-label="Removed y — tap to keep y"' + (locked || attached ? ' disabled' : '') + '>y</button>' +
+          '<span class="mp-swap-i">i</span>';
+      } else {
+        stemHtml += '<button type="button" class="mp-end-letter" id="mp-y-btn" title="Tap to change y → i"' + (locked || attached ? ' disabled' : '') + '>y</button>';
+      }
     }
 
+    var endingSlot = attached
+      ? '<button type="button" class="mp-ending is-filled" id="mp-ending"' + (locked ? ' disabled' : '') + '>' + attached + '</button>'
+      : '<span class="mp-ending is-empty" id="mp-ending" aria-label="plural ending slot"></span>';
+
+    var fb = feedbackHtml
+      ? '<div class="mp-feedback-box"><div class="mp-fb-card ' + feedbackKind + '">' + feedbackHtml + '</div></div>'
+      : '<div class="mp-feedback-box"></div>';
+
+    var enterCls = enterNext ? " is-enter" : "";
+    enterNext = false;
+
+    var hintLine = showHint
+      ? '<p class="mp-rule-hint">' + ruleShort(it) + '</p>'
+      : '';
+
+    var yControls = endsWithY
+      ? '<div class="mp-transform-row">' +
+          '<button type="button" class="mp-action-btn' + (yChanged ? ' is-active' : '') + '" id="act-y"' + (locked || attached ? ' disabled' : '') + '>' +
+            (yChanged ? '↺ Keep y' : '✂️ Change y → i') +
+          '</button>' +
+        '</div>'
+      : '';
+
+    app.innerHTML =
+      topBarHtml() +
+      '<div class="mp-subbar">' +
+        '<p class="mc-instruction">Check the ending, then add <strong>-s</strong> or <strong>-es</strong></p>' +
+        '<div class="mp-mini-tools">' +
+          '<button type="button" class="mp-mini-btn" id="mp-speak">🔊 Speak</button>' +
+          '<button type="button" class="mp-mini-btn" id="mp-hint-btn">' + (showHint ? 'Hide hint' : '💡 Hint') + '</button>' +
+        '</div>' +
+      '</div>' +
+      hintLine +
+      '<div class="mp-stage' + enterCls + '">' +
+        '<div class="mp-word" id="mp-word">' + stemHtml + endingSlot + '</div>' +
+        fb +
+        '<div class="mp-controls">' +
+          yControls +
+          '<div class="mp-tiles">' +
+            '<button type="button" class="mp-tile" data-end="s" id="tile-s"' + (locked || attached ? ' disabled' : '') + '>+ -s</button>' +
+            '<button type="button" class="mp-tile mp-tile--es" data-end="es" id="tile-es"' + (locked || attached ? ' disabled' : '') + '>+ -es</button>' +
+          '</div>' +
+        '</div>' +
+        '<p class="mp-tip">Tap or drag an ending · Keys: S = -s · E = -es' + (endsWithY ? ' · Y = y → i' : '') + '</p>' +
+      '</div>';
+
+    if (playMode === "timed") updateTimerDisplay();
+
+    document.getElementById("mp-speak").onclick = function () {
+      speak(attached ? pluralOf(it) : it.base);
+    };
+    document.getElementById("mp-hint-btn").onclick = function () {
+      sfx("click");
+      showHint = !showHint;
+      renderPlay();
+    };
+
+    var yBtn = document.getElementById("mp-y-btn");
+    if (yBtn) {
+      yBtn.onclick = function () {
+        if (locked || attached) return;
+        sfx("click");
+        yBtn.classList.add("is-dropped");
+        yChanged = true;
+        setTimeout(renderPlay, 170);
+      };
+    }
+
+    var droppedY = document.getElementById("mp-dropped-y");
+    if (droppedY) {
+      droppedY.onclick = function () {
+        if (locked || attached) return;
+        sfx("click");
+        yChanged = false;
+        renderPlay();
+      };
+    }
+
+    var actY = document.getElementById("act-y");
+    if (actY) {
+      actY.onclick = function () {
+        if (locked || attached) return;
+        sfx("click");
+        if (yChanged) {
+          yChanged = false;
+          renderPlay();
+        } else {
+          var yb = document.getElementById("mp-y-btn");
+          yChanged = true;
+          if (yb) {
+            yb.classList.add("is-dropped");
+            setTimeout(renderPlay, 170);
+          } else {
+            renderPlay();
+          }
+        }
+      };
+    }
+
+    var wordEl = document.getElementById("mp-word");
+    wordEl.addEventListener("pointerup", function () {
+      if (locked || attached || !dragEnd) return;
+      var end = dragEnd;
+      dragEnd = null;
+      attachEnding(end);
+    });
+    wordEl.addEventListener("dragover", function (e) { e.preventDefault(); });
+    wordEl.addEventListener("drop", function (e) {
+      e.preventDefault();
+      if (locked || attached) return;
+      var end = e.dataTransfer.getData("text/plain") || dragEnd;
+      dragEnd = null;
+      if (end) attachEnding(end);
+    });
+
     app.querySelectorAll(".mp-tile").forEach(function (tile) {
-      const end = tile.dataset.end;
-      tile.addEventListener("pointerdown", function (e) { onTilePointerDown(end, e); });
-      tile.addEventListener("pointerup", function (e) { onTilePointerUp(end, e); });
+      var end = tile.getAttribute("data-end");
+      tile.addEventListener("pointerdown", function () {
+        if (locked || attached) return;
+        dragEnd = end;
+      });
+      tile.addEventListener("click", function () {
+        if (locked || attached) return;
+        dragEnd = null;
+        tile.classList.add("is-press");
+        sfx("click");
+        setTimeout(function () { attachEnding(end); }, 100);
+      });
       tile.draggable = true;
       tile.addEventListener("dragstart", function (e) {
         dragEnd = end;
         e.dataTransfer.setData("text/plain", end);
-        tile.classList.add("is-dragging");
       });
-      tile.addEventListener("dragend", function () { tile.classList.remove("is-dragging"); });
-    });
-
-    word.addEventListener("dragover", function (e) { e.preventDefault(); });
-    word.addEventListener("drop", function (e) {
-      e.preventDefault();
-      const end = e.dataTransfer.getData("text/plain") || dragEnd;
-      if (end) attachEnding(end);
-      dragEnd = null;
     });
   }
 
-  function render() {
-    if (phase === "menu") {
-      const best90 = getRecord(90);
-      app.innerHTML =
-        '<header class="mc-topbar">' +
-          '<a class="mc-back" href="../" aria-label="Back">←</a>' +
-          '<span class="mc-title">Make Plurals</span>' +
-          '<span class="mc-badge">3A</span>' +
-        '</header>' +
-        '<section class="mc-start">' +
-          '<div class="mc-hero" aria-hidden="true">🔤</div>' +
-          '<h1>Make Plurals</h1>' +
-          '<p class="mc-desc">Add <strong>-s</strong>, <strong>-es</strong>, or change <strong>y → i + es</strong></p>' +
-          '<ul class="mp-rules">' +
-            '<li>Most nouns → add <b>s</b></li>' +
-            '<li>ch / sh / ss / x → add <b>es</b></li>' +
-            '<li>consonant + y → <b>y → i</b>, then <b>es</b></li>' +
-          '</ul>' +
-          '<div class="mp-mode-cards">' +
-            '<button type="button" class="mp-mode-card" id="mp-basic">' +
-              '<span class="mp-mode-icon">📚</span>' +
-              '<span class="mp-mode-name">Basic</span>' +
-              '<span class="mp-mode-desc">Practice all 20 words</span>' +
-            '</button>' +
-            '<button type="button" class="mp-mode-card mp-mode-card--timed" id="mp-timed">' +
-              '<span class="mp-mode-icon">⏱️</span>' +
-              '<span class="mp-mode-name">Timed</span>' +
-              '<span class="mp-mode-desc">Beat the clock · set records</span>' +
-            '</button>' +
-          '</div>' +
-          '<p class="mp-record">Best 90s score: <strong>' + best90 + '</strong></p>' +
-        '</section>';
-      document.getElementById("mp-basic").onclick = function () {
-        sfxClick();
-        start("basic");
-      };
-      document.getElementById("mp-timed").onclick = function () {
-        sfxClick();
-        phase = "timer-select";
-        render();
-      };
-      return;
-    }
-
-    if (phase === "timer-select") {
-      var optionsHtml = TIMER_OPTIONS.map(function (sec) {
-        var best = getRecord(sec);
-        var label = sec < 60 ? sec + "s" : (sec / 60) + " min";
-        return (
-          '<button type="button" class="mp-timer-opt" data-sec="' + sec + '">' +
-            '<span class="mp-timer-opt-time">' + label + '</span>' +
-            '<span class="mp-timer-opt-best">Best: ' + best + '</span>' +
-          '</button>'
-        );
-      }).join("");
-
-      app.innerHTML =
-        '<header class="mc-topbar">' +
-          '<button type="button" class="mc-back" id="mp-back-menu" aria-label="Back">←</button>' +
-          '<span class="mc-title">Choose Time</span>' +
-          '<span class="mc-badge">Timed</span>' +
-        '</header>' +
-        '<section class="mc-start">' +
-          '<div class="mc-hero" aria-hidden="true">⏱️</div>' +
-          '<h1>How long?</h1>' +
-          '<p class="mc-desc">Pick a timer and try to set a new record</p>' +
-          '<div class="mp-timer-grid">' + optionsHtml + '</div>' +
-        '</section>';
-      document.getElementById("mp-back-menu").onclick = function () {
-        sfxClick();
-        phase = "menu";
-        render();
-      };
-      app.querySelectorAll(".mp-timer-opt").forEach(function (btn) {
-        btn.onclick = function () {
-          sfxClick();
-          var sec = parseInt(btn.dataset.sec, 10);
-          start("timed", sec);
-        };
-      });
-      return;
-    }
-
-    if (phase === "done") {
-      stopTimer();
-
-      if (mode === "timed") {
-        var best = getRecord(timedSeconds);
-        var timeLabel = timedSeconds < 60 ? timedSeconds + "s" : (timedSeconds / 60) + " min";
-        app.innerHTML =
-          '<header class="mc-topbar">' +
-            '<a class="mc-back" href="../" aria-label="Back">←</a>' +
-            '<span class="mc-title">Make Plurals</span>' +
-            '<span class="mc-badge">Timed</span>' +
-          '</header>' +
-          '<section class="mc-start mp-done">' +
-            '<div class="mc-hero mp-done-hero" aria-hidden="true">' + (isNewRecord ? "🏆" : "⏱️") + '</div>' +
-            '<h1>' + (isNewRecord ? "New Record!" : "Time's Up!") + '</h1>' +
-            '<p class="mp-final-score">You made <strong>' + score + '</strong> plural' + (score === 1 ? "" : "s") + '</p>' +
-            '<p class="mp-done-meta">' + timeLabel + ' · Best: <strong>' + best + '</strong></p>' +
-            '<div class="mp-modes">' +
-              '<button type="button" class="mc-btn" id="mp-again">Play Again</button>' +
-              '<button type="button" class="mc-btn mc-btn--ghost" id="mp-menu">Modes</button>' +
-            '</div>' +
-          '</section>';
-        document.getElementById("mp-again").onclick = function () { start("timed", timedSeconds); };
-        document.getElementById("mp-menu").onclick = function () { phase = "menu"; render(); };
-        return;
-      }
-
-      // Basic mode finish
-      var stars = typeof saveStars === "function" ? saveStars() : 0;
-      if (window.LAFinish) {
-        var timeMs = LAFinish.stopTimer();
-        LAFinish.show({
-          gameId: GAME_ID,
-          score: score,
-          total: ITEMS.length,
-          stars: stars,
-          timeMs: timeMs,
-          onAgain: function () { start("basic"); },
-          onModes: function () { phase = "menu"; render(); },
-          backHref: "../",
-          save: false,
-        });
-        return;
-      }
-      app.innerHTML = '<p>Done — ' + score + ' / ' + ITEMS.length + '</p>' +
-        '<button type="button" id="u3a-again">Again</button>';
-      document.getElementById("u3a-again").onclick = function () { start("basic"); };
-      return;
-    }
-
+  function attachEnding(end) {
+    if (locked || attached) return;
+    attached = end;
+    sfx("pop");
     renderPlay();
+    setTimeout(checkBuilder, 170);
   }
 
+  function checkBuilder() {
+    if (locked || !attached) return;
+    locked = true;
+    var it = current();
+    var target = pluralOf(it);
+    var built = builtWord(it, yChanged, attached);
+    var ok = built === target;
+    doneCount += 1;
 
-  function ensureFieldVisible(el) {
-    if (!el) return;
-    var target = el.closest(".ll-card, .lsp-card, .sp-card, .qa-card, .wi-card, .lw-card, .ll-stage, .lsp-stage, .sp-stage, .qa-stage, .wi-stage") || el;
-    try { target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { try { target.scrollIntoView(true); } catch (e2) {} }
-    setTimeout(function () {
-      try { target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e3) {}
-    }, 350);
-  }
-  function bindKeyboardFix(root) {
-    root = root || document;
-    var inputs = root.querySelectorAll('input[type="text"], input.ll-input, input.lsp-input, input.sp-input, input.qa-input, input.lw-input, input.wi-input');
-    inputs.forEach(function (inp) {
-      if (inp.dataset.kbFix) return;
-      inp.dataset.kbFix = "1";
-      inp.addEventListener("focus", function () { ensureFieldVisible(inp); });
-      inp.addEventListener("click", function () { ensureFieldVisible(inp); });
-    });
-    if (window.visualViewport && !window.__proKbVV) {
-      window.__proKbVV = true;
-      var onVV = function () {
-        var ae = document.activeElement;
-        if (ae && ae.tagName === "INPUT") ensureFieldVisible(ae);
-      };
-      window.visualViewport.addEventListener("resize", onVV);
-      window.visualViewport.addEventListener("scroll", onVV);
+    if (ok) {
+      score += 1;
+      streak += 1;
+      if (streak > bestStreak) bestStreak = streak;
+      sfx("correct");
+      feedbackKind = "ok";
+      feedbackHtml = '<span>✓ Correct! <strong>' + target + '</strong></span><span class="mp-fb-rule">' + ruleShort(it) + '</span>';
+    } else {
+      streak = 0;
+      sfx("wrong");
+      feedbackKind = "bad";
+      feedbackHtml = '<span>✗ Not <s>' + built + '</s> → <strong>' + target + '</strong></span><span class="mp-fb-rule">' + ruleShort(it) + '</span>';
+      mistakes.push({ prompt: it.base, yours: built, answer: target });
     }
+
+    var wordEl = document.getElementById("mp-word");
+    if (wordEl) wordEl.classList.add(ok ? "is-correct" : "is-wrong");
+    var fbBox = app.querySelector(".mp-feedback-box");
+    if (fbBox) fbBox.innerHTML = '<div class="mp-fb-card ' + feedbackKind + '">' + feedbackHtml + '</div>';
+
+    setTimeout(function () {
+      if (playMode === "timed") {
+        if (timeLeft <= 0) return;
+        if (idx < order.length - 1) idx += 1;
+        else { order = shuffle(ITEMS.map(function (_, i) { return i; })); idx = 0; }
+        loadItem();
+      } else {
+        idx += 1;
+        if (idx >= order.length) finish();
+        else loadItem();
+      }
+    }, ok ? 780 : 1350);
   }
 
-  // Re-bind after UI paints
-  var _origRenderDone = true;
-  document.addEventListener('focusin', function (e) {
-    if (e.target && e.target.tagName === 'INPUT') ensureFieldVisible(e.target);
-  });
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', function () {
-      var ae = document.activeElement;
-      if (ae && ae.tagName === 'INPUT') ensureFieldVisible(ae);
+  /* ---------- quiz mode ---------- */
+  function renderQuiz() {
+    var it = current();
+    var enterCls = enterNext ? " is-enter" : "";
+    enterNext = false;
+
+    app.innerHTML =
+      topBarHtml() +
+      '<div class="mp-subbar">' +
+        '<p class="mc-instruction">Pick the correct plural spelling</p>' +
+        '<div class="mp-mini-tools">' +
+          '<button type="button" class="mp-mini-btn" id="mp-speak">🔊 Speak</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mp-stage' + enterCls + '">' +
+        '<div class="mp-quiz-card">' +
+          '<span class="mp-quiz-base">' + it.base + '</span>' +
+        '</div>' +
+        '<div class="mp-quiz-opts">' +
+          quizOptions.map(function (opt, i) {
+            return '<button type="button" class="mp-quiz-opt" data-opt="' + opt + '">' + (i + 1) + '. ' + opt + '</button>';
+          }).join("") +
+        '</div>' +
+        '<div class="mp-feedback-box"></div>' +
+        '<p class="mp-tip">Tap an option or press 1, 2, or 3</p>' +
+      '</div>';
+
+    document.getElementById("mp-speak").onclick = function () { speak(it.base); };
+    app.querySelectorAll(".mp-quiz-opt").forEach(function (b) {
+      b.onclick = function () { checkQuiz(b.getAttribute("data-opt")); };
     });
   }
 
-  render();
+  function checkQuiz(chosen) {
+    if (locked) return;
+    locked = true;
+    var it = current();
+    var target = pluralOf(it);
+    var ok = chosen === target;
+    doneCount += 1;
+
+    app.querySelectorAll(".mp-quiz-opt").forEach(function (b) {
+      var val = b.getAttribute("data-opt");
+      b.disabled = true;
+      if (val === target) b.classList.add("is-ok");
+      else if (val === chosen && !ok) b.classList.add("is-bad");
+      else b.classList.add("is-dim");
+    });
+
+    var fbBox = app.querySelector(".mp-feedback-box");
+    if (ok) {
+      score += 1;
+      streak += 1;
+      if (streak > bestStreak) bestStreak = streak;
+      sfx("correct");
+      if (fbBox) fbBox.innerHTML = '<div class="mp-fb-card ok"><span>✓ ' + target + '</span><span class="mp-fb-rule">' + ruleShort(it) + '</span></div>';
+    } else {
+      streak = 0;
+      sfx("wrong");
+      mistakes.push({ prompt: it.base, yours: chosen, answer: target });
+      if (fbBox) fbBox.innerHTML = '<div class="mp-fb-card bad"><span>✗ ' + target + '</span><span class="mp-fb-rule">' + ruleShort(it) + '</span></div>';
+    }
+
+    setTimeout(function () {
+      idx += 1;
+      if (idx >= order.length) finish();
+      else loadItem();
+    }, ok ? 820 : 1350);
+  }
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (phase !== "play" || locked) return;
+    if (playMode === "quiz") {
+      if (e.key === "1" || e.key === "2" || e.key === "3") {
+        var opts = app.querySelectorAll(".mp-quiz-opt");
+        var b = opts[parseInt(e.key, 10) - 1];
+        if (b && !b.disabled) b.click();
+      }
+      return;
+    }
+    if (attached) return;
+    var k = e.key.toLowerCase();
+    if (k === "s" || e.key === "1") {
+      var ts = document.getElementById("tile-s");
+      if (ts) ts.click();
+    } else if (k === "e" || e.key === "2") {
+      var te = document.getElementById("tile-es");
+      if (te) te.click();
+    } else if (k === "y" || k === "r") {
+      var ay = document.getElementById("act-y");
+      if (ay) ay.click();
+    }
+  });
+
+  /* ---------- finish ---------- */
+  function endTimed() {
+    locked = true;
+    phase = "done";
+    var best = getRecord(timedSeconds);
+    isNewRecord = score > best;
+    if (isNewRecord) {
+      saveRecord(score, timedSeconds);
+      best = score;
+    }
+    sfx("win");
+    if (window.LAStars) {
+      try {
+        LAStars.recordPlay(GAME_ID);
+        var tStars = score >= 18 ? 3 : score >= 12 ? 2 : score >= 6 ? 1 : 0;
+        if (tStars > 0) LAStars.save(GAME_ID, tStars);
+      } catch (e) {}
+    }
+
+    var timeLabel = timedSeconds < 60 ? timedSeconds + "s" : (timedSeconds / 60) + " min";
+    app.innerHTML =
+      '<header class="mc-topbar">' +
+        '<a class="mc-back" href="../" aria-label="Back to games">←</a>' +
+        '<span class="mc-title">Make Plurals</span>' +
+        '<span class="mc-badge">Timed</span>' +
+      '</header>' +
+      '<section class="mc-start">' +
+        '<div class="mp-hero" aria-hidden="true">' + (isNewRecord ? "🏆" : "⏱️") + '</div>' +
+        '<h1>' + (isNewRecord ? "New Record!" : "Time's Up!") + '</h1>' +
+        '<p class="mp-final-score">You made <strong>' + score + '</strong> plural' + (score === 1 ? "" : "s") + '</p>' +
+        '<p class="mp-record">' + timeLabel + ' · Best: <strong>' + best + '</strong>' + (bestStreak >= 2 ? ' · Best streak: ' + bestStreak : '') + '</p>' +
+        '<div class="mp-done-actions">' +
+          '<button type="button" class="mc-btn" id="mp-again">Play Again</button>' +
+          '<button type="button" class="mc-btn mc-btn--ghost" id="mp-menu">Modes</button>' +
+        '</div>' +
+      '</section>';
+
+    document.getElementById("mp-again").onclick = function () { sfx("click"); start(); };
+    document.getElementById("mp-menu").onclick = function () { sfx("click"); renderMenu(); };
+  }
+
+  function finish() {
+    phase = "done";
+    sfx("win");
+    var total = order.length;
+    var acc = total ? Math.round((score / total) * 100) : 0;
+    var stars = acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 40 ? 1 : 0;
+
+    if (window.LAFinish) {
+      var timeMs = LAFinish.stopTimer();
+      LAFinish.show({
+        gameId: GAME_ID,
+        gameName: "Make Plurals",
+        category: "grammar",
+        unit: "Unit 3A",
+        score: score,
+        total: total,
+        stars: stars,
+        timeMs: timeMs,
+        mistakes: mistakes,
+        onAgain: function () { start(); },
+        onModes: function () { renderMenu(); },
+        backHref: "../",
+        save: true
+      });
+      return;
+    }
+
+    app.innerHTML =
+      '<section class="mc-start">' +
+        '<h1>Done!</h1>' +
+        '<p class="mc-desc">Score: ' + score + ' / ' + total + (bestStreak >= 2 ? ' · Best streak: ' + bestStreak : '') + '</p>' +
+        '<button type="button" class="mc-btn" id="mp-again">Play again</button>' +
+      '</section>';
+    document.getElementById("mp-again").onclick = function () { start(); };
+  }
+
+  renderMenu();
 })();
