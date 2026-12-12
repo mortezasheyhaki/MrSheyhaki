@@ -16,6 +16,8 @@ export const QUICK_GAMES = {
   "family-words": "family-words",
   "word-bridge": "word-bridge",
   "question-pickup": "question-pickup",
+  "hangman": "hangman",
+  "where-is-it": "where-is-it",
 };
 
 export const QUICK_TIMEOUT_MS = 60_000;
