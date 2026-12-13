@@ -1,6 +1,6 @@
 /* Match the details · Tactics For Listening Basic Unit 6
  * One recording. Match each person on the left with the detail about them on
- * the right. Tap a name, then its detail. Uses LAStars + LAFinish + LASfx when present.
+ * the right. Tap a name, then its detail. Uses TFLUnit6Player + LAStars + LAFinish + LASfx.
  */
 (function () {
   "use strict";
@@ -38,18 +38,20 @@
   var matchedLetter = {};  // letter -> person index
   var selected = null;     // { side: "L"|"R", id }
   var mistakes = 0;
+  var mistakeLog = [];
   var locked = false;
   var shake = null;
   var shakeTimer = null;
   var playRecorded = false;
-  var playing = false;
-  var audioError = false;
-  var audio = null;
   var msg = { text: "", kind: "" };
 
-  var PLAY_ICON = '<span class="mon-play-tri" aria-hidden="true"></span>';
-  var BARS_ICON = '<span class="mon-play-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
-  var ALERT_ICON = '<span class="mon-play-alert" aria-hidden="true">!</span>';
+  var player = window.TFLUnit6Player
+    ? window.TFLUnit6Player.createTrackPlayer({
+        src: AUDIO,
+        rewindSec: 5,
+        subtitle: "Listen, then match each person with a detail"
+      })
+    : null;
 
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -58,44 +60,8 @@
     try { if (window.LASfx && typeof LASfx[name] === "function") LASfx[name](); } catch (e) {}
   }
 
-  /* ---------- audio: one recording ---------- */
-
   function stopAudio() {
-    playing = false;
-    if (audio) { try { audio.pause(); audio.currentTime = 0; } catch (e) {} }
-  }
-  function play() {
-    if (typeof window.Audio !== "function") return;
-    stopAudio();
-    audioError = false;
-    audio = new Audio(AUDIO);
-    audio.preload = "auto";
-    playing = true;
-    audio.onended = function () { playing = false; updatePlayUI(); };
-    audio.onerror = function () { playing = false; audioError = true; updatePlayUI(); };
-    var p = audio.play();
-    if (p && p.catch) p.catch(function () { playing = false; audioError = true; updatePlayUI(); });
-    updatePlayUI();
-  }
-  function playIcon() {
-    if (audioError) return ALERT_ICON;
-    if (playing) return BARS_ICON;
-    return PLAY_ICON;
-  }
-  function playLabel() {
-    if (audioError) return "Audio unavailable";
-    if (playing) return "Playing…";
-    return "Play the recording";
-  }
-  function updatePlayUI() {
-    var b = document.getElementById("md-play");
-    var t = document.getElementById("md-play-title");
-    if (b) {
-      b.className = "mon-play" + (playing ? " is-playing" : "") + (audioError ? " is-error" : "");
-      b.setAttribute("aria-label", playLabel());
-      b.innerHTML = playIcon();
-    }
-    if (t) t.textContent = playLabel();
+    if (player) player.stop();
   }
 
   /* ---------- state ---------- */
@@ -136,6 +102,7 @@
     matchedLetter = {};
     selected = null;
     mistakes = 0;
+    mistakeLog = [];
     locked = false;
     shake = null;
     playRecorded = false;
@@ -150,14 +117,14 @@
       selected = null;
       msg = { text: "Tap a name, then the detail you heard about that person.", kind: "" };
       sfx("click");
-      renderPlay();
+      syncPlayUI();
       return;
     }
     if (selected && selected.side === "R") { evaluate(p, selected.id); return; }
     selected = { side: "L", id: p };
     msg = { text: "Now tap the detail about " + PEOPLE[p] + ".", kind: "" };
     sfx("click");
-    renderPlay();
+    syncPlayUI();
   }
 
   function tapRight(letter) {
@@ -166,14 +133,14 @@
       selected = null;
       msg = { text: "Tap a name, then the detail you heard about that person.", kind: "" };
       sfx("click");
-      renderPlay();
+      syncPlayUI();
       return;
     }
     if (selected && selected.side === "L") { evaluate(selected.id, letter); return; }
     selected = { side: "R", id: letter };
     msg = { text: "Now tap the name of the person this detail is about.", kind: "" };
     sfx("click");
-    renderPlay();
+    syncPlayUI();
   }
 
   function evaluate(p, letter) {
@@ -183,20 +150,26 @@
       matchedLetter[letter] = p;
       sfx("pop");
       msg = { text: "Yes! " + PEOPLE[p] + " " + DETAILS[letter], kind: "is-ok" };
-      renderPlay();
+      syncPlayUI();
       if (matchedCount() >= TOTAL) {
         locked = true;
-        setTimeout(finish, 1100);
+        syncPlayUI();
+        setTimeout(finish, 950);
       }
       return;
     }
     mistakes++;
+    mistakeLog.push({
+      prompt: PEOPLE[p],
+      yours: "(" + letter + ") " + DETAILS[letter],
+      answer: "(" + ANSWERS[p] + ") " + DETAILS[ANSWERS[p]]
+    });
     sfx("wrong");
     shake = { p: p, letter: letter };
     msg = { text: "Not quite. Listen again and try another match.", kind: "is-bad" };
-    renderPlay();
+    syncPlayUI();
     if (shakeTimer) clearTimeout(shakeTimer);
-    shakeTimer = setTimeout(function () { shake = null; renderPlay(); }, 380);
+    shakeTimer = setTimeout(function () { shake = null; syncPlayUI(); }, 380);
   }
 
   function finish() {
@@ -213,6 +186,7 @@
         total: TOTAL,
         stars: stars,
         accuracy: Math.round((matchedCount() / TOTAL) * 100),
+        mistakes: mistakeLog,
         timeMs: timeMs,
         onAgain: startGame,
         onModes: function () { phase = "start"; render(); },
@@ -232,7 +206,7 @@
       '<a class="lc-back" href="' + BACK + '" aria-label="Back to unit">←<span>Unit</span></a>' +
       '<div class="lc-top-center"><span class="lc-eyebrow">' + esc(UNIT) + "</span>" +
       "<strong>" + esc(GAME_NAME) + "</strong></div>" +
-      '<span class="lc-counter">' + esc(counter || "") + "</span>" +
+      '<span class="lc-counter" id="md-counter">' + esc(counter || "") + "</span>" +
       "</header>"
     );
   }
@@ -269,35 +243,76 @@
     );
   }
 
+  function syncPlayUI() {
+    var counter = document.getElementById("md-counter");
+    if (counter) counter.textContent = matchedCount() + " / " + TOTAL;
+
+    PEOPLE.forEach(function (_name, p) {
+      var btn = app.querySelector('[data-l="' + p + '"]');
+      if (!btn) return;
+      var isMatched = matched[p] !== undefined;
+      var isSel = !!(selected && selected.side === "L" && selected.id === p);
+      var isShaking = !!(shake && shake.p === p);
+      btn.disabled = isMatched || locked;
+      btn.classList.toggle("is-matched", isMatched);
+      btn.classList.toggle("is-selected", isSel);
+      btn.classList.toggle("is-shake", isShaking);
+      var stateEl = btn.querySelector(".md-state");
+      if (stateEl) {
+        stateEl.classList.toggle("is-filled", isMatched);
+        stateEl.textContent = isMatched ? matched[p] : "";
+      }
+    });
+
+    LETTERS.forEach(function (letter) {
+      var btn = app.querySelector('[data-r="' + letter + '"]');
+      if (!btn) return;
+      var isMatched = matchedLetter[letter] !== undefined;
+      var isSel = !!(selected && selected.side === "R" && selected.id === letter);
+      var isShaking = !!(shake && shake.letter === letter);
+      btn.disabled = isMatched || locked;
+      btn.classList.toggle("is-matched", isMatched);
+      btn.classList.toggle("is-selected", isSel);
+      btn.classList.toggle("is-shake", isShaking);
+      var stateEl = btn.querySelector(".md-state");
+      if (stateEl) {
+        stateEl.classList.toggle("is-filled", isMatched);
+        stateEl.textContent = isMatched ? String(matchedLetter[letter] + 1) : "";
+      }
+    });
+
+    app.querySelectorAll(".md-status").forEach(function (el) {
+      var desktop = el.classList.contains("md-desktop-status");
+      el.className = "md-status " + (desktop ? "md-desktop-status " : "md-mobile-status ") + (msg.kind || "");
+      el.textContent = msg.text;
+    });
+  }
+
   function renderPlay() {
-    var playCls = "mon-play" + (playing ? " is-playing" : "") + (audioError ? " is-error" : "");
     app.innerHTML =
       topBar(matchedCount() + " / " + TOTAL) +
       '<main class="md-main">' +
-      '<div class="mon-listen">' +
-      '<button type="button" class="' + playCls + '" id="md-play" aria-label="' + esc(playLabel()) + '">' + playIcon() + "</button>" +
-      '<div class="mon-listen-text">' +
-      '<p class="mon-listen-title" id="md-play-title">' + esc(playLabel()) + "</p>" +
-      '<p class="mon-listen-sub">Listen again, then match each person with a detail</p>' +
-      "</div></div>" +
-      '<div class="md-board">' +
-      '<section class="md-col" aria-label="People">' +
-      '<h2 class="md-col-head">People</h2>' +
-      PEOPLE.map(function (_n, p) { return leftHtml(p); }).join("") +
-      "</section>" +
-      '<section class="md-col" aria-label="Details">' +
-      '<h2 class="md-col-head">Details</h2>' +
-      LETTERS.map(rightHtml).join("") +
-      "</section>" +
-      "</div>" +
-      '<p class="md-status ' + msg.kind + '" aria-live="polite">' + esc(msg.text) + "</p>" +
+        '<div class="md-deck">' +
+          '<div class="mon-listen tfl-sticky-listen" id="md-listen"></div>' +
+          '<p class="md-status md-desktop-status ' + msg.kind + '" aria-live="polite">' + esc(msg.text) + "</p>" +
+          '<span class="lc-kbd">Shortcuts: <kbd>1</kbd>–<kbd>8</kbd> person · <kbd>A</kbd>–<kbd>H</kbd> detail · <kbd>Space</kbd>/<kbd>R</kbd> play · <kbd>←</kbd>/<kbd>→</kbd> seek</span>' +
+        "</div>" +
+        '<div class="md-board">' +
+          '<section class="md-col" aria-label="People">' +
+            '<h2 class="md-col-head">People</h2>' +
+            PEOPLE.map(function (_n, p) { return leftHtml(p); }).join("") +
+          "</section>" +
+          '<section class="md-col" aria-label="Details">' +
+            '<h2 class="md-col-head">Details</h2>' +
+            LETTERS.map(rightHtml).join("") +
+          "</section>" +
+        "</div>" +
+        '<p class="md-status md-mobile-status ' + msg.kind + '" aria-live="polite">' + esc(msg.text) + "</p>" +
       "</main>";
-    bind();
-  }
 
-  function bind() {
-    var p = document.getElementById("md-play");
-    if (p) p.onclick = function () { if (playing) { stopAudio(); updatePlayUI(); } else play(); };
+    var listenHost = document.getElementById("md-listen");
+    if (player && listenHost) player.mount(listenHost);
+
     app.querySelectorAll("[data-l]").forEach(function (b) {
       b.onclick = function () { tapLeft(+b.getAttribute("data-l")); };
     });
@@ -356,13 +371,20 @@
 
   document.addEventListener("keydown", function (e) {
     if (phase !== "play") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key.toLowerCase();
-    if (k === "r") { e.preventDefault(); if (playing) { stopAudio(); updatePlayUI(); } else play(); return; }
+    if (k === "r" || (k === " " && !(document.activeElement && document.activeElement.tagName === "INPUT"))) {
+      e.preventDefault();
+      if (player) player.toggle();
+      return;
+    }
+    if (k === "arrowleft") { e.preventDefault(); if (player) player.nudge(-5); return; }
+    if (k === "arrowright") { e.preventDefault(); if (player) player.nudge(5); return; }
     if (/^[1-8]$/.test(k)) { e.preventDefault(); tapLeft(+k - 1); }
     else if (LETTERS.indexOf(k) !== -1) { e.preventDefault(); tapRight(k); }
   });
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) { stopAudio(); updatePlayUI(); }
+    if (document.hidden && player) player.pause();
   });
 
   if (document.readyState === "loading") {

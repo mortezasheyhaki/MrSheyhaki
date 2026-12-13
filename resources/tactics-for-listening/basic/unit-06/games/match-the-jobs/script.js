@@ -9,9 +9,9 @@
   var GAME_ID = "tfl-basic-u6-match-the-jobs";
   var UNIT = "Unit 6 · Basic";
   var BACK = "../../";
-  var AUTO_PLAY_DELAY = 450;   // ms after a picture appears before the clue plays
+  var AUTO_PLAY_DELAY = 420;   // ms after a picture appears before the clue plays
   var NEXT_DELAY = 950;        // ms after a correct answer before moving on
-  var SWAP_DELAY = 280;        // ms for the leaving animation before the next picture
+  var SWAP_DELAY = 250;        // ms for the leaving animation before the next picture
 
   // Each job: its picture and the clue that is read aloud.
   var JOBS = [
@@ -45,7 +45,7 @@
   var locked = false;       // round is answered, waiting to move on
   var correct = 0;          // rounds answered right on the first try
   var mistakes = 0;         // wrong taps in total
-  var shakeIdx = null;
+  var mistakeLog = [];      // detailed mistake entries for LAFinish review
   var playRecorded = false;
   var timers = [];
   var msg = { text: "", kind: "" };
@@ -57,6 +57,7 @@
   var clipUrls = {};       // clue text -> promise of a playable audio URL, or null
   var currentAudio = null;
   var playToken = 0;
+  var audioState = "idle"; // "idle" | "loading" | "playing"
 
   function later(fn, ms) {
     var t = setTimeout(fn, ms);
@@ -89,13 +90,60 @@
 
   /* ---------- speech ---------- */
 
-  function speak(text) {
+  var SPEAKER_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/>' +
+    '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  var SPINNER_SVG =
+    '<svg class="tfl-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">' +
+    '<path d="M12 3a9 9 0 0 1 9 9"/></svg>';
+  var BARS_HTML =
+    '<span class="mt-replay-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+
+  function updateAudioUI() {
+    var btn = document.getElementById("mt-replay");
+    var title = document.getElementById("mt-audio-title");
+    if (btn) {
+      btn.className = "mt-replay" + (audioState === "playing" ? " is-playing" : "");
+      if (audioState === "loading") {
+        btn.innerHTML = SPINNER_SVG + "<span>Loading…</span>";
+        btn.setAttribute("aria-label", "Loading clue audio");
+      } else if (audioState === "playing") {
+        btn.innerHTML = BARS_HTML + "<span>Stop</span>";
+        btn.setAttribute("aria-label", "Stop clue audio");
+      } else {
+        btn.innerHTML = SPEAKER_SVG + "<span>Listen again</span>";
+        btn.setAttribute("aria-label", "Listen again");
+      }
+    }
+    if (title) {
+      title.textContent = audioState === "loading"
+        ? "Loading clue…"
+        : audioState === "playing"
+          ? "Playing clue…"
+          : "Listen to the clue";
+    }
+  }
+
+  function speak(text, token) {
     if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) return false;
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US";
       u.rate = 0.9;
+      u.onstart = function () {
+        if (token !== playToken || phase !== "play") return;
+        audioState = "playing";
+        updateAudioUI();
+      };
+      u.onend = u.onerror = function () {
+        if (token !== playToken) return;
+        audioState = "idle";
+        updateAudioUI();
+      };
+      audioState = "playing";
+      updateAudioUI();
       window.speechSynthesis.speak(u);
       return true;
     } catch (e) {
@@ -132,35 +180,73 @@
   }
 
   function stopAudio() {
+    playToken++;
+    audioState = "idle";
     if (currentAudio) {
-      try { currentAudio.pause(); } catch (e) {}
+      try {
+        currentAudio.onended = null;
+        currentAudio.onerror = null;
+        currentAudio.pause();
+      } catch (e) {}
       currentAudio = null;
     }
     if ("speechSynthesis" in window) {
       try { window.speechSynthesis.cancel(); } catch (e) {}
     }
+    updateAudioUI();
   }
 
-  function speakFallback(text) {
-    if (!speak(text)) {
-      msg = { text: "Audio is not available here. " + text, kind: "" };
+  function speakFallback(text, token) {
+    if (!speak(text, token)) {
+      audioState = "idle";
+      updateAudioUI();
+      msg = { text: "Clue: " + text, kind: "" };
       updateStatus();
     }
   }
 
   function playClue() {
+    if (phase !== "play") return;
     var text = JOBS[rounds[roundNo]].clue;
     stopAudio();
-    var token = ++playToken;
+    var token = playToken;
+    audioState = "loading";
+    updateAudioUI();
+
     clipFor(text).then(function (url) {
-      if (token !== playToken || phase !== "play") return;  // a newer clip took over
+      if (token !== playToken || phase !== "play") return;
       if (url) {
         currentAudio = new Audio(url);
-        currentAudio.play().catch(function () { speakFallback(text); });
+        currentAudio.onplaying = function () {
+          if (token !== playToken) return;
+          audioState = "playing";
+          updateAudioUI();
+        };
+        currentAudio.onended = function () {
+          if (token !== playToken) return;
+          audioState = "idle";
+          updateAudioUI();
+        };
+        currentAudio.onerror = function () {
+          if (token !== playToken) return;
+          speakFallback(text, token);
+        };
+        audioState = "playing";
+        updateAudioUI();
+        currentAudio.play().catch(function () {
+          if (token !== playToken) return;
+          speakFallback(text, token);
+        });
       } else {
-        speakFallback(text);
+        speakFallback(text, token);
       }
     });
+  }
+
+  function toggleReplay() {
+    if (phase !== "play") return;
+    if (audioState !== "idle") stopAudio();
+    else playClue();
   }
 
   /* ---------- state ---------- */
@@ -171,12 +257,13 @@
     roundNo = 0;
     correct = 0;
     mistakes = 0;
+    mistakeLog = [];
     playRecorded = false;
     preloadImages();
   }
 
   function preloadImages() {
-    JOBS.forEach(function (j) { var im = new Image(); im.src = j.image; });
+    JOBS.forEach(function (j) { var im = new Image(); im.referrerPolicy = "no-referrer"; im.src = j.image; });
   }
 
   function startRound() {
@@ -186,7 +273,6 @@
     options = shuffle([target].concat(pick));
     roundMissed = false;
     locked = false;
-    shakeIdx = null;
     msg = { text: "Listen, then tap the job you hear.", kind: "" };
   }
 
@@ -211,7 +297,7 @@
           maxScore: TOTAL,
           accuracy: Math.round((correct / TOTAL) * 100),
           completed: true,
-          stars: stars,
+          stars: stars
         });
       }
     } catch (e) {}
@@ -230,7 +316,7 @@
   /* ---------- interaction ---------- */
 
   function tapChip(i) {
-    if (locked || phase !== "play") return;
+    if (locked || phase !== "play" || i < 0 || i >= options.length) return;
     var target = rounds[roundNo];
     var chosen = options[i];
     if (chosen === target) {
@@ -243,15 +329,20 @@
       later(nextRound, NEXT_DELAY);
       return;
     }
+    if (!roundMissed) {
+      mistakeLog.push({
+        prompt: "Picture " + (roundNo + 1) + ": \"" + JOBS[target].clue + "\"",
+        yours: JOBS[chosen].job,
+        answer: JOBS[target].job
+      });
+    }
     roundMissed = true;
     mistakes++;
     sfx("wrong");
-    shakeIdx = i;
     msg = { text: "Not quite. Listen again and try another job.", kind: "is-bad" };
     markChips(i, "is-wrong");
     updateStatus();
     later(function () {
-      shakeIdx = null;
       var b = app.querySelector('[data-chip="' + i + '"]');
       if (b) b.classList.remove("is-wrong");
     }, 380);
@@ -288,11 +379,12 @@
         total: TOTAL,
         stars: stars,
         accuracy: Math.round((correct / TOTAL) * 100),
+        mistakes: mistakeLog,
         timeMs: timeMs,
         onAgain: startGame,
         onModes: function () { phase = "start"; render(); },
         backHref: BACK,
-        save: false,
+        save: false
       });
       return;
     }
@@ -323,16 +415,12 @@
     );
   }
 
-  var SPEAKER_SVG =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/>' +
-    '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-
   function chipsHtml() {
     return options.map(function (idx, i) {
       return (
         '<button type="button" class="mt-chip" data-chip="' + i + '">' +
-        esc(JOBS[idx].job) + "</button>"
+        '<span class="mt-chip-key" aria-hidden="true">' + (i + 1) + "</span>" +
+        "<span>" + esc(JOBS[idx].job) + "</span></button>"
       );
     }).join("");
   }
@@ -340,19 +428,35 @@
   function renderPlay(entering) {
     var counter = (roundNo + 1) + " / " + TOTAL;
     var job = JOBS[rounds[roundNo]];
-    var enter = entering ? " is-entering" : "";
+    var clsEnter = entering ? " is-entering" : "";
     app.innerHTML =
       topBar(counter) +
       segmentsHtml() +
-      '<main class="mt-stage' + (entering ? " is-entering" : "") + '">' +
-      '<div class="mt-card' + enter + '"><img class="mt-pic" src="' + esc(job.image) + '" alt="Picture of a person at work"></div>' +
-      '<div class="mt-chips' + enter + '" role="group" aria-label="Choose the job">' + chipsHtml() + "</div>" +
-      '<div class="mt-controls' + enter + '">' +
-      '<button type="button" class="mt-replay" id="mt-replay">' + SPEAKER_SVG + "<span>Listen again</span></button>" +
-      '<p class="mt-status" aria-live="polite"></p>' +
-      "</div>" +
+      '<main class="mt-stage' + clsEnter + '">' +
+        '<div class="mt-card">' +
+          '<div class="mt-frame is-loading" id="mt-frame">' +
+            '<img class="mt-pic" id="mt-pic" src="' + esc(job.image) + '" alt="Picture of a person at work" referrerpolicy="no-referrer">' +
+            '<div class="mt-pic-fallback" aria-hidden="true">' +
+              '<span style="font-size:28px">💼</span>' +
+              "<span>Picture " + (roundNo + 1) + "</span>" +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="mt-side">' +
+          '<div class="mt-audio-row">' +
+            '<div class="mt-audio-copy">' +
+              '<p class="mt-audio-title" id="mt-audio-title">Listen to the clue</p>' +
+              '<p class="mt-audio-sub">Picture ' + (roundNo + 1) + " of " + TOTAL + "</p>" +
+            "</div>" +
+            '<button type="button" class="mt-replay" id="mt-replay">' + SPEAKER_SVG + "<span>Listen again</span></button>" +
+          "</div>" +
+          '<div class="mt-chips" role="group" aria-label="Choose the job">' + chipsHtml() + "</div>" +
+          '<p class="mt-status" aria-live="polite"></p>' +
+          '<span class="lc-kbd">Shortcuts: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> choose · <kbd>R</kbd> / <kbd>Space</kbd> replay</span>' +
+        "</div>" +
       "</main>";
     bind();
+    updateAudioUI();
     updateStatus();
   }
 
@@ -374,12 +478,24 @@
       b.onclick = function () { tapChip(+b.getAttribute("data-chip")); };
     });
     var r = document.getElementById("mt-replay");
-    if (r) r.onclick = function () { if (phase === "play") playClue(); };
+    if (r) r.onclick = toggleReplay;
+
+    var img = document.getElementById("mt-pic");
+    var frame = document.getElementById("mt-frame");
+    if (img && frame) {
+      if (img.complete && img.naturalWidth > 0) {
+        frame.classList.remove("is-loading");
+      } else {
+        img.onload = function () { frame.classList.remove("is-loading", "is-broken"); };
+        img.onerror = function () { frame.classList.remove("is-loading"); frame.classList.add("is-broken"); };
+      }
+    }
+
     var stage = app.querySelector(".mt-stage");
     if (stage) {
       later(function () {
         app.querySelectorAll(".is-entering").forEach(function (n) { n.classList.remove("is-entering"); });
-      }, 700);
+      }, 460);
     }
   }
 
@@ -433,13 +549,16 @@
     else renderDone();
   }
 
-  /* keyboard on desktop: 1–3 pick a job chip, R listens again */
+  /* keyboard on desktop: 1–3 pick a job chip, R / Space replays clue */
   document.addEventListener("keydown", function (e) {
     if (phase !== "play") return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key.toLowerCase();
     if (k === "1" || k === "2" || k === "3") { e.preventDefault(); tapChip(+k - 1); }
-    else if (k === "r") { e.preventDefault(); playClue(); }
+    else if (k === "r" || k === " ") { e.preventDefault(); toggleReplay(); }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && phase === "play") stopAudio();
   });
 
   if (document.readyState === "loading") {

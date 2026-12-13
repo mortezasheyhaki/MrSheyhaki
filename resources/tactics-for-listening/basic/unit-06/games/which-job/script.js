@@ -1,5 +1,6 @@
 /* Which job? · Tactics For Listening Basic Unit 6
  * Listen to the clip and choose a or b: the job you hear.
+ * Uses shared TFLUnit6Player for pause/resume, rewind, scrub, and 0.85x/1x speed.
  */
 (function () {
   "use strict";
@@ -13,50 +14,32 @@
   var ITEMS = [
     {
       audio: "https://cdn.imgurl.ir/uploads/s147412_.mp3",
-      options: [
-        "salesperson",
-        "office worker"
-      ],
+      options: ["salesperson", "office worker"],
       correct: 0
     },
     {
       audio: "https://cdn.imgurl.ir/uploads/l73817_.mp3",
-      options: [
-        "waiter",
-        "actor"
-      ],
+      options: ["waiter", "actor"],
       correct: 1
     },
     {
       audio: "https://cdn.imgurl.ir/uploads/s732588_.mp3",
-      options: [
-        "teacher",
-        "flight attendant"
-      ],
+      options: ["teacher", "flight attendant"],
       correct: 1
     },
     {
       audio: "https://cdn.imgurl.ir/uploads/g74834_.mp3",
-      options: [
-        "chef",
-        "nurse"
-      ],
+      options: ["chef", "nurse"],
       correct: 0
     },
     {
       audio: "https://cdn.imgurl.ir/uploads/n4279_.mp3",
-      options: [
-        "nurse",
-        "businessperson"
-      ],
+      options: ["nurse", "businessperson"],
       correct: 0
     },
     {
       audio: "https://cdn.imgurl.ir/uploads/d527374_.mp3",
-      options: [
-        "receptionist",
-        "construction worker"
-      ],
+      options: ["receptionist", "construction worker"],
       correct: 1
     }
   ];
@@ -71,15 +54,12 @@
   var choice = null;
   var checked = false;
   var results = [];
-  var playing = false;
-  var audioError = false;
-  var audio = null;
+  var mistakeLog = [];
   var playRecorded = false;
-  var HAS_AUDIO = typeof window.Audio === "function";
 
-  var PLAY_ICON = '<span class="mon-play-tri" aria-hidden="true"></span>';
-  var BARS_ICON = '<span class="mon-play-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
-  var ALERT_ICON = '<span class="mon-play-alert" aria-hidden="true">!</span>';
+  var player = window.TFLUnit6Player
+    ? window.TFLUnit6Player.createTrackPlayer({ src: ITEMS[0].audio, rewindSec: 3, subtitle: "Question 1 of " + TOTAL })
+    : null;
 
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -89,38 +69,7 @@
   }
 
   function stopAudio() {
-    playing = false;
-    if (audio) {
-      try { audio.pause(); audio.currentTime = 0; } catch (e) {}
-    }
-  }
-
-  function updateAudioUI() {
-    var replay = document.getElementById("mon-replay");
-    var title = document.querySelector(".mon-listen-title");
-    if (replay) {
-      replay.className = "mon-play" + (playing ? " is-playing" : "") + (audioError ? " is-error" : "");
-      replay.setAttribute("aria-label", playLabel());
-      replay.innerHTML = playIcon();
-    }
-    if (title) title.textContent = playLabel();
-  }
-
-  function play() {
-    if (!HAS_AUDIO) return;
-    sfx("click");
-    stopAudio();
-    audioError = false;
-    audio = new Audio(ITEMS[current].audio);
-    audio.preload = "auto";
-    playing = true;
-    updateAudioUI();
-    audio.onended = function () { playing = false; updateAudioUI(); };
-    audio.onerror = function () { playing = false; audioError = true; updateAudioUI(); };
-    var p = audio.play();
-    if (p && p.catch) {
-      p.catch(function () { playing = false; audioError = true; updateAudioUI(); });
-    }
+    if (player) player.stop();
   }
 
   function score() {
@@ -164,22 +113,34 @@
     choice = null;
     checked = false;
     results = [];
+    mistakeLog = [];
     playRecorded = false;
-    stopAudio();
+    if (player) {
+      player.setSrc(ITEMS[0].audio, true);
+      player.setSubtitle("Question 1 of " + TOTAL);
+    }
     phase = "play";
     render();
+    if (player) player.play();
   }
 
   function pick(i) {
     if (checked) return;
     choice = i;
-    // auto-check for fast mobile play
     checked = true;
-    var ok = choice === ITEMS[current].correct;
+    var it = ITEMS[current];
+    var ok = choice === it.correct;
     results[current] = ok;
+    if (!ok) {
+      mistakeLog.push({
+        prompt: "Question " + (current + 1) + " (" + it.options[0] + " / " + it.options[1] + ")",
+        yours: it.options[choice],
+        answer: it.options[it.correct]
+      });
+    }
     sfx(ok ? "correct" : "wrong");
-    stopAudio();
-    renderPlay();
+    // Update options, segments & footer in place so the audio card does not re-mount or interrupt replay
+    syncQuestionUI();
   }
 
   function next() {
@@ -191,9 +152,12 @@
     current++;
     choice = null;
     checked = false;
-    audioError = false;
-    stopAudio();
+    if (player) {
+      player.setSrc(ITEMS[current].audio, true);
+      player.setSubtitle("Question " + (current + 1) + " of " + TOTAL);
+    }
     renderPlay();
+    if (player) player.play();
   }
 
   function finish() {
@@ -210,6 +174,7 @@
         total: TOTAL,
         stars: stars,
         accuracy: Math.round((score() / TOTAL) * 100),
+        mistakes: mistakeLog,
         timeMs: timeMs,
         onAgain: startGame,
         onModes: function () { phase = "start"; render(); },
@@ -227,31 +192,17 @@
       '<a class="lc-back" href="' + BACK + '" aria-label="Back to unit">←<span>Unit</span></a>' +
       '<div class="lc-top-center"><span class="lc-eyebrow">' + esc(UNIT) + "</span>" +
       "<strong>" + esc(GAME_NAME) + "</strong></div>" +
-      '<span class="lc-counter">' + esc(counter || "") + "</span>" +
+      '<span class="lc-counter" id="wj-counter">' + esc(counter || "") + "</span>" +
       "</header>"
     );
   }
 
-  function segments() {
-    return (
-      '<div class="lc-seg" role="img" aria-label="Question ' + (current + 1) + " of " + TOTAL + '">' +
-      ITEMS.map(function (_, i) {
-        var cls = i < current ? "is-done" : i === current ? "is-current" : "";
-        if (i < results.length) cls = results[i] ? "is-right" : "is-wrong";
-        return '<i class="' + cls + '"></i>';
-      }).join("") + "</div>"
-    );
-  }
-
-  function playIcon() {
-    if (audioError) return ALERT_ICON;
-    if (playing) return BARS_ICON;
-    return PLAY_ICON;
-  }
-  function playLabel() {
-    if (audioError) return "Audio unavailable";
-    if (playing) return "Playing…";
-    return "Play the recording";
+  function segmentsHtml() {
+    return ITEMS.map(function (_, i) {
+      var cls = i < current ? "is-done" : i === current ? "is-current" : "";
+      if (i < results.length) cls = results[i] ? "is-right" : "is-wrong";
+      return '<i class="' + cls + '"></i>';
+    }).join("");
   }
 
   function optHtml(i) {
@@ -261,10 +212,10 @@
     if (checked) {
       if (i === it.correct) {
         cls += " is-correct";
-        tick = '<span class="mon-tick" aria-hidden="true">✓</span>';
+        tick = "✓";
       } else if (i === choice) {
         cls += " is-wrong";
-        tick = '<span class="mon-tick" aria-hidden="true">✕</span>';
+        tick = "✕";
       } else {
         cls += " is-idle";
       }
@@ -273,9 +224,63 @@
       '<button type="button" class="' + cls + '" data-i="' + i + '"' +
       (checked ? " disabled" : "") + ">" +
       '<span class="mon-letter" aria-hidden="true">' + LETTERS[i] + "</span>" +
-      '<span class="mon-text">' + esc(it.options[i]) + "</span>" + tick +
+      '<span class="mon-text">' + esc(it.options[i]) + "</span>" +
+      '<span class="mon-tick" aria-hidden="true">' + tick + "</span>" +
       "</button>"
     );
+  }
+
+  function footHtml() {
+    var last = current + 1 >= TOTAL;
+    if (!checked) {
+      return '<div class="mon-foot is-idle" id="wj-foot"><span class="mon-foot-text">Listen, then choose a or b. Replay anytime to double-check.</span></div>';
+    }
+    var ok = results[current];
+    var it = ITEMS[current];
+    var msg = ok ? "Correct!" : "Not quite. The answer is " + LETTERS[it.correct] + " (" + it.options[it.correct] + ").";
+    return (
+      '<div class="mon-foot" id="wj-foot">' +
+      '<span class="mon-foot-text ' + (ok ? "is-ok" : "is-bad") + '">' + esc(msg) + "</span>" +
+      '<button type="button" class="mon-next" id="mon-next">' +
+      (last ? "See results →" : "Next →") + "</button></div>"
+    );
+  }
+
+  function syncQuestionUI() {
+    var seg = document.getElementById("wj-seg");
+    if (seg) seg.innerHTML = segmentsHtml();
+
+    var it = ITEMS[current];
+    app.querySelectorAll(".mon-opt").forEach(function (btn) {
+      var i = parseInt(btn.getAttribute("data-i"), 10);
+      var tickEl = btn.querySelector(".mon-tick");
+      btn.classList.remove("is-correct", "is-wrong", "is-idle");
+      btn.disabled = checked;
+      if (checked) {
+        if (i === it.correct) {
+          btn.classList.add("is-correct");
+          if (tickEl) tickEl.textContent = "✓";
+        } else if (i === choice) {
+          btn.classList.add("is-wrong");
+          if (tickEl) tickEl.textContent = "✕";
+        } else {
+          btn.classList.add("is-idle");
+          if (tickEl) tickEl.textContent = "";
+        }
+      } else if (tickEl) {
+        tickEl.textContent = "";
+      }
+    });
+
+    var foot = document.getElementById("wj-foot");
+    if (foot) {
+      foot.outerHTML = footHtml();
+      var nextBtn = document.getElementById("mon-next");
+      if (nextBtn) {
+        nextBtn.onclick = next;
+        nextBtn.focus();
+      }
+    }
   }
 
   function renderStart() {
@@ -297,56 +302,24 @@
   }
 
   function renderPlay() {
-    var it = ITEMS[current];
     var counter = (current + 1) + " / " + TOTAL;
-    var last = current + 1 >= TOTAL;
-    var playCls = "mon-play" + (playing ? " is-playing" : "") + (audioError ? " is-error" : "");
-
-    var foot;
-    if (!checked) {
-      foot = '<div class="mon-foot"><span class="mon-foot-text">Listen, then choose a or b.</span></div>';
-    } else {
-      var ok = results[current];
-      var msg = ok
-        ? "Correct!"
-        : "Not quite. The answer is " + LETTERS[it.correct] + ".";
-      foot =
-        '<div class="mon-foot mon-foot-action">' +
-        '<span class="mon-foot-text ' + (ok ? "is-ok" : "is-bad") + '">' + esc(msg) + "</span>" +
-        '<button type="button" class="mon-next" id="mon-next">' +
-        (last ? "See results →" : "Next →") + "</button></div>";
-    }
-
     app.innerHTML =
       topBar(counter) +
-      segments() +
+      '<div class="lc-seg" id="wj-seg" role="img" aria-label="Question ' + (current + 1) + " of " + TOTAL + '">' + segmentsHtml() + "</div>" +
       '<div class="mon-main">' +
-        '<div class="mon-listen">' +
-          '<button type="button" class="' + playCls + '" id="mon-replay" aria-label="' + esc(playLabel()) + '">' +
-            playIcon() +
-          "</button>" +
-          '<div class="mon-listen-text">' +
-            '<p class="mon-listen-title">' + esc(playLabel()) + "</p>" +
-            '<p class="mon-listen-sub">Question ' + (current + 1) + " of " + TOTAL + "</p>" +
+        '<div class="mon-listen" id="wj-listen"></div>' +
+        '<div class="mon-answer-col">' +
+          '<p class="mon-prompt">Which job do you hear?</p>' +
+          '<div class="mon-opts" role="group" aria-label="Choices">' +
+            optHtml(0) + optHtml(1) +
           "</div>" +
+          footHtml() +
+          '<span class="lc-kbd">Shortcuts: <kbd>A</kbd>/<kbd>B</kbd> or <kbd>1</kbd>/<kbd>2</kbd> choose · <kbd>Space</kbd>/<kbd>R</kbd> play/pause · <kbd>Enter</kbd> next</span>' +
         "</div>" +
-
-        '<p class="mon-prompt">Which job do you hear?</p>' +
-
-        '<div class="mon-opts" role="group" aria-label="Choices">' +
-          optHtml(0) + optHtml(1) +
-        "</div>" +
-
-        foot +
       "</div>";
 
-    var replay = document.getElementById("mon-replay");
-    if (replay) {
-      replay.onclick = function () {
-        if (playing) { stopAudio(); updateAudioUI(); }
-        else play();
-      };
-    }
+    var listenHost = document.getElementById("wj-listen");
+    if (player && listenHost) player.mount(listenHost);
 
     app.querySelectorAll(".mon-opt").forEach(function (btn) {
       btn.onclick = function () {
@@ -382,19 +355,30 @@
 
   document.addEventListener("keydown", function (e) {
     if (phase !== "play") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key.toLowerCase();
-    if (k === " " || k === "r") {
+    if (k === "r") {
       e.preventDefault();
-      if (playing) { stopAudio(); updateAudioUI(); }
-      else play();
+      if (player) player.toggle();
       return;
     }
+    if (k === " " && !checked) {
+      e.preventDefault();
+      if (player) player.toggle();
+      return;
+    }
+    if (k === "arrowleft") { e.preventDefault(); if (player) player.nudge(-3); return; }
+    if (k === "arrowright") { e.preventDefault(); if (player) player.nudge(3); return; }
     if (!checked && (k === "a" || k === "1")) { e.preventDefault(); pick(0); }
     if (!checked && (k === "b" || k === "2")) { e.preventDefault(); pick(1); }
     if (checked && (k === "enter" || k === " ")) {
       e.preventDefault();
       next();
     }
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && player) player.pause();
   });
 
   render();
