@@ -119,9 +119,16 @@
     ITEMS.forEach(function (_it, i) { if (itemRight(i)) n++; });
     return n;
   }
+  // an answer is filled when any of its boxes has text, so "make money"
+  // can be written in one box or in two
+  function itemFilled(i) {
+    return INPUT_ITEM.some(function (item, k) {
+      return item === i && String(values[k] || "").trim() !== "";
+    });
+  }
   function filledCount() {
     var n = 0;
-    values.forEach(function (v) { if (String(v || "").trim()) n++; });
+    ITEMS.forEach(function (_it, i) { if (itemFilled(i)) n++; });
     return n;
   }
   function calcStars() {
@@ -167,7 +174,7 @@
   }
 
   function check() {
-    if (checked || filledCount() < INPUTS) return;
+    if (checked || filledCount() < TOTAL) return;
     checked = true;
     stopAudio();
     sfx(score() === TOTAL ? "correct" : "win");
@@ -227,7 +234,8 @@
       return typeof p === "number" ? boxHtml(p) : esc(p);
     }).join("");
     return (
-      '<p class="dc-line"><span class="dc-speaker">' + esc(line.s) + ":</span> " + inner + "</p>"
+      '<p class="dc-line"><span class="dc-speaker dc-' + (line.s === "A" ? "a" : "b") + '" aria-label="Speaker ' + esc(line.s) + '">' +
+      esc(line.s) + "</span><span class=\"dc-text\">" + inner + "</span></p>"
     );
   }
 
@@ -251,15 +259,15 @@
         "</div>"
       );
     }
-    if (filledCount() === INPUTS) {
+    if (filledCount() === TOTAL) {
       return (
         '<div class="mon-foot-action">' +
-        '<span class="mon-foot-text">All words written.</span>' +
+        '<span class="mon-foot-text">All answers written.</span>' +
         '<button type="button" class="mon-next" id="dc-check">Check answers</button>' +
         "</div>"
       );
     }
-    return '<div class="mon-foot"><p class="mon-foot-text">Write the missing words. ' + filledCount() + " of " + INPUTS + " filled.</p></div>";
+    return '<div class="mon-foot"><p class="mon-foot-text">Write the missing words. ' + filledCount() + " of " + TOTAL + " answers filled.</p></div>";
   }
 
   function renderStart() {
@@ -283,7 +291,7 @@
   function renderPlay() {
     var playCls = "mon-play" + (playing ? " is-playing" : "") + (audioError ? " is-error" : "");
     app.innerHTML =
-      topBar(filledCount() + " / " + INPUTS) +
+      topBar(filledCount() + " / " + TOTAL) +
       '<main class="dc-main">' +
       '<div class="mon-listen">' +
       '<button type="button" class="' + playCls + '" id="dc-play" aria-label="' + esc(playLabel()) + '">' + playIcon() + "</button>" +
@@ -292,6 +300,7 @@
       '<p class="mon-listen-sub">Listen, then write the missing words</p>' +
       "</div></div>" +
       '<section class="dc-card" aria-label="Conversation">' +
+      '<p class="dc-head">Conversation</p>' +
       LINES.map(lineHtml).join("") +
       "</section>" +
       answerKeyHtml() +
