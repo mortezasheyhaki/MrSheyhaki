@@ -58,9 +58,14 @@
     try { if (window.LASfx && typeof LASfx[name] === "function") LASfx[name](); } catch (e) {}
   }
 
-  // phones and shorter screens: five sentences per page; tall screens: all ten
+  // phones: five sentences per page; larger screens: all ten.
+  // If the sentences would not fit on a larger screen, switch to pages too.
+  var forcedPaged = false;
   function pageSize() {
-    return window.matchMedia && window.matchMedia("(max-width: 559px), (max-height: 800px)").matches ? 5 : TOTAL;
+    var phone = window.matchMedia && window.matchMedia("(max-width: 559px)").matches;
+    var h = window.innerHeight;
+    if (phone) return h < 700 ? 4 : 5;
+    return (h < 700 || forcedPaged) ? 5 : TOTAL;
   }
   function pageCount() { return Math.ceil(TOTAL / pageSize()); }
 
@@ -227,7 +232,8 @@
     if (checked) cls += w !== null && w === answerFor(k) ? " is-right" : " is-wrong";
     if (selected && selected.side === "slot" && selected.id === k) cls += " is-selected";
     var label = w !== null ? WORDS[w] : "";
-    var shown = checked && (w === null || w !== answerFor(k)) ? "" : label;
+    // after checking, a wrong or empty blank shows the correct word
+    var shown = checked && w !== answerFor(k) ? WORDS[answerFor(k)] : label;
     return (
       '<button type="button" class="' + cls + '" data-s="' + k + '"' + (checked ? " disabled" : "") + ' aria-label="Blank ' + (k + 1) + '">' +
       (shown ? esc(shown) : "<span class=\"cs-empty\">&nbsp;</span>") +
@@ -254,7 +260,7 @@
 
   function footHtml() {
     if (checked) {
-      var backAfter = page > 0 ? '<button type="button" class="cs-back" id="cs-prev">← Sentences 1–5</button>' : "";
+      var backAfter = page > 0 ? '<button type="button" class="cs-back" id="cs-prev">← Back</button>' : "";
       return (
         '<div class="mon-foot-action">' +
         backAfter +
@@ -264,7 +270,7 @@
       );
     }
     var lastPage = page >= pageCount() - 1;
-    var back = page > 0 ? '<button type="button" class="cs-back" id="cs-prev">← Sentences 1–5</button>' : "";
+    var back = page > 0 ? '<button type="button" class="cs-back" id="cs-prev">← Back</button>' : "";
     if (!lastPage) {
       return (
         '<div class="mon-foot-action">' +
@@ -340,11 +346,17 @@
     if (n) n.onclick = function () { page++; msg = { text: "", kind: "" }; renderPlay(); };
     var pv = document.getElementById("cs-prev");
     if (pv) pv.onclick = function () { page = Math.max(0, page - 1); renderPlay(); };
+    // safety net: if all ten sentences do not fit on this screen, use pages
+    var list = app.querySelector(".cs-sentences");
+    if (list && pageSize() === TOTAL && list.scrollHeight > list.clientHeight + 2 && !forcedPaged) {
+      forcedPaged = true;
+      renderPlay();
+    }
   }
 
   // re-fit when the screen changes size between phone and larger screens
   if (window.matchMedia) {
-    var mq = window.matchMedia("(max-width: 559px), (max-height: 800px)");
+    var mq = window.matchMedia("(max-width: 559px)");
     var onChange = function () { if (phase === "play" && !checked) renderPlay(); };
     if (mq.addEventListener) mq.addEventListener("change", onChange);
     else if (mq.addListener) mq.addListener(onChange);
