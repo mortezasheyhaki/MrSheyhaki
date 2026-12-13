@@ -1,6 +1,6 @@
 /* Do they like their job? · Tactics For Listening Basic Unit 6
  * One recording. Five people talk about their jobs. For each person, tap Yes
- * or No: do they like their job? Uses TFLUnit6Player + LAStars + LAFinish + LASfx.
+ * or No: do they like their job? Uses LAStars + LAFinish + LASfx when present.
  */
 (function () {
   "use strict";
@@ -12,6 +12,7 @@
   var AUDIO = "https://cdn.imgurl.ir/uploads/g069391_.mp3";
 
   var COLUMNS = ["Yes", "No"];
+  var SHORT = ["Yes", "No"];
 
   // correct column per person (0 = Yes, 1 = No), from the answer sheet
   var PEOPLE = [
@@ -28,17 +29,15 @@
 
   var phase = "start";
   var picks = [];           // per person: chosen column or null
-  var activeRow = 0;        // keyboard focus row on desktop
   var checked = false;
   var playRecorded = false;
+  var playing = false;
+  var audioError = false;
+  var audio = null;
 
-  var player = window.TFLUnit6Player
-    ? window.TFLUnit6Player.createTrackPlayer({
-        src: AUDIO,
-        rewindSec: 5,
-        subtitle: "Listen, then choose Yes or No for each person"
-      })
-    : null;
+  var PLAY_ICON = '<span class="mon-play-tri" aria-hidden="true"></span>';
+  var BARS_ICON = '<span class="mon-play-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+  var ALERT_ICON = '<span class="mon-play-alert" aria-hidden="true">!</span>';
 
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -47,8 +46,46 @@
     try { if (window.LASfx && typeof LASfx[name] === "function") LASfx[name](); } catch (e) {}
   }
 
+  /* ---------- audio: one recording for the whole game ---------- */
+
   function stopAudio() {
-    if (player) player.stop();
+    playing = false;
+    if (audio) { try { audio.pause(); audio.currentTime = 0; } catch (e) {} }
+  }
+
+  function play() {
+    if (typeof window.Audio !== "function") return;
+    stopAudio();
+    audioError = false;
+    audio = new Audio(AUDIO);
+    audio.preload = "auto";
+    playing = true;
+    audio.onended = function () { playing = false; updatePlayUI(); };
+    audio.onerror = function () { playing = false; audioError = true; updatePlayUI(); };
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () { playing = false; audioError = true; updatePlayUI(); });
+    updatePlayUI();
+  }
+
+  function playIcon() {
+    if (audioError) return ALERT_ICON;
+    if (playing) return BARS_ICON;
+    return PLAY_ICON;
+  }
+  function playLabel() {
+    if (audioError) return "Audio unavailable";
+    if (playing) return "Playing…";
+    return "Play the recording";
+  }
+  function updatePlayUI() {
+    var b = document.getElementById("ju-play");
+    var t = document.getElementById("ju-play-title");
+    if (b) {
+      b.className = "mon-play" + (playing ? " is-playing" : "") + (audioError ? " is-error" : "");
+      b.setAttribute("aria-label", playLabel());
+      b.innerHTML = playIcon();
+    }
+    if (t) t.textContent = playLabel();
   }
 
   /* ---------- state ---------- */
@@ -69,19 +106,6 @@
     if (s >= 4) return 2;
     if (s >= 3) return 1;
     return 0;
-  }
-  function buildMistakes() {
-    var list = [];
-    PEOPLE.forEach(function (person, i) {
-      if (picks[i] !== person.correct) {
-        list.push({
-          prompt: person.name,
-          yours: picks[i] != null ? COLUMNS[picks[i]] : "No answer",
-          answer: COLUMNS[person.correct]
-        });
-      }
-    });
-    return list;
   }
 
   function saveProgress(stars) {
@@ -108,7 +132,6 @@
   function startGame() {
     if (window.LAFinish) LAFinish.startTimer();
     picks = PEOPLE.map(function () { return null; });
-    activeRow = 0;
     checked = false;
     playRecorded = false;
     stopAudio();
@@ -116,12 +139,11 @@
     render();
   }
 
-  function pick(p, c, advanceRow) {
-    if (checked || p < 0 || p >= TOTAL) return;
+  function pick(p, c) {
+    if (checked) return;
     picks[p] = c;
-    activeRow = advanceRow ? Math.min(TOTAL - 1, p + 1) : p;
     sfx("click");
-    syncPlayUI();
+    renderPlay();
   }
 
   function check() {
@@ -129,7 +151,7 @@
     checked = true;
     stopAudio();
     sfx(score() === TOTAL ? "correct" : "win");
-    syncPlayUI();
+    renderPlay();
   }
 
   function finish() {
@@ -146,7 +168,6 @@
         total: TOTAL,
         stars: stars,
         accuracy: Math.round((score() / TOTAL) * 100),
-        mistakes: buildMistakes(),
         timeMs: timeMs,
         onAgain: startGame,
         onModes: function () { phase = "start"; render(); },
@@ -166,7 +187,7 @@
       '<a class="lc-back" href="' + BACK + '" aria-label="Back to unit">←<span>Unit</span></a>' +
       '<div class="lc-top-center"><span class="lc-eyebrow">' + esc(UNIT) + "</span>" +
       "<strong>" + esc(GAME_NAME) + "</strong></div>" +
-      '<span class="lc-counter" id="ju-counter">' + esc(counter || "") + "</span>" +
+      '<span class="lc-counter">' + esc(counter || "") + "</span>" +
       "</header>"
     );
   }
@@ -181,13 +202,11 @@
       else { cls += " is-idle"; }
     } else if (picks[p] === c) {
       cls += " is-selected";
-      mark = "✓";
     }
     return (
       '<button type="button" class="' + cls + '" data-p="' + p + '" data-c="' + c + '"' +
-      (checked ? " disabled" : "") + ' aria-label="' + esc(person.name + ": " + COLUMNS[c]) + '"' +
-      ' aria-pressed="' + (picks[p] === c ? "true" : "false") + '">' +
-      '<span class="ju-dot" aria-hidden="true">' + mark + "</span>" +
+      (checked ? " disabled" : "") + ' aria-label="' + esc(person.name + ": " + COLUMNS[c]) + '">' +
+      '<span class="ju-dot" aria-hidden="true">' + (mark || "") + "</span>" +
       "</button>"
     );
   }
@@ -196,16 +215,19 @@
     var head =
       '<div class="ju-row ju-head" role="row">' +
       '<span class="ju-name" role="columnheader"></span>' +
-      COLUMNS.map(function (label) {
-        return '<span class="ju-col" role="columnheader">' + esc(label) + "</span>";
+      COLUMNS.map(function (label, c) {
+        return (
+          '<span class="ju-col" role="columnheader">' +
+          '<span class="ju-full">' + esc(label) + "</span>" +
+          '<span class="ju-short">' + esc(SHORT[c]) + "</span></span>"
+        );
       }).join("") +
       "</div>";
     var rows = PEOPLE.map(function (person, p) {
       var rowCls = "ju-row";
-      if (!checked && p === activeRow) rowCls += " is-active-row";
       if (checked) rowCls += picks[p] === person.correct ? " is-row-right" : " is-row-wrong";
       return (
-        '<div class="' + rowCls + '" data-row="' + p + '" role="row">' +
+        '<div class="' + rowCls + '" role="row">' +
         '<span class="ju-name" role="rowheader">' + esc(person.name) + "</span>" +
         COLUMNS.map(function (_l, c) { return cellHtml(p, c); }).join("") +
         "</div>"
@@ -214,67 +236,28 @@
     return '<div class="ju-table" role="table" aria-label="Do they like their job?">' + head + rows + "</div>";
   }
 
-  function footInnerHtml(idPrefix) {
+  function footHtml() {
     if (checked) {
       var s = score();
       return (
+        '<div class="ju-foot">' +
         '<span class="ju-foot-text ' + (s === TOTAL ? "is-ok" : "") + '">You got ' + s + " of " + TOTAL + " right.</span>" +
-        '<button type="button" class="mon-next" data-action="results" id="' + idPrefix + '-results">See results →</button>'
+        '<button type="button" class="mon-next" id="ju-results">' + "See results →</button>" +
+        "</div>"
       );
     }
     if (answered() === TOTAL) {
       return (
+        '<div class="ju-foot">' +
         '<span class="ju-foot-text">All five answered.</span>' +
-        '<button type="button" class="mon-next" data-action="check" id="' + idPrefix + '-check">Check answers</button>'
+        '<button type="button" class="mon-next" id="ju-check">Check answers</button>' +
+        "</div>"
       );
     }
     return (
-      '<span class="ju-foot-text">Answered ' + answered() + " of " + TOTAL +
-      ". Tap a column for each person.</span>"
+      '<div class="ju-foot"><span class="ju-foot-text">Answered ' + answered() + " of " + TOTAL +
+      ". Tap a column for each person.</span></div>"
     );
-  }
-
-  function syncPlayUI() {
-    var counter = document.getElementById("ju-counter");
-    if (counter) counter.textContent = answered() + " / " + TOTAL;
-
-    PEOPLE.forEach(function (person, p) {
-      var row = app.querySelector('.ju-row[data-row="' + p + '"]');
-      if (row) {
-        row.classList.toggle("is-active-row", !checked && p === activeRow);
-        row.classList.toggle("is-row-right", checked && picks[p] === person.correct);
-        row.classList.toggle("is-row-wrong", checked && picks[p] !== person.correct);
-      }
-      for (var c = 0; c < COLUMNS.length; c++) {
-        var btn = app.querySelector('.ju-cell[data-p="' + p + '"][data-c="' + c + '"]');
-        if (!btn) continue;
-        var dot = btn.querySelector(".ju-dot");
-        btn.classList.remove("is-selected", "is-right", "is-wrong", "is-idle");
-        btn.disabled = checked;
-        btn.setAttribute("aria-pressed", picks[p] === c ? "true" : "false");
-        if (checked) {
-          if (c === person.correct) { btn.classList.add("is-right"); if (dot) dot.textContent = "✓"; }
-          else if (c === picks[p]) { btn.classList.add("is-wrong"); if (dot) dot.textContent = "✕"; }
-          else { btn.classList.add("is-idle"); if (dot) dot.textContent = ""; }
-        } else if (picks[p] === c) {
-          btn.classList.add("is-selected");
-          if (dot) dot.textContent = "✓";
-        } else if (dot) {
-          dot.textContent = "";
-        }
-      }
-    });
-
-    var df = document.getElementById("ju-foot-desktop");
-    var mf = document.getElementById("ju-foot-mobile");
-    if (df) df.innerHTML = footInnerHtml("jud");
-    if (mf) mf.innerHTML = footInnerHtml("jum");
-    bindFootActions();
-  }
-
-  function bindFootActions() {
-    app.querySelectorAll('[data-action="check"]').forEach(function (b) { b.onclick = check; });
-    app.querySelectorAll('[data-action="results"]').forEach(function (b) { b.onclick = finish; });
   }
 
   function renderStart() {
@@ -297,25 +280,32 @@
 
   function renderPlay() {
     var counter = answered() + " / " + TOTAL;
+    var playCls = "mon-play" + (playing ? " is-playing" : "") + (audioError ? " is-error" : "");
     app.innerHTML =
       topBar(counter) +
       '<main class="ju-main">' +
-        '<div class="ju-deck">' +
-          '<div class="mon-listen tfl-sticky-listen" id="ju-listen"></div>' +
-          '<div class="ju-foot ju-desktop-foot" id="ju-foot-desktop">' + footInnerHtml("jud") + "</div>" +
-          '<span class="lc-kbd">Shortcuts: <kbd>Space</kbd>/<kbd>R</kbd> play · <kbd>←</kbd>/<kbd>→</kbd> seek · <kbd>↑</kbd>/<kbd>↓</kbd> person · <kbd>Y</kbd>/<kbd>N</kbd> choose · <kbd>Enter</kbd> check</span>' +
-        "</div>" +
-        tableHtml() +
-        '<div class="ju-foot ju-mobile-foot" id="ju-foot-mobile">' + footInnerHtml("jum") + "</div>" +
+      '<div class="mon-listen">' +
+      '<button type="button" class="' + playCls + '" id="ju-play" aria-label="' + esc(playLabel()) + '">' + playIcon() + "</button>" +
+      '<div class="mon-listen-text">' +
+      '<p class="mon-listen-title" id="ju-play-title">' + esc(playLabel()) + "</p>" +
+      '<p class="mon-listen-sub">Listen once, then choose Yes or No for each person</p>' +
+      "</div></div>" +
+      tableHtml() +
+      footHtml() +
       "</main>";
+    bind();
+  }
 
-    var listenHost = document.getElementById("ju-listen");
-    if (player && listenHost) player.mount(listenHost);
-
+  function bind() {
+    var p = document.getElementById("ju-play");
+    if (p) p.onclick = function () { if (playing) { stopAudio(); updatePlayUI(); } else play(); };
     app.querySelectorAll(".ju-cell").forEach(function (b) {
-      b.onclick = function () { pick(+b.getAttribute("data-p"), +b.getAttribute("data-c"), false); };
+      b.onclick = function () { pick(+b.getAttribute("data-p"), +b.getAttribute("data-c")); };
     });
-    bindFootActions();
+    var c = document.getElementById("ju-check");
+    if (c) c.onclick = check;
+    var r = document.getElementById("ju-results");
+    if (r) r.onclick = finish;
   }
 
   function renderDone() {
@@ -350,28 +340,11 @@
 
   document.addEventListener("keydown", function (e) {
     if (phase !== "play") return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key.toLowerCase();
-    if (k === "r" || (k === " " && !(document.activeElement && document.activeElement.tagName === "INPUT"))) {
-      e.preventDefault();
-      if (player) player.toggle();
-      return;
-    }
-    if (k === "arrowleft") { e.preventDefault(); if (player) player.nudge(-5); return; }
-    if (k === "arrowright") { e.preventDefault(); if (player) player.nudge(5); return; }
-    if (!checked) {
-      if (k === "arrowup") { e.preventDefault(); activeRow = Math.max(0, activeRow - 1); syncPlayUI(); return; }
-      if (k === "arrowdown") { e.preventDefault(); activeRow = Math.min(TOTAL - 1, activeRow + 1); syncPlayUI(); return; }
-      if (k === "1" || k === "y") { e.preventDefault(); pick(activeRow, 0, true); return; }
-      if (k === "2" || k === "n") { e.preventDefault(); pick(activeRow, 1, true); return; }
-    }
-    if (k === "enter") {
-      if (!checked && answered() === TOTAL) { e.preventDefault(); check(); }
-      else if (checked) { e.preventDefault(); finish(); }
-    }
+    if (k === "r") { e.preventDefault(); if (playing) { stopAudio(); updatePlayUI(); } else play(); }
   });
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden && player) player.pause();
+    if (document.hidden) { stopAudio(); updatePlayUI(); }
   });
 
   if (document.readyState === "loading") {

@@ -95,6 +95,16 @@ function getGeminiClient() {
   });
 }
 
+// Dedicated v1beta client for Gemini 3.8 TTS (speechMetadata / speechConfig require v1beta)
+const _ttsKey = String(process.env.GEMINI_API_KEY || "").trim();
+const ttsAi = _ttsKey
+  ? new GoogleGenAI({
+      apiKey: _ttsKey,
+      apiVersion: "v1beta",
+      httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+    })
+  : null;
+
 // ── In-Memory Teacher Admin State (Homework, Announcements, Auth) ───────────
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const adminSessions = new Map(); // token -> { createdAt, expiresAt }
@@ -244,6 +254,81 @@ async function generateWithFallback(ai, request) {
   }
   throw lastErr;
 }
+
+// ── Natural Clue Voice TTS (/api/voice/clue) ────────────────────────────────
+const voiceClueCache = new Map();
+const voiceCluePending = new Map();
+
+app.post("/api/voice/clue", async (req, res) => {
+  const text = String(req.body?.text || "").trim().slice(0, 350);
+  if (!text) {
+    return res.status(400).json({ ok: false, error: "Missing clue text." });
+  }
+  if (!ttsAi) {
+    return res.status(503).json({ ok: false, error: "Voice service requires GEMINI_API_KEY." });
+  }
+
+  const cached = voiceClueCache.get(text);
+  if (cached) {
+    return res.json({ ok: true, mime: cached.mime, audio: cached.audio });
+  }
+
+  try {
+    let pending = voiceCluePending.get(text);
+    if (!pending) {
+      pending = (async () => {
+        const response = await ttsAi.models.generateContent({
+          model: "gemini-3.8-flash-lite-tts",
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text,
+                  speechMetadata: {
+                    style: "Warm, natural, clear American English teacher speaking at an easy beginner pace",
+                  },
+                },
+              ],
+            },
+          ],
+          config: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: "Kore" },
+              },
+            },
+          },
+        });
+        const inline = response?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (!inline?.data) return null;
+        const entry = {
+          mime: inline.mimeType || "audio/wav",
+          audio: inline.data,
+        };
+        if (voiceClueCache.size > 200) {
+          const oldest = voiceClueCache.keys().next().value;
+          if (oldest) voiceClueCache.delete(oldest);
+        }
+        voiceClueCache.set(text, entry);
+        return entry;
+      })().finally(() => {
+        voiceCluePending.delete(text);
+      });
+      voiceCluePending.set(text, pending);
+    }
+
+    const result = await pending;
+    if (!result) {
+      return res.status(502).json({ ok: false, error: "Empty audio response." });
+    }
+    return res.json({ ok: true, mime: result.mime, audio: result.audio });
+  } catch (err) {
+    console.error("[voice/clue] Gemini TTS error:", err?.message || err);
+    return res.status(502).json({ ok: false, error: "Voice generation failed." });
+  }
+});
 
 // ── AI Writing Coach (/api/writing/feedback) ────────────────────────────────
 app.post("/api/writing/feedback", async (req, res) => {
