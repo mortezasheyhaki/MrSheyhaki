@@ -28,7 +28,7 @@
         "her favorite actor",
         "her favorite athlete"
       ],
-      correct: 2
+      correct: 0
     },
     {
       audio: "https://cdn.imgurl.ir/uploads/j762816_.mp3",
