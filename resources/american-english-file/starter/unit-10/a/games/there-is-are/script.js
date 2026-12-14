@@ -24,6 +24,16 @@
   ];
   var CHOICES = ["is", "are"];
   var TOTAL = SENTENCES.length;
+  var deck = SENTENCES.slice();   // this game's order (shuffled at every start)
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
 
   var app = document.getElementById("game-app");
   if (!app) return;
@@ -58,6 +68,7 @@
     clearTimers();
     animating = false;
     if (window.LAFinish) LAFinish.startTimer();
+    deck = shuffle(SENTENCES);   // a new order every time a player plays
     index = 0;
     firstTry = 0;
     mistakes = 0;
@@ -75,11 +86,12 @@
 
   function pick(choice) {
     if (locked || animating) return;
-    var s = SENTENCES[index];
+    var s = deck[index];
+    sfx("click");
     if (choice === s.ans) {
       locked = true;
       if (wrongPick === null) firstTry++;
-      sfx("pop");
+      sfx("correct");
       lastFeedback = { ok: true, text: "Correct! " + sentenceText(s, true) };
       render(false);
       later(advance, 1100);
@@ -188,7 +200,7 @@
   function render(animate) {
     if (phase === "start") return renderStart();
     if (phase === "done") return renderDone();
-    var s = SENTENCES[index];
+    var s = deck[index];
     var pct = Math.round(((index + (locked ? 1 : 0)) / TOTAL) * 100);
     app.innerHTML =
       topBar((index + 1) + " / " + TOTAL) +
