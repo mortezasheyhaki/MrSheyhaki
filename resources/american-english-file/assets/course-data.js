@@ -713,7 +713,10 @@ COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.games = 
   { title: "Match Hotel", url: "match-hotel/", label: "Vocabulary" },
   { title: "Sound Match Picture", url: "sound-match-picture/", label: "Listening" },
   { title: "Unscramble Hotel Room", url: "unscramble-hotel-room/", label: "Writing" },
-  { title: "There is / There are", url: "there-is-are/", label: "Grammar" }
+  { title: "There is / There are", url: "there-is-are/", label: "Grammar" },
+  { title: "Negative forms", url: "negative-forms/", label: "Grammar" },
+  { title: "Questions", url: "questions/", label: "Grammar" },
+  { title: "Mixed grammar", url: "mixed-grammar/", label: "Grammar" }
 ];
 
 COURSE_DATA["american-english-file"].levels.starter.units[11].name = "Life in the US & daily life";
