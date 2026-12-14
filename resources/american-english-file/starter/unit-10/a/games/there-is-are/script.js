@@ -1,0 +1,251 @@
+/* There is / There are · American English File Starter Unit 10A
+ * One sentence at a time. Tap "is" or "are" for the blank.
+ * Uses LAStars + LAFinish + LASfx when present.
+ */
+(function () {
+  "use strict";
+
+  var GAME_ID = "aef-starter-u10a-there-is-are";
+  var GAME_NAME = "There is / There are";
+  var BACK = "../../";
+
+  // the blank comes after "There". hint: the rule behind the answer.
+  var SENTENCES = [
+    { rest: "a bed in the room.",            ans: "is",  hint: "One bed → is" },
+    { rest: "two pillows on the bed.",       ans: "are", hint: "Two pillows → are" },
+    { rest: "a table near the window.",      ans: "is",  hint: "One table → is" },
+    { rest: "some lamps in the room.",       ans: "are", hint: "Some lamps → are" },
+    { rest: "a remote control on the table.", ans: "is", hint: "One remote control → is" },
+    { rest: "some towels in the bathroom.",  ans: "are", hint: "Some towels → are" },
+    { rest: "a bathtub in the bathroom.",    ans: "is",  hint: "One bathtub → is" },
+    { rest: "three showers in the gym.",     ans: "are", hint: "Three showers → are" },
+    { rest: "a closet in the room.",         ans: "is",  hint: "One closet → is" },
+    { rest: "some chairs in the restaurant.", ans: "are", hint: "Some chairs → are" }
+  ];
+  var CHOICES = ["is", "are"];
+  var TOTAL = SENTENCES.length;
+
+  var app = document.getElementById("game-app");
+  if (!app) return;
+
+  var phase = "start";
+  var index = 0;          // current sentence
+  var locked = false;     // the current sentence is answered
+  var firstTry = 0;       // sentences answered right on the first try
+  var mistakes = 0;
+  var wrongPick = null;   // chip tapped wrong on this sentence
+  var animating = false;
+  var playRecorded = false;
+  var timers = [];
+  var lastFeedback = null;
+
+  function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function sfx(name) {
+    try { if (window.LASfx && typeof LASfx[name] === "function") LASfx[name](); } catch (e) {}
+  }
+  function sentenceText(s, filled) {
+    return "There " + (filled ? s.ans : "___") + " " + s.rest;
+  }
+
+  /* ---------- flow ---------- */
+
+  function startGame() {
+    clearTimers();
+    if (window.LAFinish) LAFinish.startTimer();
+    index = 0;
+    firstTry = 0;
+    mistakes = 0;
+    playRecorded = false;
+    phase = "play";
+    beginSentence(false);
+  }
+
+  function beginSentence(animate) {
+    locked = false;
+    wrongPick = null;
+    lastFeedback = null;
+    render(animate);
+  }
+
+  function pick(choice) {
+    if (locked || animating) return;
+    var s = SENTENCES[index];
+    if (choice === s.ans) {
+      locked = true;
+      if (wrongPick === null) firstTry++;
+      sfx("pop");
+      lastFeedback = { ok: true, text: "Correct! " + sentenceText(s, true) };
+      render(false);
+      return;
+    }
+    mistakes++;
+    wrongPick = choice;
+    sfx("wrong");
+    lastFeedback = { ok: false, text: "Not quite. " + s.hint + "." };
+    render(false);
+  }
+
+  function next() {
+    if (!locked || animating) return;
+    if (index >= TOTAL - 1) { finish(); return; }
+    animating = true;
+    index++;
+    var stage = app.querySelector(".tia-stage");
+    if (stage && !reduceMotion()) {
+      stage.classList.add("is-leaving");
+      later(function () { animating = false; beginSentence(true); }, 260);
+    } else {
+      animating = false;
+      beginSentence(false);
+    }
+  }
+
+  function reduceMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function stars() {
+    if (firstTry === TOTAL) return 3;
+    if (firstTry >= 8) return 2;
+    if (firstTry >= 5) return 1;
+    return 0;
+  }
+
+  function saveProgress(s) {
+    if (!window.LAStars) return;
+    if (!playRecorded) { LAStars.recordPlay(GAME_ID); playRecorded = true; }
+    LAStars.save(GAME_ID, s);
+  }
+
+  function finish() {
+    var s = stars();
+    saveProgress(s);
+    phase = "done";
+    sfx("win");
+    if (window.LAFinish) {
+      var timeMs = LAFinish.stopTimer ? LAFinish.stopTimer() : 0;
+      LAFinish.show({
+        gameId: GAME_ID,
+        score: firstTry,
+        total: TOTAL,
+        stars: s,
+        accuracy: Math.round((firstTry / TOTAL) * 100),
+        timeMs: timeMs,
+        onAgain: startGame,
+        onModes: function () { phase = "start"; render(false); },
+        backHref: BACK,
+        save: false
+      });
+      return;
+    }
+    render(false);
+  }
+
+  /* ---------- views ---------- */
+
+  function topBar(counter) {
+    return (
+      '<header class="tia-top">' +
+      '<a class="tia-back" href="' + BACK + '" aria-label="Back to unit">←</a>' +
+      '<div class="tia-title"><span>Unit 10A · Grammar</span><strong>' + esc(GAME_NAME) + "</strong></div>" +
+      '<span class="tia-count">' + esc(counter || "") + "</span>" +
+      "</header>"
+    );
+  }
+
+  function renderStart() {
+    app.innerHTML =
+      topBar("") +
+      '<section class="tia-intro">' +
+      '<div class="tia-hero" aria-hidden="true">🛏️</div>' +
+      "<h1>" + esc(GAME_NAME) + "</h1>" +
+      '<p class="tia-lede">Choose <strong>is</strong> or <strong>are</strong> to finish each sentence about a hotel room.</p>' +
+      '<button type="button" class="tia-btn primary" id="tia-start">Start →</button>' +
+      '<p class="tia-tip">One thing → <strong>is</strong>. Two or more, or <em>some</em> → <strong>are</strong>.</p>' +
+      "</section>";
+    document.getElementById("tia-start").onclick = startGame;
+  }
+
+  function chipsHtml(s) {
+    return CHOICES.map(function (c) {
+      var cls = "tia-chip";
+      if (locked && c === s.ans) cls += " is-right";
+      if (!locked && wrongPick === c) cls += " is-wrong";
+      if (locked && c !== s.ans) cls += " is-idle";
+      return '<button type="button" class="' + cls + '" data-c="' + c + '"' + (locked ? " disabled" : "") + ">" + c + "</button>";
+    }).join("");
+  }
+
+  function feedbackHtml() {
+    if (!lastFeedback) return '<p class="tia-feedback" aria-live="polite">&nbsp;</p>';
+    return '<p class="tia-feedback ' + (lastFeedback.ok ? "is-ok" : "is-bad") + '" aria-live="polite">' + esc(lastFeedback.text) + "</p>";
+  }
+
+  function render(animate) {
+    if (phase === "start") return renderStart();
+    if (phase === "done") return renderDone();
+    var s = SENTENCES[index];
+    var pct = Math.round(((index + (locked ? 1 : 0)) / TOTAL) * 100);
+    app.innerHTML =
+      topBar((index + 1) + " / " + TOTAL) +
+      '<div class="tia-progress" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
+      '<main class="tia-stage-wrap">' +
+      '<section class="tia-stage' + (animate ? " is-entering" : "") + '" aria-label="Sentence ' + (index + 1) + ' of ' + TOTAL + '">' +
+      '<p class="tia-sentence">There <span class="tia-blank' + (locked ? " is-filled" : "") + '">' + (locked ? s.ans : "") + "</span> " + esc(s.rest) + "</p>" +
+      "</section>" +
+      "</main>" +
+      '<div class="tia-chips" role="group" aria-label="Choose is or are">' + chipsHtml(s) + "</div>" +
+      '<div class="tia-foot">' +
+      feedbackHtml() +
+      (locked
+        ? '<button type="button" class="tia-btn primary" id="tia-next">' + (index >= TOTAL - 1 ? "See results →" : "Next →") + "</button>"
+        : '<span class="tia-btn-spacer" aria-hidden="true"></span>') +
+      "</div>";
+    bind();
+  }
+
+  function renderDone() {
+    var s = stars();
+    var headline = s === 3 ? "Perfect!" : s >= 2 ? "Great job!" : "Keep practising!";
+    app.innerHTML =
+      topBar("") +
+      '<section class="tia-intro">' +
+      '<div class="tia-hero" aria-hidden="true">🏆</div>' +
+      "<h1>" + headline + "</h1>" +
+      '<p class="tia-lede">You got ' + firstTry + " of " + TOTAL + " right the first time.</p>" +
+      '<p class="tia-stars" aria-label="' + s + ' of 3 stars">' +
+      '<span class="' + (s >= 1 ? "on" : "") + '">★</span><span class="' + (s >= 2 ? "on" : "") + '">★</span><span class="' + (s >= 3 ? "on" : "") + '">★</span>' +
+      "</p>" +
+      '<div class="tia-done-actions">' +
+      '<button type="button" class="tia-btn primary" id="tia-again">Play again</button>' +
+      '<a class="tia-btn secondary" href="' + BACK + '">Back to lesson</a>' +
+      "</div></section>";
+    document.getElementById("tia-again").onclick = startGame;
+  }
+
+  function bind() {
+    app.querySelectorAll(".tia-chip").forEach(function (b) {
+      b.onclick = function () { pick(b.getAttribute("data-c")); };
+    });
+    var n = document.getElementById("tia-next");
+    if (n) n.onclick = next;
+    var st = app.querySelector(".tia-stage.is-entering");
+    if (st) later(function () { st.classList.remove("is-entering"); }, 520);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (phase !== "play") return;
+    var k = e.key.toLowerCase();
+    if (k === "1" || k === "i") pick("is");
+    else if (k === "2" || k === "a") pick("are");
+    else if (k === "enter" && locked) next();
+  });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { render(false); });
+  else render(false);
+})();
