@@ -5,9 +5,9 @@
 (function () {
   "use strict";
 
-  var GAME_ID = "aef-starter-u10a-there-is-are";
+  var GAME_ID = "starter-10a-there-is-are";
   var GAME_NAME = "There is / There are";
-  var BACK = "../../";
+  var BACK = "../";
 
   // the blank comes after "There". hint: the rule behind the answer.
   var SENTENCES = [
@@ -139,7 +139,6 @@
 
   function finish() {
     var s = stars();
-    saveProgress(s);
     phase = "done";
     sfx("win");
     if (window.LAFinish) {
@@ -153,11 +152,11 @@
         timeMs: timeMs,
         onAgain: startGame,
         onModes: function () { phase = "start"; render(false); },
-        backHref: BACK,
-        save: false
+        backHref: BACK
       });
       return;
     }
+    saveProgress(s);   // fallback when the shared finish screen is not on the page
     render(false);
   }
 
@@ -166,7 +165,7 @@
   function topBar(counter) {
     return (
       '<header class="tia-top">' +
-      '<a class="tia-back" href="' + BACK + '" aria-label="Back to unit">←</a>' +
+      '<a class="tia-back" href="' + BACK + '" aria-label="Back to games">←</a>' +
       '<div class="tia-title"><span>Unit 10A · Grammar</span><strong>' + esc(GAME_NAME) + "</strong></div>" +
       '<span class="tia-count">' + esc(counter || "") + "</span>" +
       "</header>"
@@ -229,7 +228,7 @@
       "</p>" +
       '<div class="tia-done-actions">' +
       '<button type="button" class="tia-btn primary" id="tia-again">Play again</button>' +
-      '<a class="tia-btn secondary" href="' + BACK + '">Back to lesson</a>' +
+      '<a class="tia-btn secondary" href="' + BACK + '">Back to games</a>' +
       "</div></section>";
     document.getElementById("tia-again").onclick = startGame;
   }
