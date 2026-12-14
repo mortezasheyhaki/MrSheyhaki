@@ -56,6 +56,7 @@
 
   function startGame() {
     clearTimers();
+    animating = false;
     if (window.LAFinish) LAFinish.startTimer();
     index = 0;
     firstTry = 0;
@@ -81,6 +82,7 @@
       sfx("pop");
       lastFeedback = { ok: true, text: "Correct! " + sentenceText(s, true) };
       render(false);
+      later(advance, 1100);
       return;
     }
     mistakes++;
@@ -90,7 +92,8 @@
     render(false);
   }
 
-  function next() {
+  // called automatically after a correct answer
+  function advance() {
     if (!locked || animating) return;
     if (index >= TOTAL - 1) { finish(); return; }
     animating = true;
@@ -181,10 +184,6 @@
     }).join("");
   }
 
-  function feedbackHtml() {
-    if (!lastFeedback) return '<p class="tia-feedback" aria-live="polite">&nbsp;</p>';
-    return '<p class="tia-feedback ' + (lastFeedback.ok ? "is-ok" : "is-bad") + '" aria-live="polite">' + esc(lastFeedback.text) + "</p>";
-  }
 
   function render(animate) {
     if (phase === "start") return renderStart();
@@ -194,18 +193,13 @@
     app.innerHTML =
       topBar((index + 1) + " / " + TOTAL) +
       '<div class="tia-progress" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
-      '<main class="tia-stage-wrap">' +
+      '<main class="tia-body">' +
       '<section class="tia-stage' + (animate ? " is-entering" : "") + '" aria-label="Sentence ' + (index + 1) + ' of ' + TOTAL + '">' +
       '<p class="tia-sentence">There <span class="tia-blank' + (locked ? " is-filled" : "") + '">' + (locked ? s.ans : "") + "</span> " + esc(s.rest) + "</p>" +
       "</section>" +
-      "</main>" +
       '<div class="tia-chips" role="group" aria-label="Choose is or are">' + chipsHtml(s) + "</div>" +
-      '<div class="tia-foot">' +
-      feedbackHtml() +
-      (locked
-        ? '<button type="button" class="tia-btn primary" id="tia-next">' + (index >= TOTAL - 1 ? "See results →" : "Next →") + "</button>"
-        : '<span class="tia-btn-spacer" aria-hidden="true"></span>') +
-      "</div>";
+      '<p class="tia-feedback' + (lastFeedback ? (lastFeedback.ok ? " is-ok" : " is-bad") : "") + '" aria-live="polite">' + (lastFeedback ? esc(lastFeedback.text) : "&nbsp;") + "</p>" +
+      "</main>";
     bind();
   }
 
@@ -232,8 +226,6 @@
     app.querySelectorAll(".tia-chip").forEach(function (b) {
       b.onclick = function () { pick(b.getAttribute("data-c")); };
     });
-    var n = document.getElementById("tia-next");
-    if (n) n.onclick = next;
     var st = app.querySelector(".tia-stage.is-entering");
     if (st) later(function () { st.classList.remove("is-entering"); }, 520);
   }
@@ -243,7 +235,6 @@
     var k = e.key.toLowerCase();
     if (k === "1" || k === "i") pick("is");
     else if (k === "2" || k === "a") pick("are");
-    else if (k === "enter" && locked) next();
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { render(false); });
