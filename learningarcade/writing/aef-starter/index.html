@@ -2290,28 +2290,30 @@
         var payloadStr = JSON.stringify(payloadObj);
         var savedApi = "";
         try { savedApi = String(localStorage.getItem("laAdminApiBase") || "").replace(/\/+$/, ""); } catch (e) {}
-        var renderUrl = (savedApi || "https://mrsheyhaki-multiplayer.onrender.com") + "/api/writing/feedback";
         var h = String(location.hostname || "").toLowerCase();
         var isStaticHost = h === "mrsheyhaki.ir" || h === "www.mrsheyhaki.ir" || h.endsWith(".github.io");
+        var isLocalOrCloud = h === "localhost" || h === "127.0.0.1" || h.endsWith(".run.app");
+        var primaryUrl = (isStaticHost || savedApi)
+          ? ((savedApi || "https://mrsheyhaki-multiplayer.onrender.com") + "/api/writing/feedback")
+          : "/api/writing/feedback";
 
         var resp = null;
         try {
-          resp = await fetch(renderUrl, {
+          resp = await fetch(primaryUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: payloadStr
           });
-          if (!isStaticHost && !savedApi && (resp.status === 404 || resp.status === 405 || resp.status >= 500)) {
-            var localResp = await fetch("/api/writing/feedback", {
+          if (!isStaticHost && !savedApi && !isLocalOrCloud && (resp.status === 404 || resp.status === 405)) {
+            resp = await fetch("https://mrsheyhaki-multiplayer.onrender.com/api/writing/feedback", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: payloadStr
             });
-            if (localResp.ok) resp = localResp;
           }
         } catch (netErr) {
-          if (!isStaticHost && !savedApi) {
-            resp = await fetch("/api/writing/feedback", {
+          if (!isStaticHost && !savedApi && !isLocalOrCloud) {
+            resp = await fetch("https://mrsheyhaki-multiplayer.onrender.com/api/writing/feedback", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: payloadStr

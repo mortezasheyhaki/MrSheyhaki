@@ -44,6 +44,97 @@
   var sb = null;
   var verifyInFlight = null;
   var tokenInFlight = null;
+  var isUnloading = false;
+  var activeControllers = [];
+
+  function abortInFlightRequests() {
+    isUnloading = true;
+    var list = activeControllers.splice(0, activeControllers.length);
+    for (var i = 0; i < list.length; i++) {
+      try { list[i].abort(); } catch (e) {}
+    }
+  }
+
+  try {
+    if (global && typeof global.addEventListener === "function") {
+      global.addEventListener("pagehide", abortInFlightRequests);
+      global.addEventListener("beforeunload", abortInFlightRequests);
+      global.addEventListener("pageshow", function () { isUnloading = false; });
+    }
+  } catch (e) {}
+
+  function syntheticUnavailableResponse(msg) {
+    var body = JSON.stringify({ message: msg || "Network unavailable" });
+    if (typeof Response === "function") {
+      return new Response(body, {
+        status: 503,
+        statusText: "Service Unavailable",
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return {
+      ok: false,
+      status: 503,
+      statusText: "Service Unavailable",
+      headers: { get: function () { return "application/json"; } },
+      text: function () { return Promise.resolve(body); },
+      json: function () { return Promise.resolve({ message: msg || "Network unavailable" }); },
+    };
+  }
+
+  function safeSupabaseFetch(input, fetchInit) {
+    if (isUnloading || typeof fetch !== "function") {
+      return Promise.resolve(syntheticUnavailableResponse("Request cancelled during navigation"));
+    }
+    var opts = fetchInit ? Object.assign({}, fetchInit) : {};
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timeoutId = null;
+    var upstreamSignal = opts.signal;
+    var onUpstreamAbort = null;
+
+    if (controller) {
+      if (upstreamSignal) {
+        if (upstreamSignal.aborted) {
+          return Promise.resolve(syntheticUnavailableResponse("Request aborted"));
+        }
+        onUpstreamAbort = function () {
+          try { controller.abort(); } catch (e) {}
+        };
+        try { upstreamSignal.addEventListener("abort", onUpstreamAbort, { once: true }); } catch (e) {}
+      }
+      opts.signal = controller.signal;
+      activeControllers.push(controller);
+      timeoutId = setTimeout(function () {
+        try { controller.abort(); } catch (e) {}
+      }, 10000);
+    }
+
+    function cleanup() {
+      if (timeoutId) clearTimeout(timeoutId);
+      if (controller) {
+        var idx = activeControllers.indexOf(controller);
+        if (idx !== -1) activeControllers.splice(idx, 1);
+        if (upstreamSignal && onUpstreamAbort) {
+          try { upstreamSignal.removeEventListener("abort", onUpstreamAbort); } catch (e) {}
+        }
+      }
+    }
+
+    try {
+      return Promise.resolve(fetch(input, opts))
+        .then(function (res) {
+          cleanup();
+          return res;
+        })
+        .catch(function () {
+          cleanup();
+          return syntheticUnavailableResponse("Network unavailable");
+        });
+    } catch (e) {
+      cleanup();
+      return Promise.resolve(syntheticUnavailableResponse("Network unavailable"));
+    }
+  }
 
   function init() {
     if (ready && sb) return true;
@@ -68,6 +159,9 @@
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: false,
+        },
+        global: {
+          fetch: safeSupabaseFetch,
         },
       });
       ready = true;
@@ -576,10 +670,11 @@
   }
 
   async function verify() {
+    if (isUnloading) return getSession();
     if (verifyInFlight) return verifyInFlight;
     verifyInFlight = (async function () {
       var ok = await waitReady(8000);
-      if (!ok || !sb) return getSession();
+      if (!ok || !sb || isUnloading) return getSession();
       try {
         // Let Supabase restore persisted session & refresh expired access tokens first
         var sessRes = await sb.auth.getSession();
@@ -627,10 +722,11 @@
   }
 
   async function getAccessToken(forceRefresh) {
+    if (isUnloading) return null;
     if (!forceRefresh && tokenInFlight) return tokenInFlight;
     var run = (async function () {
       var ok = await waitReady(8000);
-      if (ok && sb) {
+      if (ok && sb && !isUnloading) {
         for (var i = 0; i < 3; i++) {
           try {
             var sess = null;

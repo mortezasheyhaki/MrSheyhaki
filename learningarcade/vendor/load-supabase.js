@@ -26,8 +26,8 @@
   var urls = [
     "/learningarcade/vendor/supabase.min.js",
     "../vendor/supabase.min.js",
-    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js",
-    "https://unpkg.com/@supabase/supabase-js@2.49.1/dist/umd/supabase.js",
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
+    "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
   ];
 

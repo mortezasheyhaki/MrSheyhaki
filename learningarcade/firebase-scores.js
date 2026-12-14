@@ -60,6 +60,39 @@
     });
   }
 
+  var isUnloading = false;
+  try {
+    if (global && typeof global.addEventListener === "function") {
+      global.addEventListener("pagehide", function () { isUnloading = true; });
+      global.addEventListener("beforeunload", function () { isUnloading = true; });
+      global.addEventListener("pageshow", function () { isUnloading = false; });
+    }
+  } catch (e) {}
+
+  function safeFetch(input, fetchInit) {
+    function fallbackRes() {
+      var body = JSON.stringify({ message: "Network unavailable" });
+      if (typeof Response === "function") {
+        return new Response(body, {
+          status: 503,
+          statusText: "Service Unavailable",
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return { ok: false, status: 503, text: function () { return Promise.resolve(body); }, json: function () { return Promise.resolve({ message: "Network unavailable" }); } };
+    }
+    if (isUnloading || typeof fetch !== "function") {
+      return Promise.resolve(fallbackRes());
+    }
+    try {
+      return Promise.resolve(fetch(input, fetchInit)).catch(function () {
+        return fallbackRes();
+      });
+    } catch (e) {
+      return Promise.resolve(fallbackRes());
+    }
+  }
+
   function init() {
     if (ready && sb) return true;
     if (!SUPABASE_URL || SUPABASE_URL.indexOf("YOUR_PROJECT") !== -1) {
@@ -77,7 +110,9 @@
         }
       }
       if (typeof supabase !== "undefined" && typeof supabase.createClient === "function") {
-        sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          global: { fetch: safeFetch },
+        });
         ready = true;
         initError = null;
         return true;
