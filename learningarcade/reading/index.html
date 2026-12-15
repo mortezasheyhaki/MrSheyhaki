@@ -15,7 +15,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Reading Games | Mr. Sheyhaki</title>
-  <meta name="description" content="Read short texts, find key information, and check your understanding through interactive challenges.">
+  <meta name="description" content="Explore reading books and interactive comprehension activities across CEFR levels A1 to C2.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,6 +67,86 @@
       color: var(--sk-accent);
       opacity: 0.34;
     }
+
+    .reading-toolbar-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .reading-filter-summary {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reading-card-hidden {
+      display: none !important;
+    }
+
+    .reading-level-section {
+      margin-top: 26px;
+    }
+
+    .reading-level-section:first-of-type {
+      margin-top: 0;
+    }
+
+    .reading-level-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--sh-border);
+    }
+
+    .reading-level-title {
+      margin: 0;
+      font-family: var(--sk-display-font);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--sh-ink);
+    }
+
+    .reading-level-meta {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reading-empty-state {
+      display: none;
+      margin-top: 12px;
+      padding: 28px 24px;
+      border-radius: 20px;
+      border: 1.5px dashed var(--sh-border);
+      background: var(--sh-locked-bg);
+      text-align: center;
+    }
+
+    .reading-empty-state.is-visible {
+      display: block;
+    }
+
+    .reading-empty-state h3 {
+      margin: 0 0 6px;
+      font-family: var(--sk-display-font);
+      font-size: 1.24rem;
+      color: var(--sh-ink);
+    }
+
+    .reading-empty-state p {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      color: var(--sh-muted);
+      line-height: 1.5;
+    }
   </style>
 
   <!-- Cloudflare Web Analytics -->
@@ -115,7 +195,7 @@
         <div class="skill-crumb-meta">
           <span>Literary Folio</span>
           <span aria-hidden="true">·</span>
-          <span>Comprehension &amp; Stories</span>
+          <span>CEFR A1–C2 Library</span>
         </div>
       </div>
 
@@ -123,12 +203,14 @@
         <div class="skill-hero-copy">
           <p class="skill-kicker-line">Stories &amp; Comprehension Desk</p>
           <h1 class="skill-hero-title" id="readingTitle">Reading Arcade</h1>
-          <p class="skill-hero-lead">Read short texts, find key information, and check your understanding. New interactive reading games will appear here.</p>
+          <p class="skill-hero-lead">Explore reading books organized by CEFR level. Open a book to preview units, reading skills, vocabulary skills, and upcoming interactive activities.</p>
 
           <div class="skill-hero-stats">
-            <span class="stat-highlight">Reading Comprehension</span>
+            <span class="stat-highlight">ACTIVE Skills for Reading</span>
             <span class="stat-sep" aria-hidden="true">·</span>
-            <span>Coming Soon</span>
+            <span>A1–C2 Filter</span>
+            <span class="stat-sep" aria-hidden="true">·</span>
+            <span>108 Readings Across Intro, Book 1 &amp; Book 2</span>
           </div>
         </div>
 
@@ -144,6 +226,7 @@
             alt="Reading Folio"
             width="210"
             height="210"
+            referrerPolicy="no-referrer"
             onerror="this.parentElement.classList.add('is-fallback')"
           >
           <div class="art-fallback" aria-hidden="true">
@@ -153,25 +236,96 @@
       </section>
 
       <div class="skill-toolbar">
-        <h2 class="skill-section-label">Reading Games</h2>
+        <div class="reading-toolbar-left">
+          <h2 class="skill-section-label">Reading Books</h2>
+          <p class="reading-filter-summary" id="readingFilterSummary">Showing 3 reading books · A1–B2</p>
+        </div>
+
+        <div class="skill-filter-group" role="group" aria-label="Filter reading books by CEFR level">
+          <button type="button" class="skill-filter-btn is-active" data-level="all" aria-pressed="true">All</button>
+          <button type="button" class="skill-filter-btn" data-level="A1" aria-pressed="false">A1</button>
+          <button type="button" class="skill-filter-btn" data-level="A2" aria-pressed="false">A2</button>
+          <button type="button" class="skill-filter-btn" data-level="B1" aria-pressed="false">B1</button>
+          <button type="button" class="skill-filter-btn" data-level="B2" aria-pressed="false">B2</button>
+          <button type="button" class="skill-filter-btn" data-level="C1" aria-pressed="false">C1</button>
+          <button type="button" class="skill-filter-btn" data-level="C2" aria-pressed="false">C2</button>
+        </div>
       </div>
 
-      <section class="skill-game-grid" aria-label="Reading games">
-        <article class="skill-card skill-card--locked" aria-disabled="true">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">🛠️</div>
+      <section class="reading-level-section" data-group-levels="A1 A2 B1 B2" aria-label="ACTIVE Skills for Reading books">
+        <div class="reading-level-head">
+          <h3 class="reading-level-title">ACTIVE Skills for Reading · A1–B2</h3>
+          <span class="reading-level-meta" id="activeGroupMeta">3 books · Intro, Book 1 &amp; Book 2</span>
+        </div>
+
+        <div class="skill-game-grid skill-game-grid--two">
+          <article class="skill-card skill-card--playable" data-levels="A1 A2">
+            <div class="skill-card-top">
+              <div class="skill-card-icon-wrap">
+                <div class="skill-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </div>
+              </div>
+              <span class="skill-card-index">01</span>
             </div>
-            <span class="skill-card-index">01</span>
-          </div>
-          <p class="skill-card-kicker">Coming Soon</p>
-          <h3 class="skill-card-title">No Reading games yet</h3>
-          <p class="skill-card-desc">This section is ready for new reading games. Check back soon for interactive practice.</p>
-          <div class="skill-card-meta">
-            <span class="skill-card-note">More games coming soon</span>
-          </div>
-        </article>
+            <p class="skill-card-kicker">ACTIVE Book · Intro · A1–A2</p>
+            <h3 class="skill-card-title">ACTIVE Skills for Reading: Intro</h3>
+            <p class="skill-card-desc">Open Intro to preview all 12 thematic units, 24 chapter passages, and 4 fluency reviews with reading, vocabulary, and real-life skills.</p>
+            <div class="skill-card-meta">
+              <div class="skill-card-progress">
+                <span class="skill-card-note">36 locked cards · Coming soon</span>
+              </div>
+              <a class="skill-play-btn" href="active/?book=intro">Open Book <span class="arrow" aria-hidden="true">→</span></a>
+            </div>
+          </article>
+
+          <article class="skill-card skill-card--playable" data-levels="A2 B1">
+            <div class="skill-card-top">
+              <div class="skill-card-icon-wrap">
+                <div class="skill-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </div>
+              </div>
+              <span class="skill-card-index">02</span>
+            </div>
+            <p class="skill-card-kicker">ACTIVE Book · Book 1 · A2–B1</p>
+            <h3 class="skill-card-title">ACTIVE Skills for Reading: Book 1</h3>
+            <p class="skill-card-desc">Explore 12 units and 4 fluency reviews covering food, inventions, studying abroad, budgets, modern life, Olympics, and more.</p>
+            <div class="skill-card-meta">
+              <div class="skill-card-progress">
+                <span class="skill-card-note">36 locked cards · Coming soon</span>
+              </div>
+              <a class="skill-play-btn" href="active/?book=1">Open Book <span class="arrow" aria-hidden="true">→</span></a>
+            </div>
+          </article>
+
+          <article class="skill-card skill-card--playable" data-levels="B1 B2">
+            <div class="skill-card-top">
+              <div class="skill-card-icon-wrap">
+                <div class="skill-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </div>
+              </div>
+              <span class="skill-card-index">03</span>
+            </div>
+            <p class="skill-card-kicker">ACTIVE Book · Book 2 · B1–B2</p>
+            <h3 class="skill-card-title">ACTIVE Skills for Reading: Book 2</h3>
+            <p class="skill-card-desc">Explore 12 units and 4 fluency reviews covering exam time, travel, movie makers, young athletes, music, careers, chocolate, advertising, and the environment.</p>
+            <div class="skill-card-meta">
+              <div class="skill-card-progress">
+                <span class="skill-card-note">36 locked cards · Coming soon</span>
+              </div>
+              <a class="skill-play-btn" href="active/?book=2">Open Book <span class="arrow" aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        </div>
       </section>
+
+      <div class="reading-empty-state" id="readingEmptyState" role="status" aria-live="polite">
+        <h3 id="readingEmptyTitle">No reading books at this level yet</h3>
+        <p id="readingEmptyDesc">Books for C1–C2 are on the way. Right now, ACTIVE Intro (A1–A2), ACTIVE Book 1 (A2–B1), and ACTIVE Book 2 (B1–B2) are ready to explore.</p>
+        <button type="button" class="skill-filter-btn is-active" id="readingResetFilterBtn">Show All Levels</button>
+      </div>
 
     </div>
   </main>
@@ -191,6 +345,73 @@
     (function () {
       var yearEl = document.getElementById("year");
       if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".skill-filter-btn[data-level]"));
+      var cards = Array.prototype.slice.call(document.querySelectorAll(".skill-card[data-levels]"));
+      var groups = Array.prototype.slice.call(document.querySelectorAll(".reading-level-section[data-group-levels]"));
+      var summaryEl = document.getElementById("readingFilterSummary");
+      var emptyEl = document.getElementById("readingEmptyState");
+      var emptyTitleEl = document.getElementById("readingEmptyTitle");
+      var resetBtn = document.getElementById("readingResetFilterBtn");
+
+      function applyLevelFilter(level) {
+        var visibleCards = 0;
+
+        cards.forEach(function (card) {
+          var levels = String(card.getAttribute("data-levels") || "").split(/\s+/);
+          var match = level === "all" || levels.indexOf(level) !== -1;
+          card.classList.toggle("reading-card-hidden", !match);
+          if (match) visibleCards += 1;
+        });
+
+        groups.forEach(function (group) {
+          var groupCards = Array.prototype.slice.call(group.querySelectorAll(".skill-card[data-levels]"));
+          var anyVisible = groupCards.some(function (c) {
+            return !c.classList.contains("reading-card-hidden");
+          });
+          group.classList.toggle("reading-card-hidden", !anyVisible);
+        });
+
+        filterBtns.forEach(function (btn) {
+          var active = btn.getAttribute("data-level") === level;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+
+        if (summaryEl) {
+          if (level === "all") {
+            summaryEl.textContent = "Showing " + visibleCards + " reading " + (visibleCards === 1 ? "book" : "books") + " · A1–B2";
+          } else {
+            summaryEl.textContent = "Level " + level + " · " + visibleCards + " reading " + (visibleCards === 1 ? "book" : "books");
+          }
+        }
+        var groupMeta = document.getElementById("activeGroupMeta");
+        if (groupMeta) {
+          groupMeta.textContent = visibleCards + (visibleCards === 1 ? " book" : " books") + " · ACTIVE Series";
+        }
+
+        if (emptyEl) {
+          var isEmpty = visibleCards === 0;
+          emptyEl.classList.toggle("is-visible", isEmpty);
+          if (isEmpty && emptyTitleEl) {
+            emptyTitleEl.textContent = "No " + level + " reading books yet";
+          }
+        }
+      }
+
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyLevelFilter(btn.getAttribute("data-level") || "all");
+        });
+      });
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", function () {
+          applyLevelFilter("all");
+        });
+      }
+
+      applyLevelFilter("all");
     })();
   </script>
   <script src="../theme.js"></script>

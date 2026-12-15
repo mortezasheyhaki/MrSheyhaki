@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mrsheyhaki-theme");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+        else if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)
+          document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ACTIVE Skills for Reading | Reading Arcade | Mr. Sheyhaki</title>
+  <meta name="description" content="Units 1–12 and Reviews 1–4 from ACTIVE Skills for Reading Intro (A1–A2) and Book 1 (A2–B1). Interactive reading activities coming soon.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="../../skill-hub.css">
+
+  <style>
+    /* =========================================================
+       READING VIBE — Literary Folio & Story Desk (ACTIVE Series)
+       Editorial serif typography & rose book-folio palette
+    ========================================================= */
+    :root,
+    html[data-theme="dark"] {
+      --sk-accent: #fb7185;
+      --sk-btn-bg: #e11d48;
+      --sk-soft: rgba(244, 63, 94, 0.14);
+      --sk-border: rgba(251, 113, 133, 0.34);
+      --sk-card-border: rgba(251, 113, 133, 0.28);
+      --sk-glow: rgba(225, 29, 72, 0.32);
+      --sk-hero-bg: linear-gradient(145deg, rgba(136, 19, 55, 0.48) 0%, rgba(15, 23, 42, 0.92) 74%);
+      --sk-display-font: "Fraunces", Georgia, serif;
+      --folio-rule: rgba(251, 113, 133, 0.14);
+    }
+
+    html[data-theme="light"] {
+      --sk-accent: #be123c;
+      --sk-btn-bg: #e11d48;
+      --sk-soft: rgba(225, 29, 72, 0.09);
+      --sk-border: rgba(225, 29, 72, 0.24);
+      --sk-card-border: rgba(225, 29, 72, 0.22);
+      --sk-glow: rgba(225, 29, 72, 0.2);
+      --sk-hero-bg: linear-gradient(145deg, #fff1f2 0%, #fffaf9 74%);
+      --sk-display-font: "Fraunces", Georgia, serif;
+      --folio-rule: rgba(190, 18, 60, 0.08);
+    }
+
+    .reading-stage {
+      background-color: var(--sh-bg);
+      background-image:
+        radial-gradient(ellipse 68% 44% at 86% 6%, rgba(244, 63, 94, 0.14), transparent 60%),
+        linear-gradient(180deg, transparent 0%, var(--folio-rule) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 42px;
+    }
+
+    .folio-hero-svg {
+      width: 240px;
+      height: 210px;
+      color: var(--sk-accent);
+      opacity: 0.34;
+    }
+
+    .active-filter-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .active-toolbar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .active-summary {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .active-subfilters {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .active-book-divider {
+      margin: 34px 0 18px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: var(--sh-surface);
+      border: 1px solid var(--sk-border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px 18px;
+      flex-wrap: wrap;
+    }
+
+    .active-book-divider:first-child {
+      margin-top: 4px;
+    }
+
+    .active-book-divider h3 {
+      margin: 0;
+      font-family: var(--sk-display-font);
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: var(--sk-accent);
+    }
+
+    .active-book-divider span {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .active-unit-group {
+      margin-top: 26px;
+    }
+
+    .active-unit-group:first-of-type {
+      margin-top: 4px;
+    }
+
+    .active-unit-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px 18px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--sh-border);
+    }
+
+    .active-unit-title {
+      margin: 0;
+      font-family: var(--sk-display-font);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--sh-ink);
+    }
+
+    .active-unit-meta {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .active-card-skills {
+      margin: 0 0 14px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--sh-muted);
+    }
+
+    .active-card-skills strong {
+      color: var(--sh-ink);
+      font-weight: 700;
+    }
+
+    .active-lock-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--sh-locked-ink);
+      letter-spacing: 0.02em;
+    }
+
+    .active-hidden {
+      display: none !important;
+    }
+
+    .active-empty-state {
+      display: none;
+      margin-top: 14px;
+      padding: 28px 24px;
+      border-radius: 20px;
+      border: 1.5px dashed var(--sh-border);
+      background: var(--sh-locked-bg);
+      text-align: center;
+    }
+
+    .active-empty-state.is-visible {
+      display: block;
+    }
+
+    .active-empty-state h3 {
+      margin: 0 0 6px;
+      font-family: var(--sk-display-font);
+      font-size: 1.24rem;
+      color: var(--sh-ink);
+    }
+
+    .active-empty-state p {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      color: var(--sh-muted);
+      line-height: 1.5;
+    }
+  </style>
+
+  <!-- Cloudflare Web Analytics -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script>
+</head>
+<body class="has-site-topbar">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="../../../" class="brand-mark">Mr. Sheyhaki</a>
+
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="../../../" class="topbar-link">Home</a>
+        <a href="../../" class="topbar-link active" aria-current="page">Arcade</a>
+        <a href="../../../multiplayer/" class="topbar-link">Multiplayer</a>
+        <a href="../../../tools/" class="topbar-link">Tools</a>
+        <a href="../../../resources/" class="topbar-link">Resources</a>
+        <a href="../../../about/" class="topbar-link">About</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="mobile-nav-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="../../profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+    <nav class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation">
+      <a href="../../../">Home</a>
+      <a href="../../" class="active" aria-current="page">Arcade</a>
+      <a href="../../../multiplayer/">Multiplayer</a>
+      <a href="../../../tools/">Tools</a>
+      <a href="../../../resources/">Resources</a>
+      <a href="../../../about/">About</a>
+    </nav>
+  </header>
+
+  <main class="skill-stage reading-stage">
+    <div class="skill-container">
+
+      <div class="skill-crumb-row">
+        <a class="skill-back-link" href="../">
+          <span aria-hidden="true">←</span>
+          <span>Reading Arcade</span>
+        </a>
+        <div class="skill-crumb-meta">
+          <span>ACTIVE Series</span>
+          <span aria-hidden="true">·</span>
+          <span id="crumbBookMeta">Intro, Book 1 &amp; Book 2 (A1–B2)</span>
+        </div>
+      </div>
+
+      <section class="skill-hero-panel" aria-labelledby="activeBookTitle">
+        <div class="skill-hero-copy">
+          <p class="skill-kicker-line" id="heroBookKicker">ACTIVE Skills for Reading · Intro, Book 1 &amp; Book 2</p>
+          <h1 class="skill-hero-title" id="activeBookTitle">ACTIVE Readings</h1>
+          <p class="skill-hero-lead" id="heroBookLead">Explore all units and fluency reviews from ACTIVE Skills for Reading Intro (A1–A2), Book 1 (A2–B1), and Book 2 (B1–B2). Every chapter card previews its reading skill, vocabulary skill, and real-life skill while interactive activities are built.</p>
+
+          <div class="skill-hero-stats" id="heroBookStats">
+            <span class="stat-highlight">A1–B2 Levels</span>
+            <span class="stat-sep" aria-hidden="true">·</span>
+            <span>36 Units</span>
+            <span class="stat-sep" aria-hidden="true">·</span>
+            <span>12 Reviews</span>
+            <span class="stat-sep" aria-hidden="true">·</span>
+            <span>Locked · Coming Soon</span>
+          </div>
+        </div>
+
+        <div class="skill-hero-art">
+          <div class="art-backdrop" aria-hidden="true">
+            <svg class="folio-hero-svg" viewBox="0 0 240 210" fill="none">
+              <path d="M36 42c28-10 60-6 84 10 24-16 56-20 84-10v126c-28-10-60-6-84 10-24-16-56-20-84-10V42Z" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M120 52v126M56 76h42M56 98h42M142 76h42M142 98h36" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+            </svg>
+          </div>
+          <img
+            src="https://cdn.imgurl.ir/uploads/x94583_reading.png"
+            alt="ACTIVE Skills for Reading"
+            width="210"
+            height="210"
+            referrerPolicy="no-referrer"
+            onerror="this.parentElement.classList.add('is-fallback')"
+          >
+          <div class="art-fallback" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path d="M6 11a14 14 0 0 1 18 4 14 14 0 0 1 18-4v25a14 14 0 0 0-18 4 14 14 0 0 0-18-4V11Z"/><path d="M24 15v25"/></svg>
+          </div>
+        </div>
+      </section>
+
+      <div class="active-filter-row">
+        <div class="active-toolbar-top">
+          <div>
+            <h2 class="skill-section-label">Units &amp; Fluency Reviews</h2>
+            <p class="active-summary" id="activeSummary">Showing 108 locked cards · Coming Soon</p>
+          </div>
+
+          <div class="skill-filter-group" role="group" aria-label="Filter readings by CEFR level">
+            <button type="button" class="skill-filter-btn is-active" data-cefr="all" aria-pressed="true">All</button>
+            <button type="button" class="skill-filter-btn" data-cefr="A1" aria-pressed="false">A1</button>
+            <button type="button" class="skill-filter-btn" data-cefr="A2" aria-pressed="false">A2</button>
+            <button type="button" class="skill-filter-btn" data-cefr="B1" aria-pressed="false">B1</button>
+            <button type="button" class="skill-filter-btn" data-cefr="B2" aria-pressed="false">B2</button>
+            <button type="button" class="skill-filter-btn" data-cefr="C1" aria-pressed="false">C1</button>
+            <button type="button" class="skill-filter-btn" data-cefr="C2" aria-pressed="false">C2</button>
+          </div>
+        </div>
+
+        <div class="active-subfilters">
+          <div class="skill-filter-group" role="group" aria-label="Filter by ACTIVE book">
+            <button type="button" class="skill-filter-btn is-active" data-book="all" aria-pressed="true">All Books · 108</button>
+            <button type="button" class="skill-filter-btn" data-book="intro" aria-pressed="false">Intro (A1–A2)</button>
+            <button type="button" class="skill-filter-btn" data-book="1" aria-pressed="false">Book 1 (A2–B1)</button>
+            <button type="button" class="skill-filter-btn" data-book="2" aria-pressed="false">Book 2 (B1–B2)</button>
+          </div>
+
+          <div class="skill-filter-group" role="group" aria-label="Filter by unit grouping">
+            <button type="button" class="skill-filter-btn is-active" data-section="all" aria-pressed="true">All Sections</button>
+            <button type="button" class="skill-filter-btn" data-section="units-1-6" aria-pressed="false">Units 1–6</button>
+            <button type="button" class="skill-filter-btn" data-section="units-7-12" aria-pressed="false">Units 7–12</button>
+            <button type="button" class="skill-filter-btn" data-section="reviews" aria-pressed="false">Reviews 1–4</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="activeUnitsContainer"></div>
+
+      <div class="active-empty-state" id="activeEmptyState" role="status" aria-live="polite">
+        <h3 id="activeEmptyTitle">No cards match this filter</h3>
+        <p id="activeEmptyDesc">ACTIVE Intro covers A1–A2, Book 1 covers A2–B1, and Book 2 covers B1–B2. Higher levels (C1–C2) will be added soon.</p>
+        <button type="button" class="skill-filter-btn is-active" id="activeResetBtn">Show All Cards</button>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Reading Arcade</p>
+      <div class="footer-links">
+        <a class="footer-link" href="../../../contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var yearEl = document.getElementById("year");
+      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      var BOOKS = [
+        {
+          id: "intro",
+          title: "ACTIVE Skills for Reading: Intro",
+          subtitle: "A1–A2 · Units 1–12 & Reviews 1–4 (36 cards)",
+          shortLabel: "Intro",
+          groups: [
+            {
+              id: "intro-unit-1",
+              heading: "Unit 1 · Living Online",
+              meta: "Page 11 · Real Life Skill: Starting a Blog in English",
+              cefr: "A1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Meeting Friends Online",
+                  genre: "Webpage",
+                  readingSkill: "Scanning",
+                  vocabSkill: "Singular and Plural Nouns",
+                  realLife: "Starting a Blog in English"
+                },
+                {
+                  title: "Active Gaming",
+                  genre: "Magazine Article",
+                  readingSkill: "Predicting from the Title",
+                  vocabSkill: "Adding -er or -r to Make New Words",
+                  realLife: "Starting a Blog in English"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-2",
+              heading: "Unit 2 · Study and Education",
+              meta: "Page 21 · Real Life Skill: Completing a School Application Form",
+              cefr: "A1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Doing Something Different",
+                  genre: "Webpage",
+                  readingSkill: "Recognizing Purpose",
+                  vocabSkill: "Contractions",
+                  realLife: "Completing a School Application Form"
+                },
+                {
+                  title: "The Learning Center",
+                  genre: "College Brochure",
+                  readingSkill: "Skimming",
+                  vocabSkill: "-ly Adverbs",
+                  realLife: "Completing a School Application Form"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-3",
+              heading: "Unit 3 · Work Choices",
+              meta: "Page 31 · Real Life Skill: Reading a Job Ad",
+              cefr: "A1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "One Man, 52 Jobs",
+                  genre: "Magazine Article",
+                  readingSkill: "Scanning",
+                  vocabSkill: "Synonyms for Work",
+                  realLife: "Reading a Job Ad"
+                },
+                {
+                  title: "Working Holiday",
+                  genre: "Information Sheet",
+                  readingSkill: "Understanding Main Ideas",
+                  vocabSkill: "Compound Nouns",
+                  realLife: "Reading a Job Ad"
+                }
+              ]
+            },
+            {
+              id: "intro-review-1",
+              heading: "Review 1 · Fluency Check",
+              meta: "Page 41 · Strategy: PRO",
+              cefr: "A1",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Can the Internet be bad for you?",
+                  genre: "Magazine Article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "PRO Strategy",
+                  vocabSkill: "Units 1–3 Fluency Review"
+                },
+                {
+                  title: "1. Lifelong Learning",
+                  genre: "Webpage",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 1–3 Vocabulary"
+                },
+                {
+                  title: "2. Earning Power",
+                  genre: "Newspaper Article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 1–3 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-4",
+              heading: "Unit 4 · The World of Sports",
+              meta: "Page 49 · Real Life Skill: Dictionary Usage — Finding Past Tense Verbs",
+              cefr: "A1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Sepak Takraw",
+                  genre: "Reference Article",
+                  readingSkill: "Reading for Details",
+                  vocabSkill: "Word Webs",
+                  realLife: "Dictionary Usage: Finding Past Tense Verbs"
+                },
+                {
+                  title: "Are Sports Important",
+                  genre: "Online Forum",
+                  readingSkill: "Making Inferences",
+                  vocabSkill: "Word Families",
+                  realLife: "Dictionary Usage: Finding Past Tense Verbs"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-5",
+              heading: "Unit 5 · Travel",
+              meta: "Page 59 · Real Life Skill: Writing an Informal Note",
+              cefr: "A1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "A Postcard from Hong Kong",
+                  genre: "Postcard",
+                  readingSkill: "Understanding the Order of Events",
+                  vocabSkill: "The Prefix re-",
+                  realLife: "Writing an Informal Note"
+                },
+                {
+                  title: "Destination: Singapore",
+                  genre: "Webpage",
+                  readingSkill: "Scanning",
+                  vocabSkill: "Adjectives for Size and Height",
+                  realLife: "Writing an Informal Note"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-6",
+              heading: "Unit 6 · Comparing Cultures",
+              meta: "Page 69 · Real Life Skill: Recognizing Common Abbreviations",
+              cefr: "A1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Table Manners",
+                  genre: "Reference Article",
+                  readingSkill: "Identifying Similarities and Differences",
+                  vocabSkill: "Words for Comparing and Contrasting",
+                  realLife: "Recognizing Common Abbreviations"
+                },
+                {
+                  title: "My Homestay Diary",
+                  genre: "Diary",
+                  readingSkill: "Making Inferences",
+                  vocabSkill: "The Prefix un-",
+                  realLife: "Recognizing Common Abbreviations"
+                }
+              ]
+            },
+            {
+              id: "intro-review-2",
+              heading: "Review 2 · Fluency Check",
+              meta: "Page 79 · Strategy: SQ3R",
+              cefr: "A1",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Special Guests",
+                  genre: "Magazine Article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "SQ3R Strategy",
+                  vocabSkill: "Units 4–6 Fluency Review"
+                },
+                {
+                  title: "3. World Cup Blog",
+                  genre: "Webpage",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 4–6 Vocabulary"
+                },
+                {
+                  title: "4. Tony Wheeler of Lonely Planet",
+                  genre: "Reference Article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 4–6 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-7",
+              heading: "Unit 7 · Listening to Advice",
+              meta: "Page 87 · Real Life Skill: Understanding Written Signs",
+              cefr: "A2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Ask Emma",
+                  genre: "Advice Column",
+                  readingSkill: "Skimming for the Main Idea",
+                  vocabSkill: "Guessing Vocabulary Meaning from Context",
+                  realLife: "Understanding Written Signs"
+                },
+                {
+                  title: "Peer Pressure",
+                  genre: "Magazine Article",
+                  readingSkill: "Making and Checking Predictions",
+                  vocabSkill: "The suffix -ish",
+                  realLife: "Understanding Written Signs"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-8",
+              heading: "Unit 8 · Remarkable People",
+              meta: "Page 97 · Real Life Skill: Doing Research Online",
+              cefr: "A2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "A Real Life Superhero",
+                  genre: "Magazine Article",
+                  readingSkill: "Understanding the Order of Events",
+                  vocabSkill: "Synonyms",
+                  realLife: "Doing Research Online"
+                },
+                {
+                  title: "The Tiffin Men",
+                  genre: "Webpage",
+                  readingSkill: "Scanning",
+                  vocabSkill: "make + noun",
+                  realLife: "Doing Research Online"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-9",
+              heading: "Unit 9 · That's Entertainment",
+              meta: "Page 107 · Real Life Skill: Understanding Movie Ratings",
+              cefr: "A2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Artists in Two Languages",
+                  genre: "Magazine Article",
+                  readingSkill: "Understanding Cause and Effect",
+                  vocabSkill: "Feelings",
+                  realLife: "Understanding Movie Ratings"
+                },
+                {
+                  title: "Pilobolus",
+                  genre: "Blog Post",
+                  readingSkill: "Understanding Main Ideas",
+                  vocabSkill: "Homographs",
+                  realLife: "Understanding Movie Ratings"
+                }
+              ]
+            },
+            {
+              id: "intro-review-3",
+              heading: "Review 3 · Fluency Check",
+              meta: "Page 117 · Strategy: Dealing with Unknown Words",
+              cefr: "A2",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Help Me Train My Pet",
+                  genre: "Advice Column",
+                  kind: "Fluency Strategy",
+                  readingSkill: "Dealing with Unknown Words",
+                  vocabSkill: "Units 7–9 Fluency Review"
+                },
+                {
+                  title: "5. Running the Distance",
+                  genre: "Magazine Article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 7–9 Vocabulary"
+                },
+                {
+                  title: "6. At the Movies: Bollywood",
+                  genre: "Reference Article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 7–9 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-10",
+              heading: "Unit 10 · Fashion and Trends",
+              meta: "Page 125 · Real Life Skill: Understanding Clothing Labels",
+              cefr: "A2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Fashion Focus: Street Style",
+                  genre: "Magazine Article",
+                  readingSkill: "Understanding Main Ideas in Paragraphs",
+                  vocabSkill: "Verbs Used with Clothing",
+                  realLife: "Understanding Clothing Labels"
+                },
+                {
+                  title: "From Trash to Fashion",
+                  genre: "Newspaper Article",
+                  readingSkill: "Reading for Details",
+                  vocabSkill: "Word Webs",
+                  realLife: "Understanding Clothing Labels"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-11",
+              heading: "Unit 11 · A Mysterious World",
+              meta: "Page 135 · Real Life Skill: Dictionary Skills — Choosing the Right Definition",
+              cefr: "A2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "The World's Most Mysterious Manuscript",
+                  genre: "Reference Article",
+                  readingSkill: "Making and Checking Predictions",
+                  vocabSkill: "Antonyms",
+                  realLife: "Dictionary Skills: Choosing the Right Definition"
+                },
+                {
+                  title: "Into the Night Sky",
+                  genre: "Magazine Article",
+                  readingSkill: "Skimming for the Main Idea",
+                  vocabSkill: "Travel",
+                  realLife: "Dictionary Skills: Choosing the Right Definition"
+                }
+              ]
+            },
+            {
+              id: "intro-unit-12",
+              heading: "Unit 12 · True Life Stories",
+              meta: "Page 145 · Real Life Skill: Identifying Types of Books",
+              cefr: "A2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Face to Face with a Chupacabra",
+                  genre: "Interview",
+                  readingSkill: "Understanding the Order of Events",
+                  vocabSkill: "Ways of Saying Things",
+                  realLife: "Identifying Types of Books"
+                },
+                {
+                  title: "Alive to Tell Their Tale",
+                  genre: "Magazine Article",
+                  readingSkill: "Making and Checking Predictions",
+                  vocabSkill: "The Suffix -ful",
+                  realLife: "Identifying Types of Books"
+                }
+              ]
+            },
+            {
+              id: "intro-review-4",
+              heading: "Review 4 · Fluency Check",
+              meta: "Page 155 · Strategy: Reading ACTIVEly",
+              cefr: "A2",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Style Rookie",
+                  genre: "Magazine Article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "Reading ACTIVEly",
+                  vocabSkill: "Units 10–12 Fluency Review"
+                },
+                {
+                  title: "7. Celebrity Chef Anthony Bourdain",
+                  genre: "Magazine Article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 10–12 Vocabulary"
+                },
+                {
+                  title: "8. Just a Dream?",
+                  genre: "Magazine Article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 10–12 Vocabulary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: "1",
+          title: "ACTIVE Skills for Reading: Book 1",
+          subtitle: "A2–B1 · Units 1–12 & Reviews 1–4 (36 cards)",
+          shortLabel: "Book 1",
+          groups: [
+            {
+              id: "b1-unit-1",
+              heading: "Unit 1 · All About Food",
+              meta: "Page 11 · Real Life Skill: Reading Food Labels",
+              cefr: "A2",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "A Restaurant for Change",
+                  genre: "Newspaper article",
+                  readingSkill: "Predicting",
+                  vocabSkill: "Antonyms",
+                  realLife: "Reading Food Labels"
+                },
+                {
+                  title: "Let's Make Blueberry Muffins!",
+                  genre: "Recipe",
+                  readingSkill: "Scanning",
+                  vocabSkill: "Irregular Past Tense Verbs",
+                  realLife: "Reading Food Labels"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-2",
+              heading: "Unit 2 · Inventions",
+              meta: "Page 21 · Real Life Skill: Dictionary Skills — Identifying Parts of Speech",
+              cefr: "A2",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Computer Beats Champs",
+                  genre: "Newspaper article",
+                  readingSkill: "Reading for Details",
+                  vocabSkill: "The Prefixes com- and con-",
+                  realLife: "Dictionary Skills: Identifying Parts of Speech"
+                },
+                {
+                  title: "The Most Useful Inventions",
+                  genre: "Web forum",
+                  readingSkill: "Scanning",
+                  vocabSkill: "The Suffixes -ful and -less",
+                  realLife: "Dictionary Skills: Identifying Parts of Speech"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-3",
+              heading: "Unit 3 · Studying Abroad",
+              meta: "Page 31 · Real Life Skill: Writing an English Journal",
+              cefr: "A2",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Want to Study Abroad?",
+                  genre: "Advertisement",
+                  readingSkill: "Using Subheadings to Predict Content",
+                  vocabSkill: "Compound Words",
+                  realLife: "Writing an English Journal"
+                },
+                {
+                  title: "My Travel Journal",
+                  genre: "Diary extract",
+                  readingSkill: "Reading for Details",
+                  vocabSkill: "Adjectives Ending in -ed",
+                  realLife: "Writing an English Journal"
+                }
+              ]
+            },
+            {
+              id: "b1-review-1",
+              heading: "Review 1 · Fluency Check",
+              meta: "Page 41 · Strategy: SQ3R",
+              cefr: "A2",
+              section: "reviews",
+              cards: [
+                {
+                  title: "The Freshman Fifteen",
+                  genre: "Magazine article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "SQ3R Strategy",
+                  vocabSkill: "Units 1–3 Fluency Review"
+                },
+                {
+                  title: "1. Four Funny Inventions",
+                  genre: "Advertisement",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 1–3 Vocabulary"
+                },
+                {
+                  title: "2. My Working Holiday",
+                  genre: "Travel Magazine article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 1–3 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-4",
+              heading: "Unit 4 · Money and Budgets",
+              meta: "Page 49 · Real Life Skill: Creating a Personal Budget",
+              cefr: "A2",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "A Student Budget",
+                  genre: "Magazine article",
+                  readingSkill: "Skimming for Main Ideas",
+                  vocabSkill: "The Prefixes in- and ex-",
+                  realLife: "Creating a Personal Budget"
+                },
+                {
+                  title: "My Money",
+                  genre: "Web interview",
+                  readingSkill: "Identifying Supporting Details",
+                  vocabSkill: "Words Relating to Money",
+                  realLife: "Creating a Personal Budget"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-5",
+              heading: "Unit 5 · Our Modern Lifestyle",
+              meta: "Page 59 · Real Life Skill: Reading Blogs",
+              cefr: "A2",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Cell Phone Etiquette",
+                  genre: "Newspaper letter",
+                  readingSkill: "Identifying Transition Words",
+                  vocabSkill: "Using Transition Words",
+                  realLife: "Reading Blogs"
+                },
+                {
+                  title: "Smartphone Apps for Travelers",
+                  genre: "Magazine article",
+                  readingSkill: "Making Inferences",
+                  vocabSkill: "Word Webs",
+                  realLife: "Reading Blogs"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-6",
+              heading: "Unit 6 · The Olympics",
+              meta: "Page 69 · Real Life Skill: Understanding Punctuation",
+              cefr: "A2",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "The Olympic Flame",
+                  genre: "Reference article",
+                  readingSkill: "Skimming for the Main Idea",
+                  vocabSkill: "The Suffix -ment",
+                  realLife: "Understanding Punctuation"
+                },
+                {
+                  title: "Unusual Olympic Sports",
+                  genre: "Webpage",
+                  readingSkill: "Reading for Details",
+                  vocabSkill: "Words Relating to Sports",
+                  realLife: "Understanding Punctuation"
+                }
+              ]
+            },
+            {
+              id: "b1-review-2",
+              heading: "Review 2 · Fluency Check",
+              meta: "Page 79 · Strategy: KWL",
+              cefr: "A2",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Not Your Regular Scholarship",
+                  genre: "Student Magazine article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "KWL Strategy",
+                  vocabSkill: "Units 4–6 Fluency Review"
+                },
+                {
+                  title: "3. Real Mail vs. Email",
+                  genre: "Magazine article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 4–6 Vocabulary"
+                },
+                {
+                  title: "4. Selecting the Olympic Sports",
+                  genre: "Reference Article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 4–6 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-7",
+              heading: "Unit 7 · Great Structures",
+              meta: "Page 87 · Real Life Skill: Recognizing Survey Question Types",
+              cefr: "B1",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "The World's Oldest Universities",
+                  genre: "Reference article",
+                  readingSkill: "Identifying Supporting Details",
+                  vocabSkill: "Expressing Certainty",
+                  realLife: "Recognizing Survey Question Types"
+                },
+                {
+                  title: "Modern Engineering Wonders",
+                  genre: "Webpage",
+                  readingSkill: "Scanning",
+                  vocabSkill: "Superlatives",
+                  realLife: "Recognizing Survey Question Types"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-8",
+              heading: "Unit 8 · Language and Communication",
+              meta: "Page 97 · Real Life Skill: Distinguishing American and British Words",
+              cefr: "B1",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Which English Will We Speak?",
+                  genre: "Reference article",
+                  readingSkill: "Identifying Main Ideas",
+                  vocabSkill: "Loan Words",
+                  realLife: "Distinguishing American and British Words"
+                },
+                {
+                  title: "Sign Language",
+                  genre: "Reference article",
+                  readingSkill: "Distinguishing Main Idea and Supporting Details",
+                  vocabSkill: "Word Families",
+                  realLife: "Distinguishing American and British Words"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-9",
+              heading: "Unit 9 · Festivals and Celebrations",
+              meta: "Page 107 · Real Life Skill: Reading Tourist Information",
+              cefr: "B1",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "How Do You Celebrate?",
+                  genre: "Reference article",
+                  readingSkill: "Scanning",
+                  vocabSkill: "Prepositions of Time: in, on, at",
+                  realLife: "Reading Tourist Information"
+                },
+                {
+                  title: "Edinburgh Festival Journal",
+                  genre: "Diary extract",
+                  readingSkill: "Reading for Details",
+                  vocabSkill: "Sensory Verbs",
+                  realLife: "Reading Tourist Information"
+                }
+              ]
+            },
+            {
+              id: "b1-review-3",
+              heading: "Review 3 · Fluency Check",
+              meta: "Page 117 · Strategy: Dealing with Unknown Words",
+              cefr: "B1",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Amazing Machines!",
+                  genre: "Webpage",
+                  kind: "Fluency Strategy",
+                  readingSkill: "Dealing with Unknown Words",
+                  vocabSkill: "Units 7–9 Fluency Review"
+                },
+                {
+                  title: "5. Dying Languages",
+                  genre: "Magazine article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 7–9 Vocabulary"
+                },
+                {
+                  title: "6. Celebrating Chusok",
+                  genre: "Travel Guide Extract",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 7–9 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-10",
+              heading: "Unit 10 · Growing Up",
+              meta: "Page 125 · Real Life Skill: Choosing the Right Word",
+              cefr: "B1",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "The Age of Adulthood",
+                  genre: "Reference article",
+                  readingSkill: "Predicting",
+                  vocabSkill: "The Prefix trans-",
+                  realLife: "Choosing the Right Word"
+                },
+                {
+                  title: "Firsts in Life",
+                  genre: "Web interview",
+                  readingSkill: "Making Inferences",
+                  vocabSkill: "The Prefix sub-",
+                  realLife: "Choosing the Right Word"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-11",
+              heading: "Unit 11 · Look into the Future",
+              meta: "Page 135 · Real Life Skill: Doing Research on the Internet",
+              cefr: "B1",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Are you an Ophiuchus?",
+                  genre: "Reference article",
+                  readingSkill: "Summarizing",
+                  vocabSkill: "Phrasal Verbs",
+                  realLife: "Doing Research on the Internet"
+                },
+                {
+                  title: "Predicting Earthquakes",
+                  genre: "Newspaper letter",
+                  readingSkill: "Identifying Transition Words",
+                  vocabSkill: "The Suffixes -ness",
+                  realLife: "Doing Research on the Internet"
+                }
+              ]
+            },
+            {
+              id: "b1-unit-12",
+              heading: "Unit 12 · The Power of Stories",
+              meta: "Page 145 · Real Life Skill: Understanding Internet Speak",
+              cefr: "B1",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "A Japanese Folktale",
+                  genre: "Story",
+                  readingSkill: "Recognizing Sequence of Events",
+                  vocabSkill: "Adverbs",
+                  realLife: "Understanding Internet Speak"
+                },
+                {
+                  title: "Internet Hoaxes",
+                  genre: "Magazine article",
+                  readingSkill: "Identifying Cause and Effect",
+                  vocabSkill: "Nouns That Are Also Verbs",
+                  realLife: "Understanding Internet Speak"
+                }
+              ]
+            },
+            {
+              id: "b1-review-4",
+              heading: "Review 4 · Fluency Check",
+              meta: "Page 155 · Strategy: Reading ACTIVEly",
+              cefr: "B1",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Young People Are Adults, Too!",
+                  genre: "Newspaper Letter",
+                  kind: "Fluency Strategy",
+                  readingSkill: "Reading ACTIVEly",
+                  vocabSkill: "Units 10–12 Fluency Review"
+                },
+                {
+                  title: "7. The Mystery of the Fortune Cookie",
+                  genre: "Webpage",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 10–12 Vocabulary"
+                },
+                {
+                  title: "8. Three Centuries of Hoaxes",
+                  genre: "Reference Article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 10–12 Vocabulary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: "2",
+          title: "ACTIVE Skills for Reading: Book 2",
+          subtitle: "B1–B2 · Units 1–12 & Reviews 1–4 (36 cards)",
+          shortLabel: "Book 2",
+          groups: [
+            {
+              id: "b2-unit-1",
+              heading: "Unit 1 · Exam Time",
+              meta: "Page 11 · Real Life Skill: Reading Test Instructions",
+              cefr: "B1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "For Better Grades—Use Your Brain!",
+                  genre: "Reference article",
+                  readingSkill: "Describing a Process",
+                  vocabSkill: "Word Webs",
+                  realLife: "Reading Test Instructions"
+                },
+                {
+                  title: "Oh, No! Not Another Test!",
+                  genre: "Magazine article",
+                  readingSkill: "Identifying Main and Supporting Ideas",
+                  vocabSkill: "The Suffix -ize",
+                  realLife: "Reading Test Instructions"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-2",
+              heading: "Unit 2 · Going Abroad",
+              meta: "Page 21 · Real Life Skill: Reading and Understanding Immigration Forms",
+              cefr: "B1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "We're in Vietnam!",
+                  genre: "Blog posts",
+                  readingSkill: "Scanning for Details",
+                  vocabSkill: "Adjective Endings -ed and -ing",
+                  realLife: "Reading and Understanding Immigration Forms"
+                },
+                {
+                  title: "Safe Travel",
+                  genre: "Magazine article",
+                  readingSkill: "Predicting",
+                  vocabSkill: "The Prefix pre-",
+                  realLife: "Reading and Understanding Immigration Forms"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-3",
+              heading: "Unit 3 · Move Makers",
+              meta: "Page 31 · Real Life Skill: Understanding the Use of Italics",
+              cefr: "B1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Behind the Scenes",
+                  genre: "Magazine article",
+                  readingSkill: "Using Headings to Understand Main Ideas",
+                  vocabSkill: "The Prefix dis-",
+                  realLife: "Understanding the Use of Italics"
+                },
+                {
+                  title: "The Rise of J. J. Abrams",
+                  genre: "Reference article",
+                  readingSkill: "Recognizing Sequence of Events",
+                  vocabSkill: "Organizing Vocabulary",
+                  realLife: "Understanding the Use of Italics"
+                }
+              ]
+            },
+            {
+              id: "b2-review-1",
+              heading: "Review 1 · Fluency Check",
+              meta: "Page 41 · Strategy: PRO",
+              cefr: "B1",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Are Human Beings Getting Smarter?",
+                  genre: "Reference article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "PRO Strategy",
+                  vocabSkill: "Units 1–3 Fluency Review"
+                },
+                {
+                  title: "1. The Film and the Novel: Twilight",
+                  genre: "Magazine article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 1–3 Vocabulary"
+                },
+                {
+                  title: "2. Organic Farming: The New Vacation",
+                  genre: "Newspaper article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 1–3 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-4",
+              heading: "Unit 4 · Young Athletes",
+              meta: "Page 49 · Real Life Skill: Using Dates",
+              cefr: "B1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Laura Dekker: Record-Setter!",
+                  genre: "Reference article",
+                  readingSkill: "Previewing",
+                  vocabSkill: "Verbs Used to Talk about Sports and Games",
+                  realLife: "Using Dates"
+                },
+                {
+                  title: "The Unbeatable Yani Tseng",
+                  genre: "Reference article",
+                  readingSkill: "Predicting",
+                  vocabSkill: "Adjectives with the Suffix -ous",
+                  realLife: "Using Dates"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-5",
+              heading: "Unit 5 · The Amazing Human Body",
+              meta: "Page 59 · Real Life Skill: Finding the Right Doctor",
+              cefr: "B1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "You Are Amazing: You Are Human!",
+                  genre: "Web article",
+                  readingSkill: "Identifying Main Ideas within Paragraphs",
+                  vocabSkill: "Nouns Ending in -logy/-ology",
+                  realLife: "Finding the Right Doctor"
+                },
+                {
+                  title: "Seeing with the Ears",
+                  genre: "Magazine article",
+                  readingSkill: "Predicting Vocabulary",
+                  vocabSkill: "The Suffix -ion",
+                  realLife: "Finding the Right Doctor"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-6",
+              heading: "Unit 6 · Leisure Time",
+              meta: "Page 69 · Real Life Skill: Using Key Words for Internet Searches",
+              cefr: "B1",
+              section: "units-1-6",
+              cards: [
+                {
+                  title: "Scrapbooking",
+                  genre: "Web interview",
+                  readingSkill: "Finding Definitions",
+                  vocabSkill: "The Suffix -ment",
+                  realLife: "Using Key Words for Internet Searches"
+                },
+                {
+                  title: "Moving from TV to the Web",
+                  genre: "Reference article",
+                  readingSkill: "Recognizing Facts",
+                  vocabSkill: "Word Associations",
+                  realLife: "Using Key Words for Internet Searches"
+                }
+              ]
+            },
+            {
+              id: "b2-review-2",
+              heading: "Review 2 · Fluency Check",
+              meta: "Page 79 · Strategy: PQR+E",
+              cefr: "B1",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Movies for the Blind",
+                  genre: "Newspaper article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "PQR+E Strategy",
+                  vocabSkill: "Units 4–6 Fluency Review"
+                },
+                {
+                  title: "3. Raising a Child Athlete",
+                  genre: "Reference article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 4–6 Vocabulary"
+                },
+                {
+                  title: "4. The Life of a Professional Gamer",
+                  genre: "Magazine article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 4–6 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-7",
+              heading: "Unit 7 · A World of Music",
+              meta: "Page 87 · Real Life Skill: Dictionary Usage — Choosing the Right Word",
+              cefr: "B2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Sounds from the Past",
+                  genre: "Reference article",
+                  readingSkill: "Predicting",
+                  vocabSkill: "The Prefix ex-",
+                  realLife: "Dictionary Usage: Choosing the Right Word"
+                },
+                {
+                  title: "For the Record: Album Reviews",
+                  genre: "Newspaper article",
+                  readingSkill: "Noticing Patterns",
+                  vocabSkill: "Easy Confused Words",
+                  realLife: "Dictionary Usage: Choosing the Right Word"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-8",
+              heading: "Unit 8 · Career Paths",
+              meta: "Page 97 · Real Life Skill: Searching for a Job Online",
+              cefr: "B2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "College Start-Ups",
+                  genre: "Magazine article",
+                  readingSkill: "Making Inferences",
+                  vocabSkill: "Compound Nouns",
+                  realLife: "Searching for a Job Online"
+                },
+                {
+                  title: "The Right Job for your Personality",
+                  genre: "Reference article",
+                  readingSkill: "Skimming for General Ideas",
+                  vocabSkill: "Adjective Endings",
+                  realLife: "Searching for a Job Online"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-9",
+              heading: "Unit 9 · The Story of Chocolate",
+              meta: "Page 107 · Real Life Skill: Dictionary Usage — Choosing the Right Definition",
+              cefr: "B2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "A Brief History of Chocolate",
+                  genre: "Magazine article",
+                  readingSkill: "Recognizing Sequence of Events",
+                  vocabSkill: "Identifying Part of Speech",
+                  realLife: "Dictionary Usage: Choosing the Right Definition"
+                },
+                {
+                  title: "The Truth about Chocolate",
+                  genre: "Newspaper article",
+                  readingSkill: "Understanding the Main Ideas",
+                  vocabSkill: "Synonyms",
+                  realLife: "Dictionary Usage: Choosing the Right Definition"
+                }
+              ]
+            },
+            {
+              id: "b2-review-3",
+              heading: "Review 3 · Fluency Check",
+              meta: "Page 117 · Strategy: KWL",
+              cefr: "B2",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Will Shortz: Puzzle Maker",
+                  genre: "Newspaper article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "KWL Strategy",
+                  vocabSkill: "Units 7–9 Fluency Review"
+                },
+                {
+                  title: "5. The People Behind the Music",
+                  genre: "Reference article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 7–9 Vocabulary"
+                },
+                {
+                  title: "6. Savory Chocolate",
+                  genre: "Magazine article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 7–9 Vocabulary"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-10",
+              heading: "Unit 10 · The Secrets of Advertising",
+              meta: "Page 125 · Real Life Skill: Advertising and Psychology",
+              cefr: "B2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Ads Are Everywhere!",
+                  genre: "Reference article",
+                  readingSkill: "Scanning for Proper Nouns",
+                  vocabSkill: "Prefixes in-, im-, and un-",
+                  realLife: "Advertising and Psychology"
+                },
+                {
+                  title: "Brand Engagement Gone Wrong",
+                  genre: "Newspaper article",
+                  readingSkill: "Making Inferences",
+                  vocabSkill: "Word Families",
+                  realLife: "Advertising and Psychology"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-11",
+              heading: "Unit 11 · Food and the Environment",
+              meta: "Page 135 · Real Life Skill: Understanding Units of Measure",
+              cefr: "B2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Engineering a Better Burger",
+                  genre: "Magazine article",
+                  readingSkill: "Distinguishing between Main and Supporting Ideas",
+                  vocabSkill: "Adverbs",
+                  realLife: "Understanding Units of Measure"
+                },
+                {
+                  title: "Is Your Diet Destroying the Environment?",
+                  genre: "Reference article",
+                  readingSkill: "Understanding Cause and Effect",
+                  vocabSkill: "The Root Word vit/viv",
+                  realLife: "Understanding Units of Measure"
+                }
+              ]
+            },
+            {
+              id: "b2-unit-12",
+              heading: "Unit 12 · Living for the Future",
+              meta: "Page 145 · Real Life Skill: Reading Numbers in Text",
+              cefr: "B2",
+              section: "units-7-12",
+              cards: [
+                {
+                  title: "Clean Up Australia, Clean Up the World",
+                  genre: "Web article",
+                  readingSkill: "Scanning for Names and Numbers",
+                  vocabSkill: "The Prefix re-",
+                  realLife: "Reading Numbers in Text"
+                },
+                {
+                  title: "Resources for the Future",
+                  genre: "Reference article",
+                  readingSkill: "Skimming to Assess a Passage",
+                  vocabSkill: "The Prefixes over and under",
+                  realLife: "Reading Numbers in Text"
+                }
+              ]
+            },
+            {
+              id: "b2-review-4",
+              heading: "Review 4 · Fluency Check",
+              meta: "Page 155 · Strategy: Reading ACTIVEly",
+              cefr: "B2",
+              section: "reviews",
+              cards: [
+                {
+                  title: "Billboards that Recognize You",
+                  genre: "Newspaper article",
+                  kind: "Fluency Strategy",
+                  readingSkill: "Reading ACTIVEly",
+                  vocabSkill: "Units 10–12 Fluency Review"
+                },
+                {
+                  title: "7. The Life of a Food Critic",
+                  genre: "Magazine article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 10–12 Vocabulary"
+                },
+                {
+                  title: "8. The Urban Gardener",
+                  genre: "Newspaper article",
+                  kind: "Fluency Practice",
+                  readingSkill: "Timed Reading Fluency",
+                  vocabSkill: "Units 10–12 Vocabulary"
+                }
+              ]
+            }
+          ]
+        }
+      ];
+
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      var container = document.getElementById("activeUnitsContainer");
+      if (container) {
+        var html = "";
+        BOOKS.forEach(function (book) {
+          var idx = 0;
+          html +=
+            '<div class="active-book-wrap" data-book-wrap="' + esc(book.id) + '">' +
+              '<div class="active-book-divider">' +
+                '<h3>' + esc(book.title) + '</h3>' +
+                '<span>' + esc(book.subtitle) + '</span>' +
+              '</div>';
+
+          book.groups.forEach(function (grp) {
+            html +=
+              '<section class="active-unit-group" data-book="' + esc(book.id) + '" data-cefr="' + esc(grp.cefr) + '" data-section="' + esc(grp.section) + '" aria-label="' + esc(book.shortLabel + " " + grp.heading) + '">' +
+                '<div class="active-unit-head">' +
+                  '<h4 class="active-unit-title">' + esc(grp.heading) + '</h4>' +
+                  '<span class="active-unit-meta">' + esc(book.shortLabel) + ' · ' + esc(grp.cefr) + ' · ' + esc(grp.meta) + '</span>' +
+                '</div>' +
+                '<div class="skill-game-grid skill-game-grid--two">';
+
+            grp.cards.forEach(function (c) {
+              idx += 1;
+              var numStr = idx < 10 ? "0" + idx : String(idx);
+              var kicker = book.shortLabel + " · " + (c.kind ? c.kind + " · " : "") + c.genre + " · " + grp.cefr;
+              var skillsLine = "<strong>Reading:</strong> " + esc(c.readingSkill) + " · <strong>Vocabulary:</strong> " + esc(c.vocabSkill);
+              if (c.realLife) {
+                skillsLine += " · <strong>Real Life:</strong> " + esc(c.realLife);
+              }
+
+              html +=
+                '<article class="skill-card skill-card--locked" aria-disabled="true">' +
+                  '<div class="skill-card-top">' +
+                    '<div class="skill-card-icon-wrap">' +
+                      '<div class="skill-card-icon" aria-hidden="true">' +
+                        '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
+                      '</div>' +
+                    '</div>' +
+                    '<span class="skill-card-index">' + numStr + '</span>' +
+                  '</div>' +
+                  '<p class="skill-card-kicker">' + esc(kicker) + '</p>' +
+                  '<h5 class="skill-card-title">' + esc(c.title) + '</h5>' +
+                  '<p class="active-card-skills">' + skillsLine + '</p>' +
+                  '<div class="skill-card-meta">' +
+                    '<span class="active-lock-note">Locked · Coming Soon</span>' +
+                    '<span class="skill-card-note">Reading Activities</span>' +
+                  '</div>' +
+                '</article>';
+            });
+
+            html += '</div></section>';
+          });
+
+          html += '</div>';
+        });
+        container.innerHTML = html;
+      }
+
+      var initialBook = "all";
+      try {
+        var qBook = new URLSearchParams(window.location.search).get("book");
+        if (qBook === "intro" || qBook === "1" || qBook === "2") initialBook = qBook;
+      } catch (e) {}
+
+      var currentBook = initialBook;
+      var currentCefr = "all";
+      var currentSection = "all";
+      var bookBtns = Array.prototype.slice.call(document.querySelectorAll(".skill-filter-btn[data-book]"));
+      var cefrBtns = Array.prototype.slice.call(document.querySelectorAll(".skill-filter-btn[data-cefr]"));
+      var sectionBtns = Array.prototype.slice.call(document.querySelectorAll(".skill-filter-btn[data-section]"));
+      var bookWraps = Array.prototype.slice.call(document.querySelectorAll(".active-book-wrap[data-book-wrap]"));
+      var groupEls = Array.prototype.slice.call(document.querySelectorAll(".active-unit-group"));
+      var summaryEl = document.getElementById("activeSummary");
+      var emptyEl = document.getElementById("activeEmptyState");
+      var emptyTitleEl = document.getElementById("activeEmptyTitle");
+      var resetBtn = document.getElementById("activeResetBtn");
+      var titleEl = document.getElementById("activeBookTitle");
+      var kickerEl = document.getElementById("heroBookKicker");
+      var crumbMetaEl = document.getElementById("crumbBookMeta");
+
+      function updateHeroForBook() {
+        if (currentBook === "intro") {
+          if (titleEl) titleEl.textContent = "ACTIVE Intro Readings";
+          if (kickerEl) kickerEl.textContent = "ACTIVE Skills for Reading · Intro";
+          if (crumbMetaEl) crumbMetaEl.textContent = "Intro (A1–A2)";
+        } else if (currentBook === "1") {
+          if (titleEl) titleEl.textContent = "ACTIVE Book 1 Readings";
+          if (kickerEl) kickerEl.textContent = "ACTIVE Skills for Reading · Book 1";
+          if (crumbMetaEl) crumbMetaEl.textContent = "Book 1 (A2–B1)";
+        } else if (currentBook === "2") {
+          if (titleEl) titleEl.textContent = "ACTIVE Book 2 Readings";
+          if (kickerEl) kickerEl.textContent = "ACTIVE Skills for Reading · Book 2";
+          if (crumbMetaEl) crumbMetaEl.textContent = "Book 2 (B1–B2)";
+        } else {
+          if (titleEl) titleEl.textContent = "ACTIVE Readings";
+          if (kickerEl) kickerEl.textContent = "ACTIVE Skills for Reading · Intro, Book 1 & Book 2";
+          if (crumbMetaEl) crumbMetaEl.textContent = "Intro, Book 1 & Book 2 (A1–B2)";
+        }
+      }
+
+      function applyFilters() {
+        var visibleCards = 0;
+
+        groupEls.forEach(function (grp) {
+          var book = grp.getAttribute("data-book");
+          var cefr = grp.getAttribute("data-cefr");
+          var sec = grp.getAttribute("data-section");
+          var bookOk = currentBook === "all" || book === currentBook;
+          var cefrOk = currentCefr === "all" || cefr === currentCefr;
+          var secOk = currentSection === "all" || sec === currentSection;
+          var show = bookOk && cefrOk && secOk;
+          grp.classList.toggle("active-hidden", !show);
+          if (show) {
+            visibleCards += grp.querySelectorAll(".skill-card").length;
+          }
+        });
+
+        bookWraps.forEach(function (wrap) {
+          var any = Array.prototype.some.call(wrap.querySelectorAll(".active-unit-group"), function (g) {
+            return !g.classList.contains("active-hidden");
+          });
+          wrap.classList.toggle("active-hidden", !any);
+        });
+
+        bookBtns.forEach(function (b) {
+          var on = b.getAttribute("data-book") === currentBook;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+
+        cefrBtns.forEach(function (b) {
+          var on = b.getAttribute("data-cefr") === currentCefr;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+
+        sectionBtns.forEach(function (b) {
+          var on = b.getAttribute("data-section") === currentSection;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+
+        updateHeroForBook();
+
+        if (summaryEl) {
+          var labelParts = [];
+          if (currentBook === "intro") labelParts.push("Intro");
+          else if (currentBook === "1") labelParts.push("Book 1");
+          else if (currentBook === "2") labelParts.push("Book 2");
+          if (currentCefr !== "all") labelParts.push(currentCefr);
+          if (currentSection !== "all") {
+            labelParts.push(currentSection === "reviews" ? "Reviews 1–4" : (currentSection === "units-1-6" ? "Units 1–6" : "Units 7–12"));
+          }
+          var prefix = labelParts.length ? labelParts.join(" · ") + " · " : "";
+          summaryEl.textContent = prefix + "Showing " + visibleCards + " locked " + (visibleCards === 1 ? "card" : "cards") + " · Coming Soon";
+        }
+
+        if (emptyEl) {
+          var isEmpty = visibleCards === 0;
+          emptyEl.classList.toggle("is-visible", isEmpty);
+          if (isEmpty && emptyTitleEl) {
+            emptyTitleEl.textContent = currentCefr !== "all"
+              ? ("No " + currentCefr + " cards in this selection")
+              : "No cards match this filter";
+          }
+        }
+      }
+
+      bookBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          currentBook = b.getAttribute("data-book") || "all";
+          applyFilters();
+        });
+      });
+
+      cefrBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          currentCefr = b.getAttribute("data-cefr") || "all";
+          applyFilters();
+        });
+      });
+
+      sectionBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          currentSection = b.getAttribute("data-section") || "all";
+          applyFilters();
+        });
+      });
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", function () {
+          currentBook = "all";
+          currentCefr = "all";
+          currentSection = "all";
+          applyFilters();
+        });
+      }
+
+      applyFilters();
+    })();
+  </script>
+  <script src="../../theme.js"></script>
+  <script src="/learningarcade/vendor/supabase.min.js"></script>
+  <script src="../../auth-system/auth.js"></script>
+  <script src="../../la-stars.js"></script>
+  <script src="../../../swipe-nav.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>
