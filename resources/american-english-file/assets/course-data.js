@@ -709,7 +709,8 @@ COURSE_DATA["american-english-file"].levels.starter.units[10].name = "Hotels & t
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.name = "A room with a view";
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.b.name = "Where were you?";
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.b.games = [
-  { title: "At, in or on?", url: "at-in-on/", label: "Vocabulary" }
+  { title: "At, in or on?", url: "at-in-on/", label: "Vocabulary" },
+  { title: "Was or were?", url: "was-were-positive/", label: "Grammar" }
 ];
 
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.games = [
