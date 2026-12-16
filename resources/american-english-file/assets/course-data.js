@@ -710,7 +710,8 @@ COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.name = "
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.b.name = "Where were you?";
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.b.games = [
   { title: "At, in or on?", url: "at-in-on/", label: "Vocabulary" },
-  { title: "Was or were?", url: "was-were-positive/", label: "Grammar" }
+  { title: "Was or were?", url: "was-were-positive/", label: "Grammar" },
+  { title: "Wasn’t or weren’t?", url: "wasnt-werent-negative/", label: "Grammar" }
 ];
 
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.games = [
