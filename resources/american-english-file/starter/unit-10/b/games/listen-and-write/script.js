@@ -55,6 +55,9 @@
     player.playbackRate = rate || 1;
     player.currentTime = 0;
     var p = player.play();
+    var b = nodes.listen;
+    player.onplaying = function () { b.classList.add("is-playing"); };
+    player.onended = player.onpause = function () { b.classList.remove("is-playing"); };
     if (p && p.catch) p.catch(function () { setFeedback("Tap 🔊 Listen to hear the sentence.", ""); });
   }
   function stopAudio() { if (player) player.pause(); }
@@ -215,12 +218,12 @@
     app.innerHTML = topBar("1 / " + TOTAL) +
       '<div class="tia-progress" aria-hidden="true"><span id="tia-bar"></span></div>' +
       '<main class="tia-body"><section class="tia-stage" id="tia-stage"><span class="tia-pill is-positive">🎧 Listen and write</span>' +
-      '<div class="lw-audio"><button type="button" class="tia-btn secondary" id="tia-listen">🔊 Listen</button>' +
-      '<button type="button" class="tia-btn secondary" id="tia-slow">🐢 Slow</button></div>' +
-      '<input class="tia-gap" id="tia-input" aria-label="Write the sentence" placeholder="Write here…" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false"></section>' +
-      '<button type="button" class="tia-btn primary" id="tia-check">Check</button>' +
-      '<button type="button" class="tia-btn secondary" id="tia-skip">Skip ⏭</button>' +
-      '<p class="tia-feedback" id="tia-feedback" aria-live="polite">&nbsp;</p></main>';
+      '<div class="lw-audio"><button type="button" class="lw-play" id="tia-listen" aria-label="Listen" title="Listen"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>' +
+      '<button type="button" class="lw-slow" id="tia-slow">🐢 Slow</button></div>' +
+      '<input class="tia-gap" id="tia-input" aria-label="Write the sentence" placeholder="Write what you hear…" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false">' +
+      '<p class="tia-feedback" id="tia-feedback" aria-live="polite">&nbsp;</p></section>' +
+      '<div class="lw-actions"><button type="button" class="lw-icon lw-skip" id="tia-skip" aria-label="Skip" title="Skip"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7V5zM19 5v14"/></svg></button>' +
+      '<button type="button" class="lw-icon lw-check" id="tia-check" aria-label="Check" title="Check"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button></div></main>';
     nodes = {};
     ["count", "bar", "stage", "listen", "slow", "input", "check", "skip", "feedback"].forEach(function (k) {
       nodes[k] = document.getElementById("tia-" + k);
