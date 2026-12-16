@@ -6,15 +6,15 @@
   var GAME_ID = "starter-10b-listen-and-complete";
   var GAME_NAME = "Listen and complete";
   var BACK = "../";
-  var GROUPS = [
-    { n: 2, lines: ["Were you at [home]?"] },
-    { n: 3, lines: ["I was [alone]."] },
-    { n: 4, lines: ["I [wasn’t] with my [friends]."] },
-    { n: 5, lines: ["Were your [children] at [school]?"] },
-    { n: 6, lines: ["My [wife] was at [work]."] }
-  ];
+  var GROUPS = [{ lines: [
+    "2. Were you at [home]?",
+    "3. I was [alone].",
+    "4. I [wasn’t] with my [friends].",
+    "5. Were your [children] at [school]?",
+    "6. My [wife] was at [work]."
+  ] }];
   var player = new Audio("https://cdn.imgurl.ir/uploads/h46971_.mp3");
-  var TOTAL = 7, ROUNDS = 5, skipped = 0, NEXT_DELAY = 2200, REVEAL_AFTER = 3;
+  var TOTAL = 7, ROUNDS = 1, skipped = 0, NEXT_DELAY = 2200, REVEAL_AFTER = 3;
   var deck = [];
   var app = document.getElementById("game-app");
   if (!app) return;
@@ -55,15 +55,17 @@
   }
   function stopAudio() { player.pause(); }
 
-  function skip() {
-    if (phase !== "play" || locked || animating) return;
+  function skip(row) {
+    if (phase !== "play" || locked) return;
     sfx("click");
-    nodes.inputs.forEach(function (el) {
-      if (el.counted && el.firstRight) firstTry--;
+    Array.prototype.forEach.call(row.querySelectorAll("input"), function (el) {
+      if (el.firstRight) firstTry--;
+      el.skipped = true; el.disabled = true; el.value = ""; el.className = "tia-gap";
+      skipped++;
     });
-    skipped += nodes.inputs.length;
-    locked = true;
-    advance();
+    row.classList.add("is-skipped");
+    row.querySelector("button").disabled = true;
+    if (nodes.inputs.every(function (el) { return el.skipped; })) { locked = true; advance(); }
   }
 
   function startGame() {
@@ -81,7 +83,8 @@
   function submit() {
     if (phase !== "play" || locked || animating) return;
     var bad = null;
-    nodes.inputs.forEach(function (el) {
+    var live = nodes.inputs.filter(function (el) { return !el.skipped; });
+    live.forEach(function (el) {
       var ok = isRight(el.getAttribute("data-a"), el.value);
       el.className = "tia-gap" + (ok ? " is-ok" : "");
       if (!ok && !bad) bad = el;
@@ -89,17 +92,19 @@
     sfx("click");
     // a blank counts if it is right the first time it is checked with an answer in it
     nodes.inputs.forEach(function (el) {
-      if (el.counted || !norm(el.value)) return;
+      if (el.skipped || el.counted || !norm(el.value)) return;
       el.counted = true;
       el.firstRight = isRight(el.getAttribute("data-a"), el.value);
       if (el.firstRight) firstTry++;
     });
+    var done = live.filter(function (el) { return el.className.indexOf("is-ok") > -1; }).length;
+    nodes.count.textContent = done + " / " + TOTAL;
+    nodes.bar.style.width = Math.round((done / TOTAL) * 100) + "%";
     if (!bad) {
       locked = true;
       nodes.inputs.forEach(function (el) { el.readOnly = true; });
-      nodes.check.disabled = nodes.skip.disabled = true;
-      nodes.bar.style.width = Math.round(((index + 1) / ROUNDS) * 100) + "%";
-      sfx("correct");
+      nodes.check.disabled = true;
+            sfx("correct");
       setFeedback("Correct! ✓", "ok");
       later(advance, NEXT_DELAY);
       return;
@@ -215,22 +220,20 @@
   }
 
   function buildPlay() {
-    app.innerHTML = topBar("1 / " + ROUNDS) +
+    app.innerHTML = topBar("0 / " + TOTAL) +
       '<div class="tia-progress" aria-hidden="true"><span id="tia-bar"></span></div>' +
-      '<main class="tia-body"><section class="tia-stage" id="tia-stage"><span class="tia-pill" id="tia-pill"></span>' +
+      '<main class="tia-body"><section class="tia-stage" id="tia-stage">' +
       '<div class="lc-audio"><button type="button" class="lc-btn" id="tia-back">↺ 5s</button>' +
       '<button type="button" class="lc-btn lc-play" id="tia-play">▶ Play</button>' +
       '<button type="button" class="lc-btn" id="tia-slow" aria-pressed="false">🐢 Slow</button></div>' +
       '<div class="tia-sentence" id="tia-prompt"></div></section>' +
-      '<div class="lw-actions"><button type="button" class="lw-icon lw-skip" id="tia-skip" aria-label="Skip" title="Skip"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7V5zM19 5v14"/></svg></button>' +
-      '<button type="button" class="lw-icon lw-check" id="tia-check" aria-label="Check" title="Check"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button></div>' +
+      '<div class="lw-actions"><button type="button" class="lw-icon lw-check" id="tia-check" aria-label="Check" title="Check"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button></div>' +
       '<p class="tia-feedback" id="tia-feedback" aria-live="polite">&nbsp;</p></main>';
     nodes = {};
-    ["count", "bar", "stage", "pill", "prompt", "back", "play", "slow", "check", "skip", "feedback"].forEach(function (k) {
+    ["count", "bar", "stage", "prompt", "back", "play", "slow", "check", "feedback"].forEach(function (k) {
       nodes[k] = document.getElementById("tia-" + k);
     });
     nodes.check.onclick = submit;
-    nodes.skip.onclick = skip;
     // one recording for every sentence, so the position is kept between screens
     function label() { nodes.play.textContent = player.paused ? "▶ Play" : "⏸ Pause"; }
     function slow() {
@@ -259,15 +262,11 @@
   function showSentence(animate) {
     var s = deck[index];
     locked = false; wrongCount = 0;
-    nodes.count.textContent = (index + 1) + " / " + ROUNDS;
-    nodes.bar.style.width = Math.round((index / ROUNDS) * 100) + "%";
-    nodes.pill.className = "tia-pill is-positive";
-    nodes.pill.textContent = "🎧  Sentence " + s.n;
     var n = 0;
     nodes.prompt.innerHTML = s.lines.map(function (line) {
-      return "<p>" + esc(line).replace(/^(A|B):/, "<b>$1</b>").replace(/\*([^*]+)\*/, "<u><b>$1</b></u>").replace(/\[([^\]]+)\]/g, function (m, a) {
+      return '<div class="lc-row"><p>' + esc(line).replace(/^(A|B):/, "<b>$1</b>").replace(/\*([^*]+)\*/, "<u><b>$1</b></u>").replace(/\[([^\]]+)\]/g, function (m, a) {
         return '<input class="tia-gap" data-a="' + a + '" aria-label="Verb ' + (++n) + '" size="7" maxlength="10" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">';
-      }) + "</p>";
+      }) + '</p><button type="button" class="lc-skip" aria-label="Skip this sentence" title="Skip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7V5zM19 5v14"/></svg></button></div>';
     }).join("");
     nodes.inputs = Array.prototype.slice.call(nodes.prompt.querySelectorAll("input"));
     nodes.inputs.forEach(function (el, i) {
@@ -279,13 +278,16 @@
       });
       el.addEventListener("input", function () { if (!locked) el.className = "tia-gap"; });
     });
-    nodes.check.disabled = nodes.skip.disabled = false;
+    nodes.check.disabled = false;
+    Array.prototype.forEach.call(nodes.prompt.querySelectorAll(".lc-row"), function (row) {
+      row.querySelector("button").onclick = function () { skip(row); };
+    });
     setFeedback("", "");
     if (animate) {
       nodes.stage.classList.add("is-entering");
       later(function () { nodes.stage.classList.remove("is-entering"); }, 520);
     }
-    nodes.inputs[0].focus({ preventScroll: true });
+    
   }
 
   function renderDone() {
