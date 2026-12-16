@@ -713,7 +713,8 @@ COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.b.games = 
   { title: "Was or were?", url: "was-were-positive/", label: "Grammar" },
   { title: "Wasn’t or weren’t?", url: "wasnt-werent-negative/", label: "Grammar" },
   { title: "Was or were? (questions)", url: "was-were-questions/", label: "Grammar" },
-  { title: "Short answers", url: "short-answers/", label: "Grammar" }
+  { title: "Short answers", url: "short-answers/", label: "Grammar" },
+  { title: "Write the verb", url: "write-was-were/", label: "Writing" }
 ];
 
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.games = [
