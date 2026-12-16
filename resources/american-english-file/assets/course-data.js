@@ -720,7 +720,8 @@ COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.b.games = 
   { title: "Rewrite in the past", url: "rewrite-in-past/", label: "Writing" },
   { title: "Questions and answers", url: "questions-and-answers/", label: "Writing" },
   { title: "Conversations 2", url: "conversations-2/", label: "Writing" },
-  { title: "Listen and complete", url: "listen-and-complete/", label: "Listening" }
+  { title: "Listen and complete", url: "listen-and-complete/", label: "Listening" },
+  { title: "Missing words", url: "missing-words/", label: "Vocabulary" }
 ];
 
 COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.games = [
