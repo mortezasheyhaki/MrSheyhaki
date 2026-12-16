@@ -231,6 +231,7 @@ COURSE_DATA["american-english-file"].levels.starter.units[2].lessons.b.games = [
   { title: "Question Words", url: "question-words/", label: "Grammar" },
   { title: "Student Card", url: "student-card/", label: "Vocabulary" },
   { title: "Word Order Questions", url: "word-order-questions/", label: "Grammar" },
+  { title: "Choose the question word", url: "question-word-chips/", label: "Grammar" },
 ];
 
 // Unit 3A – Games (Where are my keys?)
