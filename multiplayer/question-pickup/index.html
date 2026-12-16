@@ -485,6 +485,21 @@
           <span class="mp-topic-cta">Choose topic →</span>
         </div>
       </button>
+
+      <button type="button" class="mp-topic-card" data-topic="was-were" data-category="grammar">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">🕰️</div>
+          <span class="mp-topic-meta">Grammar · 14 questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">Was / Were</h2>
+          <p class="mp-topic-desc">Choose in, at or on, then answer the question about the past.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Choose topic →</span>
+        </div>
+      </button>
     </div>
 
     <div class="mp-empty-state" id="emptyTopics" hidden>
@@ -664,6 +679,11 @@
     var FINISH = 10;
     var MOVE_TEXT = ["Move forward one space.", "Go back one space."];
     var TOPICS = {
+      "was-were": {
+        id: "was-were", title: "Was / Were", category: "Grammar",
+        preps: ["in", "in", "on", "at", "on", "at", "at|in", "in", "in", "on", "at|in", "at", "in", "in"],
+        questions: ["Were you ___ the kitchen at eight o’clock yesterday morning?", "Were you ___ bed yesterday at nine o’clock in the evening?", "Were you ___ a bus at three o’clock yesterday afternoon?", "Were you ___ work or school / college yesterday morning?", "Were you ___ the street at ten o’clock last Friday evening?", "Were you ___ a friend’s house on the weekend?", "Were you ___ a café at ten o’clock yesterday morning?", "Were you ___ class last week?", "Were you ___ your town or city at six o’clock yesterday evening?", "Were you ___ a train at eleven o’clock yesterday morning?", "Were you ___ a shopping mall last Saturday?", "Were you ___ home alone last night?", "Were you ___ bed at nine o’clock yesterday morning?", "Were you ___ a car at four o’clock yesterday afternoon?"]
+      },
       "simple-present-continuous": {
         id: "simple-present-continuous",
         title: "Simple Present and Present Continuous",
@@ -979,6 +999,34 @@
       track.appendChild(log);
     }
 
+    /* preposition step (topics with "preps"): pick in / at / on before answering */
+    var prepDone = null;
+    function prepInfo() {
+      var cur = view && view.current, t = activeTopicMeta();
+      if (!cur || !t.preps) return null;
+      var n = t.questions.indexOf(cur.text);
+      if (n === -1) return null;
+      var key = view.turnId + ":" + cur.id;
+      var solved = !!prepDone && prepDone.key === key;
+      return { key: key, solved: solved, ok: t.preps[n].split("|"),
+               text: solved ? cur.text.replace("___", prepDone.word) : cur.text };
+    }
+    function questionText() {
+      var p = prepInfo();
+      return p ? p.text : view.current.text;
+    }
+    function renderPrepChoice(card, p) {
+      var row = el("div", "qp-actions");
+      ["in", "at", "on"].forEach(function (word) {
+        row.appendChild(btn(word, "soft", function () {
+          if (p.ok.indexOf(word) === -1) { SFX.bad(); toast("Not “" + word + "” here. Try again.", true); return; }
+          prepDone = { key: p.key, word: word };
+          SFX.ok(); renderCard(); renderFooter();
+        }, false, ""));
+      });
+      card.appendChild(row);
+    }
+
     /* card area */
     function renderCard() {
       var area = $("cardArea");
@@ -986,6 +1034,7 @@
       if (view.status === "finished") return;
 
       if (!view.current) {
+        prepDone = null;
         var idle = el("div", "qp-deck");
         ["p1", "p2", "p3"].forEach(function (k) { idle.appendChild(el("div", "pile " + k)); });
         var top = el("div", "pile p3");
@@ -1011,7 +1060,7 @@
       var qNum = view.current.number || (qIdx >= 0 ? qIdx + 1 : 1);
       var card = el("div", "qp-card" + (isMove ? " move" : ""));
       var top2 = el("div", "qp-card-top");
-      top2.appendChild(el("span", "qp-chip", isMove ? "⚡ Movement" : ("💬 Vocabulary · " + activeTopicMeta().title)));
+      top2.appendChild(el("span", "qp-chip", isMove ? "⚡ Movement" : ("💬 " + activeTopicMeta().category + " · " + activeTopicMeta().title)));
       top2.appendChild(el("span", "qp-num", isMove ? "→" : String(qNum)));
       card.appendChild(top2);
 
@@ -1019,7 +1068,7 @@
         card.appendChild(el("div", "qp-move-art", view.current.text.indexOf("forward") !== -1 ? "🚀" : "🐢"));
         card.appendChild(el("p", "qp-question", view.current.text));
       } else {
-        card.appendChild(el("p", "qp-question", view.current.text));
+        card.appendChild(el("p", "qp-question", questionText()));
       }
 
       var tools = el("div", "qp-card-tools");
@@ -1032,7 +1081,7 @@
       if (!isMove) {
         var listenBtn = el("button", "qp-listen-btn", "🔊 Listen");
         listenBtn.type = "button";
-        listenBtn.addEventListener("click", function () { speakQuestionAloud(view.current.text); });
+        listenBtn.addEventListener("click", function () { speakQuestionAloud(questionText().replace("___", "blank")); });
         tools.appendChild(listenBtn);
       }
       card.appendChild(tools);
@@ -1044,7 +1093,9 @@
       area.appendChild(card);
 
       if (!isMove && (mode === "offline" || owner === view.me)) {
-        renderAnswerBox(card);
+        var p = prepInfo();
+        if (p && !p.solved) renderPrepChoice(card, p);
+        else renderAnswerBox(card);
       }
     }
 
@@ -1067,7 +1118,8 @@
         f.appendChild(w);
         return;
       }
-      var canAnswer = mode === "offline" || (pendingAi && pendingAi.accepted);
+      var prep = prepInfo();
+      var canAnswer = (!prep || prep.solved) && (mode === "offline" || (pendingAi && pendingAi.accepted));
       var row = el("div", "qp-actions");
       row.appendChild(btn("Answered", "ok", onAnswered, !canAnswer, "✓"));
       row.appendChild(btn("Pass", "ghost", function () { onResolve("pass"); }, false, "⤳"));
@@ -1133,6 +1185,7 @@
       mode = "offline";
       pendingAi = null;
       answerText = "";
+      prepDone = null;
       off = { topic: selectedTopic, names: names, pos: names.map(function () { return 0; }), seen: names.map(function () { return []; }),
               turn: 0, round: 1, current: null, status: "playing", winner: null, log: [], message: "Draw a card to begin." };
       lastPos = {};
@@ -1317,7 +1370,7 @@
       fetch(SERVER_URL + "/api/question-pickup/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q.text, answer: answer, topic: activeTopicId() })
+        body: JSON.stringify({ question: questionText(), answer: answer, topic: activeTopicId() })
       }).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
         .then(function (res) {
           checking = false;
@@ -1411,7 +1464,7 @@
       selectedTopic = normalizeTopic(topicId);
       var t = TOPICS[selectedTopic];
       if ($("modeTopicTitle")) $("modeTopicTitle").textContent = t.title;
-      if ($("modeTopicSub")) $("modeTopicSub").textContent = "Vocabulary · " + t.questions.length + " questions · Choose Online or Offline";
+      if ($("modeTopicSub")) $("modeTopicSub").textContent = t.category + " · " + t.questions.length + " questions · Choose Online or Offline";
       syncTopicPills();
       show("screenMode");
     }

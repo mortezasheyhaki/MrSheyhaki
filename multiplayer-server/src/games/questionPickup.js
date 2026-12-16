@@ -17,6 +17,27 @@ export const QP_FINISH_STEPS = 10;
 export const QP_DEFAULT_TOPIC = "simple-present-continuous";
 
 export const QP_TOPICS = {
+  "was-were": {
+    id: "was-were",
+    title: "Was / Were",
+    category: "Grammar",
+    questions: [
+      { id: 301, text: "Were you ___ the kitchen at eight o’clock yesterday morning?" },
+      { id: 302, text: "Were you ___ bed yesterday at nine o’clock in the evening?" },
+      { id: 303, text: "Were you ___ a bus at three o’clock yesterday afternoon?" },
+      { id: 304, text: "Were you ___ work or school / college yesterday morning?" },
+      { id: 305, text: "Were you ___ the street at ten o’clock last Friday evening?" },
+      { id: 306, text: "Were you ___ a friend’s house on the weekend?" },
+      { id: 307, text: "Were you ___ a café at ten o’clock yesterday morning?" },
+      { id: 308, text: "Were you ___ class last week?" },
+      { id: 309, text: "Were you ___ your town or city at six o’clock yesterday evening?" },
+      { id: 310, text: "Were you ___ a train at eleven o’clock yesterday morning?" },
+      { id: 311, text: "Were you ___ a shopping mall last Saturday?" },
+      { id: 312, text: "Were you ___ home alone last night?" },
+      { id: 313, text: "Were you ___ bed at nine o’clock yesterday morning?" },
+      { id: 314, text: "Were you ___ a car at four o’clock yesterday afternoon?" }
+    ]
+  },
   "simple-present-continuous": {
     id: "simple-present-continuous",
     title: "Simple Present and Present Continuous",

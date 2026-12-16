@@ -38,7 +38,13 @@ async function generate(ai, request) {
 function buildPrompt(question, answer, topic) {
   const topicKey = String(topic || "").toLowerCase();
   let topicGuide;
-  if (topicKey === "simple-present") {
+  if (topicKey === "was-were") {
+    topicGuide = [
+      "Topic: past of 'be' (was / were) with places and times.",
+      "Accept answers like 'Yes, I was.' or 'No, I wasn't. I was at home.'; extra information is welcome but optional.",
+      "Check was / were / wasn't / weren't and the prepositions in, at, on."
+    ].join("\n");
+  } else if (topicKey === "simple-present") {
     topicGuide = [
       "Topic: Simple Present Vocabulary ('Do you...?' everyday verb phrases such as live, like, drink, eat, listen to, speak, have, watch, study, read, work, need, want, go).",
       "Accept natural Simple Present responses such as 'Yes, I do. I live in an apartment.', 'No, I don't like fish.', 'Yes, I drink coffee every morning.', or concise natural short answers like 'Yes, I do.' / 'No, I don't.'",
