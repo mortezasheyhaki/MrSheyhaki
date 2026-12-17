@@ -511,6 +511,11 @@ COURSE_DATA["teen2teen"].levels["2"].units[1].games = [
   { title: "Speak the Sentences", url: "games/voice-sentences/", label: "Grammar" },
 ];
 
+// T2T2 Unit 5 – Quantities games
+COURSE_DATA["teen2teen"].levels["2"].units[5].games = [
+  { title: "Quantity Match", url: "games/quantity-match/", label: "Vocabulary" }
+];
+
 // T2T2 Unit 2 – Daily activities games
 COURSE_DATA["teen2teen"].levels["2"].units[2].games = [
   { title: "Daily Activities Flashcards", url: "games/daily-activities-flashcards/", label: "Vocabulary" },
