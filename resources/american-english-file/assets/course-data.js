@@ -736,6 +736,7 @@ COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.games = 
   { title: "Mixed grammar", url: "mixed-grammar/", label: "Grammar" },
   { title: "Type a / an / some / any", url: "type-a-an-some-any/", label: "Grammar" },
   { title: "Write Negative Sentences", url: "write-negative-sentences/", label: "Grammar" },
+  { title: "Write Hotel Room Sentences", url: "write-hotel-room/", label: "Writing" },
   { title: "Reading: The Cave Hostel", url: "reading-cave-hostel/", label: "Reading" },
   { title: "Writing: Dream Hotel Room", url: "writing-dream-hotel-room/", label: "Writing" },
   { title: "Writing: Hotel Review", url: "writing-hotel-review/", label: "Writing" }
