@@ -26,7 +26,15 @@
     { stem: "pasta is there?",               answer: "How much", cue: "There is one box of pasta.",            full: "How much pasta is there?" },
     { stem: "rice is there?",                answer: "How much", cue: "There is one bag of rice.",             full: "How much rice is there?" },
     { stem: "sandwiches are there?",         answer: "How many", cue: "There are two sandwiches on the plate.", full: "How many sandwiches are there?" },
-    { stem: "apples are there?",             answer: "How many", cue: "There are four apples in the bowl.",    full: "How many apples are there?" }
+    { stem: "apples are there?",             answer: "How many", cue: "There are four apples in the bowl.",    full: "How many apples are there?" },
+    { stem: "cheese is there in the fridge?", answer: "How much", cue: "There is a big piece of cheese in the fridge.", full: "How much cheese is there in the fridge?" },
+    { stem: "movie theaters are there in your town?", answer: "How many", cue: "There are three movie theaters in my town.", full: "How many movie theaters are there in your town?" },
+    { stem: "sandwiches are there in the bag?", answer: "How many", cue: "There are two sandwiches in the bag.", full: "How many sandwiches are there in the bag?" },
+    { stem: "milk is there?", answer: "How much", cue: "There is one carton of milk.", full: "How much milk is there?" },
+    { stem: "chairs are there in the kitchen?", answer: "How many", cue: "There are four chairs in the kitchen.", full: "How many chairs are there in the kitchen?" },
+    { stem: "coffee should we buy?", answer: "How much", cue: "We should buy two bags of coffee.", full: "How much coffee should we buy?" },
+    { stem: "pasta is there in the cupboard?", answer: "How much", cue: "There are two boxes of pasta in the cupboard.", full: "How much pasta is there in the cupboard?" },
+    { stem: "students are in your class?", answer: "How many", cue: "There are twenty students in my class.", full: "How many students are in your class?" }
   ];
   var CHOICES = ["How much", "How many"];
 

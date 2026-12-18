@@ -519,6 +519,7 @@ COURSE_DATA["teen2teen"].levels["2"].units[5].games = [
   { title: "Plural word", url: "games/plural-word/", label: "Vocabulary" },
   { title: "How much or how many?", url: "games/how-much-many/", label: "Grammar" },
   { title: "Is there or are there?", url: "games/is-there-are-there/", label: "Grammar" },
+  { title: "Conversation with be", url: "games/be-conversation/", label: "Grammar" },
   { title: "Count or non-count?", url: "games/count-swipe/", label: "Grammar" },
   { title: "Positive verbs", url: "games/verb-positive/", label: "Grammar" },
   { title: "Negative verbs", url: "games/verb-negative/", label: "Grammar" }
