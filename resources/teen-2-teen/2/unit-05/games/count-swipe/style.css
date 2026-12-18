@@ -15,7 +15,20 @@
 
 /* deck + card */
 .sw-deck{position:relative;flex:1 1 auto;min-height:0;width:min(86vw,350px);max-height:430px;margin-bottom:16px}
-.sw-card{position:absolute;inset:0;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.2dvh,20px);background:linear-gradient(180deg,var(--u4-card,#fff),var(--u4-card-2,#f8fafc));border:1px solid var(--u4-line,#e2e8f0);box-shadow:0 7px 0 rgba(15,23,42,.08),0 26px 44px rgba(15,23,42,.16);text-align:center}
+.sw-card {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--u5-card-radius, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2.2dvh, 20px);
+  background: linear-gradient(180deg, var(--u4-card, #fff), var(--u4-card-2, #f8fafc));
+  border: 1px solid var(--u4-line, #e2e8f0);
+  box-shadow: var(--u5-card-shadow, 0 6px 0 rgba(15, 23, 42, 0.06), 0 18px 36px rgba(15, 23, 42, 0.09));
+  text-align: center;
+}
 .sw-card.is-next{transform:scale(.92) translateY(18px);opacity:.75;box-shadow:0 10px 24px rgba(15,23,42,.1)}
 .sw-card.is-top{cursor:grab;will-change:transform}
 .sw-card.is-top:active{cursor:grabbing}
@@ -30,9 +43,10 @@
 .sw-wrap.is-played .sw-edge{display:none}
 @keyframes sw-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(var(--n,-6px))}}
 .sw-edge.is-r{--n:6px}
-.sw-stamp{position:absolute;top:18px;padding:5px 14px;border-radius:12px;border:3px solid;font:800 15px "Plus Jakarta Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:0;background:rgba(255,255,255,.85)}
+.sw-stamp{position:absolute;top:18px;padding:5px 14px;border-radius:12px;border:3px solid;font:800 15px "Plus Jakarta Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:0;background:var(--u4-card,#fff)}
 .sw-stamp.is-l{left:16px;color:#0284c7;transform:rotate(-10deg)}
-.sw-stamp.is-r{right:16px;color:#ea580c;transform:rotate(10deg)}
+.sw-stamp.is-r{right:16px;color:var(--u5-accent-ink,#c2410c);transform:rotate(10deg)}
+html[data-theme="dark"] .sw-stamp.is-l{color:#7dd3fc}
 @keyframes sw-shake{0%,100%{translate:0}25%{translate:-10px}75%{translate:10px}}
 
 /* chunky 3D answer buttons (also light up while dragging) */
@@ -55,8 +69,8 @@
 .sw-zone.is-r{background:rgba(249,115,22,.15);color:#c2410c;border-color:rgba(249,115,22,.45)}
 html[data-theme="dark"] .sw-zone.is-l{color:#7dd3fc}
 html[data-theme="dark"] .sw-zone.is-r{color:#fdba74}
-.sw-intro{width:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:clamp(16px,3dvh,28px);border-radius:24px;background:var(--u4-card,#fff);border:1px solid var(--u4-line,#e5e7eb);box-shadow:0 16px 40px rgba(15,23,42,.1);text-align:center}
-.sw-intro p{margin:0;font-weight:700;color:var(--u4-muted,#475569)}
+.sw-intro{width:100%;max-width:600px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.4dvh,20px);padding:clamp(20px,3.6dvh,34px) clamp(16px,3.4vw,28px);border-radius:var(--u5-card-radius,24px);background:var(--u4-card,#fff);border:1px solid var(--u4-line,#e5e7eb);box-shadow:var(--u5-card-shadow);text-align:center}
+.sw-intro p{margin:0;font-weight:600;color:var(--u4-muted,#475569)}
 @media (max-height:620px){.sw-lab small{display:none}.sw-edge{display:none}}
 @media (prefers-reduced-motion:reduce){.sw-card.is-shake,.sw-cheer.is-on,.sw-edge{animation:none}}
 .sw-lab b,.sw-lab small{white-space:nowrap}@media (max-width:420px){.sw-btn{padding:8px 10px;gap:8px}.sw-lab b{font-size:15px}}
