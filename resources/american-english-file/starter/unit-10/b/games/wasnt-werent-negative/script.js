@@ -21,7 +21,10 @@
     { pre: "The manager", rest: "in a hotel yesterday.",                  ans: "wasn’t",  hint: "one person (the manager) → wasn’t" },
     { pre: "They",        rest: "on a train last night.",                 ans: "weren’t", hint: "they → weren’t" },
     { pre: "My friend",   rest: "at a restaurant at 7:00 p.m.",           ans: "wasn’t",  hint: "one person (my friend) → wasn’t" },
-    { pre: "The dog",     rest: "in the park yesterday evening.",         ans: "wasn’t",  hint: "one animal (the dog) → wasn’t" }
+    { pre: "The dog",     rest: "in the park yesterday evening.",         ans: "wasn’t",  hint: "one animal (the dog) → wasn’t" },
+    { pre: "There", rest: "a TV in the room.", ans: "wasn’t", hint: "there + one thing (a TV) → wasn’t" },
+    { pre: "There", rest: "any towels in the bathroom.", ans: "weren’t", hint: "there + more than one (towels) → weren’t" },
+    { pre: "There", rest: "a bus to the airport.", ans: "wasn’t", hint: "there + one thing (a bus) → wasn’t" }
   ];
   var TOTAL = ITEMS.length;
 

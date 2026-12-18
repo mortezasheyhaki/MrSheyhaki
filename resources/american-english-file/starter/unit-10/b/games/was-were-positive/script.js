@@ -21,7 +21,10 @@
     { pre: "My parents",  rest: "at a meeting at 7:00 p.m.",          ans: "were", hint: "more than one person (my parents) → were" },
     { pre: "You",         rest: "in New York yesterday.",             ans: "were", hint: "you → were" },
     { pre: "The students", rest: "at college yesterday afternoon.",   ans: "were", hint: "more than one (the students) → were" },
-    { pre: "He",          rest: "on a plane at 7:00 p.m.",            ans: "was",  hint: "he → was" }
+    { pre: "He",          rest: "on a plane at 7:00 p.m.",            ans: "was",  hint: "he → was" },
+    { pre: "There", rest: "a big pool at the hotel.", ans: "was", hint: "there + one thing (a pool) → was" },
+    { pre: "There", rest: "two beds in the room.", ans: "were", hint: "there + more than one (two beds) → were" },
+    { pre: "There", rest: "a lot of people on the beach.", ans: "were", hint: "there + more than one (a lot of people) → were" }
   ];
   var TOTAL = ITEMS.length;
 

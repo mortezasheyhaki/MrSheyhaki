@@ -13,23 +13,32 @@
       "My brother [was] at work yesterday evening.",
       "We [were] in the park yesterday at 7:00 p.m.",
       "They [were] at a restaurant last night.",
-      "The students [were] at college yesterday afternoon."] },
+      "The students [were] at college yesterday afternoon.",
+      "There [was] a big park near my house.",
+      "There [were] three chairs in the kitchen.",
+      "There [were] a lot of children in the pool."] },
     { kind: "negative", label: "−  Negative", items: [
       "I [wasn’t] at school yesterday at 7:00 p.m.",
       "He [wasn’t] in bed at 7:00 p.m.",
       "My sister [wasn’t] at a museum last night.",
       "The children [weren’t] in my car at 7:00 p.m.",
       "We [weren’t] on a boat yesterday evening.",
-      "You [weren’t] in a shopping mall at 7:00 p.m."] },
+      "You [weren’t] in a shopping mall at 7:00 p.m.",
+      "There [wasn’t] a pool at the hostel.",
+      "There [weren’t] any students in the classroom.",
+      "There [wasn’t] any milk in the fridge."] },
     { kind: "positive", label: "?  Question and answer", items: [
       "[Were] you at school yesterday at 7:00 p.m.?|– Yes, I [was].",
       "[Was] he in bed at 7:00 p.m.?|– No, he [wasn’t].",
       "[Was] your sister at a museum last night?|– Yes, she [was].",
       "[Were] the children in my car at 7:00 p.m.?|– No, they [weren’t].",
       "[Were] you and your friends on a boat yesterday evening?|– Yes, we [were].",
-      "[Were] your parents on a train last night?|– No, they [weren’t]."] }
+      "[Were] your parents on a train last night?|– No, they [weren’t].",
+      "[Was] there a TV in the room?|– Yes, there [was].",
+      "[Were] there any taxis at the station?|– No, there [weren’t].",
+      "[Were] there a lot of people at the beach?|– Yes, there [were]."] }
   ];
-  var TOTAL = 18, NEXT_DELAY = 1200, REVEAL_AFTER = 3;
+  var TOTAL = 27, NEXT_DELAY = 1200, REVEAL_AFTER = 3;
   var deck = [];
   var app = document.getElementById("game-app");
   if (!app) return;
