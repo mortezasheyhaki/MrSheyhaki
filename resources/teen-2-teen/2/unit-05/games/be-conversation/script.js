@@ -46,7 +46,17 @@
     stage.appendChild(el("div", { class: "bc-wrap" }, [chat, ask, el("div", { class: "bc-tray" }, chips)]));
     U4.setShortcuts([{ key: "1–4", label: "Choose" }]);
     U4.startTimer(); activate();
+    fit(); setTimeout(fit, 400);
   }
+
+  // shrink the text until the whole conversation fits (no scrolling)
+  function fit() {
+    var w = chat && chat.parentNode; if (!w || !document.body.contains(w)) return;
+    var f = Math.min(innerHeight * 0.027, innerWidth * 0.042, 22);
+    w.style.setProperty("--f", f + "px");
+    while (chat.scrollHeight > chat.clientHeight + 1 && f > 10.5) { f -= 0.5; w.style.setProperty("--f", f + "px"); }
+  }
+  window.addEventListener("resize", fit);
 
   function sentenceStart(b) { return b.answer.charAt(0) !== b.answer.charAt(0).toLowerCase(); }
   function activate() {
@@ -58,7 +68,7 @@
     chips.forEach(function (c) { c.className = "bc-chip"; });
     tries = 0; locked = false;
     chips.forEach(function (c) { c.textContent = sentenceStart(b) ? c.textContent.charAt(0).toUpperCase() + c.textContent.slice(1) : c.textContent.toLowerCase(); });
-    b.el.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (chat.scrollHeight > chat.clientHeight + 2) b.el.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
   function pick(form, btn) {
