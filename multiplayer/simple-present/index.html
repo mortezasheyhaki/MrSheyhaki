@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Simple Present · Multiplayer Grammar Arena</title>
+  <meta name="description" content="Play Simple Present offline or online with up to 10 players. Complete 30 positive, negative, and question sentences with live rankings after every part." />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mrsheyhaki-theme");
+        if (t !== "dark" && t !== "light") {
+          t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/simple-present/style.css" />
+</head>
+<body class="sp-body">
+  <canvas id="spConfetti" class="sp-confetti" aria-hidden="true"></canvas>
+
+  <div class="sp-app">
+    <!-- Topbar (3 zones, single line) -->
+    <header class="sp-topbar">
+      <div class="sp-top-left">
+        <a href="/multiplayer/grammar/" class="sp-back" aria-label="Back to Grammar Games">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span>Grammar</span>
+        </a>
+        <div class="sp-brand">Simple Present</div>
+      </div>
+
+      <div class="sp-top-center">
+        <span id="spConnDot" class="sp-conn-dot hidden" aria-hidden="true"></span>
+        <span id="spTopStatus">A1–A2 · 1–10 Players</span>
+      </div>
+
+      <div class="sp-top-right">
+        <button type="button" id="spMuteBtn" class="sp-icon-btn is-active" aria-label="Mute sound and music" aria-pressed="false" title="Mute / Unmute (M)">
+          <span class="sp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="btn-lbl">Sound</span>
+        </button>
+        <button type="button" id="spThemeBtn" class="sp-icon-btn" aria-label="Toggle theme" aria-pressed="false"></button>
+      </div>
+    </header>
+
+    <!-- Main viewport stage (strictly no scroll) -->
+    <main class="sp-main">
+
+      <!-- 1. Mode Select -->
+      <section id="screenMode" class="sp-screen">
+        <div class="sp-mode-wrap">
+          <div class="sp-mode-hero">
+            <p class="sp-eyebrow">Grammar Arena · 5 Parts</p>
+            <h1 class="sp-title">Simple Present</h1>
+            <p class="sp-subtitle">Mix and match 5 parts — verb chips, Q&amp;A short answers, write-the-verb blanks, and 20 shuffled spelling verbs from a 40-verb pool. Live rankings after every part.</p>
+          </div>
+
+          <div class="sp-mode-grid">
+            <button type="button" id="pickOfflineBtn" class="sp-mode-card">
+              <div class="sp-mode-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+              </div>
+              <h2>Offline Mode</h2>
+              <p>Play solo or local Pass &amp; Play on one device with up to 10 players. Instant start, no sign-in needed.</p>
+              <span class="sp-mode-foot">Play Offline →</span>
+            </button>
+
+            <button type="button" id="pickOnlineBtn" class="sp-mode-card is-online">
+              <div class="sp-mode-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+              </div>
+              <h2>Online Mode</h2>
+              <p>Create a live room or join with a code. Race up to 10 players simultaneously with synced timers and standings.</p>
+              <span class="sp-mode-foot">Play Online →</span>
+            </button>
+          </div>
+
+          <div class="sp-parts-strip" aria-label="Five parts in this game">
+            <div class="sp-part-preview">
+              <strong>Part 1 · 10</strong>
+              <span>Positive</span>
+            </div>
+            <div class="sp-part-preview">
+              <strong>Part 2 · 10</strong>
+              <span>Negative</span>
+            </div>
+            <div class="sp-part-preview">
+              <strong>Part 3 · 10</strong>
+              <span>Questions + Ans.</span>
+            </div>
+            <div class="sp-part-preview">
+              <strong>Part 4 · 12</strong>
+              <span>Write the Verb</span>
+            </div>
+            <div class="sp-part-preview">
+              <strong>Part 5 · 20 / 40</strong>
+              <span>Spelling</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Offline Setup -->
+      <section id="screenOfflineSetup" class="sp-screen hidden">
+        <div class="sp-card sp-setup-card">
+          <div class="sp-card-head">
+            <div>
+              <p class="sp-eyebrow">Offline Mode</p>
+              <h2>Ready to Play</h2>
+            </div>
+            <span id="offBestNote" class="sp-best-note">30 sentences · 3 parts</span>
+          </div>
+
+          <div class="sp-seg" role="tablist" aria-label="Offline play type">
+            <button type="button" id="offModeSolo" class="active">Solo</button>
+            <button type="button" id="offModeParty">Pass &amp; Play (2–10)</button>
+          </div>
+
+          <div>
+            <div class="sp-field-label">
+              <span>Select parts</span>
+              <span id="offPartsMeta">5 parts · 62 items</span>
+            </div>
+            <div id="offPartPicker" class="sp-part-picker"></div>
+          </div>
+
+          <div>
+            <div class="sp-field-label">
+              <span>Time per sentence</span>
+              <span>+10s for typing</span>
+            </div>
+            <div class="sp-seg is-4" id="offTimerSeg">
+              <button type="button" data-sec="10">10s</button>
+              <button type="button" data-sec="15" class="active">15s</button>
+              <button type="button" data-sec="20">20s</button>
+              <button type="button" data-sec="0">No limit</button>
+            </div>
+          </div>
+
+          <div id="offRosterWrap" class="hidden">
+            <div class="sp-field-label">
+              <span>Players</span>
+              <span id="offPlayerCount">2 / 10</span>
+            </div>
+            <div class="sp-input-row" style="margin-bottom:0.55rem;">
+              <input type="text" id="offPlayerInput" class="sp-input" maxlength="18" placeholder="Add player name" />
+              <button type="button" id="offAddPlayerBtn" class="sp-btn sp-btn-sm">Add</button>
+            </div>
+            <div id="offRosterList" class="sp-roster-grid"></div>
+          </div>
+
+          <div class="sp-setup-actions">
+            <button type="button" id="offBackBtn" class="sp-btn sp-btn-ghost">← Modes</button>
+            <button type="button" id="offStartBtn" class="sp-btn sp-btn-primary">Start Part 1 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Online Sign-in Gate -->
+      <section id="screenOnlineGate" class="sp-screen hidden">
+        <div class="sp-card sp-narrow-card">
+          <p class="sp-eyebrow">Online Mode</p>
+          <h2>Sign in to play online</h2>
+          <p>Online rooms use your player account so up to 10 people can race live with saved identities. You can also jump into Offline Mode anytime.</p>
+          <a id="spLoginLink" href="/learningarcade/auth-system/login.html" class="sp-btn sp-btn-primary" style="width:100%;">Sign in / Create account</a>
+          <button type="button" id="spGateOfflineBtn" class="sp-btn" style="width:100%;">Play Offline Instead</button>
+          <button type="button" id="spGateBackBtn" class="sp-btn sp-btn-ghost sp-btn-sm">← Back</button>
+        </div>
+      </section>
+
+      <!-- 4. Online Home (Create / Join) -->
+      <section id="screenOnlineHome" class="sp-screen hidden">
+        <div class="sp-card sp-narrow-card">
+          <p class="sp-eyebrow">Online Mode · Up to 10 Players</p>
+          <h2>Create or Join a Room</h2>
+          <p>Share the room code or invite link so everyone joins the same live grammar match.</p>
+          <button type="button" id="spCreateRoomBtn" class="sp-btn sp-btn-primary" style="width:100%;">Create Live Room</button>
+          <div class="sp-divider">or join with code</div>
+          <div class="sp-input-row" style="width:100%;">
+            <input type="text" id="spJoinCodeInput" class="sp-input code-input" maxlength="8" placeholder="ABC123" autocomplete="off" />
+            <button type="button" id="spJoinRoomBtn" class="sp-btn">Join</button>
+          </div>
+          <button type="button" id="spOnlineHomeBackBtn" class="sp-btn sp-btn-ghost sp-btn-sm">← Modes</button>
+        </div>
+      </section>
+
+      <!-- 5. Online Lobby (10 players) -->
+      <section id="screenLobby" class="sp-screen hidden">
+        <div class="sp-card sp-lobby-card">
+          <div class="sp-room-head">
+            <div class="sp-room-code-block">
+              <span class="sp-eyebrow" style="margin:0;">Room</span>
+              <span id="spRoomCode" class="sp-room-code">------</span>
+            </div>
+            <div class="sp-room-btns">
+              <button type="button" id="spCopyCodeBtn" class="sp-btn sp-btn-sm">Copy</button>
+              <button type="button" id="spCopyLinkBtn" class="sp-btn sp-btn-sm">Invite link</button>
+              <span id="spLobbyCount" class="sp-best-note" style="margin-left:0.25rem;">1 / 10</span>
+            </div>
+          </div>
+
+          <div id="spLobbyGrid" class="sp-lobby-grid"></div>
+
+          <div>
+            <div class="sp-field-label">
+              <span>Selected parts</span>
+              <span id="spLobbyPartsMeta">5 parts · 62 items</span>
+            </div>
+            <div id="spLobbyPartPicker" class="sp-part-picker"></div>
+          </div>
+
+          <div class="sp-lobby-footer">
+            <div class="sp-lobby-settings">
+              <span class="sp-eyebrow" style="margin:0;">Timer</span>
+              <div class="sp-seg is-4" id="spLobbyTimerSeg">
+                <button type="button" data-sec="10">10s</button>
+                <button type="button" data-sec="15" class="active">15s</button>
+                <button type="button" data-sec="20">20s</button>
+                <button type="button" data-sec="30">30s</button>
+              </div>
+            </div>
+            <div class="sp-lobby-actions">
+              <button type="button" id="spLeaveLobbyBtn" class="sp-btn sp-btn-ghost sp-btn-sm">Leave</button>
+              <button type="button" id="spReadyBtn" class="sp-btn sp-btn-primary">Ready</button>
+              <button type="button" id="spStartBtn" class="sp-btn sp-btn-primary hidden">Start Game →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Part Intro Transition -->
+      <section id="screenPartIntro" class="sp-screen hidden">
+        <div class="sp-card sp-intro-card">
+          <span id="spIntroNum" class="sp-intro-num">Part 1 of 3</span>
+          <h2 id="spIntroTitle" class="sp-intro-title">Positive Sentences</h2>
+          <p id="spIntroDesc" class="sp-intro-desc">Choose the base or third-person verb to complete the sentence.</p>
+          <div class="sp-intro-bar"><span id="spIntroBarFill"></span></div>
+        </div>
+      </section>
+
+      <!-- 7. Active Game Arena -->
+      <section id="screenGame" class="sp-screen hidden">
+        <div id="spArena" class="sp-arena">
+          <div class="sp-play-col">
+            <div class="sp-play-head">
+              <div id="spStageLabel" class="sp-stage-meta">
+                <span class="hi">Part 1</span> · Positive · 1/10
+              </div>
+              <div id="spTimerText" class="sp-timer-readout">15s</div>
+            </div>
+
+            <div class="sp-progress-track" aria-hidden="true">
+              <div id="spTimerFill" class="sp-timer-fill"></div>
+            </div>
+
+            <div id="spQDots" class="sp-q-dots" aria-hidden="true"></div>
+
+            <div id="spSentenceCard" class="sp-sentence-card">
+              <div class="sp-q-helper">
+                <span id="spQHelperLeft">Tap the verb that fits</span>
+                <span id="spStreakFlag" class="sp-streak-flag hidden">2× streak</span>
+              </div>
+
+              <div id="spParentQ" class="sp-parent-q hidden">
+                <span class="sp-parent-q-lbl">Question</span>
+                <p id="spParentQTxt" class="sp-parent-q-txt"></p>
+              </div>
+
+              <p id="spTypeLabel" class="sp-type-prompt hidden"></p>
+
+              <p id="spSentenceText" class="sp-sentence-text"></p>
+
+              <div id="spChips" class="sp-chips"></div>
+
+              <div id="spTypeActions" class="sp-type-actions hidden">
+                <button type="button" id="spTypeSubmitBtn" class="sp-btn sp-btn-primary sp-type-submit">Check Answer →</button>
+              </div>
+
+              <div id="spFeedback" class="sp-feedback-bar info"></div>
+
+              <!-- Pass & Play secret handoff cover -->
+              <div id="spHandoff" class="sp-handoff hidden">
+                <p class="sp-eyebrow">Next Player</p>
+                <h3 id="spHandoffTitle">Pass to Player 2</h3>
+                <p id="spHandoffSub">Choices stay secret until everyone answers.</p>
+                <button type="button" id="spHandoffReadyBtn" class="sp-btn sp-btn-primary">I'm Ready</button>
+              </div>
+            </div>
+
+            <div class="sp-play-bottom">
+              <span id="spTurnNote" class="sp-turn-note">Score: 0 pts</span>
+              <button type="button" id="spNextBtn" class="sp-btn sp-btn-primary sp-btn-sm hidden">Next Sentence →</button>
+            </div>
+          </div>
+
+          <aside id="spStandingsPanel" class="sp-standings-panel" aria-label="Live standings">
+            <div class="sp-standings-head">
+              <span>Live Standings</span>
+              <span id="spStandingsCount">0/0</span>
+            </div>
+            <div id="spLiveList" class="sp-live-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 8. End-of-Part Rankings & Final Podium -->
+      <section id="screenRankings" class="sp-screen hidden">
+        <div class="sp-card sp-rank-card">
+          <div class="sp-rank-head">
+            <p id="spRankEyebrow" class="sp-eyebrow">End of Part 1</p>
+            <h2 id="spRankTitle">Part 1 Rankings</h2>
+            <p id="spRankSub">Great energy — get ready for the next part.</p>
+          </div>
+
+          <div id="spSoloStats" class="sp-solo-stats hidden"></div>
+          <div id="spPodium" class="sp-podium"></div>
+          <div id="spRankRest" class="sp-rank-rest hidden"></div>
+
+          <div id="spRankActions" class="sp-rank-actions"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="spToast" class="sp-toast" role="status" aria-live="polite"></div>
+
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script src="/multiplayer/simple-present/audio.js"></script>
+  <script src="/multiplayer/simple-present/script.js"></script>
+</body>
+</html>

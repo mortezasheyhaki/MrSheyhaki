@@ -82,7 +82,7 @@ export function attachSocket(io) {
     socket.emit("server:hello", {
       ok: true,
       phase: 4,
-      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup", "hangman", "where-is-it"],
+      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup", "hangman", "where-is-it", "simple-present"],
       message: "Authenticated multiplayer server — A or An + Snakes & Ladders + Family Words + Tic-Tac-Toe ready",
       player: {
         id: player.id,
@@ -147,6 +147,7 @@ export function attachSocket(io) {
       if (result.leftCode) {
         socket.leave(roomChannel(result.leftCode));
         clearTttTimer(result.leftCode);
+        if (result.roomClosed) clearSpTimers(result.leftCode);
         if (result.room) emitRoom(io, result.room);
       }
       if (typeof ack === "function") ack(result);
@@ -764,6 +765,93 @@ socket.on("game:start", (payload, ack) => {
       if (typeof ack === "function") ack(result);
     });
 
+    // ── Simple Present (up to 10 players, 3 parts × 10 sentences) ──
+
+    socket.on("sp:settings", (payload, ack) => {
+      const result = roomManager.setSpSettings(player.id, payload || {});
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("sp:start", (payload, ack) => {
+      const result = roomManager.spStart(player.id, payload || {});
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      scheduleSpQuestionEnd(io, result.room.code, result.room.game.timeLimit);
+      console.log(`[game] ${brief} started Simple Present in ${result.room.code}`);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("sp:answer", (payload, ack) => {
+      const answerPayload = Array.isArray(payload?.inputs) ? { inputs: payload.inputs } : { choice: payload?.choice };
+      const result = roomManager.spAnswer(player.id, answerPayload);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      socket.emit("sp:result", {
+        mode: result.mode,
+        variant: result.variant,
+        rule: result.rule,
+        step: result.step,
+        correct: result.correct,
+        points: result.points,
+        streak: result.streak,
+        answer: result.answer,
+        chosen: result.chosen,
+        form: result.form,
+        inputs: result.inputs,
+        blankResults: result.blankResults,
+        answers: result.answers,
+      });
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+      if (result.everyoneAnswered) {
+        clearSpTimers(result.roomCode);
+        const hasFollowUp = result.step === "question" && result.room?.game?.question?.hasFollowUp;
+        const delay = hasFollowUp ? 950 : (result.mode === "type" ? 1850 : 1200);
+        doSpRevealThenAdvance(io, result.roomCode, delay);
+      }
+    });
+
+    socket.on("sp:nextStage", (_payload, ack) => {
+      const result = roomManager.spNextStage(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      clearSpTimers(result.room.code);
+      emitRoom(io, result.room);
+      if (result.state === "playing") {
+        scheduleSpQuestionEnd(io, result.room.code, result.room.game.timeLimit);
+      }
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("sp:rematch", (_payload, ack) => {
+      const result = roomManager.spRematch(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      clearSpTimers(result.room.code);
+      emitRoom(io, result.room);
+      scheduleSpQuestionEnd(io, result.room.code, result.room.game.timeLimit);
+      if (typeof ack === "function") ack(result);
+    });
+
     socket.on("disconnect", (reason) => {
       console.log(`[socket] ${brief} disconnected (${reason})`);
       removeFromQueues(player.id);
@@ -897,4 +985,46 @@ function scheduleTttTurnStart(io, roomCode, ms = 1600) {
     }
   }, ms);
   tttTimers.set(roomCode, t);
+}
+
+// ── Simple Present question timers (in-memory) ────────────────────
+const spTimers = new Map(); // roomCode -> { qEnd, reveal }
+
+function spTimerEntry(code) {
+  if (!spTimers.has(code)) spTimers.set(code, {});
+  return spTimers.get(code);
+}
+
+function clearSpTimers(code) {
+  const entry = spTimers.get(code);
+  if (!entry) return;
+  if (entry.qEnd) clearTimeout(entry.qEnd);
+  if (entry.reveal) clearTimeout(entry.reveal);
+  spTimers.delete(code);
+}
+
+function scheduleSpQuestionEnd(io, roomCode, seconds) {
+  clearSpTimers(roomCode);
+  const entry = spTimerEntry(roomCode);
+  const ms = Math.max(4, Number(seconds) || 15) * 1000 + 250;
+  entry.qEnd = setTimeout(() => {
+    doSpRevealThenAdvance(io, roomCode, 1500);
+  }, ms);
+}
+
+function doSpRevealThenAdvance(io, roomCode, delayMs = 1300) {
+  const rev = roomManager.spReveal(roomCode);
+  if (!rev.ok) return;
+  emitRoom(io, rev.room);
+  const entry = spTimerEntry(roomCode);
+  if (entry.reveal) clearTimeout(entry.reveal);
+  entry.reveal = setTimeout(() => {
+    clearSpTimers(roomCode);
+    const adv = roomManager.spAdvance(roomCode);
+    if (!adv.ok) return;
+    emitRoom(io, adv.room);
+    if (adv.state === "playing") {
+      scheduleSpQuestionEnd(io, roomCode, adv.room.game.timeLimit);
+    }
+  }, delayMs);
 }

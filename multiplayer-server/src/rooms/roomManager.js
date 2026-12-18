@@ -85,6 +85,20 @@ import {
   resolveCard,
   publicQuestionPickupState,
 } from "../games/questionPickup.js";
+import {
+  SP_MAX_PLAYERS,
+  SP_DEFAULT_TIME_LIMIT,
+  SP_ALL_STAGE_IDS,
+  normalizeSpTimeLimit,
+  normalizeSpStageIds,
+  createSimplePresentState,
+  submitSpAnswer,
+  allSpAnswered,
+  enterSpReveal,
+  advanceSpQuestion,
+  startSpNextStage,
+  publicSimplePresentState,
+} from "../games/simplePresent.js";
 
 /** @type {Map<string, object>} */
 const rooms = new Map();
@@ -118,6 +132,7 @@ function publicRoom(room) {
     tttTopics: TTT_TOPIC_LIST,
     familySettings: room.familySettings || { timeLimit: FW_DEFAULT_SECONDS, gameType: "family-words" },
     familyGames: FAMILY_GAME_CHOICES,
+    spSettings: room.spSettings || { timeLimit: SP_DEFAULT_TIME_LIMIT, stageIds: SP_ALL_STAGE_IDS.slice() },
   };
 
   if (isFamilyGame(room.game)) {
@@ -148,6 +163,11 @@ function publicRoom(room) {
 
   if (room.game && room.game.type === "question-pickup") {
     base.game = publicQuestionPickupState(room.game, room.players);
+    return base;
+  }
+
+  if (room.game && room.game.type === "simple-present") {
+    base.game = publicSimplePresentState(room.game, room.players);
     return base;
   }
 
@@ -370,6 +390,7 @@ export const roomManager = {
     else if (gameType === "question-pickup") room.maxPlayers = QP_MAX_PLAYERS;
     else if (gameType === "where-is-it") room.maxPlayers = WII_MAX_PLAYERS;
     else if (gameType === "hangman") room.maxPlayers = HM_MAX_PLAYERS;
+    else if (gameType === "simple-present") room.maxPlayers = SP_MAX_PLAYERS;
     else room.maxPlayers = config.maxPlayersPerRoom;
     return { ok: true, room: publicRoom(room) };
   },
@@ -1004,6 +1025,124 @@ export const roomManager = {
     room.gameType = "word-bridge";
     room.maxPlayers = WB_MAX_PLAYERS;
     room.status = "playing";
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  // ─── Simple Present (up to 10 players, 3 parts × 10 sentences) ──
+
+  setSpSettings(playerId, settings = {}) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can change settings" };
+    if (room.status !== "lobby") return { ok: false, error: "Game already started" };
+    const prev = room.spSettings || { timeLimit: SP_DEFAULT_TIME_LIMIT, stageIds: SP_ALL_STAGE_IDS.slice() };
+    const timeLimit = settings.timeLimit != null ? normalizeSpTimeLimit(settings.timeLimit) : prev.timeLimit;
+    const stageIds = settings.stageIds != null ? normalizeSpStageIds(settings.stageIds) : (prev.stageIds || SP_ALL_STAGE_IDS.slice());
+    room.spSettings = { timeLimit, stageIds };
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  spStart(playerId, settings = {}) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the game" };
+    if (room.status !== "lobby") return { ok: false, error: "Game already started" };
+    if (room.players.length < 1) return { ok: false, error: "Need at least 1 player" };
+    if (room.players.length > SP_MAX_PLAYERS) return { ok: false, error: "Maximum 10 players allowed" };
+
+    const prev = room.spSettings || { timeLimit: SP_DEFAULT_TIME_LIMIT, stageIds: SP_ALL_STAGE_IDS.slice() };
+    const timeLimit = normalizeSpTimeLimit(
+      settings.timeLimit != null ? settings.timeLimit : prev.timeLimit
+    );
+    const stageIds = normalizeSpStageIds(
+      settings.stageIds != null ? settings.stageIds : prev.stageIds
+    );
+    room.spSettings = { timeLimit, stageIds };
+    room.game = createSimplePresentState(room.players.map((p) => p.id), {
+      timeLimit,
+      stageIds,
+      excludeSpellingBases: room.lastSpellingBases || [],
+    });
+    if (Array.isArray(room.game.usedSpellingBases)) {
+      room.lastSpellingBases = room.game.usedSpellingBases;
+    }
+    room.gameType = "simple-present";
+    room.maxPlayers = SP_MAX_PLAYERS;
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  spAnswer(playerId, answerPayload) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "simple-present" || room.status !== "playing") {
+      return { ok: false, error: "No Simple Present game running" };
+    }
+    const res = submitSpAnswer(room.game, playerId, answerPayload);
+    if (!res.ok) return res;
+    const everyoneAnswered = allSpAnswered(room.game, connectedIds(room));
+    return {
+      ok: true,
+      ...res,
+      everyoneAnswered,
+      roomCode: room.code,
+      room: publicRoom(room),
+    };
+  },
+
+  spReveal(roomCode) {
+    const room = rooms.get(normalizeRoomCode(roomCode));
+    if (!room || !room.game || room.game.type !== "simple-present" || room.status !== "playing") {
+      return { ok: false, error: "No Simple Present game running" };
+    }
+    const res = enterSpReveal(room.game);
+    if (!res.ok) return res;
+    return { ok: true, room: publicRoom(room), answer: res.answer };
+  },
+
+  spAdvance(roomCode) {
+    const room = rooms.get(normalizeRoomCode(roomCode));
+    if (!room || !room.game || room.game.type !== "simple-present" || room.status !== "playing") {
+      return { ok: false, error: "No Simple Present game running" };
+    }
+    const res = advanceSpQuestion(room.game);
+    if (!res.ok) return res;
+    if (res.state === "finished") room.status = "ended";
+    return { ok: true, state: res.state, room: publicRoom(room) };
+  },
+
+  spNextStage(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "simple-present") {
+      return { ok: false, error: "No Simple Present game running" };
+    }
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start the next part" };
+    const res = startSpNextStage(room.game);
+    if (!res.ok) return res;
+    if (res.state === "finished") room.status = "ended";
+    return { ok: true, state: res.state, room: publicRoom(room) };
+  },
+
+  spRematch(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can restart" };
+    const prev = room.spSettings || { timeLimit: SP_DEFAULT_TIME_LIMIT, stageIds: SP_ALL_STAGE_IDS.slice() };
+    const timeLimit = normalizeSpTimeLimit(prev.timeLimit);
+    const stageIds = normalizeSpStageIds(prev.stageIds);
+    room.spSettings = { timeLimit, stageIds };
+    room.game = createSimplePresentState(room.players.map((p) => p.id), {
+      timeLimit,
+      stageIds,
+      excludeSpellingBases: room.lastSpellingBases || [],
+    });
+    if (Array.isArray(room.game.usedSpellingBases)) {
+      room.lastSpellingBases = room.game.usedSpellingBases;
+    }
+    room.gameType = "simple-present";
+    room.maxPlayers = SP_MAX_PLAYERS;
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
     return { ok: true, room: publicRoom(room) };
   },
 
