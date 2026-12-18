@@ -5,10 +5,13 @@
   if (!U4) return;
   var GAME = "count-swipe", el = U4.el;
   // c: true = count noun (swipe left), false = non-count noun (swipe right)
+  var IMG = {coffee: "https://cdn.imgurl.ir/uploads/n121_.png", juice: "https://cdn.imgurl.ir/uploads/f32543_.png", milk: "https://cdn.imgurl.ir/uploads/y018642_.png", soda: "https://cdn.imgurl.ir/uploads/n390998_.png", tea: "https://cdn.imgurl.ir/uploads/c994723_.png", water: "https://cdn.imgurl.ir/uploads/j602243_.png", bread: "https://cdn.imgurl.ir/uploads/p89434_.png", cheese: "https://cdn.imgurl.ir/uploads/u464666_.png", chicken: "https://cdn.imgurl.ir/uploads/o467977_.png", fish: "https://cdn.imgurl.ir/uploads/u18008_.png", meat: "https://cdn.imgurl.ir/uploads/l168971_.png", pasta: "https://cdn.imgurl.ir/uploads/w268698_.png", rice: "https://cdn.imgurl.ir/uploads/e501_.png"};
   var ITEMS = [
     ["apple","🍎",1],["banana","🍌",1],["bean","🫘",1],["egg","🥚",1],["sandwich","🥪",1],["orange","🍊",1],["carrot","🥕",1],["potato","🥔",1],
-    ["bread","🍞",0],["cheese","🧀",0],["juice","🧃",0],["meat","🥩",0],["pasta","🍝",0],["rice","🍚",0],["milk","🥛",0],["water","💧",0]
-  ].map(function (a) { return { w: a[0], e: a[1], c: !!a[2] }; });
+    ["bread","🍞",0],["cheese","🧀",0],["juice","🧃",0],["meat","🥩",0],["pasta","🍝",0],["rice","🍚",0],["milk","🥛",0],["water","💧",0],
+    ["coffee","☕",0],["soda","🥤",0],["tea","🍵",0],["chicken","🍗",0],["fish","🐟",0]
+  ].map(function (a) { return { w: a[0], e: a[1], c: !!a[2], img: IMG[a[0]] }; });
+  ITEMS.forEach(function (it) { if (it.img) new Image().src = it.img; });
   var PRAISE = ["Great!", "Nice one!", "Awesome!", "Perfect!", "You got it!", "Brilliant!", "Super!", "Well done!"];
   var STREAK = { 3: "Hat-trick! 3 in a row 🔥", 5: "On fire! 5 in a row 🔥", 8: "Amazing! 8 in a row ⭐", 12: "Unstoppable! 12 in a row 🚀" };
 
@@ -93,13 +96,22 @@
     ]);
   }
 
+  function picEl(item) {
+    var emoji = el("div", { class: "sw-emoji", "aria-hidden": "true", text: item.e });
+    if (!item.img) return el("div", { class: "sw-pic" }, [emoji]);
+    var pic = el("div", { class: "sw-pic has-img" });
+    var im = el("img", { class: "sw-img", src: item.img, alt: item.w, draggable: "false" });
+    im.addEventListener("error", function () { pic.classList.remove("has-img"); pic.innerHTML = ""; pic.appendChild(emoji); });
+    pic.appendChild(im); return pic;
+  }
+
   function cardEl(item, cls) {
     return el("div", { class: "sw-card " + cls }, [
       el("span", { class: "sw-stamp is-l", text: "Count" }),
       el("span", { class: "sw-stamp is-r", text: "Non-count" }),
       el("span", { class: "sw-edge is-l", "aria-hidden": "true", text: "‹" }),
       el("span", { class: "sw-edge is-r", "aria-hidden": "true", text: "›" }),
-      el("div", { class: "sw-pic" }, [el("div", { class: "sw-emoji", "aria-hidden": "true", text: item.e })]),
+      picEl(item),
       el("div", { class: "sw-word", text: item.w })
     ]);
   }
