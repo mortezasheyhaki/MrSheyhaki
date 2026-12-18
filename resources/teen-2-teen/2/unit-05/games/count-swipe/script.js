@@ -14,7 +14,8 @@
 
   var app = U4.mount({ title: "Count or non-count?", eyebrow: "Unit 5 · Grammar", backHref: "../", hasAudio: false });
   var stage = app.stage;
-  var order, idx, score, streak, mistakes, missed, busy, cheerEl, deck, hideT;
+  var order, idx, score, streak, mistakes, missed, busy, cheerEl, deck, hideT, wrapEl;
+  var HINT = "Count or non-count? Swipe the card 👆";
 
   // cheering sound: crowd-like noise swell + rising notes
   function cheer() {
@@ -33,6 +34,7 @@
       o.connect(og); og.connect(c.destination); o.start(s); o.stop(s + 0.34);
     });
   }
+  function idle() { if (!cheerEl) return; cheerEl.textContent = HINT; cheerEl.className = "sw-cheer is-idle"; }
   function say(text, ok) {
     cheerEl.textContent = text;
     cheerEl.className = "sw-cheer" + (ok ? "" : " is-oops");
@@ -40,7 +42,7 @@
     cheerEl.classList.add("is-on");
     if (ok) cheer();
     clearTimeout(hideT);
-    hideT = setTimeout(function () { cheerEl.classList.remove("is-on"); }, 1500);
+    hideT = setTimeout(idle, 1600);
   }
   function hud() { U4.setHud([{ label: "Score", value: score + "/" + order.length }, { label: "Streak 🔥", value: streak, streak: streak >= 3 }]); }
 
@@ -69,25 +71,35 @@
 
   function build() {
     stage.innerHTML = "";
-    cheerEl = el("div", { class: "sw-cheer", "aria-live": "polite" });
+    cheerEl = el("div", { class: "sw-cheer is-idle", "aria-live": "polite", text: HINT });
     deck = el("div", { class: "sw-deck" });
     var wrap = el("div", { class: "sw-wrap" }, [
-      cheerEl, zones(), deck,
+      cheerEl, deck,
       el("div", { class: "sw-btns" }, [
-        el("button", { class: "sw-btn is-l", type: "button", text: "← Count", onclick: function () { decide(-1); } }),
-        el("button", { class: "sw-btn is-r", type: "button", text: "Non-count →", onclick: function () { decide(1); } })
+        answerBtn(-1, "←", "Count", "a / an · 1, 2, 3"),
+        answerBtn(1, "→", "Non-count", "no a / an")
       ])
     ]);
+    wrapEl = wrap;
     stage.appendChild(wrap);
     U4.setShortcuts([{ key: "←", label: "Count" }, { key: "→", label: "Non-count" }]);
     render();
+  }
+
+  function answerBtn(dir, arrow, label, sub) {
+    return el("button", { class: "sw-btn " + (dir < 0 ? "is-l" : "is-r"), id: dir < 0 ? "sw-zl" : "sw-zr", type: "button", onclick: function () { decide(dir); } }, [
+      el("span", { class: "sw-ico", "aria-hidden": "true", text: arrow }),
+      el("span", { class: "sw-lab" }, [el("b", { text: label }), el("small", { text: sub })])
+    ]);
   }
 
   function cardEl(item, cls) {
     return el("div", { class: "sw-card " + cls }, [
       el("span", { class: "sw-stamp is-l", text: "Count" }),
       el("span", { class: "sw-stamp is-r", text: "Non-count" }),
-      el("div", { class: "sw-emoji", "aria-hidden": "true", text: item.e }),
+      el("span", { class: "sw-edge is-l", "aria-hidden": "true", text: "‹" }),
+      el("span", { class: "sw-edge is-r", "aria-hidden": "true", text: "›" }),
+      el("div", { class: "sw-pic" }, [el("div", { class: "sw-emoji", "aria-hidden": "true", text: item.e })]),
       el("div", { class: "sw-word", text: item.w })
     ]);
   }
@@ -109,12 +121,13 @@
       card.querySelector(".is-l").style.opacity = dx < 0 ? p : 0;
       card.querySelector(".is-r").style.opacity = dx > 0 ? p : 0;
       zl.classList.toggle("is-hot", dx < -30); zr.classList.toggle("is-hot", dx > 30);
+      wrapEl.style.setProperty("--p", Math.max(-1, Math.min(1, dx / 110)));
     }
     card.addEventListener("pointerdown", function (e) { if (busy) return; on = true; sx = e.clientX; card.classList.remove("is-snap"); card.setPointerCapture(e.pointerId); });
     card.addEventListener("pointermove", function (e) { if (!on) return; dx = e.clientX - sx; paint(); });
     function up() {
       if (!on) return; on = false;
-      zl.classList.remove("is-hot"); zr.classList.remove("is-hot");
+      zl.classList.remove("is-hot"); zr.classList.remove("is-hot"); wrapEl.style.setProperty("--p", 0);
       if (Math.abs(dx) > 80) decide(dx < 0 ? -1 : 1, true);
       else { dx = 0; card.classList.add("is-snap"); paint(); }
     }
@@ -124,6 +137,9 @@
   function decide(dir) {
     if (busy || idx >= order.length) return;
     var item = order[idx], top = deck.querySelector(".is-top");
+    wrapEl.classList.add("is-played"); wrapEl.style.setProperty("--p", 0);
+    var b = document.getElementById(dir < 0 ? "sw-zl" : "sw-zr");
+    b.classList.remove("is-hot"); b.classList.add("is-press"); setTimeout(function () { b.classList.remove("is-press"); }, 140);
     if ((dir === -1) !== item.c) {            // wrong side: bounce back, keep playing
       if (!missed) mistakes.push({ phrase: item.w, typed: dir === -1 ? "count" : "non-count" });
       missed = true; streak = 0; hud(); U4.SFX.wrong();
