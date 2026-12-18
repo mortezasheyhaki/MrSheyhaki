@@ -515,13 +515,13 @@ COURSE_DATA["teen2teen"].levels["2"].units[1].games = [
 COURSE_DATA["teen2teen"].levels["2"].units[5].games = [
   { title: "Quantity Match", url: "games/quantity-match/", label: "Vocabulary" },
   { title: "Make it plural", url: "games/plural-writing/", label: "Writing" },
-  { title: "Positive verbs", url: "games/verb-positive/", label: "Grammar" },
-  { title: "Negative verbs", url: "games/verb-negative/", label: "Grammar" },
-  { title: "Verb conversations", url: "games/verb-conversations/", label: "Writing" },
   { title: "Singular word", url: "games/singular-word/", label: "Vocabulary" },
   { title: "Plural word", url: "games/plural-word/", label: "Vocabulary" },
   { title: "How much or how many?", url: "games/how-much-many/", label: "Grammar" },
-  { title: "Is there or are there?", url: "games/is-there-are-there/", label: "Grammar" }
+  { title: "Is there or are there?", url: "games/is-there-are-there/", label: "Grammar" },
+  { title: "Count or non-count?", url: "games/count-swipe/", label: "Grammar" },
+  { title: "Positive verbs", url: "games/verb-positive/", label: "Grammar" },
+  { title: "Negative verbs", url: "games/verb-negative/", label: "Grammar" }
 ];
 
 // T2T2 Unit 2 – Daily activities games
