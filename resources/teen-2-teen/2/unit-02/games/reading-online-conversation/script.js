@@ -163,7 +163,7 @@
         '<p class="roc-msg-text"><strong class="name-' + msg.cls + '">' + escapeHTML(msg.speaker) + ":</strong> " +
           escapeHTML(msg.text) +
         "</p>" +
-        '<button type="button" class="ms-hear-btn" data-hear="' + escapeHTML(msg.speaker + ": " + msg.text) + '"' +
+        '<button type="button" class="ms-hear-btn" data-hear="' + escapeHTML(msg.text) + '"' +
           ' aria-label="Listen to ' + escapeHTML(msg.speaker) + '" title="Listen naturally">🔊</button>' +
       "</article>"
     );
@@ -413,7 +413,10 @@
     K.afterRender(app, "roc");
     app.querySelectorAll("button.ms-hear-btn[data-hear]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        if (!window.MSVoice || typeof window.MSVoice.speak !== "function") return;
+        if (!window.MSVoice || typeof window.MSVoice.speak !== "function") {
+          btn.title = "Voice helper is still loading. Try again in a moment.";
+          return;
+        }
         window.MSVoice.speak(btn.getAttribute("data-hear"), {
           button: btn,
           onError: function (msg) {

@@ -1,7 +1,9 @@
 /* =========================================================
    Mr. Sheyhaki — Natural Voice & Audio Speed Helper
    Uses server-side /api/voice/clue (Gemini 3.8 natural
-   teacher voice, Kore). Zero robotic browser speechSynthesis!
+   teacher voice, Kore). Falls back to Render backend when
+   hosted on static mirrors (mrsheyhaki.ir / github.io).
+   Zero robotic browser speechSynthesis!
    Supports 0.8x / 1x / 1.15x playbackRate with pitch preserved.
    ========================================================= */
 (function () {
@@ -10,9 +12,20 @@
 
   var RATE_KEY = "ms-audio-rate";
   var RATES = [0.8, 1, 1.15];
-  var cache = new Map();
+  var VOICE_API = (function () {
+    var h = String(location.hostname || "").toLowerCase();
+    var isStatic = h === "mrsheyhaki.ir" || h === "www.mrsheyhaki.ir" || h.endsWith(".github.io");
+    return isStatic ? "https://mrsheyhaki-multiplayer.onrender.com" : "";
+  })();
+
+  var blobCache = new Map();
+  var pendingCache = new Map();
   var activeAudio = null;
+  var activeSource = null;
   var activeBtn = null;
+  var activeIdleIcon = "🔊";
+  var audioCtx = null;
+  var playToken = 0;
 
   function getRate() {
     try {
@@ -49,35 +62,140 @@
     } catch (e) {}
   }
 
+  function unlockAudioContext() {
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    try {
+      var old = document.getElementById("ms-voice-toast");
+      if (old) old.remove();
+      var el = document.createElement("div");
+      el.id = "ms-voice-toast";
+      el.setAttribute("role", "status");
+      el.style.cssText =
+        "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1300;" +
+        "padding:9px 14px;border-radius:12px;background:#1e1b4b;color:#fff;" +
+        "font:700 0.82rem/1.3 'Plus Jakarta Sans',system-ui,sans-serif;" +
+        "box-shadow:0 10px 28px rgba(0,0,0,.28);max-width:calc(100vw - 32px);text-align:center;";
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 3400);
+    } catch (e) {}
+  }
+
+  function setBtnState(btn, state) {
+    if (!btn) return;
+    if (state === "loading") {
+      if (!btn.dataset.msIdleIcon) btn.dataset.msIdleIcon = btn.textContent || "🔊";
+      btn.classList.add("is-loading");
+      btn.classList.remove("is-playing");
+      btn.textContent = "⏳";
+      btn.setAttribute("aria-busy", "true");
+    } else if (state === "playing") {
+      btn.classList.remove("is-loading");
+      btn.classList.add("is-playing");
+      btn.textContent = "⏹";
+      btn.setAttribute("aria-busy", "false");
+    } else {
+      btn.classList.remove("is-loading", "is-playing");
+      btn.textContent = btn.dataset.msIdleIcon || activeIdleIcon || "🔊";
+      btn.setAttribute("aria-busy", "false");
+    }
+  }
+
   function stop() {
+    playToken += 1;
     if (activeAudio) {
       try { activeAudio.pause(); activeAudio.currentTime = 0; } catch (e) {}
       activeAudio = null;
     }
+    if (activeSource) {
+      try { activeSource.stop(); activeSource.disconnect(); } catch (e) {}
+      activeSource = null;
+    }
     if (activeBtn) {
-      activeBtn.classList.remove("is-loading", "is-playing");
+      setBtnState(activeBtn, "idle");
       activeBtn = null;
     }
   }
 
-  function fetchNaturalAudio(text) {
+  function base64ToBlob(b64, mime) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime || "audio/wav" });
+  }
+
+  function fetchNaturalBlob(text) {
     var key = String(text || "").trim().slice(0, 350);
     if (!key) return Promise.reject(new Error("Empty text"));
-    if (cache.has(key)) return Promise.resolve(cache.get(key));
+    if (blobCache.has(key)) return Promise.resolve(blobCache.get(key));
+    if (pendingCache.has(key)) return pendingCache.get(key);
 
-    return fetch("/api/voice/clue", {
+    var req = fetch(VOICE_API + "/api/voice/clue", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: key })
     })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) {
+        return r.text().then(function (raw) {
+          var d = null;
+          try { d = JSON.parse(raw); } catch (e) {}
+          return { ok: r.ok, status: r.status, d: d };
+        });
+      })
       .then(function (res) {
         if (!res.ok || !res.d || !res.d.audio) {
-          throw new Error((res.d && res.d.error) || "Voice unavailable");
+          var msg = (res.d && res.d.error) || ("Voice unavailable (" + res.status + ")");
+          throw new Error(msg);
         }
-        var dataUrl = "data:" + (res.d.mime || "audio/wav") + ";base64," + res.d.audio;
-        cache.set(key, dataUrl);
-        return dataUrl;
+        var blob = base64ToBlob(res.d.audio, res.d.mime || "audio/wav");
+        var url = URL.createObjectURL(blob);
+        var entry = { blob: blob, url: url };
+        blobCache.set(key, entry);
+        return entry;
+      })
+      .finally(function () {
+        pendingCache.delete(key);
+      });
+
+    pendingCache.set(key, req);
+    return req;
+  }
+
+  function playViaAudioContext(blob, rate, myToken, finish) {
+    if (!audioCtx) {
+      finish(new Error("Audio playback blocked by browser."));
+      return;
+    }
+    blob.arrayBuffer()
+      .then(function (ab) { return audioCtx.decodeAudioData(ab); })
+      .then(function (buffer) {
+        if (myToken !== playToken) return;
+        var src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.playbackRate.value = rate || getRate();
+        src.connect(audioCtx.destination);
+        activeSource = src;
+        src.onended = function () {
+          if (myToken === playToken) finish();
+        };
+        if (audioCtx.state === "suspended") {
+          return audioCtx.resume().then(function () { src.start(0); });
+        }
+        src.start(0);
+      })
+      .catch(function (err) {
+        if (myToken === playToken) finish(err || new Error("Could not play audio."));
       });
   }
 
@@ -87,50 +205,74 @@
     var onError = typeof opts.onError === "function" ? opts.onError : null;
     var onState = typeof opts.onState === "function" ? opts.onState : null;
 
-    if (activeBtn && activeBtn === btn && activeAudio) {
+    if (activeBtn && activeBtn === btn && (activeAudio || activeSource)) {
       stop();
       if (onState) onState("idle");
       return Promise.resolve();
     }
 
     stop();
+    unlockAudioContext();
+    var myToken = playToken;
     activeBtn = btn;
-    if (btn) btn.classList.add("is-loading");
+    if (btn) {
+      activeIdleIcon = btn.dataset.msIdleIcon || btn.textContent || "🔊";
+      setBtnState(btn, "loading");
+    }
     if (onState) onState("loading");
 
-    return fetchNaturalAudio(text)
-      .then(function (dataUrl) {
-        if (activeBtn !== btn) return;
-        var a = new Audio(dataUrl);
-        activeAudio = a;
-        applyRate(a, opts.rate || getRate());
-        if (btn) {
-          btn.classList.remove("is-loading");
-          btn.classList.add("is-playing");
-        }
-        if (onState) onState("playing");
-        var done = function () {
-          if (activeAudio === a) {
-            activeAudio = null;
-            if (activeBtn) {
-              activeBtn.classList.remove("is-loading", "is-playing");
-              activeBtn = null;
-            }
+    return fetchNaturalBlob(text)
+      .then(function (entry) {
+        if (myToken !== playToken) return;
+        var rate = opts.rate || getRate();
+        var done = function (err) {
+          if (myToken !== playToken) return;
+          activeAudio = null;
+          activeSource = null;
+          if (activeBtn) {
+            setBtnState(activeBtn, "idle");
+            activeBtn = null;
+          }
+          if (err) {
+            var em = err && err.message ? err.message : "Voice unavailable right now.";
+            showToast(em);
+            if (onState) onState("error");
+            if (onError) onError(em);
+          } else {
             if (onState) onState("idle");
           }
         };
-        a.onended = done;
-        a.onerror = done;
+
+        var a = new Audio(entry.url);
+        activeAudio = a;
+        applyRate(a, rate);
+        setBtnState(btn, "playing");
+        if (onState) onState("playing");
+
+        a.onended = function () { done(); };
+        a.onerror = function () {
+          activeAudio = null;
+          playViaAudioContext(entry.blob, rate, myToken, done);
+        };
+
         var p = a.play();
-        if (p && p.catch) p.catch(done);
+        if (p && p.catch) {
+          p.catch(function () {
+            activeAudio = null;
+            playViaAudioContext(entry.blob, rate, myToken, done);
+          });
+        }
       })
       .catch(function (err) {
-        if (activeBtn === btn) {
-          if (btn) btn.classList.remove("is-loading", "is-playing");
+        if (myToken !== playToken) return;
+        if (activeBtn) {
+          setBtnState(activeBtn, "idle");
           activeBtn = null;
         }
+        var em = err && err.message ? err.message : "Voice unavailable right now.";
+        showToast(em);
         if (onState) onState("error");
-        if (onError) onError(err && err.message ? err.message : "Voice unavailable right now.");
+        if (onError) onError(em);
       });
   }
 
@@ -151,10 +293,21 @@
       var r = nextRate();
       paint();
       if (activeAudio) applyRate(activeAudio, r);
+      if (activeSource) {
+        try { activeSource.playbackRate.value = r; } catch (e) {}
+      }
       if (typeof onChange === "function") onChange(r);
     });
     return btn;
   }
+
+  document.addEventListener("ms-rate-change", function (e) {
+    var r = (e && e.detail && e.detail.rate) || getRate();
+    if (activeAudio) applyRate(activeAudio, r);
+    if (activeSource) {
+      try { activeSource.playbackRate.value = r; } catch (err) {}
+    }
+  });
 
   window.MSVoice = {
     getRate: getRate,
