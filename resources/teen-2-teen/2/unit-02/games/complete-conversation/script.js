@@ -437,6 +437,17 @@
     var missEl = document.getElementById("cc-misses");
     if (missEl) missEl.textContent = mistakes + (mistakes === 1 ? " miss" : " misses");
     sfx("wrong");
+    if (K && K.recordMistake) {
+      K.recordMistake({
+        gameId: GAME_ID,
+        gameTitle: TITLE,
+        unit: "Teen2Teen 2 · Unit 2",
+        prompt: "Blank " + num + " — " + item.cue,
+        answer: item.display,
+        accepted: item.accepted,
+        hint: item.hint
+      });
+    }
     setFeedback(item.wrongTip, "bad");
     if (input) {
       input.classList.remove("is-wrong");
@@ -460,6 +471,7 @@
       K.topbar({ title: TITLE, count: TOTAL + " / " + TOTAL, pct: 100 }) +
       '<div class="ua-screen cc-center">' +
         K.done({
+          gameId: GAME_ID,
           score: TOTAL,
           total: TOTAL,
           stars: stars,

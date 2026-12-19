@@ -163,6 +163,8 @@
         '<p class="roc-msg-text"><strong class="name-' + msg.cls + '">' + escapeHTML(msg.speaker) + ":</strong> " +
           escapeHTML(msg.text) +
         "</p>" +
+        '<button type="button" class="ms-hear-btn" data-hear="' + escapeHTML(msg.speaker + ": " + msg.text) + '"' +
+          ' aria-label="Listen to ' + escapeHTML(msg.speaker) + '" title="Listen naturally">🔊</button>' +
       "</article>"
     );
   }
@@ -352,7 +354,10 @@
               '<div class="roc-dots" aria-hidden="true"><span></span><span></span><span></span></div>' +
               '<span class="roc-win-title">Online Chat · Bahia, Seoul, Lima &amp; London</span>' +
             "</div>" +
-            '<span class="roc-win-pill">4 online</span>' +
+            '<div class="roc-win-right">' +
+              K.speedButton() +
+              '<span class="roc-win-pill">4 online</span>' +
+            "</div>" +
           "</div>" +
           '<div class="roc-win-body">' +
             '<div class="roc-chat-col">' + CHAT_LEFT.map(renderMsg).join("") + "</div>" +
@@ -406,6 +411,17 @@
       "</div>";
 
     K.afterRender(app, "roc");
+    app.querySelectorAll("button.ms-hear-btn[data-hear]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!window.MSVoice || typeof window.MSVoice.speak !== "function") return;
+        window.MSVoice.speak(btn.getAttribute("data-hear"), {
+          button: btn,
+          onError: function (msg) {
+            btn.title = msg || "Voice unavailable right now.";
+          }
+        });
+      });
+    });
     bindWhereEvents();
     bindMatchEvents();
     bindQaEvents();
@@ -515,6 +531,17 @@
         }
         mistakes += 1;
         sfx("wrong");
+        if (K && K.recordMistake) {
+          K.recordMistake({
+            gameId: GAME_ID,
+            gameTitle: TITLE,
+            unit: "Teen2Teen 2 · Unit 2",
+            prompt: "Where is " + item.name + "?",
+            answer: item.display,
+            accepted: item.accepted,
+            hint: item.hint
+          });
+        }
         whereFb[id] = { text: "Not quite — check the online chat again.", kind: "bad" };
         var fbEl = document.getElementById("roc-where-fb-" + id);
         if (fbEl) { fbEl.textContent = whereFb[id].text; fbEl.className = "roc-item-fb bad"; }
@@ -591,6 +618,17 @@
 
         mistakes += 1;
         sfx("wrong");
+        var missedPair = MATCH_PAIRS.filter(function (x) { return x.id === selectedLeft; })[0];
+        if (K && K.recordMistake && missedPair) {
+          K.recordMistake({
+            gameId: GAME_ID,
+            gameTitle: TITLE,
+            unit: "Teen2Teen 2 · Unit 2",
+            prompt: "Match from the chat: " + missedPair.left + " ___",
+            answer: missedPair.right,
+            hint: "Re-read the online chat to check who does that activity."
+          });
+        }
         matchFb = { text: "Not a match — check who is doing that activity in the chat.", kind: "bad" };
         var fbEl = document.getElementById("roc-match-fb");
         if (fbEl) { fbEl.textContent = matchFb.text; fbEl.className = "roc-match-fb bad"; }
@@ -647,6 +685,17 @@
         }
         mistakes += 1;
         sfx("wrong");
+        if (K && K.recordMistake) {
+          K.recordMistake({
+            gameId: GAME_ID,
+            gameTitle: TITLE,
+            unit: "Teen2Teen 2 · Unit 2",
+            prompt: item.q,
+            answer: item.display,
+            accepted: item.accepted,
+            hint: item.hint
+          });
+        }
         qaFb[id] = { text: item.wrongTip, kind: "bad" };
         var fbEl = document.getElementById("roc-qa-fb-" + id);
         if (fbEl) { fbEl.textContent = qaFb[id].text; fbEl.className = "roc-item-fb bad"; }

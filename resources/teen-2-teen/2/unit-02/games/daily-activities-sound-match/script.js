@@ -68,6 +68,7 @@
     stopAudio();
     try {
       var a = new Audio(p.audio);
+      if (K && K.applyAudioRate) K.applyAudioRate(a);
       currentAudio = a;
       setPlayingUI(true);
       var done = function () { if (currentAudio === a) currentAudio = null; setPlayingUI(false); };
@@ -77,6 +78,10 @@
       if (pr && pr.catch) pr.catch(done);
     } catch (e) { setPlayingUI(false); }
   }
+
+  document.addEventListener("ms-rate-change", function () {
+    if (currentAudio && K && K.applyAudioRate) K.applyAudioRate(currentAudio);
+  });
 
   function heartsHTML() {
     var out = "";
@@ -149,7 +154,7 @@
     app.innerHTML =
       K.topbar({
         title: "Sound Match Picture",
-        extra: heartsHTML(),
+        extra: K.speedButton() + heartsHTML(),
         count: cur + " / " + n,
         pct: pct
       }) +
@@ -219,6 +224,16 @@
 
     if (item.id !== prompt.id) {
       sfx("wrong");
+      if (K && K.recordMistake) {
+        K.recordMistake({
+          gameId: GAME_ID,
+          gameTitle: "Sound Match Picture",
+          unit: "Teen2Teen 2 · Unit 2",
+          prompt: "Listen and match: which daily activity did you hear? (not \"" + item.word + "\")",
+          answer: prompt.word,
+          hint: "Tap Hear answer to listen naturally at your speed."
+        });
+      }
       button.classList.add("wrong");
       setFeedback("Try again — listen once more.", "bad");
       accepting = false;
@@ -269,6 +284,7 @@
       K.topbar({ title: "Sound Match Picture", count: TOTAL + " / " + TOTAL, pct: 100 }) +
       '<div class="ua-screen">' +
         K.done({
+          gameId: GAME_ID,
           score: score, total: TOTAL, stars: stars,
           scoreText: score + " / " + TOTAL + " matched",
           againId: "smp-again"

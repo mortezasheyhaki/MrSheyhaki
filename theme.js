@@ -64,6 +64,20 @@
     seasonalScript.src = "/seasonal.js";
     (document.head || document.documentElement).appendChild(seasonalScript);
   }
+  if (!window.__MS_PWA_LOADED__ && !document.getElementById("ms-pwa-loader")) {
+    var pwaScript = document.createElement("script");
+    pwaScript.id = "ms-pwa-loader";
+    pwaScript.src = "/pwa.js";
+    pwaScript.defer = true;
+    (document.head || document.documentElement).appendChild(pwaScript);
+  }
+  if (!window.__MS_SEARCH_LOADED__ && !document.getElementById("ms-search-loader")) {
+    var searchScript = document.createElement("script");
+    searchScript.id = "ms-search-loader";
+    searchScript.src = "/search.js";
+    searchScript.defer = true;
+    (document.head || document.documentElement).appendChild(searchScript);
+  }
 
   function ensureSharedAssets() {
     if (!document.querySelector('link[href*="fonts.googleapis.com"][href*="Fredoka"]')) {

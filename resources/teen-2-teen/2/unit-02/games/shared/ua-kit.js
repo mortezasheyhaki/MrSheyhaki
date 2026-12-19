@@ -8,6 +8,89 @@
   var muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch (e) {}
 
+  /* Auto-load shared Mistake Review & Natural Voice helpers */
+  (function loadSharedHelpers() {
+    var head = document.head || document.documentElement;
+    if (!window.MSMistakes && !document.getElementById("ms-mistakes-loader")) {
+      var s1 = document.createElement("script");
+      s1.id = "ms-mistakes-loader";
+      s1.src = "/mistake-review.js";
+      head.appendChild(s1);
+    }
+    if (!window.MSVoice && !document.getElementById("ms-voice-loader")) {
+      var s2 = document.createElement("script");
+      s2.id = "ms-voice-loader";
+      s2.src = "/voice-helper.js";
+      head.appendChild(s2);
+    }
+  })();
+
+  function recordMistake(entry) {
+    try {
+      if (window.MSMistakes && typeof window.MSMistakes.record === "function") {
+        window.MSMistakes.record(entry);
+      }
+    } catch (e) {}
+  }
+
+  /* ---------- audio speed (0.8x / 1x / 1.15x) ---------- */
+  var RATE_KEY = "ms-audio-rate";
+  var RATES = [0.8, 1, 1.15];
+
+  function getRate() {
+    if (window.MSVoice && typeof window.MSVoice.getRate === "function") {
+      return window.MSVoice.getRate();
+    }
+    try {
+      var saved = parseFloat(localStorage.getItem(RATE_KEY));
+      if (RATES.indexOf(saved) !== -1) return saved;
+    } catch (e) {}
+    return 1;
+  }
+
+  function nextRate() {
+    if (window.MSVoice && typeof window.MSVoice.nextRate === "function") {
+      return window.MSVoice.nextRate();
+    }
+    var cur = getRate();
+    var r = RATES[(RATES.indexOf(cur) + 1) % RATES.length];
+    try { localStorage.setItem(RATE_KEY, String(r)); } catch (e) {}
+    return r;
+  }
+
+  function formatRate(r) {
+    return r === 1 ? "1×" : (r + "×");
+  }
+
+  function applyAudioRate(audioEl) {
+    if (!audioEl) return;
+    if (window.MSVoice && typeof window.MSVoice.applyRate === "function") {
+      window.MSVoice.applyRate(audioEl);
+      return;
+    }
+    var r = getRate();
+    try {
+      audioEl.preservesPitch = true;
+      audioEl.webkitPreservesPitch = true;
+      audioEl.mozPreservesPitch = true;
+      audioEl.playbackRate = r;
+    } catch (e) {}
+  }
+
+  function paintSpeed(btn) {
+    var r = getRate();
+    btn.textContent = formatRate(r);
+    btn.classList.toggle("is-slow", r < 1);
+    btn.classList.toggle("is-fast", r > 1);
+    btn.setAttribute("aria-label", "Audio speed " + formatRate(r));
+  }
+
+  function speedButtonHTML() {
+    var r = getRate();
+    var cls = "ms-speed-btn" + (r < 1 ? " is-slow" : (r > 1 ? " is-fast" : ""));
+    return '<button type="button" class="' + cls + '" data-ua-speed title="Audio speed" aria-label="Audio speed ' + formatRate(r) + '">' + formatRate(r) + "</button>";
+  }
+
   /* ---------- sound ---------- */
   var ctx = null;
   function audio() {
@@ -114,6 +197,7 @@
   function afterRender(root, key) {
     if (!root) return;
     root.querySelectorAll("[data-ua-mute]").forEach(paintMute);
+    root.querySelectorAll("[data-ua-speed]").forEach(paintSpeed);
     var bar = root.querySelector(".ua-bar");
     if (!bar) return;
     var fill = bar.querySelector("i");
@@ -136,12 +220,23 @@
     bar.querySelector("i").style.width = pct + "%";
   }
 
-  /* Bind mute buttons once per page */
+  /* Bind mute & speed buttons once per page */
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-ua-mute]");
-    if (!b) return;
-    setMuted(!muted);
-    sfx("tap");
+    if (b) {
+      setMuted(!muted);
+      sfx("tap");
+      return;
+    }
+    var sp = e.target.closest && e.target.closest("[data-ua-speed]");
+    if (sp) {
+      var r = nextRate();
+      document.querySelectorAll("[data-ua-speed]").forEach(paintSpeed);
+      sfx("tap");
+      try {
+        document.dispatchEvent(new CustomEvent("ms-rate-change", { detail: { rate: r } }));
+      } catch (err) {}
+    }
   });
 
   /* ---------- celebration ---------- */
@@ -205,6 +300,12 @@
     var stars = [1, 2, 3].map(function (n, i) {
       return '<span class="' + (n <= s ? "on" : "") + '" style="animation-delay:' + (0.15 + i * 0.14) + 's">★</span>';
     }).join("");
+    var gid = o.gameId ||
+      (window.LAStars && typeof LAStars.getLastGameId === "function" && LAStars.getLastGameId()) || "";
+    var missedCount = (window.MSMistakes && gid) ? window.MSMistakes.count(gid) : 0;
+    var reviewBtn = missedCount > 0
+      ? '<a class="ua-btn ua-btn--ghost" href="/review/?game=' + encodeURIComponent(gid) + '">Review ' + missedCount + (missedCount === 1 ? " mistake" : " mistakes") + "</a>"
+      : "";
     return (
       '<section class="ua-card ua-done ua-screen">' +
         '<div class="ua-hero" aria-hidden="true">' + (s === 3 ? "🏆" : "🎉") + "</div>" +
@@ -213,6 +314,7 @@
         '<p class="ua-score">' + (o.scoreText || (o.score + " / " + o.total + " correct")) + "</p>" +
         '<div class="ua-done-actions">' +
           '<button type="button" class="ua-btn" id="' + (o.againId || "ua-again") + '">Play again</button>' +
+          reviewBtn +
           '<a class="ua-btn ua-btn--ghost" href="' + (o.backHref || "../") + '">Back to games</a>' +
         "</div>" +
       "</section>"
@@ -239,6 +341,9 @@
     celebrate: celebrate,
     done: doneHTML,
     flash: flash,
+    recordMistake: recordMistake,
+    applyAudioRate: applyAudioRate,
+    speedButton: speedButtonHTML,
     unlock: function () { audio(); }
   };
 })();

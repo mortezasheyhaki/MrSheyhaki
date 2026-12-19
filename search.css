@@ -1,0 +1,241 @@
+/* =========================================================
+   Mr. Sheyhaki — Global Topic & Grammar Search Modal
+   Zero bloat, light & dark safe, keyboard accessible.
+   ========================================================= */
+
+.ms-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--hm-border, rgba(15, 23, 42, 0.12));
+  background: var(--hm-surface, #ffffff);
+  color: var(--hm-muted, #475569);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.ms-search-trigger:hover {
+  border-color: var(--hm-accent, #6d28d9);
+  color: var(--hm-text, #0f172a);
+}
+
+.ms-search-trigger svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.ms-search-kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--hm-surface-2, #f1f5f9);
+  color: var(--hm-muted, #475569);
+  border: 1px solid var(--hm-border, rgba(15, 23, 42, 0.1));
+}
+
+@media (max-width: 720px) {
+  .ms-search-label,
+  .ms-search-kbd {
+    display: none;
+  }
+  .ms-search-trigger {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+.ms-search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  padding: 64px 16px 24px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.ms-search-backdrop[hidden] {
+  display: none;
+}
+
+.ms-search-dialog {
+  width: 100%;
+  max-width: 640px;
+  max-height: min(76vh, 620px);
+  border-radius: 22px;
+  border: 1px solid var(--hm-border, rgba(15, 23, 42, 0.12));
+  background: var(--hm-surface, #ffffff);
+  color: var(--hm-text, #0f172a);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.ms-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--hm-border, rgba(15, 23, 42, 0.1));
+}
+
+.ms-search-bar svg {
+  width: 20px;
+  height: 20px;
+  color: var(--hm-accent, #6d28d9);
+  flex-shrink: 0;
+}
+
+.ms-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hm-text, #0f172a);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.ms-search-input::placeholder {
+  color: var(--hm-muted, #64748b);
+}
+
+.ms-search-close {
+  border: 1px solid var(--hm-border, rgba(15, 23, 42, 0.12));
+  background: var(--hm-surface-2, #f1f5f9);
+  color: var(--hm-muted, #475569);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font: 700 0.76rem "Plus Jakarta Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.ms-search-skills {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 10px 14px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--hm-border, rgba(15, 23, 42, 0.08));
+}
+
+.ms-skill-chip {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--hm-border, rgba(15, 23, 42, 0.12));
+  background: var(--hm-surface-2, #f1f5f9);
+  color: var(--hm-muted, #475569);
+  font: 700 0.78rem "Plus Jakarta Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.ms-skill-chip.is-active {
+  border-color: var(--hm-accent, #6d28d9);
+  background: var(--hm-accent, #6d28d9);
+  color: #ffffff;
+}
+
+.ms-search-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ms-search-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--hm-text, #0f172a);
+  transition: background 0.12s ease;
+}
+
+.ms-search-item:hover,
+.ms-search-item.is-focus {
+  background: var(--hm-accent-soft, rgba(109, 40, 217, 0.09));
+}
+
+.ms-search-item-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ms-search-item-title {
+  font-size: 0.93rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ms-search-item-meta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--hm-muted, #64748b);
+}
+
+.ms-search-badge {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--hm-surface-2, #f1f5f9);
+  color: var(--hm-accent, #6d28d9);
+  border: 1px solid var(--hm-border, rgba(15, 23, 42, 0.08));
+}
+
+.ms-search-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--hm-muted, #64748b);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ms-search-foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--hm-border, rgba(15, 23, 42, 0.08));
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--hm-muted, #64748b);
+}
+
+@media (max-width: 560px) {
+  .ms-search-backdrop {
+    padding: 16px 10px 16px;
+  }
+  .ms-search-dialog {
+    max-height: 84vh;
+  }
+}

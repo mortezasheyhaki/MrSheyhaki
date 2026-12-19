@@ -91,6 +91,7 @@
     stopAudio();
     try {
       currentAudio = new Audio(AUDIO_URL);
+      if (K && K.applyAudioRate) K.applyAudioRate(currentAudio);
       var btn = document.getElementById("cl-play");
       if (btn) btn.classList.add("is-playing");
       currentAudio.onended = function () {
@@ -105,6 +106,10 @@
       });
     } catch (_) {}
   }
+
+  document.addEventListener("ms-rate-change", function () {
+    if (currentAudio && K && K.applyAudioRate) K.applyAudioRate(currentAudio);
+  });
 
   function currentQ() {
     return QUESTIONS[qIndex];
@@ -200,6 +205,20 @@
       }, 950);
     } else {
       sfx("wrong");
+      if (K && K.recordMistake) {
+        var ansLabels = q.correctIds.map(function (cid) {
+          var act = activityById(cid);
+          return act ? act.text : cid;
+        }).join(", ");
+        K.recordMistake({
+          gameId: GAME_ID,
+          gameTitle: "Conversation Listen",
+          unit: "Teen2Teen 2 · Unit 2",
+          prompt: q.prompt,
+          answer: ansLabels,
+          hint: "Try listening to the conversation at 0.8× speed."
+        });
+      }
       setTimeout(function () {
         if (drop) drop.classList.remove("is-bad");
         if (feedback) {
@@ -398,7 +417,7 @@
       app.innerHTML =
         K.topbar({ title: "Conversation Listen", count: QUESTIONS.length + "/" + QUESTIONS.length, pct: 100 }) +
         '<div class="ua-screen">' +
-          K.done({ score: correctCount, total: QUESTIONS.length, stars: starsFromScore(), againId: "cl-again" }) +
+          K.done({ gameId: GAME_ID, score: correctCount, total: QUESTIONS.length, stars: starsFromScore(), againId: "cl-again" }) +
         "</div>";
       K.afterRender(app, "cl");
       document.getElementById("cl-again").onclick = function () { sfx("tap"); startGame(); };
@@ -411,6 +430,7 @@
     app.innerHTML =
       K.topbar({
         title: "Conversation Listen",
+        extra: K.speedButton(),
         count: (qIndex + 1) + " / " + QUESTIONS.length,
         pct: (qIndex / QUESTIONS.length) * 100
       }) +

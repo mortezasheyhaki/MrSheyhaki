@@ -192,6 +192,17 @@
     mistakes += 1;
     updateMistakes();
     sfx("wrong");
+    var missedQ = PAIRS.filter(function (p) { return p.id === selectedQ; })[0];
+    if (K && K.recordMistake && missedQ) {
+      K.recordMistake({
+        gameId: GAME_ID,
+        gameTitle: TITLE,
+        unit: "Teen2Teen 2 · Unit 2",
+        prompt: missedQ.q,
+        answer: missedQ.a,
+        hint: "Match the subject pronoun (I, you, he, she, it, they)."
+      });
+    }
     setFeedback("Not a match — check the subject (he, she, it, they, you, I).", "bad");
 
     var qEl = app.querySelector('.mqa-item[data-side="q"][data-id="' + selectedQ + '"]');
@@ -222,6 +233,7 @@
       K.topbar({ title: TITLE, count: PAIRS.length + " / " + PAIRS.length, pct: 100 }) +
       '<div class="ua-screen mqa-center">' +
         K.done({
+          gameId: GAME_ID,
           score: PAIRS.length,
           total: PAIRS.length,
           stars: stars,

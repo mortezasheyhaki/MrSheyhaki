@@ -110,6 +110,7 @@
     stopAudio();
     try {
       var a = new Audio(item.audio);
+      if (K && K.applyAudioRate) K.applyAudioRate(a);
       currentAudio = a;
       setPlayingUI(true);
       var done = function () { if (currentAudio === a) { currentAudio = null; } setPlayingUI(false); };
@@ -119,6 +120,10 @@
       if (p && p.catch) p.catch(done);
     } catch (e) { setPlayingUI(false); }
   }
+
+  document.addEventListener("ms-rate-change", function () {
+    if (currentAudio && K && K.applyAudioRate) K.applyAudioRate(currentAudio);
+  });
 
   function prepRound() {
     selected = null;
@@ -161,7 +166,20 @@
     locked = true;
     var item = current();
     var ok = selected === item.correct;
-    if (ok) { correctCount++; sfx("correct"); } else { sfx("wrong"); }
+    if (ok) { correctCount++; sfx("correct"); } else {
+      sfx("wrong");
+      var correctOpt = optionById(item.correct);
+      if (K && K.recordMistake && correctOpt) {
+        K.recordMistake({
+          gameId: GAME_ID,
+          gameTitle: "Listening · Yes / No",
+          unit: "Teen2Teen 2 · Unit 2",
+          prompt: item.question,
+          answer: correctOpt.text,
+          hint: "Try listening again at 0.8× speed."
+        });
+      }
+    }
     render();
     var card = app.querySelector(".yn-card");
     if (K) K.flash(card, ok ? "ok" : "bad");
@@ -237,7 +255,7 @@
       app.innerHTML =
         K.topbar({ title: "Listening · Yes / No", count: ITEMS.length + "/" + ITEMS.length, pct: 100 }) +
         '<div class="ua-screen">' +
-          K.done({ score: correctCount, total: ITEMS.length, stars: starsFromScore(), againId: "yn-again" }) +
+          K.done({ gameId: GAME_ID, score: correctCount, total: ITEMS.length, stars: starsFromScore(), againId: "yn-again" }) +
         "</div>";
       document.getElementById("yn-again").onclick = function () { sfx("tap"); startGame(); };
       K && K.afterRender(app, "yn");
@@ -249,7 +267,7 @@
     var checkDisabled = !selected || locked;
 
     app.innerHTML =
-      K.topbar({ title: "Listening · Yes / No", count: (index + 1) + " / " + order.length, pct: pct }) +
+      K.topbar({ title: "Listening · Yes / No", extra: K.speedButton(), count: (index + 1) + " / " + order.length, pct: pct }) +
       '<section class="yn-card ua-screen">' +
         '<p class="yn-qnum">Question ' + (index + 1) + "</p>" +
         '<h2 class="yn-prompt">' + esc(item.question) + "</h2>" +

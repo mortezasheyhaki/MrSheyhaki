@@ -1,0 +1,334 @@
+/* 2-Minute Level Check Quiz — Mr. Sheyhaki */
+
+.lc-main {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 28px 18px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lc-card {
+  border-radius: 24px;
+  border: 1px solid var(--hm-border);
+  background: var(--hm-surface);
+  box-shadow: var(--hm-shadow);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lc-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hm-accent);
+}
+
+.lc-title {
+  margin: 0;
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.5rem, 3.8vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--hm-text);
+}
+
+.lc-sub {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--hm-muted);
+}
+
+.lc-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lc-meta-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: var(--hm-surface-2);
+  color: var(--hm-text);
+  border: 1px solid var(--hm-border);
+}
+
+.lc-last-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--hm-accent-soft);
+  border: 1px solid var(--hm-border-strong);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--hm-text);
+}
+
+.lc-btn-primary,
+.lc-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+}
+
+.lc-btn-primary {
+  border: 0;
+  background: var(--hm-accent);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(109, 40, 217, 0.24);
+}
+
+.lc-btn-primary:hover {
+  background: var(--hm-accent-hover);
+  transform: translateY(-1px);
+}
+
+.lc-btn-ghost {
+  border: 1.5px solid var(--hm-border);
+  background: var(--hm-surface-2);
+  color: var(--hm-text);
+}
+
+.lc-btn-ghost:hover {
+  border-color: var(--hm-accent);
+}
+
+.lc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Progress bar */
+.lc-prog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--hm-muted);
+}
+
+.lc-level-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: var(--hm-accent-soft);
+  color: var(--hm-accent);
+}
+
+.lc-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--hm-surface-2);
+  overflow: hidden;
+  border: 1px solid var(--hm-border);
+}
+
+.lc-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--hm-accent);
+  transition: width 0.35s ease;
+}
+
+.lc-question {
+  margin: 4px 0 0;
+  font-size: clamp(1.12rem, 2.5vw, 1.32rem);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--hm-text);
+}
+
+.lc-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lc-opt {
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--hm-border);
+  background: var(--hm-surface-2);
+  color: var(--hm-text);
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.lc-opt:hover:not(:disabled) {
+  border-color: var(--hm-accent);
+  transform: translateY(-1px);
+}
+
+.lc-opt-key {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: var(--hm-surface);
+  border: 1px solid var(--hm-border);
+  color: var(--hm-muted);
+}
+
+.lc-opt.is-right {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+html[data-theme="dark"] .lc-opt.is-right {
+  color: #4ade80;
+}
+
+.lc-opt.is-wrong {
+  border-color: #e11d48;
+  background: rgba(225, 29, 72, 0.12);
+  color: #be123c;
+}
+
+html[data-theme="dark"] .lc-opt.is-wrong {
+  color: #fda4af;
+}
+
+.lc-tip {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--hm-muted);
+  min-height: 1.25em;
+}
+
+/* Results */
+.lc-badge-big {
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: 0.96rem;
+  font-weight: 700;
+  background: var(--hm-accent);
+  color: #fff;
+}
+
+.lc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lc-stat {
+  padding: 14px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--hm-border);
+  background: var(--hm-surface-2);
+  text-align: center;
+}
+
+.lc-stat-val {
+  display: block;
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--hm-text);
+}
+
+.lc-stat-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--hm-muted);
+}
+
+.lc-recs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lc-rec-card {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--hm-border);
+  background: var(--hm-surface-2);
+  text-decoration: none;
+  color: var(--hm-text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+
+.lc-rec-card:hover {
+  border-color: var(--hm-accent);
+  transform: translateY(-2px);
+}
+
+.lc-rec-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hm-accent);
+}
+
+.lc-rec-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.lc-rec-card p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--hm-muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+  .lc-main {
+    padding: 16px 12px 44px;
+  }
+  .lc-card {
+    padding: 20px 16px;
+  }
+  .lc-options,
+  .lc-recs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lc-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
