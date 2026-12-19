@@ -1,102 +1,414 @@
-/* Sound Match Picture – layout and game-specific styles (UA Kit provides topbar, bar, buttons, result card) */
+/* Sound Match Picture – Teen2Teen 2 · Unit 2
+ * Aligned to the shared UA Kit design system. No-scroll viewport-fit layout. */
+
+html,
+body {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
 
 .smp-app {
-  min-height: 100dvh;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   display: flex;
-  justify-content: center;
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 10px)
+    calc(env(safe-area-inset-right, 0px) + 12px)
+    calc(env(safe-area-inset-bottom, 0px) + 10px)
+    calc(env(safe-area-inset-left, 0px) + 12px);
   box-sizing: border-box;
 }
+
 .smp-app > header,
+.smp-app > .ua-bar,
 .smp-app > .ua-screen,
-.smp-app > section { width: 100%; max-width: 620px; }
-.smp-app > section, .smp-app > .ua-screen { display: flex; flex-direction: column; gap: 16px; }
-
-@media (min-width: 880px) {
-  .smp-app { padding-top: 28px; }
-  .smp-app > section, .smp-app > .ua-screen { max-width: 980px; gap: 22px; }
+.smp-app > section {
+  width: 100%;
+  max-width: var(--ua-max-w, 720px);
 }
 
-/* Start */
-.smp-start { padding: 40px 22px; text-align: center; align-items: center; background: var(--ua-card); border: 1px solid var(--ua-line); border-radius: 22px; box-shadow: var(--ua-shadow); }
-.smp-hero { font-size: 56px; line-height: 1; }
-.smp-start h1 { margin: 0; font-size: 26px; color: var(--ua-text); }
-.smp-lead { margin: 0; max-width: 340px; color: var(--ua-text); line-height: 1.5; }
-.smp-muted { margin: 0; color: var(--ua-muted); }
+.smp-app > .ua-bar {
+  margin-top: 0;
+}
 
-/* Hearts in the top bar */
-.smp-hearts { display: inline-flex; gap: 4px; align-items: center; padding: 0 4px; }
-.smp-heart { font-size: 20px; line-height: 1; color: #ef4444; transition: transform .2s ease, color .2s ease; }
-.smp-heart.is-broken { color: var(--ua-muted); opacity: .6; }
-.smp-heart.is-breaking { animation: smp-crack .48s ease both; }
-.smp-heart.is-full { animation: smp-beat 2.4s ease-in-out infinite; }
-@keyframes smp-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1); } }
-@keyframes smp-crack { 0% { transform: scale(1); } 40% { transform: scale(1.3) rotate(-8deg); } 100% { transform: scale(.8) translateY(4px); opacity: .6; } }
+.smp-app > .ua-screen,
+.smp-app > section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
-/* Listen panel */
+/* Center done screen cleanly without overflow */
+.smp-app > .ua-screen:not(.smp-game) {
+  justify-content: center;
+  align-items: center;
+}
+
+@media (min-width: 720px) {
+  .smp-app {
+    gap: 10px;
+    padding: 16px 24px 18px;
+  }
+  .smp-app > header,
+  .smp-app > .ua-bar,
+  .smp-app > section,
+  .smp-app > .ua-screen {
+    max-width: 1040px;
+  }
+  .smp-app > .ua-screen,
+  .smp-app > section {
+    gap: 12px;
+  }
+}
+
+/* Start card */
+.smp-start {
+  padding: 28px 22px;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  background: var(--ua-card);
+  border: 1px solid var(--ua-line);
+  border-radius: var(--ua-card-radius);
+  box-shadow: var(--ua-card-shadow);
+  gap: 12px;
+}
+
+.smp-hero {
+  font-size: 3.25rem;
+  line-height: 1;
+}
+
+.smp-start h1 {
+  margin: 0;
+  font-family: var(--ua-display);
+  font-size: clamp(1.45rem, 4vw, 1.95rem);
+  font-weight: 700;
+  color: var(--ua-text);
+  text-wrap: balance;
+}
+
+.smp-lead {
+  margin: 0;
+  max-width: 38ch;
+  color: var(--ua-text);
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.smp-muted {
+  margin: 0;
+  color: var(--ua-muted);
+  font-size: 0.9rem;
+}
+
+/* Hearts in top bar */
+.smp-hearts {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  padding: 0 2px;
+}
+
+.smp-heart {
+  font-size: 1.1rem;
+  line-height: 1;
+  color: #e11d48;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.smp-heart.is-broken {
+  color: var(--ua-muted);
+  opacity: 0.4;
+}
+
+.smp-heart.is-breaking {
+  animation: smp-crack 0.48s ease both;
+}
+
+.smp-heart.is-full {
+  animation: smp-beat 2.6s ease-in-out infinite;
+}
+
+@keyframes smp-beat {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.12); }
+  30% { transform: scale(1); }
+}
+
+@keyframes smp-crack {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28) rotate(-8deg); }
+  100% { transform: scale(0.84) translateY(3px); opacity: 0.4; }
+}
+
+/* Compact listen bar so all 12 cards fit with zero scroll */
 .smp-listen {
-  display: flex; align-items: center; gap: 16px;
-  padding: 16px; border-radius: 22px;
-  background: var(--ua-card); border: 1px solid var(--ua-line); box-shadow: var(--ua-shadow);
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--ua-card);
+  border: 1px solid var(--ua-line);
+  box-shadow: 0 4px 0 rgba(30, 27, 75, 0.05), 0 10px 22px rgba(30, 27, 75, 0.07);
 }
+
+html[data-theme="dark"] .smp-listen {
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3), 0 12px 24px rgba(0, 0, 0, 0.34);
+}
+
 .smp-play {
-  position: relative; flex-shrink: 0; width: 64px; height: 64px; border: 0; border-radius: 50%;
-  display: grid; place-items: center; color: #fff; cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  cursor: pointer;
   background: linear-gradient(145deg, #8b5cf6, #6d28d9);
-  box-shadow: 0 8px 22px rgba(109, 40, 217, .4);
-  transition: transform .15s ease;
+  box-shadow: 0 4px 0 var(--ua-accent-dark), 0 8px 16px rgba(109, 40, 217, 0.28);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.smp-play:hover { transform: scale(1.05); }
-.smp-play:active { transform: scale(.94); }
-.smp-play svg { pointer-events: none; }
-.smp-play.playing::before {
-  content: ""; position: absolute; inset: -6px; border-radius: 50%;
-  border: 2px solid #8b5cf6; animation: smp-ring 1.2s ease-out infinite; pointer-events: none;
-}
-@keyframes smp-ring { from { transform: scale(.9); opacity: .8; } to { transform: scale(1.5); opacity: 0; } }
-.smp-wave { display: none; }
-.smp-listen-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.smp-listen-text strong { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ua-accent-2); }
-.smp-feedback { font-size: 17px; font-weight: 700; color: var(--ua-text); line-height: 1.35; min-height: 1.35em; }
-.smp-feedback.ok { color: #15803d; }
-.smp-feedback.bad { color: #b91c1c; }
-html[data-theme="dark"] .smp-feedback.ok { color: #4ade80; }
-html[data-theme="dark"] .smp-feedback.bad { color: #f87171; }
 
-/* Picture grid */
-.smp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 560px) { .smp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
-@media (min-width: 880px) { .smp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+.smp-play:hover {
+  filter: brightness(1.06);
+  transform: scale(1.05);
+}
+
+.smp-play:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 2px 0 var(--ua-accent-dark);
+}
+
+.smp-play svg {
+  pointer-events: none;
+  width: 24px;
+  height: 24px;
+}
+
+.smp-play.playing::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--ua-accent-2);
+  animation: smp-ring 1.2s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes smp-ring {
+  from { transform: scale(0.9); opacity: 0.75; }
+  to { transform: scale(1.48); opacity: 0; }
+}
+
+.smp-wave {
+  display: none;
+}
+
+.smp-listen-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.smp-listen-text strong {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ua-accent-2);
+}
+
+.smp-feedback {
+  font-size: clamp(0.92rem, 2.6vw, 1.04rem);
+  font-weight: 700;
+  color: var(--ua-text);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smp-feedback.ok { color: var(--ua-good); }
+.smp-feedback.bad { color: var(--ua-bad); }
+
+/* No-scroll viewport-filling grid for all 12 pictures */
+.smp-grid {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+@media (min-width: 640px), (orientation: landscape) and (min-width: 520px) {
+  .smp-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .smp-listen {
+    padding: 12px 18px;
+    gap: 14px;
+  }
+  .smp-play {
+    width: 56px;
+    height: 56px;
+  }
+  .smp-play svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* Short landscape phones: 6 × 2 keeps every card big & unclipped */
+@media (max-height: 520px) and (min-width: 560px) {
+  .smp-app {
+    gap: 6px;
+    padding: 6px 14px 8px;
+  }
+  .smp-listen {
+    padding: 6px 12px;
+  }
+  .smp-play {
+    width: 44px;
+    height: 44px;
+  }
+  .smp-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
 
 .smp-card {
-  position: relative; aspect-ratio: 1 / 1; padding: 10px; border-radius: 20px; cursor: pointer;
-  background: var(--ua-card); border: 2px solid var(--ua-line); box-shadow: var(--ua-shadow);
-  display: grid; place-items: center; overflow: hidden;
-  transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease, opacity .3s ease;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(5px, 1.2vmin, 12px);
+  border-radius: 16px;
+  cursor: pointer;
+  background: var(--ua-card);
+  border: 2px solid var(--ua-line);
+  box-shadow: 0 3px 0 var(--ua-tile-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.25s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.smp-card img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
-.smp-card:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(109, 40, 217, .18); border-color: var(--ua-accent-2); }
-.smp-card:active:not(:disabled) { transform: scale(.96); }
-.smp-card:disabled { cursor: default; }
-.smp-card.wrong { border-color: #ef4444; animation: smp-shake .45s ease; }
-.smp-card.matched { border-color: #22c55e; opacity: .55; }
-.smp-card.just-matched { opacity: 1; animation: smp-pop .4s cubic-bezier(.34, 1.56, .64, 1); }
-@keyframes smp-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
-@keyframes smp-pop { 0% { transform: scale(.92); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+.smp-card img {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.smp-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--ua-accent-line);
+  box-shadow: 0 5px 0 var(--ua-tile-shadow), 0 10px 18px rgba(109, 40, 217, 0.14);
+}
+
+.smp-card:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ua-tile-shadow);
+}
+
+.smp-card:disabled {
+  cursor: default;
+}
+
+.smp-card.wrong {
+  border-color: var(--ua-bad-line);
+  background: var(--ua-bad-soft);
+  animation: ua-shake 0.42s ease;
+}
+
+.smp-card.matched {
+  border-color: var(--ua-good-line);
+  background: var(--ua-good-soft);
+  opacity: 0.56;
+  box-shadow: none;
+}
+
+.smp-card.just-matched {
+  opacity: 1;
+  animation: ua-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
 
 /* Match burst */
-.smp-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
-.smp-burst i {
-  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
-  animation: smp-burst .8s cubic-bezier(.2, .7, .3, 1) forwards;
+.smp-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
+
+.smp-burst i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: smp-burst 0.78s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
 @keyframes smp-burst {
   from { transform: translate(0, 0) scale(1); opacity: 1; }
-  to { transform: translate(var(--tx), var(--ty)) scale(.4); opacity: 0; }
+  to { transform: translate(var(--tx), var(--ty)) scale(0.4); opacity: 0; }
+}
+
+@media (max-width: 380px) {
+  .smp-app {
+    padding: 8px 10px 8px;
+    gap: 6px;
+  }
+  .smp-grid {
+    gap: 6px;
+  }
+  .smp-card {
+    border-radius: 13px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .smp-heart.is-full, .smp-play.playing::before, .smp-card.wrong, .smp-burst i { animation: none !important; }
+  .smp-heart.is-full,
+  .smp-play.playing::before,
+  .smp-card.wrong,
+  .smp-card.just-matched,
+  .smp-burst i {
+    animation: none !important;
+  }
 }
