@@ -119,7 +119,7 @@
         '<a class="ms-search-item' + (idx === focusIdx ? " is-focus" : "") + '" href="' + escapeHTML(item.u) + '" data-idx="' + idx + '">' +
           '<div class="ms-search-item-main">' +
             '<span class="ms-search-item-title">' + escapeHTML(item.t) + "</span>" +
-            '<span class="ms-search-item-meta">' + escapeHTML(item.c) + (item.d ? " · " + escapeHTML(item.d.slice(0, 68)) : "") + "</span>" +
+            '<span class="ms-search-item-meta">' + escapeHTML(item.c) + (item.d ? " · " + escapeHTML(item.d) : "") + "</span>" +
           "</div>" +
           '<span class="ms-search-badge">' + escapeHTML(item.s) + "</span>" +
         "</a>"
