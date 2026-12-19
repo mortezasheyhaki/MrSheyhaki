@@ -58,6 +58,13 @@
 
   applyTheme(getPreferred());
 
+  if (!window.__MS_SEASONAL_LOADED__ && !document.getElementById("ms-seasonal-loader")) {
+    var seasonalScript = document.createElement("script");
+    seasonalScript.id = "ms-seasonal-loader";
+    seasonalScript.src = "/seasonal.js";
+    (document.head || document.documentElement).appendChild(seasonalScript);
+  }
+
   function ensureSharedAssets() {
     if (!document.querySelector('link[href*="fonts.googleapis.com"][href*="Fredoka"]')) {
       var fl = document.createElement("link");

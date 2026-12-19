@@ -1,0 +1,699 @@
+/* =========================================================
+   Mr. Sheyhaki — Unified Auto-Expiring Seasonal Themes
+   Non-game pages only; strictly scoped to html[data-season].
+   Supports light & dark modes + prefers-reduced-motion.
+   ========================================================= */
+
+/* Shared structural polish whenever any seasonal theme is active */
+html[data-season] body:not(.game-page):not(.quiz-page) {
+  background-color: var(--site-bg);
+  background-image:
+    radial-gradient(780px 420px at 8% -4%, var(--site-glow-a), transparent 62%),
+    radial-gradient(700px 390px at 94% 8%, var(--site-glow-b), transparent 60%),
+    radial-gradient(640px 360px at 50% 100%, var(--site-glow-c), transparent 62%);
+  background-attachment: fixed;
+}
+
+html[data-season] header.site-topbar {
+  border-bottom-color: var(--hm-border);
+}
+
+html[data-season] .site-topbar .brand-mark::before {
+  content: var(--season-emoji, "");
+  font-size: 1.02em;
+  margin-right: 7px;
+  line-height: 1;
+}
+
+html[data-season] .btn-primary-hero,
+html[data-season] .topbar-cta {
+  background: var(--season-btn-bg, var(--hm-accent));
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px var(--season-btn-shadow, rgba(15, 23, 42, 0.16));
+}
+
+html[data-season] .btn-primary-hero:hover,
+html[data-season] .topbar-cta:hover {
+  background: var(--season-btn-hover, var(--hm-accent-hover));
+}
+
+html[data-season] .topbar-link::after {
+  background: var(--season-bar-gradient, var(--hm-accent));
+}
+
+html[data-season] .character-frame {
+  border-color: var(--hm-border-strong) !important;
+  box-shadow:
+    0 0 0 4px var(--season-ring-soft, var(--hm-accent-soft)),
+    0 18px 40px var(--season-btn-shadow, rgba(15, 23, 42, 0.12)) !important;
+}
+
+html[data-season] .site-footer {
+  border-top-color: var(--hm-border);
+}
+
+/* Greeting pill on homepage hero */
+.season-greeting {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--season-chip-bg, var(--hm-accent-soft));
+  color: var(--season-chip-fg, var(--hm-accent));
+  border: 1px solid currentColor;
+  width: fit-content;
+}
+
+/* Delicate top accent bar for every season */
+html[data-season] header.site-topbar::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 3px;
+  background: var(--season-bar-gradient);
+  pointer-events: none;
+}
+
+/* ── 1. CHRISTMAS (Dec 15–26, except Dec 21 Yalda) ──────── */
+html[data-season="christmas"],
+html[data-season="christmas"][data-theme="light"] {
+  --site-bg: #fcfaf7;
+  --site-surface: #ffffff;
+  --site-surface-2: #f6f1eb;
+  --site-border: rgba(120, 29, 29, 0.11);
+  --site-glow-a: rgba(185, 28, 28, 0.10);
+  --site-glow-b: rgba(21, 128, 61, 0.10);
+  --site-glow-c: rgba(217, 119, 6, 0.08);
+  --hm-bg: #fcfaf7;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #f6f1eb;
+  --hm-border: rgba(120, 29, 29, 0.11);
+  --hm-border-strong: rgba(185, 28, 28, 0.30);
+  --hm-accent: #b91c1c;
+  --hm-accent-hover: #991b1b;
+  --hm-accent-soft: rgba(185, 28, 28, 0.08);
+  --hm-header-bg: rgba(252, 250, 247, 0.90);
+  --season-emoji: "🎄";
+  --season-btn-bg: linear-gradient(180deg, #dc2626, #b91c1c);
+  --season-btn-hover: linear-gradient(180deg, #b91c1c, #991b1b);
+  --season-btn-shadow: rgba(185, 28, 28, 0.24);
+  --season-bar-gradient: linear-gradient(90deg, #b91c1c, #16a34a, #f59e0b, #b91c1c);
+  --season-ring-soft: rgba(217, 119, 6, 0.14);
+  --season-chip-bg: rgba(22, 101, 52, 0.10);
+  --season-chip-fg: #166534;
+  --season-particle: rgba(185, 28, 28, 0.22);
+}
+html[data-season="christmas"][data-theme="dark"] {
+  --site-bg: #0a1613;
+  --site-surface: #11221e;
+  --site-surface-2: #18302a;
+  --site-border: rgba(226, 242, 236, 0.12);
+  --site-glow-a: rgba(220, 38, 38, 0.16);
+  --site-glow-b: rgba(34, 197, 94, 0.14);
+  --site-glow-c: rgba(251, 191, 36, 0.10);
+  --hm-bg: #0a1613;
+  --hm-surface: #11221e;
+  --hm-surface-2: #18302a;
+  --hm-border: rgba(226, 242, 236, 0.12);
+  --hm-border-strong: rgba(248, 113, 113, 0.36);
+  --hm-accent: #dc2626;
+  --hm-accent-hover: #b91c1c;
+  --hm-accent-soft: rgba(220, 38, 38, 0.18);
+  --hm-header-bg: rgba(10, 22, 19, 0.90);
+  --season-chip-bg: rgba(74, 222, 128, 0.14);
+  --season-chip-fg: #4ade80;
+  --season-particle: rgba(255, 255, 255, 0.48);
+}
+html[data-season="christmas"] header.site-topbar::before {
+  height: 4px;
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle at 6% 50%, #dc2626 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 18% 50%, #16a34a 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 30% 50%, #f59e0b 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 42% 50%, #38bdf8 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 54% 50%, #dc2626 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 66% 50%, #16a34a 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 78% 50%, #f59e0b 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 90% 50%, #dc2626 0 2.5px, transparent 3.5px);
+  background-size: 260px 4px;
+  background-repeat: repeat-x;
+  animation: season-twinkle 3.4s ease-in-out infinite alternate;
+}
+
+/* ── 2. YALDA NIGHT (Dec 21 — overrides Christmas!) ─────── */
+html[data-season="yalda"],
+html[data-season="yalda"][data-theme="light"] {
+  --site-bg: #fdf8f7;
+  --site-surface: #ffffff;
+  --site-surface-2: #f8edee;
+  --site-border: rgba(159, 18, 57, 0.12);
+  --site-glow-a: rgba(159, 18, 57, 0.12);
+  --site-glow-b: rgba(217, 119, 6, 0.10);
+  --site-glow-c: rgba(88, 28, 135, 0.08);
+  --hm-bg: #fdf8f7;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #f8edee;
+  --hm-border: rgba(159, 18, 57, 0.12);
+  --hm-border-strong: rgba(190, 18, 60, 0.34);
+  --hm-accent: #9f1239;
+  --hm-accent-hover: #881337;
+  --hm-accent-soft: rgba(159, 18, 57, 0.09);
+  --hm-header-bg: rgba(253, 248, 247, 0.90);
+  --season-emoji: "🍉";
+  --season-btn-bg: linear-gradient(180deg, #be123c, #881337);
+  --season-btn-hover: linear-gradient(180deg, #9f1239, #70102d);
+  --season-btn-shadow: rgba(159, 18, 57, 0.26);
+  --season-bar-gradient: linear-gradient(90deg, #881337, #d97706, #be123c, #166534);
+  --season-ring-soft: rgba(217, 119, 6, 0.16);
+  --season-chip-bg: rgba(159, 18, 57, 0.10);
+  --season-chip-fg: #9f1239;
+  --season-particle: rgba(217, 119, 6, 0.42);
+}
+html[data-season="yalda"][data-theme="dark"] {
+  --site-bg: #140812;
+  --site-surface: #210e1e;
+  --site-surface-2: #2e1429;
+  --site-border: rgba(253, 230, 138, 0.14);
+  --site-glow-a: rgba(225, 29, 72, 0.20);
+  --site-glow-b: rgba(251, 191, 36, 0.14);
+  --site-glow-c: rgba(126, 34, 206, 0.14);
+  --hm-bg: #140812;
+  --hm-surface: #210e1e;
+  --hm-surface-2: #2e1429;
+  --hm-border: rgba(253, 230, 138, 0.14);
+  --hm-border-strong: rgba(251, 113, 133, 0.42);
+  --hm-accent: #e11d48;
+  --hm-accent-hover: #be123c;
+  --hm-accent-soft: rgba(225, 29, 72, 0.20);
+  --hm-header-bg: rgba(20, 8, 18, 0.90);
+  --season-chip-bg: rgba(251, 191, 36, 0.14);
+  --season-chip-fg: #fbbf24;
+  --season-particle: rgba(253, 224, 71, 0.56);
+}
+
+/* ── 3. NEW YEAR'S (Dec 27 – Jan 2) ─────────────────────── */
+html[data-season="newyear"],
+html[data-season="newyear"][data-theme="light"] {
+  --site-bg: #f8fafd;
+  --site-surface: #ffffff;
+  --site-surface-2: #eff4fb;
+  --site-border: rgba(30, 58, 138, 0.11);
+  --site-glow-a: rgba(30, 58, 138, 0.10);
+  --site-glow-b: rgba(217, 119, 6, 0.11);
+  --site-glow-c: rgba(99, 102, 241, 0.08);
+  --hm-bg: #f8fafd;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #eff4fb;
+  --hm-border: rgba(30, 58, 138, 0.11);
+  --hm-border-strong: rgba(180, 83, 9, 0.34);
+  --hm-accent: #1e40af;
+  --hm-accent-hover: #1e3a8a;
+  --hm-accent-soft: rgba(30, 64, 175, 0.08);
+  --hm-header-bg: rgba(248, 250, 253, 0.90);
+  --season-emoji: "✨";
+  --season-btn-bg: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+  --season-btn-hover: linear-gradient(180deg, #1e40af, #172554);
+  --season-btn-shadow: rgba(30, 58, 138, 0.24);
+  --season-bar-gradient: linear-gradient(90deg, #1e3a8a, #f59e0b, #fbbf24, #1e3a8a);
+  --season-ring-soft: rgba(245, 158, 11, 0.16);
+  --season-chip-bg: rgba(180, 83, 9, 0.10);
+  --season-chip-fg: #92400e;
+  --season-particle: rgba(217, 119, 6, 0.38);
+}
+html[data-season="newyear"][data-theme="dark"] {
+  --site-bg: #080d1e;
+  --site-surface: #111936;
+  --site-surface-2: #18234a;
+  --site-border: rgba(251, 191, 36, 0.16);
+  --site-glow-a: rgba(59, 130, 246, 0.18);
+  --site-glow-b: rgba(251, 191, 36, 0.16);
+  --site-glow-c: rgba(129, 140, 248, 0.12);
+  --hm-bg: #080d1e;
+  --hm-surface: #111936;
+  --hm-surface-2: #18234a;
+  --hm-border: rgba(251, 191, 36, 0.16);
+  --hm-border-strong: rgba(251, 191, 36, 0.42);
+  --hm-accent: #3b82f6;
+  --hm-accent-hover: #2563eb;
+  --hm-accent-soft: rgba(59, 130, 246, 0.18);
+  --hm-header-bg: rgba(8, 13, 30, 0.90);
+  --season-chip-bg: rgba(251, 191, 36, 0.16);
+  --season-chip-fg: #fbbf24;
+  --season-particle: rgba(253, 224, 71, 0.56);
+}
+
+/* ── 4. NOWRUZ (Mar 15 – Apr 2) ─────────────────────────── */
+html[data-season="nowruz"],
+html[data-season="nowruz"][data-theme="light"] {
+  --site-bg: #f6fcf9;
+  --site-surface: #ffffff;
+  --site-surface-2: #eaf7f1;
+  --site-border: rgba(4, 120, 87, 0.12);
+  --site-glow-a: rgba(16, 185, 129, 0.13);
+  --site-glow-b: rgba(236, 72, 153, 0.10);
+  --site-glow-c: rgba(14, 165, 233, 0.09);
+  --hm-bg: #f6fcf9;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #eaf7f1;
+  --hm-border: rgba(4, 120, 87, 0.12);
+  --hm-border-strong: rgba(4, 120, 87, 0.34);
+  --hm-accent: #047857;
+  --hm-accent-hover: #065f46;
+  --hm-accent-soft: rgba(4, 120, 87, 0.09);
+  --hm-header-bg: rgba(246, 252, 249, 0.90);
+  --season-emoji: "🌸";
+  --season-btn-bg: linear-gradient(180deg, #10b981, #047857);
+  --season-btn-hover: linear-gradient(180deg, #059669, #065f46);
+  --season-btn-shadow: rgba(4, 120, 87, 0.24);
+  --season-bar-gradient: linear-gradient(90deg, #059669, #14b8a6, #f472b6, #059669);
+  --season-ring-soft: rgba(244, 114, 182, 0.18);
+  --season-chip-bg: rgba(236, 72, 153, 0.10);
+  --season-chip-fg: #be185d;
+  --season-particle: rgba(244, 114, 182, 0.45);
+}
+html[data-season="nowruz"][data-theme="dark"] {
+  --site-bg: #071714;
+  --site-surface: #0e2420;
+  --site-surface-2: #15332d;
+  --site-border: rgba(167, 243, 208, 0.14);
+  --site-glow-a: rgba(16, 185, 129, 0.18);
+  --site-glow-b: rgba(244, 114, 182, 0.14);
+  --site-glow-c: rgba(45, 212, 191, 0.12);
+  --hm-bg: #071714;
+  --hm-surface: #0e2420;
+  --hm-surface-2: #15332d;
+  --hm-border: rgba(167, 243, 208, 0.14);
+  --hm-border-strong: rgba(52, 211, 153, 0.38);
+  --hm-accent: #10b981;
+  --hm-accent-hover: #059669;
+  --hm-accent-soft: rgba(16, 185, 129, 0.18);
+  --hm-header-bg: rgba(7, 23, 20, 0.90);
+  --season-chip-bg: rgba(244, 114, 182, 0.16);
+  --season-chip-fg: #f9a8d4;
+  --season-particle: rgba(249, 168, 212, 0.56);
+}
+
+/* ── 5. RAMADAN (lunar 2026–2030) ───────────────────────── */
+html[data-season="ramadan"],
+html[data-season="ramadan"][data-theme="light"] {
+  --site-bg: #f6faf9;
+  --site-surface: #ffffff;
+  --site-surface-2: #ebf4f2;
+  --site-border: rgba(6, 95, 70, 0.12);
+  --site-glow-a: rgba(6, 95, 70, 0.10);
+  --site-glow-b: rgba(217, 119, 6, 0.10);
+  --site-glow-c: rgba(30, 58, 138, 0.08);
+  --hm-bg: #f6faf9;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #ebf4f2;
+  --hm-border: rgba(6, 95, 70, 0.12);
+  --hm-border-strong: rgba(6, 95, 70, 0.32);
+  --hm-accent: #065f46;
+  --hm-accent-hover: #064e3b;
+  --hm-accent-soft: rgba(6, 95, 70, 0.09);
+  --hm-header-bg: rgba(246, 250, 249, 0.90);
+  --season-emoji: "🌙";
+  --season-btn-bg: linear-gradient(180deg, #047857, #065f46);
+  --season-btn-hover: linear-gradient(180deg, #065f46, #064e3b);
+  --season-btn-shadow: rgba(6, 95, 70, 0.24);
+  --season-bar-gradient: linear-gradient(90deg, #065f46, #d97706, #0f766e);
+  --season-ring-soft: rgba(217, 119, 6, 0.16);
+  --season-chip-bg: rgba(217, 119, 6, 0.10);
+  --season-chip-fg: #92400e;
+  --season-particle: rgba(217, 119, 6, 0.34);
+}
+html[data-season="ramadan"][data-theme="dark"] {
+  --site-bg: #071518;
+  --site-surface: #0d2226;
+  --site-surface-2: #143035;
+  --site-border: rgba(251, 191, 36, 0.14);
+  --site-glow-a: rgba(16, 185, 129, 0.14);
+  --site-glow-b: rgba(251, 191, 36, 0.14);
+  --site-glow-c: rgba(56, 189, 248, 0.10);
+  --hm-bg: #071518;
+  --hm-surface: #0d2226;
+  --hm-surface-2: #143035;
+  --hm-border: rgba(251, 191, 36, 0.14);
+  --hm-border-strong: rgba(251, 191, 36, 0.38);
+  --hm-accent: #10b981;
+  --hm-accent-hover: #059669;
+  --hm-accent-soft: rgba(16, 185, 129, 0.18);
+  --hm-header-bg: rgba(7, 21, 24, 0.90);
+  --season-chip-bg: rgba(251, 191, 36, 0.14);
+  --season-chip-fg: #fbbf24;
+  --season-particle: rgba(253, 224, 71, 0.50);
+}
+
+/* ── 6. EID AL-FITR (lunar 2026–2030) ───────────────────── */
+html[data-season="eid"],
+html[data-season="eid"][data-theme="light"] {
+  --site-bg: #fefcf6;
+  --site-surface: #ffffff;
+  --site-surface-2: #f8f2e4;
+  --site-border: rgba(180, 83, 9, 0.14);
+  --site-glow-a: rgba(245, 158, 11, 0.14);
+  --site-glow-b: rgba(16, 185, 129, 0.12);
+  --site-glow-c: rgba(217, 119, 6, 0.08);
+  --hm-bg: #fefcf6;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #f8f2e4;
+  --hm-border: rgba(180, 83, 9, 0.14);
+  --hm-border-strong: rgba(180, 83, 9, 0.38);
+  --hm-accent: #047857;
+  --hm-accent-hover: #065f46;
+  --hm-accent-soft: rgba(4, 120, 87, 0.09);
+  --hm-header-bg: rgba(254, 252, 246, 0.90);
+  --season-emoji: "🌙";
+  --season-btn-bg: linear-gradient(180deg, #10b981, #047857);
+  --season-btn-hover: linear-gradient(180deg, #059669, #065f46);
+  --season-btn-shadow: rgba(180, 83, 9, 0.22);
+  --season-bar-gradient: linear-gradient(90deg, #d97706, #fbbf24, #059669, #d97706);
+  --season-ring-soft: rgba(245, 158, 11, 0.22);
+  --season-chip-bg: rgba(245, 158, 11, 0.14);
+  --season-chip-fg: #92400e;
+  --season-particle: rgba(217, 119, 6, 0.44);
+}
+html[data-season="eid"][data-theme="dark"] {
+  --site-bg: #0c1714;
+  --site-surface: #142520;
+  --site-surface-2: #1c342c;
+  --site-border: rgba(251, 191, 36, 0.18);
+  --site-glow-a: rgba(251, 191, 36, 0.18);
+  --site-glow-b: rgba(16, 185, 129, 0.18);
+  --site-glow-c: rgba(245, 158, 11, 0.10);
+  --hm-bg: #0c1714;
+  --hm-surface: #142520;
+  --hm-surface-2: #1c342c;
+  --hm-border: rgba(251, 191, 36, 0.18);
+  --hm-border-strong: rgba(251, 191, 36, 0.46);
+  --hm-accent: #10b981;
+  --hm-accent-hover: #059669;
+  --hm-accent-soft: rgba(251, 191, 36, 0.16);
+  --hm-header-bg: rgba(12, 23, 20, 0.90);
+  --season-chip-bg: rgba(251, 191, 36, 0.18);
+  --season-chip-fg: #fde047;
+  --season-particle: rgba(253, 224, 71, 0.58);
+}
+
+/* ── 7. SUMMER BREAK (Jun 21 – Jul 10) ──────────────────── */
+html[data-season="summer"],
+html[data-season="summer"][data-theme="light"] {
+  --site-bg: #f5fbff;
+  --site-surface: #ffffff;
+  --site-surface-2: #e7f4fc;
+  --site-border: rgba(2, 132, 199, 0.12);
+  --site-glow-a: rgba(14, 165, 233, 0.13);
+  --site-glow-b: rgba(249, 115, 22, 0.11);
+  --site-glow-c: rgba(250, 204, 21, 0.10);
+  --hm-bg: #f5fbff;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #e7f4fc;
+  --hm-border: rgba(2, 132, 199, 0.12);
+  --hm-border-strong: rgba(2, 132, 199, 0.34);
+  --hm-accent: #0284c7;
+  --hm-accent-hover: #0369a1;
+  --hm-accent-soft: rgba(2, 132, 199, 0.09);
+  --hm-header-bg: rgba(245, 251, 255, 0.90);
+  --season-emoji: "☀️";
+  --season-btn-bg: linear-gradient(180deg, #0ea5e9, #0284c7);
+  --season-btn-hover: linear-gradient(180deg, #0284c7, #0369a1);
+  --season-btn-shadow: rgba(2, 132, 199, 0.24);
+  --season-bar-gradient: linear-gradient(90deg, #0ea5e9, #f59e0b, #fb7185, #0ea5e9);
+  --season-ring-soft: rgba(251, 146, 60, 0.18);
+  --season-chip-bg: rgba(234, 88, 12, 0.10);
+  --season-chip-fg: #c2410c;
+  --season-particle: rgba(14, 165, 233, 0.24);
+}
+html[data-season="summer"][data-theme="dark"] {
+  --site-bg: #07131e;
+  --site-surface: #0f2133;
+  --site-surface-2: #162e45;
+  --site-border: rgba(125, 211, 252, 0.14);
+  --site-glow-a: rgba(56, 189, 248, 0.18);
+  --site-glow-b: rgba(251, 146, 60, 0.14);
+  --site-glow-c: rgba(250, 204, 21, 0.08);
+  --hm-bg: #07131e;
+  --hm-surface: #0f2133;
+  --hm-surface-2: #162e45;
+  --hm-border: rgba(125, 211, 252, 0.14);
+  --hm-border-strong: rgba(56, 189, 248, 0.40);
+  --hm-accent: #0ea5e9;
+  --hm-accent-hover: #0284c7;
+  --hm-accent-soft: rgba(14, 165, 233, 0.18);
+  --hm-header-bg: rgba(7, 19, 30, 0.90);
+  --season-chip-bg: rgba(251, 146, 60, 0.16);
+  --season-chip-fg: #fdba74;
+  --season-particle: rgba(125, 211, 252, 0.34);
+}
+
+/* ── 8. BACK TO SCHOOL / MEHR (Sep 22 – Oct 5) ──────────── */
+html[data-season="school"],
+html[data-season="school"][data-theme="light"] {
+  --site-bg: #f6fbfa;
+  --site-surface: #ffffff;
+  --site-surface-2: #ebf4f2;
+  --site-border: rgba(15, 118, 110, 0.12);
+  --site-glow-a: rgba(15, 118, 110, 0.10);
+  --site-glow-b: rgba(217, 119, 6, 0.09);
+  --site-glow-c: rgba(3, 105, 161, 0.08);
+  --hm-bg: #f6fbfa;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #ebf4f2;
+  --hm-border: rgba(15, 118, 110, 0.12);
+  --hm-border-strong: rgba(15, 118, 110, 0.32);
+  --hm-accent: #0f766e;
+  --hm-accent-hover: #115e59;
+  --hm-accent-soft: rgba(15, 118, 110, 0.09);
+  --hm-header-bg: rgba(246, 251, 250, 0.90);
+  --season-emoji: "📚";
+  --season-btn-bg: linear-gradient(180deg, #14b8a6, #0f766e);
+  --season-btn-hover: linear-gradient(180deg, #0d9488, #115e59);
+  --season-btn-shadow: rgba(15, 118, 110, 0.24);
+  --season-bar-gradient: linear-gradient(90deg, #0f766e, #f59e0b, #0f766e);
+  --season-ring-soft: rgba(245, 158, 11, 0.16);
+  --season-chip-bg: rgba(15, 118, 110, 0.10);
+  --season-chip-fg: #0f766e;
+  --season-particle: transparent;
+}
+html[data-season="school"][data-theme="dark"] {
+  --site-bg: #081515;
+  --site-surface: #0f2424;
+  --site-surface-2: #173333;
+  --site-border: rgba(94, 234, 212, 0.13);
+  --site-glow-a: rgba(20, 184, 166, 0.15);
+  --site-glow-b: rgba(251, 191, 36, 0.10);
+  --site-glow-c: rgba(56, 189, 248, 0.08);
+  --hm-bg: #081515;
+  --hm-surface: #0f2424;
+  --hm-surface-2: #173333;
+  --hm-border: rgba(94, 234, 212, 0.13);
+  --hm-border-strong: rgba(45, 212, 191, 0.36);
+  --hm-accent: #14b8a6;
+  --hm-accent-hover: #0d9488;
+  --hm-accent-soft: rgba(20, 184, 166, 0.18);
+  --hm-header-bg: rgba(8, 21, 21, 0.90);
+  --season-chip-bg: rgba(45, 212, 191, 0.16);
+  --season-chip-fg: #5eead4;
+  --season-particle: transparent;
+}
+
+/* ── 9. AUTUMN / HALLOWEEN (Oct 25 – Nov 1) ─────────────── */
+html[data-season="autumn"],
+html[data-season="autumn"][data-theme="light"] {
+  --site-bg: #fdf8f3;
+  --site-surface: #ffffff;
+  --site-surface-2: #f8eee4;
+  --site-border: rgba(154, 52, 18, 0.12);
+  --site-glow-a: rgba(234, 88, 12, 0.12);
+  --site-glow-b: rgba(107, 33, 168, 0.09);
+  --site-glow-c: rgba(217, 119, 6, 0.09);
+  --hm-bg: #fdf8f3;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #f8eee4;
+  --hm-border: rgba(154, 52, 18, 0.12);
+  --hm-border-strong: rgba(194, 65, 12, 0.34);
+  --hm-accent: #c2410c;
+  --hm-accent-hover: #9a3412;
+  --hm-accent-soft: rgba(194, 65, 12, 0.09);
+  --hm-header-bg: rgba(253, 248, 243, 0.90);
+  --season-emoji: "🍂";
+  --season-btn-bg: linear-gradient(180deg, #ea580c, #c2410c);
+  --season-btn-hover: linear-gradient(180deg, #c2410c, #9a3412);
+  --season-btn-shadow: rgba(194, 65, 12, 0.24);
+  --season-bar-gradient: linear-gradient(90deg, #c2410c, #f59e0b, #7e22ce, #c2410c);
+  --season-ring-soft: rgba(234, 88, 12, 0.16);
+  --season-chip-bg: rgba(194, 65, 12, 0.10);
+  --season-chip-fg: #9a3412;
+  --season-particle: rgba(217, 119, 6, 0.45);
+}
+html[data-season="autumn"][data-theme="dark"] {
+  --site-bg: #150d1a;
+  --site-surface: #201428;
+  --site-surface-2: #2d1d38;
+  --site-border: rgba(253, 186, 116, 0.14);
+  --site-glow-a: rgba(249, 115, 22, 0.18);
+  --site-glow-b: rgba(168, 85, 247, 0.16);
+  --site-glow-c: rgba(245, 158, 11, 0.10);
+  --hm-bg: #150d1a;
+  --hm-surface: #201428;
+  --hm-surface-2: #2d1d38;
+  --hm-border: rgba(253, 186, 116, 0.14);
+  --hm-border-strong: rgba(251, 146, 60, 0.42);
+  --hm-accent: #f97316;
+  --hm-accent-hover: #ea580c;
+  --hm-accent-soft: rgba(249, 115, 22, 0.18);
+  --hm-header-bg: rgba(21, 13, 26, 0.90);
+  --season-chip-bg: rgba(251, 146, 60, 0.16);
+  --season-chip-fg: #fdba74;
+  --season-particle: rgba(251, 146, 60, 0.52);
+}
+
+/* ── 10. TEACHERS' DAY (May 2 & Oct 5) ──────────────────── */
+html[data-season="teachers"],
+html[data-season="teachers"][data-theme="light"] {
+  --site-bg: #f8fafd;
+  --site-surface: #ffffff;
+  --site-surface-2: #edf2fb;
+  --site-border: rgba(29, 78, 216, 0.12);
+  --site-glow-a: rgba(29, 78, 216, 0.10);
+  --site-glow-b: rgba(217, 119, 6, 0.10);
+  --site-glow-c: rgba(99, 102, 241, 0.08);
+  --hm-bg: #f8fafd;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #edf2fb;
+  --hm-border: rgba(29, 78, 216, 0.12);
+  --hm-border-strong: rgba(180, 83, 9, 0.34);
+  --hm-accent: #1d4ed8;
+  --hm-accent-hover: #1e40af;
+  --hm-accent-soft: rgba(29, 78, 216, 0.08);
+  --hm-header-bg: rgba(248, 250, 253, 0.90);
+  --season-emoji: "🎓";
+  --season-btn-bg: linear-gradient(180deg, #2563eb, #1d4ed8);
+  --season-btn-hover: linear-gradient(180deg, #1d4ed8, #1e40af);
+  --season-btn-shadow: rgba(29, 78, 216, 0.24);
+  --season-bar-gradient: linear-gradient(90deg, #1e3a8a, #d97706, #2563eb);
+  --season-ring-soft: rgba(217, 119, 6, 0.18);
+  --season-chip-bg: rgba(180, 83, 9, 0.10);
+  --season-chip-fg: #92400e;
+  --season-particle: rgba(217, 119, 6, 0.36);
+}
+html[data-season="teachers"][data-theme="dark"] {
+  --site-bg: #081020;
+  --site-surface: #111c36;
+  --site-surface-2: #18274a;
+  --site-border: rgba(251, 191, 36, 0.14);
+  --site-glow-a: rgba(59, 130, 246, 0.18);
+  --site-glow-b: rgba(251, 191, 36, 0.14);
+  --site-glow-c: rgba(129, 140, 248, 0.10);
+  --hm-bg: #081020;
+  --hm-surface: #111c36;
+  --hm-surface-2: #18274a;
+  --hm-border: rgba(251, 191, 36, 0.14);
+  --hm-border-strong: rgba(251, 191, 36, 0.40);
+  --hm-accent: #3b82f6;
+  --hm-accent-hover: #2563eb;
+  --hm-accent-soft: rgba(59, 130, 246, 0.18);
+  --hm-header-bg: rgba(8, 16, 32, 0.90);
+  --season-chip-bg: rgba(251, 191, 36, 0.16);
+  --season-chip-fg: #fbbf24;
+  --season-particle: rgba(253, 224, 71, 0.48);
+}
+
+/* ── Ambient CSS particle overlay ───────────────────────── */
+.season-particles {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.season-particle {
+  position: absolute;
+  top: -14px;
+  background: var(--season-particle);
+  will-change: transform;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Fall shapes per season */
+.season-particles--snow .season-particle {
+  border-radius: 999px;
+  animation-name: season-fall;
+}
+
+.season-particles--stars .season-particle {
+  border-radius: 999px;
+  box-shadow: 0 0 8px var(--season-particle);
+  animation-name: season-star-float;
+}
+
+.season-particles--confetti .season-particle {
+  border-radius: 2px;
+  animation-name: season-tumble;
+}
+
+.season-particles--petals .season-particle {
+  border-radius: 80% 0 80% 0;
+  animation-name: season-tumble;
+}
+
+.season-particles--leaves .season-particle {
+  border-radius: 0 90% 0 90%;
+  animation-name: season-tumble;
+}
+
+.season-particles--bubbles .season-particle {
+  top: auto;
+  bottom: -14px;
+  border-radius: 999px;
+  animation-name: season-rise;
+}
+
+@keyframes season-twinkle {
+  0% { opacity: 0.72; }
+  100% { opacity: 1; }
+}
+
+@keyframes season-fall {
+  0% { transform: translate3d(0, -14px, 0); opacity: 0; }
+  8% { opacity: 1; }
+  90% { opacity: 0.9; }
+  100% { transform: translate3d(var(--sp-drift, 18px), 104vh, 0); opacity: 0; }
+}
+
+@keyframes season-tumble {
+  0% { transform: translate3d(0, -14px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.95; }
+  88% { opacity: 0.85; }
+  100% { transform: translate3d(var(--sp-drift, 28px), 104vh, 0) rotate(320deg); opacity: 0; }
+}
+
+@keyframes season-star-float {
+  0%, 100% { opacity: 0.15; transform: scale(0.8); }
+  50% { opacity: 0.95; transform: scale(1.25); }
+}
+
+@keyframes season-rise {
+  0% { transform: translate3d(0, 14px, 0); opacity: 0; }
+  12% { opacity: 0.65; }
+  88% { opacity: 0.55; }
+  100% { transform: translate3d(var(--sp-drift, 20px), -104vh, 0); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-season="christmas"] header.site-topbar::before {
+    animation: none !important;
+  }
+  .season-particles {
+    display: none !important;
+  }
+}
