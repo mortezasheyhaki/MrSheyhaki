@@ -239,6 +239,7 @@ COURSE_DATA["american-english-file"].levels.starter.units[3].lessons.a.games = [
   { title: "Pictures + Words Match", url: "pictures-words-match/", label: "Vocabulary" },
   { title: "A or An Swipe", url: "a-an-swipe/", label: "Grammar" },
   { title: "Plural -s Sound Match", url: "plural-s-sound-match/", label: "Pronunciation" },
+  { title: "Say & Snap!", url: "say-and-snap/", label: "Pronunciation" },
   { title: "Plurals Match", url: "plural-match/", label: "Vocabulary" },
   { title: "Singular ↔ Plural Sentences", url: "sing-plur-sentences/", label: "Grammar" },
   { title: "Make Plurals", url: "make-plurals/", label: "Grammar" },

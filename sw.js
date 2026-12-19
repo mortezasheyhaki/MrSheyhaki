@@ -1,7 +1,7 @@
 /* Mr. Sheyhaki Service Worker
  * Fast stale-while-revalidate caching for app shell, pages, and static assets.
  * API, socket.io, and auth requests stay network-only. */
-const CACHE_NAME = "ms-pwa-v3";
+const CACHE_NAME = "ms-pwa-v4";
 const PRECACHE = [
   "/",
   "/offline.html",
