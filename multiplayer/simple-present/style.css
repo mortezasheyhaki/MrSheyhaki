@@ -2218,6 +2218,265 @@ input {
   }
 }
 
+/* ── Mobile Online Lobby & Short-Screen Polish (v2) ───────── */
+@media (max-width: 640px) {
+  /* 1. Uncluttered topbar: hide "Simple Present" so room status never clips */
+  .sp-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.45rem;
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+  }
+  .sp-top-left {
+    gap: 0;
+  }
+  .sp-brand {
+    display: none;
+  }
+  .sp-top-center {
+    min-width: 0;
+    justify-content: center;
+    font-size: 0.68rem;
+    letter-spacing: 0.05em;
+    gap: 0.4rem;
+    overflow: hidden;
+  }
+  .sp-top-center > #spTopStatus {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 2. Tighter outer stage & safe overflow on setup/rank/narrow cards */
+  .sp-main {
+    padding: 0.45rem 0.6rem max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .sp-setup-card,
+  .sp-rank-card,
+  .sp-narrow-card {
+    max-height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  /* 3. Online Lobby Card: pinned header/parts/footer, scrollable compact slots */
+  .sp-lobby-card {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0.72rem 0.75rem;
+    border-radius: 16px;
+    gap: 0.46rem;
+  }
+  .sp-room-head {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.38rem 0.5rem;
+    padding-bottom: 0.48rem;
+  }
+  .sp-room-code-block {
+    align-items: baseline;
+    gap: 0.42rem;
+  }
+  .sp-room-code-block .sp-eyebrow {
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+  }
+  .sp-room-code {
+    font-size: 1.24rem;
+    letter-spacing: 0.1em;
+    line-height: 1;
+  }
+  .sp-room-btns {
+    gap: 0.32rem;
+    margin-left: auto;
+  }
+  .sp-room-btns .sp-btn-sm {
+    min-height: 30px;
+    padding: 0 0.58rem;
+    font-size: 0.72rem;
+    border-radius: 9px;
+  }
+  #spLobbyCount {
+    font-size: 0.7rem;
+    padding: 0.22rem 0.48rem;
+    margin-left: 0.1rem !important;
+  }
+
+  /* Compact 10-slot grid that scrolls cleanly on short viewports */
+  .sp-lobby-grid {
+    flex: 1 1 auto;
+    min-height: 92px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    align-content: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.28rem;
+    padding-right: 1px;
+  }
+  .sp-lobby-slot {
+    min-height: 32px;
+    padding: 0.24rem 0.46rem;
+    border-radius: 9px;
+    gap: 0.38rem;
+  }
+  .sp-lobby-slot.is-empty {
+    font-size: 0.7rem;
+    padding: 0.24rem 0.5rem;
+    opacity: 0.5;
+  }
+  .sp-avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 0.6rem;
+    flex-shrink: 0;
+  }
+  .sp-lobby-name {
+    font-size: 0.74rem;
+    line-height: 1.15;
+  }
+  .sp-lobby-role {
+    font-size: 0.58rem;
+    line-height: 1.15;
+  }
+
+  /* Selected Parts label & consistent Part 5 full-width row */
+  .sp-lobby-card > div:has(> .sp-part-picker) {
+    flex: 0 0 auto;
+  }
+  .sp-lobby-card .sp-field-label {
+    margin-bottom: 0.28rem;
+    font-size: 0.64rem;
+  }
+  .sp-part-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  .sp-part-opt {
+    padding: 0.36rem 0.5rem;
+    gap: 0.08rem;
+    border-radius: 10px;
+  }
+  .sp-part-opt-top {
+    font-size: 0.6rem;
+  }
+  .sp-part-opt-name {
+    font-size: 0.77rem;
+  }
+  .sp-part-opt-meta {
+    font-size: 0.62rem;
+  }
+  .sp-part-picker .sp-part-opt:last-child {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 0.45rem;
+    row-gap: 0;
+    padding: 0.42rem 0.52rem;
+  }
+  .sp-part-picker .sp-part-opt:last-child .sp-part-opt-top {
+    display: contents;
+  }
+  .sp-part-picker .sp-part-opt:last-child .sp-part-opt-top > span:first-child {
+    grid-column: 1;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sp-muted);
+    white-space: nowrap;
+  }
+  .sp-part-picker .sp-part-opt:last-child.is-on .sp-part-opt-top > span:first-child {
+    color: var(--sp-accent-2);
+  }
+  .sp-part-picker .sp-part-opt:last-child .sp-part-opt-name {
+    grid-column: 2;
+    font-size: 0.77rem;
+  }
+  .sp-part-picker .sp-part-opt:last-child .sp-part-opt-meta {
+    grid-column: 3;
+    margin: 0;
+    font-size: 0.62rem;
+  }
+  .sp-part-picker .sp-part-opt:last-child .sp-part-check {
+    grid-column: 4;
+  }
+
+  /* Pinned Lobby Footer: Timer row + full-width Leave / Start Game row */
+  .sp-lobby-footer {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.42rem;
+    padding-top: 0.46rem;
+    border-top: 1px solid var(--sp-border);
+  }
+  .sp-lobby-settings {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+  .sp-lobby-settings .sp-eyebrow {
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+  .sp-lobby-settings .sp-seg.is-4 {
+    flex: 1 1 auto;
+    max-width: 240px;
+    padding: 3px;
+  }
+  .sp-lobby-settings .sp-seg.is-4 button {
+    min-height: 30px;
+    font-size: 0.74rem;
+    padding: 0 0.2rem;
+  }
+  .sp-lobby-actions {
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    gap: 0.48rem;
+  }
+  .sp-lobby-actions #spLeaveLobbyBtn {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 0 1rem;
+    font-size: 0.82rem;
+    border: 1px solid var(--sp-border);
+  }
+  .sp-lobby-actions #spReadyBtn,
+  .sp-lobby-actions #spStartBtn {
+    flex: 1 1 auto;
+    min-height: 42px;
+    font-size: 0.92rem;
+    padding: 0 1rem;
+  }
+}
+
+@media (max-width: 375px) {
+  .sp-room-head {
+    gap: 0.3rem;
+  }
+  .sp-room-btns {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .sp-room-btns .sp-btn-sm {
+    flex: 1 1 auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -159,6 +159,7 @@
 
       if (ruleToggle) {
         ruleToggle.textContent = "Rule";
+        ruleToggle.setAttribute("aria-label", "Open grammar rule");
         ruleToggle.addEventListener("click", function () {
           var willOpen = ruleBackdrop.hidden;
           ruleBackdrop.hidden = !willOpen;
@@ -170,15 +171,31 @@
 
     // Mode bar (All Rounds + individual rounds)
     var modeBar = document.getElementById("pgModeBar");
+    function formatRoundLabel(title) {
+      var raw = String(title || "");
+      var m = raw.match(/^Round\s+(\d+)\s*·\s*(.+)$/i);
+      if (!m) {
+        return '<span class="pg-mode-long">' + esc(raw) + '</span><span class="pg-mode-short">' + esc(raw) + "</span>";
+      }
+      return (
+        '<span class="pg-mode-long">' + esc(raw) + "</span>" +
+        '<span class="pg-mode-short">R' + esc(m[1]) + " · " + esc(m[2]) + "</span>"
+      );
+    }
+
     function renderModeBar() {
       if (!modeBar || allRounds.length < 2) return;
-      var html = '<button type="button" class="pg-mode-btn' + (activeMode === "all" ? " is-active" : "") + '" data-mode="all">Full Unit (Stars)</button>';
+      var html =
+        '<button type="button" class="pg-mode-btn' + (activeMode === "all" ? " is-active" : "") + '" data-mode="all">' +
+          '<span class="pg-mode-long">Full Unit (Stars)</span>' +
+          '<span class="pg-mode-short">Full Unit</span>' +
+        "</button>";
       allRounds.forEach(function (rd, rIdx) {
         html +=
           '<button type="button" class="pg-mode-btn' +
           (activeMode === String(rIdx) ? " is-active" : "") +
           '" data-mode="' + rIdx + '">' +
-          esc(rd.title) +
+          formatRoundLabel(rd.title) +
           "</button>";
       });
       modeBar.innerHTML = html;
@@ -230,17 +247,19 @@
       var fb = root.querySelector("#pgFeedback");
       var nextBtn = root.querySelector("#pgNextBtn");
       if (!fb) return;
-      fb.hidden = false;
       fb.className = "pg-feedback " + (ok ? "is-ok" : "is-bad");
+      fb.setAttribute("aria-hidden", "false");
       fb.innerHTML =
         '<div class="pg-fb-head">' + (ok ? "Correct!" : "Not quite") + "</div>" +
         (!ok && answerText ? '<div class="pg-fb-ans">Answer: ' + esc(answerText) + "</div>" : "") +
         (noteText ? '<div class="pg-fb-note">' + esc(noteText) + "</div>" : "");
       if (nextBtn) {
-        nextBtn.hidden = false;
+        nextBtn.classList.remove("is-hidden");
+        nextBtn.disabled = false;
+        nextBtn.setAttribute("aria-hidden", "false");
         nextBtn.textContent = idx + 1 >= queue.length ? (activeMode === "all" ? "Finish & See Stars →" : "See Round Result →") : "Next →";
         nextBtn.onclick = onNext || advance;
-        nextBtn.focus();
+        nextBtn.focus({ preventScroll: true });
       }
     }
 
@@ -344,10 +363,10 @@
           (item.sub ? '<p class="pg-prompt-sub">' + esc(item.sub) + "</p>" : '<div style="height:8px"></div>') +
           '<div id="pgBody"></div>' +
         "</div>" +
-        '<div class="pg-feedback" id="pgFeedback" hidden></div>' +
+        '<div class="pg-feedback is-empty" id="pgFeedback" aria-hidden="true"></div>' +
         '<div class="pg-nav-foot">' +
           '<button type="button" class="pg-btn pg-btn-secondary" id="pgRestartBtn" style="min-height:38px;padding:6px 13px;font-size:0.8rem">Restart</button>' +
-          '<button type="button" class="pg-btn pg-btn-primary" id="pgNextBtn" hidden>Next →</button>' +
+          '<button type="button" class="pg-btn pg-btn-primary is-hidden" id="pgNextBtn" disabled aria-hidden="true">Next →</button>' +
         "</div>";
 
       root.innerHTML = shell;
@@ -368,9 +387,14 @@
 
     function renderChoice(body, item) {
       var opts = item.shuffle === false ? item.options.slice() : shuffle(item.options);
-      var stack = opts.some(function (o) { return String(o).length > 26; });
+      var maxLen = opts.reduce(function (m, o) { return Math.max(m, String(o).length); }, 0);
+      var stack = maxLen > 26;
+      var cls = "pg-options";
+      if (stack) cls += " pg-options--stack";
+      else if (opts.length === 3 && maxLen <= 16) cls += " pg-options--3";
+      else if (opts.length === 2 && maxLen <= 22) cls += " pg-options--2";
       body.innerHTML =
-        '<div class="pg-options' + (stack ? " pg-options--stack" : "") + '">' +
+        '<div class="' + cls + '">' +
         opts
           .map(function (opt, i) {
             return (
@@ -669,7 +693,7 @@
       if (overlay && !overlay.hidden) return;
       if (answered && e.key === "Enter") {
         var nextBtn = root.querySelector("#pgNextBtn");
-        if (nextBtn && !nextBtn.hidden) {
+        if (nextBtn && !nextBtn.disabled && !nextBtn.classList.contains("is-hidden")) {
           e.preventDefault();
           nextBtn.click();
         }

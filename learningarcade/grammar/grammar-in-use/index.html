@@ -268,6 +268,39 @@
       white-space: nowrap;
     }
 
+    .giu-card.is-locked {
+      opacity: 0.62;
+      cursor: not-allowed;
+      border-style: dashed;
+      background: var(--sk-card-bg);
+    }
+
+    .giu-card.is-locked:hover {
+      transform: none;
+      border-color: var(--sk-card-border);
+      box-shadow: none;
+    }
+
+    .giu-card.is-locked .giu-card-units {
+      color: var(--sh-muted);
+    }
+
+    .giu-card-lock {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--sh-muted);
+      white-space: nowrap;
+    }
+
+    .giu-card-lock svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
     .giu-empty {
       grid-column: 1 / -1;
       text-align: center;
@@ -545,7 +578,7 @@
         <div>
           <p class="giu-kicker">Grammar in Use · Units 1–115</p>
           <h1 class="giu-title" id="giuTitle">Grammar in Use</h1>
-          <p class="giu-lead">Select any topic card to view all units inside it and jump directly into matching practice activities.</p>
+          <p class="giu-lead">Open Present (Units 1–9) to start playing unit games now. All other topics are locked and coming soon.</p>
         </div>
 
         <div class="giu-search-wrap">
@@ -935,8 +968,11 @@
           });
         });
 
-        var totalUnits = filtered.reduce(function (sum, s) { return sum + s.units.length; }, 0);
-        countMeta.textContent = filtered.length + " topic" + (filtered.length === 1 ? "" : "s") + " · " + totalUnits + " unit" + (totalUnits === 1 ? "" : "s");
+        var liveCount = filtered.filter(function (s) { return Boolean(s.hubHref); }).length;
+        var soonCount = filtered.length - liveCount;
+        countMeta.textContent = filtered.length + " topic" + (filtered.length === 1 ? "" : "s") +
+          (liveCount ? " · " + liveCount + " live" : "") +
+          (soonCount ? " · " + soonCount + " coming soon" : "");
 
         if (!filtered.length) {
           grid.innerHTML =
@@ -955,12 +991,18 @@
           return;
         }
 
+        var LOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+
         grid.innerHTML = filtered.map(function (sec) {
           var idx = SECTIONS.indexOf(sec) + 1;
           var numStr = idx < 10 ? "0" + idx : String(idx);
           var preview = sec.units.slice(0, 3).map(function (u) { return u[1]; }).join(" · ");
-          var gameCount = sec.hubHref ? sec.units.filter(function (u) { return Boolean(u[2]); }).length : sec.games.length;
-          var footLeft = sec.units.length + " unit" + (sec.units.length === 1 ? "" : "s") + (gameCount ? " · " + gameCount + " game" + (gameCount === 1 ? "" : "s") : "");
+          var isLive = Boolean(sec.hubHref);
+          var gameCount = isLive ? sec.units.filter(function (u) { return Boolean(u[2]); }).length : 0;
+          var footLeft = sec.units.length + " unit" + (sec.units.length === 1 ? "" : "s") + (gameCount ? " · " + gameCount + " games" : "");
+          var footRight = isLive
+            ? '<span class="giu-card-open">Open games →</span>'
+            : '<span class="giu-card-lock">' + LOCK_ICON + '<span>Coming soon</span></span>';
           var inner =
             '<div class="giu-card-top">' +
               '<span class="giu-card-units">' + esc(sec.range) + '</span>' +
@@ -970,12 +1012,12 @@
             '<p class="giu-card-preview">' + esc(preview) + '</p>' +
             '<div class="giu-card-foot">' +
               '<span>' + esc(footLeft) + '</span>' +
-              '<span class="giu-card-open">' + (sec.hubHref ? 'Open games →' : 'View units →') + '</span>' +
+              footRight +
             '</div>';
-          if (sec.hubHref) {
+          if (isLive) {
             return '<a class="giu-card" href="' + esc(sec.hubHref) + '">' + inner + '</a>';
           }
-          return '<button type="button" class="giu-card" data-sec-id="' + esc(sec.id) + '">' + inner + '</button>';
+          return '<div class="giu-card is-locked" aria-disabled="true">' + inner + '</div>';
         }).join("");
       }
 
