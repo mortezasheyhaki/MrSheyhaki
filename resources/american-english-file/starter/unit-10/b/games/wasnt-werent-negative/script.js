@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  var GAME_ID = "starter-10b-wasnt-werent";
+  var GAME_ID = "starter-10b-wasnt-werent-negative";
   var GAME_NAME = "Wasn't or weren’t?";
   var BACK = "../";
   var ALL = ["wasn’t", "weren’t"];

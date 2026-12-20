@@ -417,19 +417,38 @@ document.addEventListener("DOMContentLoaded", function () {
     say("All done!", "ok"); sfx("win");
     paint();
     try {
-      if (window.LAStars) { LAStars.recordPlay(CFG.id); LAStars.save(CFG.id, stars); }
-      if (typeof window.LAProgressSave === "function") {
-        window.LAProgressSave({
+      var accuracy = Math.round((first / N) * 100);
+      if (window.LAFinish && typeof LAFinish.show === "function") {
+        var elapsed = typeof LAFinish.stopTimer === "function" ? LAFinish.stopTimer() : 0;
+        LAFinish.show({
           gameId: CFG.id,
           gameName: CFG.title,
           category: "american-english-file",
           unit: "starter-10a",
           score: first,
-          maxScore: N,
-          accuracy: Math.round((first / N) * 100),
-          completed: true,
-          stars: stars
+          total: N,
+          stars: stars,
+          accuracy: accuracy,
+          timeMs: elapsed,
+          save: true,
+          backHref: "../",
+          onAgain: function () { start(); window.scrollTo({ top: 0, behavior: "smooth" }); }
         });
+      } else {
+        if (window.LAStars) { LAStars.recordPlay(CFG.id); LAStars.save(CFG.id, stars); }
+        if (typeof window.LAProgressSave === "function") {
+          window.LAProgressSave({
+            gameId: CFG.id,
+            gameName: CFG.title,
+            category: "american-english-file",
+            unit: "starter-10a",
+            score: first,
+            maxScore: N,
+            accuracy: accuracy,
+            completed: true,
+            stars: stars
+          });
+        }
       }
     } catch (e) {}
     setTimeout(function () {
@@ -450,6 +469,8 @@ document.addEventListener("DOMContentLoaded", function () {
   function start() {
     val = []; st = []; tried = []; sel = 0; first = 0; locked = false;
     $("scoreCard").classList.remove("show");
+    if (window.LAFinish && typeof LAFinish.hide === "function") LAFinish.hide(false);
+    if (window.LAFinish && typeof LAFinish.startTimer === "function") LAFinish.startTimer();
     build(); say("Tap a word to fill the blank.", ""); paint();
   }
   $("badge").textContent = CFG.badge; $("ttl").textContent = CFG.title; $("lede").textContent = CFG.lede;
@@ -459,6 +480,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 <script src="/theme.js"></script>
 <script src="/learningarcade/la-stars.js" data-la-stars></script>
+<script src="/learningarcade/la-finish.js"></script>
 <script src="/learningarcade/la-sfx.js"></script>
 <script src="/resources/american-english-file/tests/assets/tests-ui.js"></script>
 <script src="/visit-counter.js" defer></script>
