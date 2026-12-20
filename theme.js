@@ -108,6 +108,7 @@
     if (p.indexOf("/tools") !== -1) return "tools";
     if (p.indexOf("/learningarcade") !== -1) return "arcade";
     if (p.indexOf("/resources") !== -1) return "resources";
+    if (p.indexOf("/dashboard") !== -1) return "progress";
     if (p.indexOf("/about") !== -1 || p.indexOf("/contact") !== -1) return "about";
     return "home";
   }
@@ -135,6 +136,7 @@
       { key: "multiplayer", href: "/multiplayer/", label: "Multiplayer" },
       { key: "tools", href: "/tools/", label: "Tools" },
       { key: "resources", href: "/resources/", label: "Resources" },
+      { key: "progress", href: "/dashboard/", label: "Progress" },
       { key: "about", href: "/about/", label: "About" },
     ];
 
