@@ -14,8 +14,8 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Grammar Games | Mr. Sheyhaki</title>
-  <meta name="description" content="Practice grammar in short challenges that make sentence building faster and more natural.">
+  <title>Grammar | Mr. Sheyhaki</title>
+  <meta name="description" content="Explore Grammar in Use — 21 structured grammar topics covering Units 1–115 from Present and Past to Prepositions and Phrasal Verbs.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,10 +24,6 @@
   <link rel="stylesheet" href="../skill-hub.css">
 
   <style>
-    /* =========================================================
-       GRAMMAR VIBE — Syntax Blueprint & Tense Studio
-       Drafting grid, structural nodes, monospace indices
-    ========================================================= */
     :root,
     html[data-theme="dark"] {
       --sk-accent: #34d399;
@@ -36,7 +32,7 @@
       --sk-border: rgba(52, 211, 153, 0.34);
       --sk-card-border: rgba(52, 211, 153, 0.28);
       --sk-glow: rgba(16, 185, 129, 0.32);
-      --sk-hero-bg: linear-gradient(145deg, rgba(6, 78, 59, 0.56) 0%, rgba(15, 23, 42, 0.92) 72%);
+      --sk-hero-bg: linear-gradient(145deg, rgba(6, 78, 59, 0.52) 0%, rgba(15, 23, 42, 0.92) 72%);
       --bp-grid: rgba(52, 211, 153, 0.06);
       --bp-grid-major: rgba(52, 211, 153, 0.11);
       --bp-rule: rgba(52, 211, 153, 0.22);
@@ -45,13 +41,13 @@
     html[data-theme="light"] {
       --sk-accent: #047857;
       --sk-btn-bg: #059669;
-      --sk-soft: rgba(5, 150, 105, 0.1);
+      --sk-soft: rgba(5, 150, 105, 0.09);
       --sk-border: rgba(5, 150, 105, 0.28);
       --sk-card-border: rgba(5, 150, 105, 0.22);
-      --sk-glow: rgba(5, 150, 105, 0.22);
+      --sk-glow: rgba(5, 150, 105, 0.2);
       --sk-hero-bg: linear-gradient(145deg, #ecfdf5 0%, #ffffff 74%);
-      --bp-grid: rgba(5, 150, 105, 0.05);
-      --bp-grid-major: rgba(5, 150, 105, 0.095);
+      --bp-grid: rgba(5, 150, 105, 0.045);
+      --bp-grid-major: rgba(5, 150, 105, 0.09);
       --bp-rule: rgba(5, 150, 105, 0.2);
     }
 
@@ -66,31 +62,91 @@
       background-size: 100% 100%, 112px 112px, 112px 112px, 28px 28px, 28px 28px;
     }
 
-    .skill-card-index,
-    .grammar-syntax-code {
-      font-family: "JetBrains Mono", ui-monospace, monospace;
+    .grammar-single-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 620px);
+      gap: 20px;
+      margin-top: 8px;
     }
 
-    /* Syntax Blueprint Hero Overlay */
-    .grammar-syntax-bar {
+    .giu-feature-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 28px;
+      border-radius: 18px;
+      background: var(--sh-card, var(--sh-surface, #fff));
+      border: 1px solid var(--sk-card-border);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    html[data-theme="dark"] .giu-feature-card {
+      background: rgba(15, 23, 42, 0.86);
+    }
+
+    .giu-feature-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--sk-accent);
+      box-shadow: 0 14px 36px -18px var(--sk-glow);
+    }
+
+    .giu-feature-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .giu-feature-meta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .giu-feature-title {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: clamp(1.45rem, 2.6vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--sh-text);
+    }
+
+    .giu-feature-desc {
+      margin: 0;
+      font-size: 0.96rem;
+      line-height: 1.6;
+      color: var(--sh-muted);
+      max-width: 58ch;
+    }
+
+    .giu-feature-topics {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 16px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: var(--sk-soft);
-      border: 1px dashed var(--bp-rule);
-      font-family: "JetBrains Mono", ui-monospace, monospace;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--sk-accent);
+      gap: 6px 10px;
+      font-size: 0.82rem;
+      color: var(--sh-muted);
+      padding-top: 12px;
+      border-top: 1px solid var(--bp-rule);
     }
 
-    .grammar-syntax-bar .syn-op {
-      color: var(--sh-muted);
-      font-weight: 600;
+    .giu-feature-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      margin-top: 4px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      background: var(--sk-btn-bg);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
     }
 
     .grammar-hero-svg {
@@ -100,23 +156,15 @@
       opacity: 0.34;
     }
 
-    /* Subtle architectural corner ticks on cards */
-    .skill-card--playable::after {
-      content: "";
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 12px;
-      height: 12px;
-      border-top: 2px solid var(--sk-accent);
-      border-right: 2px solid var(--sk-accent);
-      border-top-right-radius: 4px;
-      opacity: 0.45;
-      pointer-events: none;
+    .giu-feature-index {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--sk-accent);
     }
 
-    .grammar-card-hidden {
-      display: none !important;
+    @media (max-width: 600px) {
+      .giu-feature-card { padding: 22px 20px; }
     }
   </style>
 
@@ -168,30 +216,22 @@
         <div class="skill-crumb-meta">
           <span>Grammar Studio</span>
           <span aria-hidden="true">·</span>
-          <span><strong id="grammarStarsCount">0</strong> / 24 Stars Earned</span>
+          <span>21 Topics · Units 1–115</span>
         </div>
       </div>
 
       <section class="skill-hero-panel" aria-labelledby="grammarTitle">
         <div class="skill-hero-copy">
           <p class="skill-kicker-line">Structure &amp; Syntax Studio</p>
-          <h1 class="skill-hero-title" id="grammarTitle">Grammar Arcade</h1>
-          <p class="skill-hero-lead">Build clean English sentences step by step—master verb tenses, questions, quantifiers, and phrasal patterns through quick rounds.</p>
-
-          <div class="grammar-syntax-bar" aria-hidden="true">
-            <span>[Subject]</span>
-            <span class="syn-op">+</span>
-            <span>[Auxiliary / Tense]</span>
-            <span class="syn-op">+</span>
-            <span>[Main Verb / Clause]</span>
-          </div>
+          <h1 class="skill-hero-title" id="grammarTitle">Grammar</h1>
+          <p class="skill-hero-lead">Learn and review essential English grammar unit by unit—organized cleanly by topic from Present and Past through Prepositions and Phrasal Verbs.</p>
 
           <div class="skill-hero-stats">
-            <span class="stat-highlight">8 Live Challenges</span>
+            <span class="stat-highlight">Grammar in Use</span>
             <span class="stat-sep" aria-hidden="true">·</span>
-            <span>A1 to A2+ Levels</span>
+            <span>21 Topic Sections</span>
             <span class="stat-sep" aria-hidden="true">·</span>
-            <span>Match Rush &amp; Sentence Builders</span>
+            <span>Units 1 to 115</span>
           </div>
         </div>
 
@@ -218,258 +258,27 @@
         </div>
       </section>
 
-      <div class="skill-toolbar">
-        <h2 class="skill-section-label">Choose a Structure</h2>
-        <div class="skill-filter-group" role="group" aria-label="Filter grammar games by focus">
-          <button type="button" class="skill-filter-btn is-active" data-filter="all" aria-pressed="true">All · 10</button>
-          <button type="button" class="skill-filter-btn" data-filter="tenses" aria-pressed="false">Tenses &amp; Be</button>
-          <button type="button" class="skill-filter-btn" data-filter="clauses" aria-pressed="false">Nouns &amp; Patterns</button>
-          <button type="button" class="skill-filter-btn" data-filter="upcoming" aria-pressed="false">Upcoming</button>
-        </div>
-      </div>
-
-      <section class="skill-game-grid" aria-label="Grammar games">
-
-        <!-- 01 Be Verbs -->
-        <article class="skill-card skill-card--playable" data-category="tenses">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">🌍</div>
-            </div>
-            <span class="skill-card-index">01</span>
+      <section class="grammar-single-grid" aria-label="Grammar library">
+        <a class="giu-feature-card" href="grammar-in-use/">
+          <div class="giu-feature-top">
+            <span class="giu-feature-meta">21 Topics · Units 1–115</span>
+            <span class="giu-feature-index">01</span>
           </div>
-          <p class="skill-card-kicker">Be Verbs · A1</p>
-          <h3 class="skill-card-title">Be Verbs</h3>
-          <p class="skill-card-desc">Practice the verb be, WH questions, and matching WH question words to their meanings.</p>
-          <div class="skill-card-meta">
-            <div class="skill-card-progress">
-              <span class="skill-card-note">3 games inside</span>
-              <div class="skill-card-stats-row">
-                <div class="game-stars" data-game="be-verbs" aria-label="Progress stars">
-                  <span class="star" data-n="1">☆</span>
-                  <span class="star" data-n="2">☆</span>
-                  <span class="star" data-n="3">☆</span>
-                </div>
-              </div>
-            </div>
-            <a class="skill-play-btn" href="be-verbs/">Explore <span class="arrow" aria-hidden="true">→</span></a>
+          <h2 class="giu-feature-title">Grammar in Use</h2>
+          <p class="giu-feature-desc">Complete topic roadmap covering every core grammar structure in clear order—browse units, search rules, and jump into matching practice activities.</p>
+          <div class="giu-feature-topics" aria-label="Included sections">
+            <span>Present</span><span aria-hidden="true">·</span>
+            <span>Past</span><span aria-hidden="true">·</span>
+            <span>Present perfect</span><span aria-hidden="true">·</span>
+            <span>Passive</span><span aria-hidden="true">·</span>
+            <span>Future</span><span aria-hidden="true">·</span>
+            <span>Modals</span><span aria-hidden="true">·</span>
+            <span>Questions</span><span aria-hidden="true">·</span>
+            <span>Prepositions</span><span aria-hidden="true">·</span>
+            <span>Phrasal verbs</span>
           </div>
-        </article>
-
-        <!-- 02 Simple Present -->
-        <article class="skill-card skill-card--playable" data-category="tenses">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">⏱️</div>
-            </div>
-            <span class="skill-card-index">02</span>
-          </div>
-          <p class="skill-card-kicker">Simple Present · A1</p>
-          <h3 class="skill-card-title">Simple Present</h3>
-          <p class="skill-card-desc">Practice positive, negative, and question forms of the simple present tense with fast feedback.</p>
-          <div class="skill-card-meta">
-            <div class="skill-card-progress">
-              <span class="skill-card-note">Verb forms · Ready</span>
-              <div class="skill-card-stats-row">
-                <div class="game-stars" data-game="simple-present" aria-label="Progress stars">
-                  <span class="star" data-n="1">☆</span>
-                  <span class="star" data-n="2">☆</span>
-                  <span class="star" data-n="3">☆</span>
-                </div>
-              </div>
-            </div>
-            <a class="skill-play-btn" href="simple-present/">Play <span class="arrow" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <!-- 03 There is / There are -->
-        <article class="skill-card skill-card--playable" data-category="clauses">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">🏠</div>
-            </div>
-            <span class="skill-card-index">03</span>
-          </div>
-          <p class="skill-card-kicker">Existence · A1</p>
-          <h3 class="skill-card-title">There is / There are</h3>
-          <p class="skill-card-desc">Practice positive, negative, and question forms with rooms, places, and some / any.</p>
-          <div class="skill-card-meta">
-            <div class="skill-card-progress">
-              <span class="skill-card-note">Rooms &amp; places</span>
-              <div class="skill-card-stats-row">
-                <div class="game-stars" data-game="there-is-there-are" aria-label="Progress stars">
-                  <span class="star" data-n="1">☆</span>
-                  <span class="star" data-n="2">☆</span>
-                  <span class="star" data-n="3">☆</span>
-                </div>
-              </div>
-            </div>
-            <a class="skill-play-btn" href="there-is-there-are/">Play <span class="arrow" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <!-- 04 Simple Past -->
-        <article class="skill-card skill-card--playable" data-category="tenses">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">⏳</div>
-            </div>
-            <span class="skill-card-index">04</span>
-          </div>
-          <p class="skill-card-kicker">Simple Past · A1–A2</p>
-          <h3 class="skill-card-title">Simple Past</h3>
-          <p class="skill-card-desc">Was / were, regular -ed endings, and irregular verbs across sentences, questions, and matching.</p>
-          <div class="skill-card-meta">
-            <div class="skill-card-progress">
-              <span class="skill-card-note">9 practice modes</span>
-              <div class="skill-card-stats-row">
-                <div class="game-stars" data-game="simple-past" aria-label="Progress stars">
-                  <span class="star" data-n="1">☆</span>
-                  <span class="star" data-n="2">☆</span>
-                  <span class="star" data-n="3">☆</span>
-                </div>
-              </div>
-            </div>
-            <a class="skill-play-btn" href="simple-past/">Play <span class="arrow" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <!-- 05 Present Perfect -->
-        <article class="skill-card skill-card--playable" data-category="tenses">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">✅</div>
-            </div>
-            <span class="skill-card-index">05</span>
-          </div>
-          <p class="skill-card-kicker">Present Perfect · A2</p>
-          <h3 class="skill-card-title">Present Perfect</h3>
-          <p class="skill-card-desc">Match past participles, write +, −, ?, choose the correct form, and complete dialogue blanks.</p>
-          <div class="skill-card-meta">
-            <div class="skill-card-progress">
-              <span class="skill-card-note">4 games inside</span>
-              <div class="skill-card-stats-row">
-                <div class="game-stars" data-game="present-perfect" aria-label="Progress stars">
-                  <span class="star" data-n="1">☆</span>
-                  <span class="star" data-n="2">☆</span>
-                  <span class="star" data-n="3">☆</span>
-                </div>
-              </div>
-            </div>
-            <a class="skill-play-btn" href="present-perfect/">Play <span class="arrow" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <!-- 06 Phrasal Verbs -->
-        <article class="skill-card skill-card--playable" data-category="clauses">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">⚡</div>
-            </div>
-            <span class="skill-card-index">06</span>
-          </div>
-          <p class="skill-card-kicker">Match Rush · Phrasal Verbs</p>
-          <h3 class="skill-card-title">Phrasal Verbs</h3>
-          <p class="skill-card-desc">Match verbs with their particles and meanings before the clock runs down. Build combo streaks!</p>
-          <div class="skill-card-meta">
-            <div class="skill-card-progress">
-              <span class="skill-card-note">Timed Match Rush</span>
-              <div class="skill-card-stats-row">
-                <div class="game-stars" data-game="grammar-phrasal-verbs" aria-label="Progress stars">
-                  <span class="star" data-n="1">☆</span>
-                  <span class="star" data-n="2">☆</span>
-                  <span class="star" data-n="3">☆</span>
-                </div>
-              </div>
-            </div>
-            <a class="skill-play-btn" href="phrasal-verbs/">Play <span class="arrow" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <!-- 07 Nouns -->
-        <article class="skill-card skill-card--playable" data-category="clauses">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">🔤</div>
-            </div>
-            <span class="skill-card-index">07</span>
-          </div>
-          <p class="skill-card-kicker">Nouns · A1</p>
-          <h3 class="skill-card-title">Singular &amp; Plural Match Rush</h3>
-          <p class="skill-card-desc">Race against the clock sorting regular and irregular nouns into singular and plural columns.</p>
-          <div class="skill-card-meta">
-            <div class="skill-card-progress">
-              <span class="skill-card-note">3 modes · Timed</span>
-              <div class="skill-card-stats-row">
-                <div class="game-stars" data-game="nouns" aria-label="Progress stars">
-                  <span class="star" data-n="1">☆</span>
-                  <span class="star" data-n="2">☆</span>
-                  <span class="star" data-n="3">☆</span>
-                </div>
-              </div>
-            </div>
-            <a class="skill-play-btn" href="nouns/">Play <span class="arrow" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <!-- 08 How much / How many -->
-        <article class="skill-card skill-card--playable" data-category="clauses">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">📊</div>
-            </div>
-            <span class="skill-card-index">08</span>
-          </div>
-          <p class="skill-card-kicker">Quantifiers · A1–A2</p>
-          <h3 class="skill-card-title">How much / How many</h3>
-          <p class="skill-card-desc">Spin a board card, choose much or many for countable and uncountable nouns, and write full answers.</p>
-          <div class="skill-card-meta">
-            <div class="skill-card-progress">
-              <span class="skill-card-note">Board spin · Writing</span>
-              <div class="skill-card-stats-row">
-                <div class="game-stars" data-game="grammar-how-much-how-many" aria-label="Progress stars">
-                  <span class="star" data-n="1">☆</span>
-                  <span class="star" data-n="2">☆</span>
-                  <span class="star" data-n="3">☆</span>
-                </div>
-              </div>
-            </div>
-            <a class="skill-play-btn" href="how-much-how-many/">Play <span class="arrow" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <!-- 09 Jobs & Work (Upcoming) -->
-        <article class="skill-card skill-card--locked" data-category="upcoming" aria-disabled="true">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">💼</div>
-            </div>
-            <span class="skill-card-index">09</span>
-          </div>
-          <p class="skill-card-kicker">Jobs &amp; Work · Coming Soon</p>
-          <h3 class="skill-card-title">Jobs &amp; Work</h3>
-          <p class="skill-card-desc">Practice jobs, workplaces, and simple present questions about work routines.</p>
-          <div class="skill-card-meta">
-            <span class="skill-card-note">In development</span>
-          </div>
-        </article>
-
-        <!-- 10 Drag & Drop (Upcoming) -->
-        <article class="skill-card skill-card--locked" data-category="upcoming" aria-disabled="true">
-          <div class="skill-card-top">
-            <div class="skill-card-icon-wrap">
-              <div class="skill-card-icon" aria-hidden="true">🧩</div>
-            </div>
-            <span class="skill-card-index">10</span>
-          </div>
-          <p class="skill-card-kicker">Word Order · Coming Soon</p>
-          <h3 class="skill-card-title">Drag &amp; Drop Builder</h3>
-          <p class="skill-card-desc">Arrange words and clause blocks into clean, natural English word order.</p>
-          <div class="skill-card-meta">
-            <span class="skill-card-note">In development</span>
-          </div>
-        </article>
-
+          <span class="giu-feature-cta">Open Grammar in Use <span aria-hidden="true">→</span></span>
+        </a>
       </section>
 
     </div>
@@ -477,7 +286,7 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Grammar Arcade</p>
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Grammar Studio</p>
       <div class="footer-links">
         <a class="footer-link" href="../../contact/">Contact</a>
         <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
@@ -490,54 +299,11 @@
     (function () {
       var yearEl = document.getElementById("year");
       if (yearEl) yearEl.textContent = String(new Date().getFullYear());
-
-      var filterBtns = document.querySelectorAll(".skill-filter-btn[data-filter]");
-      var cards = document.querySelectorAll(".skill-card[data-category]");
-      filterBtns.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var filter = btn.getAttribute("data-filter");
-          filterBtns.forEach(function (b) {
-            var active = b === btn;
-            b.classList.toggle("is-active", active);
-            b.setAttribute("aria-pressed", active ? "true" : "false");
-          });
-          cards.forEach(function (card) {
-            var cat = card.getAttribute("data-category");
-            var show = filter === "all" || cat === filter;
-            card.classList.toggle("grammar-card-hidden", !show);
-          });
-        });
-      });
-
-      function updateGrammarStarSummary() {
-        var total = 0;
-        var seen = {};
-        document.querySelectorAll(".game-stars[data-game]").forEach(function (el) {
-          var gid = el.getAttribute("data-game");
-          if (!gid || seen[gid]) return;
-          seen[gid] = true;
-          if (window.LAStars && typeof window.LAStars.getStars === "function") {
-            total += Number(window.LAStars.getStars(gid) || 0);
-          }
-        });
-        var out = document.getElementById("grammarStarsCount");
-        if (out) out.textContent = String(total);
-      }
-
-      document.addEventListener("DOMContentLoaded", function () {
-        if (window.LAStars) window.LAStars.apply(document);
-        updateGrammarStarSummary();
-      });
-      window.addEventListener("pageshow", function () {
-        if (window.LAStars) window.LAStars.apply(document);
-        updateGrammarStarSummary();
-      });
     })();
   </script>
   <script src="../theme.js"></script>
   <script src="/learningarcade/vendor/supabase.min.js"></script>
   <script src="../auth-system/auth.js"></script>
-  <script src="../la-stars.js"></script>
   <script src="../../swipe-nav.js"></script>
   <script src="/visit-counter.js" defer></script>
 </body>

@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mrsheyhaki-theme");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+        else if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)
+          document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Grammar in Use | Mr. Sheyhaki</title>
+  <meta name="description" content="Browse all 21 Grammar in Use topics and 115 units — from Present, Past, and Present perfect to Modals, Articles, Prepositions, and Phrasal verbs.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="../../skill-hub.css">
+
+  <style>
+    :root,
+    html[data-theme="dark"] {
+      --sk-accent: #34d399;
+      --sk-btn-bg: #059669;
+      --sk-soft: rgba(16, 185, 129, 0.12);
+      --sk-border: rgba(52, 211, 153, 0.3);
+      --sk-card-bg: rgba(15, 23, 42, 0.86);
+      --sk-card-border: rgba(148, 163, 184, 0.18);
+      --sk-card-hover: rgba(52, 211, 153, 0.5);
+      --sk-divider: rgba(148, 163, 184, 0.16);
+      --sk-glow: rgba(16, 185, 129, 0.28);
+      --sk-hero-bg: linear-gradient(145deg, rgba(6, 78, 59, 0.48) 0%, rgba(15, 23, 42, 0.92) 72%);
+      --bp-grid: rgba(52, 211, 153, 0.05);
+      --bp-grid-major: rgba(52, 211, 153, 0.095);
+    }
+
+    html[data-theme="light"] {
+      --sk-accent: #047857;
+      --sk-btn-bg: #059669;
+      --sk-soft: rgba(5, 150, 105, 0.08);
+      --sk-border: rgba(5, 150, 105, 0.26);
+      --sk-card-bg: #ffffff;
+      --sk-card-border: rgba(15, 23, 42, 0.1);
+      --sk-card-hover: rgba(5, 150, 105, 0.45);
+      --sk-divider: rgba(15, 23, 42, 0.08);
+      --sk-glow: rgba(5, 150, 105, 0.16);
+      --sk-hero-bg: linear-gradient(145deg, #ecfdf5 0%, #ffffff 74%);
+      --bp-grid: rgba(5, 150, 105, 0.045);
+      --bp-grid-major: rgba(5, 150, 105, 0.085);
+    }
+
+    .giu-stage {
+      background-color: var(--sh-bg);
+      background-image:
+        radial-gradient(ellipse 65% 40% at 15% 0%, rgba(16, 185, 129, 0.12), transparent 62%),
+        linear-gradient(var(--bp-grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px),
+        linear-gradient(var(--bp-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px);
+      background-size: 100% 100%, 112px 112px, 112px 112px, 28px 28px, 28px 28px;
+    }
+
+    .giu-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 26px 28px;
+      border-radius: 18px;
+      background: var(--sk-hero-bg);
+      border: 1px solid var(--sk-border);
+      margin-bottom: 24px;
+    }
+
+    .giu-kicker {
+      margin: 0 0 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--sk-accent);
+    }
+
+    .giu-title {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: clamp(1.65rem, 3.2vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--sh-text);
+      text-wrap: balance;
+    }
+
+    .giu-lead {
+      margin: 8px 0 0;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--sh-muted);
+      max-width: 60ch;
+    }
+
+    .giu-search-wrap {
+      flex: 0 1 320px;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .giu-search-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--sh-muted);
+    }
+
+    .giu-search {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--sk-card-border);
+      background: var(--sk-card-bg);
+      color: var(--sh-text);
+      font: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .giu-search:focus { border-color: var(--sk-accent); }
+
+    .giu-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .giu-toolbar-title {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--sh-text);
+    }
+
+    .giu-toolbar-meta {
+      font-size: 0.82rem;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .giu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 1020px) {
+      .giu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .giu-head { padding: 20px; }
+      .giu-search-wrap { flex: 1 1 100%; min-width: 0; }
+      .giu-grid { grid-template-columns: 1fr; gap: 12px; }
+    }
+
+    .giu-card {
+      appearance: none;
+      -webkit-appearance: none;
+      box-sizing: border-box;
+      width: 100%;
+      text-align: left;
+      text-decoration: none;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 20px;
+      border-radius: 14px;
+      background: var(--sk-card-bg);
+      border: 1px solid var(--sk-card-border);
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .giu-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--sk-card-hover);
+      box-shadow: 0 10px 26px -16px var(--sk-glow);
+    }
+
+    .giu-card:focus-visible {
+      outline: 2px solid var(--sk-accent);
+      outline-offset: 2px;
+    }
+
+    .giu-card-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .giu-card-units {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--sk-accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .giu-card-num {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .giu-card-title {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--sh-text);
+      line-height: 1.25;
+    }
+
+    .giu-card-preview {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--sh-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .giu-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--sk-divider);
+      font-size: 0.8rem;
+      color: var(--sh-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .giu-card-open {
+      font-weight: 700;
+      color: var(--sk-accent);
+      white-space: nowrap;
+    }
+
+    .giu-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      border-radius: 14px;
+      border: 1px dashed var(--sk-card-border);
+      color: var(--sh-muted);
+    }
+
+    .giu-empty p { margin: 0 0 12px; }
+
+    .giu-reset-btn {
+      padding: 9px 18px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--sk-card-border);
+      background: var(--sk-card-bg);
+      color: var(--sh-text);
+      font: inherit;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    /* Section Units Drawer / Modal */
+    .giu-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .giu-backdrop[hidden] { display: none !important; }
+
+    .giu-modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: min(86dvh, 760px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      background: var(--sk-card-bg);
+      border: 1px solid var(--sk-card-border);
+      overflow: hidden;
+    }
+
+    html[data-theme="dark"] .giu-modal { background: #111827; }
+
+    .giu-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--sk-divider);
+    }
+
+    .giu-modal-kicker {
+      display: block;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--sk-accent);
+      margin-bottom: 4px;
+    }
+
+    .giu-modal-title {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--sh-text);
+    }
+
+    .giu-close-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--sk-card-border);
+      background: transparent;
+      color: var(--sh-text);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .giu-close-btn:hover { border-color: var(--sk-accent); color: var(--sk-accent); }
+
+    .giu-modal-body {
+      padding: 18px 22px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .giu-unit-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border: 1px solid var(--sk-divider);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .giu-unit-item {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 12px;
+      align-items: baseline;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--sk-divider);
+      font-size: 0.9rem;
+    }
+
+    .giu-unit-item:last-child { border-bottom: 0; }
+
+    .giu-unit-num {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--sk-accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .giu-unit-title {
+      color: var(--sh-text);
+      line-height: 1.45;
+    }
+
+    .giu-unit-link {
+      color: var(--sh-text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .giu-unit-link:hover {
+      color: var(--sk-accent);
+    }
+
+    .giu-unit-play {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--sk-accent);
+      white-space: nowrap;
+    }
+
+    .giu-practice-link--secondary {
+      background: transparent;
+      border: 1px solid var(--sk-card-border);
+      color: var(--sh-text);
+    }
+
+    .giu-practice-link--secondary:hover {
+      border-color: var(--sk-accent);
+      color: var(--sk-accent);
+    }
+
+    .giu-practice-block h3 {
+      margin: 0 0 10px;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--sh-text);
+    }
+
+    .giu-practice-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .giu-practice-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      min-height: 40px;
+      border-radius: 8px;
+      background: var(--sk-btn-bg);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .giu-practice-link:hover { opacity: 0.92; }
+
+    .giu-practice-note {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--sh-muted);
+    }
+
+    @media (max-width: 640px) {
+      .giu-backdrop { padding: 0; align-items: flex-end; }
+      .giu-modal {
+        max-width: none;
+        max-height: 88dvh;
+        border-radius: 16px 16px 0 0;
+        border-bottom: 0;
+      }
+      .giu-modal-head { padding: 16px 18px; }
+      .giu-modal-body { padding: 14px 18px 26px; }
+    }
+
+    body.giu-modal-open { overflow: hidden; }
+  </style>
+
+  <!-- Cloudflare Web Analytics -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script>
+</head>
+<body class="has-site-topbar">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="../../../" class="brand-mark">Mr. Sheyhaki</a>
+
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="../../../" class="topbar-link">Home</a>
+        <a href="../../" class="topbar-link active" aria-current="page">Arcade</a>
+        <a href="../../../multiplayer/" class="topbar-link">Multiplayer</a>
+        <a href="../../../tools/" class="topbar-link">Tools</a>
+        <a href="../../../resources/" class="topbar-link">Resources</a>
+        <a href="../../../dashboard/" class="topbar-link">Progress</a>
+        <a href="../../../about/" class="topbar-link">About</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="mobile-nav-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="../../profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+    <nav class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation">
+      <a href="../../../">Home</a>
+      <a href="../../" class="active" aria-current="page">Arcade</a>
+      <a href="../../../multiplayer/">Multiplayer</a>
+      <a href="../../../tools/">Tools</a>
+      <a href="../../../resources/">Resources</a>
+      <a href="../../../dashboard/">Progress</a>
+      <a href="../../../about/">About</a>
+    </nav>
+  </header>
+
+  <main class="skill-stage giu-stage">
+    <div class="skill-container">
+
+      <div class="skill-crumb-row">
+        <a class="skill-back-link" href="../">
+          <span aria-hidden="true">←</span>
+          <span>Grammar</span>
+        </a>
+        <div class="skill-crumb-meta">
+          <span>Grammar in Use</span>
+          <span aria-hidden="true">·</span>
+          <span>21 Topics · 115 Units</span>
+        </div>
+      </div>
+
+      <section class="giu-head" aria-labelledby="giuTitle">
+        <div>
+          <p class="giu-kicker">Grammar in Use · Units 1–115</p>
+          <h1 class="giu-title" id="giuTitle">Grammar in Use</h1>
+          <p class="giu-lead">Select any topic card to view all units inside it and jump directly into matching practice activities.</p>
+        </div>
+
+        <div class="giu-search-wrap">
+          <label class="giu-search-label" for="giuSearch">Search topics or units</label>
+          <input type="search" id="giuSearch" class="giu-search" placeholder="e.g. passive, going to, since, phrasal…" autocomplete="off">
+        </div>
+      </section>
+
+      <div class="giu-toolbar">
+        <h2 class="giu-toolbar-title">All Topics</h2>
+        <span class="giu-toolbar-meta" id="giuCountMeta">21 topics · 115 units</span>
+      </div>
+
+      <section class="giu-grid" id="giuGrid" aria-label="Grammar in Use topics"></section>
+
+    </div>
+  </main>
+
+  <div class="giu-backdrop" id="giuBackdrop" hidden role="dialog" aria-modal="true" aria-labelledby="giuModalTitle">
+    <div class="giu-modal">
+      <div class="giu-modal-head">
+        <div>
+          <span class="giu-modal-kicker" id="giuModalKicker">Units</span>
+          <h2 class="giu-modal-title" id="giuModalTitle">Topic</h2>
+        </div>
+        <button type="button" class="giu-close-btn" id="giuCloseBtn" aria-label="Close topic details">✕</button>
+      </div>
+      <div class="giu-modal-body">
+        <ol class="giu-unit-list" id="giuUnitList"></ol>
+        <div class="giu-practice-block" id="giuPracticeBlock"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Grammar in Use</p>
+      <div class="footer-links">
+        <a class="footer-link" href="../../../contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var yearEl = document.getElementById("year");
+      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      var SECTIONS = [
+        {
+          id: "present",
+          title: "Present",
+          range: "Units 1–9",
+          units: [
+            [1, "am/is/are", "present/unit-01/"],
+            [2, "am/is/are (questions)", "present/unit-02/"],
+            [3, "I am doing (present continuous)", "present/unit-03/"],
+            [4, "are you doing? (present continuous questions)", "present/unit-04/"],
+            [5, "I do/work/like etc. (present simple)", "present/unit-05/"],
+            [6, "I don't ... (present simple negative)", "present/unit-06/"],
+            [7, "Do you ... ? (present simple questions)", "present/unit-07/"],
+            [8, "I am doing (present continuous) and I do (present simple)", "present/unit-08/"],
+            [9, "I have ... and I've got ...", "present/unit-09/"]
+          ],
+          hubHref: "present/",
+          hubLabel: "Open Present Games (Units 1–9)",
+          games: [
+            { label: "Be Verbs", href: "../be-verbs/", secondary: true },
+            { label: "Simple Present", href: "../simple-present/", secondary: true },
+            { label: "Third Person Switch", href: "../third-person-switch/", secondary: true },
+            { label: "Daily Routines", href: "../daily-routines/", secondary: true }
+          ]
+        },
+        {
+          id: "past",
+          title: "Past",
+          range: "Units 10–14",
+          units: [
+            [10, "was/were"],
+            [11, "worked/got/went etc. (past simple)"],
+            [12, "I didn't ... Did you ... ? (past simple negative and questions)"],
+            [13, "I was doing (past continuous)"],
+            [14, "I was doing (past continuous) and I did (past simple)"]
+          ],
+          games: [
+            { label: "Simple Past", href: "../simple-past/" }
+          ]
+        },
+        {
+          id: "present-perfect",
+          title: "Present perfect",
+          range: "Units 15–20",
+          units: [
+            [15, "I have done (present perfect 1)"],
+            [16, "I've just ... I've already ... I haven't ... yet (present perfect 2)"],
+            [17, "Have you ever ... ? (present perfect 3)"],
+            [18, "How long have you ... ? (present perfect 4)"],
+            [19, "for since ago"],
+            [20, "I have done (present perfect) and I did (past)"]
+          ],
+          games: [
+            { label: "Present Perfect", href: "../present-perfect/" }
+          ]
+        },
+        {
+          id: "passive",
+          title: "Passive",
+          range: "Units 21–22",
+          units: [
+            [21, "is done was done (passive 1)"],
+            [22, "is being done has been done (passive 2)"]
+          ],
+          games: []
+        },
+        {
+          id: "verb-forms",
+          title: "Verb forms",
+          range: "Units 23–24",
+          units: [
+            [23, "be/have/do in present and past tenses"],
+            [24, "Regular and irregular verbs"]
+          ],
+          games: []
+        },
+        {
+          id: "future",
+          title: "Future",
+          range: "Units 25–28",
+          units: [
+            [25, "What are you doing tomorrow?"],
+            [26, "I'm going to ..."],
+            [27, "will/shall 1"],
+            [28, "will/shall 2"]
+          ],
+          games: []
+        },
+        {
+          id: "modals-imperative",
+          title: "Modals, imperative etc.",
+          range: "Units 29–36",
+          units: [
+            [29, "might"],
+            [30, "can and could"],
+            [31, "must mustn't don't need to"],
+            [32, "should"],
+            [33, "I have to ..."],
+            [34, "Would you like ... ? I'd like ..."],
+            [35, "Do this! Don't do that! Let's do this!"],
+            [36, "I used to ..."]
+          ],
+          games: []
+        },
+        {
+          id: "there-and-it",
+          title: "There and it",
+          range: "Units 37–39",
+          units: [
+            [37, "there is there are"],
+            [38, "there was/were there has/have been there will be"],
+            [39, "It ..."]
+          ],
+          games: [
+            { label: "There is / There are", href: "../there-is-there-are/" }
+          ]
+        },
+        {
+          id: "auxiliary-verbs",
+          title: "Auxiliary verbs",
+          range: "Units 40–43",
+          units: [
+            [40, "I am, I don't etc."],
+            [41, "Have you? Are you? Don't you? etc."],
+            [42, "too/either so am I / neither do I etc."],
+            [43, "isn't, haven't, don't etc. (negatives)"]
+          ],
+          games: []
+        },
+        {
+          id: "questions",
+          title: "Questions",
+          range: "Units 44–49",
+          units: [
+            [44, "is it ... ? have you ... ? do they ... ? etc. (questions 1)"],
+            [45, "Who saw you? Who did you see? (questions 2)"],
+            [46, "Who is she talking to? What is it like? (questions 3)"],
+            [47, "What ... ? Which ... ? How ... ? (questions 4)"],
+            [48, "How long does it take ... ?"],
+            [49, "Do you know where ... ? I don't know what ... etc."]
+          ],
+          games: [
+            { label: "WH Questions", href: "../wh-questions/" },
+            { label: "WH Question Meaning", href: "../wh-question-meaning/" },
+            { label: "Question Builder", href: "../question-builder/" }
+          ]
+        },
+        {
+          id: "reported-speech",
+          title: "Reported speech",
+          range: "Unit 50",
+          units: [
+            [50, "She said that ... He told me that ..."]
+          ],
+          games: []
+        },
+        {
+          id: "ing-and-to",
+          title: "-ing and to ...",
+          range: "Units 51–54",
+          units: [
+            [51, "work/working go/going do/doing"],
+            [52, "to ... (I want to do) and -ing (I enjoy doing)"],
+            [53, "I want you to ... I told you to ..."],
+            [54, "I went to the shop to ..."]
+          ],
+          games: []
+        },
+        {
+          id: "go-get-do-make-have",
+          title: "Go, get, do, make and have",
+          range: "Units 55–58",
+          units: [
+            [55, "go to ... go on ... go for ... go -ing"],
+            [56, "get"],
+            [57, "do and make"],
+            [58, "have"]
+          ],
+          games: []
+        },
+        {
+          id: "pronouns-and-possessives",
+          title: "Pronouns and possessives",
+          range: "Units 59–64",
+          units: [
+            [59, "I/me he/him they/them etc."],
+            [60, "my/his/their etc."],
+            [61, "Whose is this? It's mine/yours/hers etc."],
+            [62, "I/me/my/mine"],
+            [63, "myself/yourself/themselves etc."],
+            [64, "-'s (Kate's camera / my brother's car etc.)"]
+          ],
+          games: []
+        },
+        {
+          id: "a-and-the",
+          title: "A and the",
+          range: "Units 65–73",
+          units: [
+            [65, "a/an ..."],
+            [66, "train(s) bus(es) (singular and plural)"],
+            [67, "a bottle / some water (countable/uncountable 1)"],
+            [68, "a cake / some cake / some cakes (countable/uncountable 2)"],
+            [69, "a/an and the"],
+            [70, "the ..."],
+            [71, "go to work go home go to the cinema"],
+            [72, "I like music I hate exams"],
+            [73, "the ... (names of places)"]
+          ],
+          games: [
+            { label: "Singular & Plural Nouns", href: "../nouns/" }
+          ]
+        },
+        {
+          id: "determiners-and-pronouns",
+          title: "Determiners and pronouns",
+          range: "Units 74–84",
+          units: [
+            [74, "this/that/these/those"],
+            [75, "one/ones"],
+            [76, "some and any"],
+            [77, "not + any no none"],
+            [78, "not + anybody/anyone/anything nobody/no-one/nothing"],
+            [79, "somebody/anything/nowhere etc."],
+            [80, "every and all"],
+            [81, "all most some any no/none"],
+            [82, "both either neither"],
+            [83, "a lot much many"],
+            [84, "(a) little (a) few"]
+          ],
+          games: [
+            { label: "How much / How many", href: "../how-much-how-many/" }
+          ]
+        },
+        {
+          id: "adjectives-and-adverbs",
+          title: "Adjectives and adverbs",
+          range: "Units 85–92",
+          units: [
+            [85, "old/nice/interesting etc. (adjectives)"],
+            [86, "quickly/badly/suddenly etc. (adverbs)"],
+            [87, "old/older expensive / more expensive"],
+            [88, "older than ... more expensive than ..."],
+            [89, "not as ... as"],
+            [90, "the oldest the most expensive"],
+            [91, "enough"],
+            [92, "too"]
+          ],
+          games: []
+        },
+        {
+          id: "word-order",
+          title: "Word order",
+          range: "Units 93–96",
+          units: [
+            [93, "He speaks English very well. (word order 1)"],
+            [94, "always/usually/often etc. (word order 2)"],
+            [95, "still yet already"],
+            [96, "Give me that book! Give it to me!"]
+          ],
+          games: []
+        },
+        {
+          id: "conjunctions-and-clauses",
+          title: "Conjunctions and clauses",
+          range: "Units 97–102",
+          units: [
+            [97, "and but or so because"],
+            [98, "When ..."],
+            [99, "If we go ... If you see ... etc."],
+            [100, "If I had ... If we went ... etc."],
+            [101, "a person who ... a thing that/which ... (relative clauses 1)"],
+            [102, "the people we met the hotel you stayed at (relative clauses 2)"]
+          ],
+          games: []
+        },
+        {
+          id: "prepositions",
+          title: "Prepositions",
+          range: "Units 103–113",
+          units: [
+            [103, "at 8 o'clock on Monday in April"],
+            [104, "from ... to until since for"],
+            [105, "before after during while"],
+            [106, "in at on (places 1)"],
+            [107, "in at on (places 2)"],
+            [108, "to in at (places 3)"],
+            [109, "under, behind, opposite etc."],
+            [110, "up, over, through etc."],
+            [111, "on at by with about"],
+            [112, "afraid of ... , good at ... etc. of/at/for etc. (prepositions) + -ing"],
+            [113, "listen to ... , look at ... etc. (verb + preposition)"]
+          ],
+          games: []
+        },
+        {
+          id: "phrasal-verbs",
+          title: "Phrasal verbs",
+          range: "Units 114–115",
+          units: [
+            [114, "go in, fall off, run away etc. (phrasal verbs 1)"],
+            [115, "put on your shoes put your shoes on (phrasal verbs 2)"]
+          ],
+          games: [
+            { label: "Phrasal Verbs", href: "../phrasal-verbs/" }
+          ]
+        }
+      ];
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      var grid = document.getElementById("giuGrid");
+      var searchInput = document.getElementById("giuSearch");
+      var countMeta = document.getElementById("giuCountMeta");
+      var backdrop = document.getElementById("giuBackdrop");
+      var modalKicker = document.getElementById("giuModalKicker");
+      var modalTitle = document.getElementById("giuModalTitle");
+      var unitList = document.getElementById("giuUnitList");
+      var practiceBlock = document.getElementById("giuPracticeBlock");
+      var closeBtn = document.getElementById("giuCloseBtn");
+      var lastFocus = null;
+
+      function renderCards(query) {
+        var q = String(query || "").trim().toLowerCase();
+        var filtered = SECTIONS.filter(function (sec) {
+          if (!q) return true;
+          if (sec.title.toLowerCase().indexOf(q) !== -1) return true;
+          if (sec.range.toLowerCase().indexOf(q) !== -1) return true;
+          return sec.units.some(function (u) {
+            return (u[0] + " " + u[1]).toLowerCase().indexOf(q) !== -1;
+          });
+        });
+
+        var totalUnits = filtered.reduce(function (sum, s) { return sum + s.units.length; }, 0);
+        countMeta.textContent = filtered.length + " topic" + (filtered.length === 1 ? "" : "s") + " · " + totalUnits + " unit" + (totalUnits === 1 ? "" : "s");
+
+        if (!filtered.length) {
+          grid.innerHTML =
+            '<div class="giu-empty">' +
+              '<p>No topics or units match "' + esc(query) + '".</p>' +
+              '<button type="button" class="giu-reset-btn" id="giuResetBtn">Clear Search</button>' +
+            '</div>';
+          var resetBtn = document.getElementById("giuResetBtn");
+          if (resetBtn) {
+            resetBtn.addEventListener("click", function () {
+              searchInput.value = "";
+              renderCards("");
+              searchInput.focus();
+            });
+          }
+          return;
+        }
+
+        grid.innerHTML = filtered.map(function (sec) {
+          var idx = SECTIONS.indexOf(sec) + 1;
+          var numStr = idx < 10 ? "0" + idx : String(idx);
+          var preview = sec.units.slice(0, 3).map(function (u) { return u[1]; }).join(" · ");
+          var gameCount = sec.hubHref ? sec.units.filter(function (u) { return Boolean(u[2]); }).length : sec.games.length;
+          var footLeft = sec.units.length + " unit" + (sec.units.length === 1 ? "" : "s") + (gameCount ? " · " + gameCount + " game" + (gameCount === 1 ? "" : "s") : "");
+          var inner =
+            '<div class="giu-card-top">' +
+              '<span class="giu-card-units">' + esc(sec.range) + '</span>' +
+              '<span class="giu-card-num">' + numStr + '</span>' +
+            '</div>' +
+            '<h3 class="giu-card-title">' + esc(sec.title) + '</h3>' +
+            '<p class="giu-card-preview">' + esc(preview) + '</p>' +
+            '<div class="giu-card-foot">' +
+              '<span>' + esc(footLeft) + '</span>' +
+              '<span class="giu-card-open">' + (sec.hubHref ? 'Open games →' : 'View units →') + '</span>' +
+            '</div>';
+          if (sec.hubHref) {
+            return '<a class="giu-card" href="' + esc(sec.hubHref) + '">' + inner + '</a>';
+          }
+          return '<button type="button" class="giu-card" data-sec-id="' + esc(sec.id) + '">' + inner + '</button>';
+        }).join("");
+      }
+
+      function openSection(id) {
+        var sec = SECTIONS.find(function (s) { return s.id === id; });
+        if (!sec) return;
+        lastFocus = document.activeElement;
+        modalKicker.textContent = sec.range + " · " + sec.units.length + " unit" + (sec.units.length === 1 ? "" : "s");
+        modalTitle.textContent = sec.title;
+        unitList.innerHTML = sec.units.map(function (u) {
+          var content = u[2]
+            ? '<a class="giu-unit-link" href="' + esc(u[2]) + '"><span>' + esc(u[1]) + '</span><span class="giu-unit-play">Play →</span></a>'
+            : esc(u[1]);
+          return (
+            '<li class="giu-unit-item">' +
+              '<span class="giu-unit-num">' + u[0] + '</span>' +
+              '<span class="giu-unit-title">' + content + '</span>' +
+            '</li>'
+          );
+        }).join("");
+
+        if (sec.hubHref || sec.games.length) {
+          var linksHtml = "";
+          if (sec.hubHref) {
+            linksHtml += '<a class="giu-practice-link" href="' + esc(sec.hubHref) + '">' + esc(sec.hubLabel || "Open Games") + ' <span aria-hidden="true">→</span></a>';
+          }
+          linksHtml += sec.games.map(function (g) {
+            var cls = g.secondary ? "giu-practice-link giu-practice-link--secondary" : "giu-practice-link";
+            return '<a class="' + cls + '" href="' + esc(g.href) + '">' + esc(g.label) + ' <span aria-hidden="true">→</span></a>';
+          }).join("");
+          practiceBlock.innerHTML =
+            '<h3>Practice Games</h3>' +
+            '<div class="giu-practice-links">' + linksHtml + '</div>';
+        } else {
+          practiceBlock.innerHTML =
+            '<h3>Related Practice</h3>' +
+            '<p class="giu-practice-note">Interactive practice activities for this section are coming soon.</p>';
+        }
+
+        backdrop.hidden = false;
+        document.body.classList.add("giu-modal-open");
+        closeBtn.focus();
+      }
+
+      function closeModal() {
+        backdrop.hidden = true;
+        document.body.classList.remove("giu-modal-open");
+        if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+      }
+
+      grid.addEventListener("click", function (e) {
+        var card = e.target.closest(".giu-card[data-sec-id]");
+        if (card) openSection(card.getAttribute("data-sec-id"));
+      });
+
+      closeBtn.addEventListener("click", closeModal);
+      backdrop.addEventListener("click", function (e) {
+        if (e.target === backdrop) closeModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !backdrop.hidden) closeModal();
+      });
+
+      searchInput.addEventListener("input", function () {
+        renderCards(searchInput.value);
+      });
+
+      renderCards("");
+    })();
+  </script>
+  <script src="../../theme.js"></script>
+  <script src="/learningarcade/vendor/supabase.min.js"></script>
+  <script src="../../auth-system/auth.js"></script>
+  <script src="../../../swipe-nav.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

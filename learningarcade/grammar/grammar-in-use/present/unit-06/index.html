@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("mrsheyhaki-theme");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+        else if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)
+          document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Unit 6: I don't ... (present simple negative) | Grammar in Use | Mr. Sheyhaki</title>
+  <meta name="description" content="Practice Unit 6 present simple negatives: don't and doesn't rewrites, Ben & Sophie vs Kate chart, and positive or negative fills.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="../../../../skill-hub.css">
+  <link rel="stylesheet" href="../present-kit.css">
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="../present-kit.js"></script>
+</head>
+<body class="has-site-topbar" data-type="game" data-course="grammar-in-use" data-unit="6">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="../../../../../" class="brand-mark">Mr. Sheyhaki</a>
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="../../../../../" class="topbar-link">Home</a>
+        <a href="../../../../" class="topbar-link active" aria-current="page">Arcade</a>
+        <a href="../../../../../multiplayer/" class="topbar-link">Multiplayer</a>
+        <a href="../../../../../tools/" class="topbar-link">Tools</a>
+        <a href="../../../../../resources/" class="topbar-link">Resources</a>
+        <a href="../../../../../dashboard/" class="topbar-link">Progress</a>
+        <a href="../../../../../about/" class="topbar-link">About</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="mobile-nav-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="../../../../profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+    <nav class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation">
+      <a href="../../../../../">Home</a>
+      <a href="../../../../" class="active" aria-current="page">Arcade</a>
+      <a href="../../../../../multiplayer/">Multiplayer</a>
+      <a href="../../../../../tools/">Tools</a>
+      <a href="../../../../../resources/">Resources</a>
+      <a href="../../../../../dashboard/">Progress</a>
+      <a href="../../../../../about/">About</a>
+    </nav>
+  </header>
+
+  <main class="skill-stage pg-stage">
+    <div class="pg-wrap">
+      <div class="skill-crumb-row">
+        <a class="skill-back-link" href="../"><span aria-hidden="true">←</span><span>Present (Units 1–9)</span></a>
+        <div class="skill-crumb-meta"><span>Unit 6</span><span aria-hidden="true">·</span><span>I don't ...</span></div>
+      </div>
+
+      <section class="pg-game-head">
+        <div class="pg-game-head-row">
+          <div>
+            <p class="pg-kicker">Grammar in Use · Unit 6</p>
+            <h1 class="pg-game-title">I don't ... (present simple negative)</h1>
+            <p class="pg-game-subtitle">Rewrite positive sentences into negatives, read the likes/dislikes chart, and pick the right form.</p>
+          </div>
+          <button type="button" class="pg-rule-toggle" id="pgRuleToggle" aria-expanded="false" aria-controls="pgRulePanel">Quick Grammar Rule</button>
+        </div>
+        <div class="pg-rule-panel" id="pgRulePanel" hidden></div>
+      </section>
+
+      <div class="pg-mode-bar" id="pgModeBar" aria-label="Practice rounds"></div>
+      <section class="pg-card" id="pgApp" aria-live="polite"></section>
+
+      <nav class="pg-unit-pager" aria-label="Unit navigation">
+        <a class="pg-pager-link" href="../unit-05/">← Unit 5: I do/work/like</a>
+        <a class="pg-pager-link" href="../unit-07/">Unit 7: Do you ... ? →</a>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Grammar in Use · Unit 6</p>
+      <div class="footer-links">
+        <a class="footer-link" href="../../../../../contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var yearEl = document.getElementById("year");
+      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      var CHART_CTX = {
+        label: "Likes Chart (Ex 6.2)",
+        table: {
+          headers: ["", "Ben and Sophie", "Kate"],
+          rows: [
+            ["classical music", "yes", "no"],
+            ["boxing", "no", "yes"],
+            ["horror films", "yes", "no"]
+          ]
+        }
+      };
+
+      PresentGame.mount({
+        gameId: "giu-u06-simple-negative",
+        unit: 6,
+        title: "Unit 6 · I don't ... (present simple negative)",
+        backHref: "../",
+        nextHref: "../unit-07/",
+        rules: [
+          {
+            title: "Negative Form",
+            items: ["I / we / you / they don't + infinitive", "he / she / it doesn't + infinitive"]
+          },
+          {
+            title: "Watch the Base Verb!",
+            items: ["No -s after doesn't: Jane doesn't play (NOT doesn't plays)", "He doesn't have a bath (NOT doesn't has)"]
+          }
+        ],
+        rounds: [
+          {
+            title: "Round 1 · Rewrite Negative",
+            type: "type",
+            items: [
+              { type: "type", tag: "Ex 6.1", prompt: "I play the piano very well. → I ___ the piano very well.", answers: ["don't play", "do not play"], placeholder: "e.g. don't play", note: "I → don't + play." },
+              { type: "type", tag: "Ex 6.1", prompt: "Jane plays the piano very well. → Jane ___ the piano very well.", answers: ["doesn't play", "does not play"], placeholder: "e.g. doesn't play", note: "Jane = she → doesn't play (drop -s)." },
+              { type: "type", tag: "Ex 6.1", prompt: "They know my phone number. → They ___ my phone number.", answers: ["don't know", "do not know"], placeholder: "e.g. don't know", note: "They → don't know." },
+              { type: "type", tag: "Ex 6.1", prompt: "We work very hard. → We ___ very hard.", answers: ["don't work", "do not work"], placeholder: "e.g. don't work", note: "We → don't work." },
+              { type: "type", tag: "Ex 6.1", prompt: "He has a bath every day. → He ___ a bath every day.", answers: ["doesn't have", "does not have"], placeholder: "e.g. doesn't have", note: "Use base form 'have' after doesn't (NOT doesn't has)." },
+              { type: "type", tag: "Ex 6.1", prompt: "You do the same thing every day. → You ___ the same thing every day.", answers: ["don't do", "do not do"], placeholder: "e.g. don't do", note: "Auxiliary don't + main verb do." }
+            ]
+          },
+          {
+            title: "Round 2 · Ben, Sophie & Kate",
+            type: "choice",
+            items: [
+              { type: "choice", tag: "Ex 6.2", context: CHART_CTX, prompt: "Ben and Sophie ___ classical music.", options: ["like", "don't like", "likes", "doesn't like"], answer: "like", note: "Chart says yes; plural subject → like." },
+              { type: "choice", tag: "Ex 6.2", context: CHART_CTX, prompt: "Kate ___ classical music.", options: ["doesn't like", "don't like", "likes", "doesn't likes"], answer: "doesn't like", note: "Chart says no; Kate = she → doesn't like." },
+              { type: "choice", tag: "Ex 6.2", context: CHART_CTX, prompt: "Ben and Sophie ___ boxing.", options: ["don't like", "doesn't like", "like", "likes"], answer: "don't like", note: "Chart says no; plural subject → don't like." },
+              { type: "choice", tag: "Ex 6.2", context: CHART_CTX, prompt: "Kate ___ boxing.", options: ["likes", "like", "doesn't like", "don't like"], answer: "likes", note: "Chart says yes; Kate = she → likes." },
+              { type: "choice", tag: "Ex 6.2", context: CHART_CTX, prompt: "Ben and Sophie ___ horror films.", options: ["like", "likes", "don't like", "doesn't like"], answer: "like", note: "Chart says yes; plural subject → like." },
+              { type: "choice", tag: "Ex 6.2", context: CHART_CTX, prompt: "Kate ___ horror films.", options: ["doesn't like", "don't like", "likes", "like"], answer: "doesn't like", note: "Chart says no; Kate = she → doesn't like." }
+            ]
+          },
+          {
+            title: "Round 3 · Positive or Negative",
+            type: "choice",
+            items: [
+              { type: "choice", tag: "Ex 6.5", prompt: "Margaret ___ four languages — English, French, German and Spanish.", sub: "Verb: speak", options: ["speaks", "doesn't speak", "speak"], answer: "speaks", note: "Positive: Margaret speaks four languages." },
+              { type: "choice", tag: "Ex 6.5", prompt: "I ___ my job. It's very boring.", sub: "Verb: like", options: ["don't like", "like", "doesn't like"], answer: "don't like", note: "'boring' tells us it is negative → don't like." },
+              { type: "choice", tag: "Ex 6.5", prompt: "'Where's Martin?' — 'I'm sorry. I ___.'", sub: "Verb: know", options: ["don't know", "know", "doesn't know"], answer: "don't know", note: "I'm sorry, I don't know." },
+              { type: "choice", tag: "Ex 6.5", prompt: "Sue is a very quiet person. She ___ very much.", sub: "Verb: talk", options: ["doesn't talk", "talks", "don't talk"], answer: "doesn't talk", note: "Quiet person → she doesn't talk very much." },
+              { type: "choice", tag: "Ex 6.5", prompt: "Andy ___ a lot of tea. It's his favourite drink.", sub: "Verb: drink", options: ["drinks", "doesn't drink", "drink"], answer: "drinks", note: "Favourite drink → positive: drinks." },
+              { type: "choice", tag: "Ex 6.5", prompt: "It's not true! I ___ it!", sub: "Verb: believe", options: ["don't believe", "believe", "doesn't believe"], answer: "don't believe", note: "Not true → negative: don't believe." },
+              { type: "choice", tag: "Ex 6.5", prompt: "That's a very beautiful picture. I ___ it very much.", sub: "Verb: like", options: ["like", "don't like", "likes"], answer: "like", note: "Very beautiful → positive: like." },
+              { type: "choice", tag: "Ex 6.5", prompt: "Mark is a vegetarian. He ___ meat.", sub: "Verb: eat", options: ["doesn't eat", "eats", "don't eat"], answer: "doesn't eat", note: "Vegetarian → he doesn't eat meat." }
+            ]
+          }
+        ]
+      });
+    })();
+  </script>
+  <script src="../../../../theme.js"></script>
+  <script src="/learningarcade/vendor/supabase.min.js"></script>
+  <script src="../../../../auth-system/auth.js"></script>
+  <script src="../../../../../swipe-nav.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>
