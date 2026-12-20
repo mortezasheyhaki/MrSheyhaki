@@ -1,33 +1,42 @@
 /* Say & Snap! — Voice Pronunciation Game (AEF Starter Unit 3A · Small Things)
- * Real microphone SpeechRecognition + AudioContext volume meter + real MP3 audio.
- * Zero robotic speechSynthesis! */
+ * Uses a single clean microphone stream + MediaRecorder -> /api/voice/check-word
+ * (Gemini 3.5 Transcribe) so it works on Chrome, Safari, iOS, Android, Firefox,
+ * and iframes with zero SpeechRecognition/getUserMedia conflict.
+ * Falls back cleanly to conflict-free browser SpeechRecognition if the backend
+ * route isn't deployed on a static mirror. Zero robotic speechSynthesis! */
 (function () {
   "use strict";
 
   var GAME_ID = "aef-starter-3a-say-and-snap";
   var UNIT_LABEL = "AEF Starter · Unit 3A";
   var TITLE = "Say & Snap!";
+  var VOICE_API = (function () {
+    var h = String(location.hostname || "").toLowerCase();
+    var isStatic = h === "mrsheyhaki.ir" || h === "www.mrsheyhaki.ir" || h.endsWith(".github.io");
+    return isStatic ? "https://mrsheyhaki-multiplayer.onrender.com" : "";
+  })();
 
   /* Exact Small Things vocabulary, real CDN images & MP3 audio from Unit 3A */
   var ITEMS = [
-    { id: "cellphone",   word: "a cell phone",  bare: "cell phone",  ipa: "/ə ˈsel foʊn/",      aliases: ["cellphone", "cell phone", "phone", "a phone", "mobile"], audio: "https://cdn.imgurl.ir/uploads/l582776_cellphone.mp3",   image: "https://cdn.imgurl.ir/uploads/y766894_a_cell_phone_1.png" },
-    { id: "newspaper",   word: "a newspaper",   bare: "newspaper",   ipa: "/ə ˈnuzpeɪpər/",     aliases: ["newspaper", "news paper", "paper"],                      audio: "https://cdn.imgurl.ir/uploads/t562234_newspaper.mp3",   image: "https://cdn.imgurl.ir/uploads/m25347_a_newspaper_1.png" },
-    { id: "key",         word: "a key",         bare: "key",         ipa: "/ə kiː/",            aliases: ["key", "keys", "ki", "kee"],                              audio: "https://cdn.imgurl.ir/uploads/b438206_key.mp3",         image: "https://cdn.imgurl.ir/uploads/r0663_a_key_1.png" },
-    { id: "credit-card", word: "a credit card", bare: "credit card", ipa: "/ə ˈkredɪt kɑːrd/",  aliases: ["credit card", "creditcard", "card"],                     audio: "https://cdn.imgurl.ir/uploads/e878515_credit-card.mp3", image: "https://cdn.imgurl.ir/uploads/c836363_a_credit_card_1.png" },
-    { id: "camera",      word: "a camera",      bare: "camera",      ipa: "/ə ˈkæmrə/",         aliases: ["camera", "kamra"],                                       audio: "https://cdn.imgurl.ir/uploads/q357436_camera.mp3",      image: "https://cdn.imgurl.ir/uploads/22726_a_camera_1.png" },
-    { id: "umbrella",    word: "an umbrella",   bare: "umbrella",    ipa: "/ən ʌmˈbrelə/",      aliases: ["umbrella", "an umbrella", "a umbrella"],                 audio: "https://cdn.imgurl.ir/uploads/p997348_umbrella.mp3",    image: "https://cdn.imgurl.ir/uploads/a45664_an_umbrella_1.png" },
-    { id: "passport",    word: "a passport",    bare: "passport",    ipa: "/ə ˈpæspɔːrt/",      aliases: ["passport", "pass port"],                                 audio: "https://cdn.imgurl.ir/uploads/t119646_pport.mp3",       image: "https://cdn.imgurl.ir/uploads/q11632_pport_1.png" },
-    { id: "charger",     word: "a charger",     bare: "charger",     ipa: "/ə ˈtʃɑːrdʒər/",     aliases: ["charger", "charge her", "phone charger"],                audio: "https://cdn.imgurl.ir/uploads/w128819_charger.mp3",     image: "https://cdn.imgurl.ir/uploads/e590817_charger_1.png" },
-    { id: "photo",       word: "a photo",       bare: "photo",       ipa: "/ə ˈfoʊtoʊ/",        aliases: ["photo", "foto", "photos", "picture"],                    audio: "https://cdn.imgurl.ir/uploads/s457565_photo.mp3",       image: "https://cdn.imgurl.ir/uploads/c513843_a_photo_1.png" },
-    { id: "glasses",     word: "glasses",       bare: "glasses",     ipa: "/ˈɡlæsɪz/",          aliases: ["glasses", "sunglasses", "sun glasses", "glass"],         audio: "https://cdn.imgurl.ir/uploads/r73308_gles.mp3",         image: "https://cdn.imgurl.ir/uploads/t135626_sungles_1.png" },
-    { id: "notebook",    word: "a notebook",    bare: "notebook",    ipa: "/ə ˈnoʊtbʊk/",       aliases: ["notebook", "note book"],                                 audio: "https://cdn.imgurl.ir/uploads/u905875_notebook.mp3",    image: "https://cdn.imgurl.ir/uploads/c529991_a_notebook_1.png" },
-    { id: "pencil",      word: "a pencil",      bare: "pencil",      ipa: "/ə ˈpensl/",         aliases: ["pencil", "pencils"],                                     audio: "https://cdn.imgurl.ir/uploads/l326640_pencil.mp3",      image: "https://cdn.imgurl.ir/uploads/h677030_a_pencil_1.png" },
-    { id: "wallet",      word: "a wallet",      bare: "wallet",      ipa: "/ə ˈwɑːlɪt/",        aliases: ["wallet", "wallets"],                                     audio: "https://cdn.imgurl.ir/uploads/v793231_wallet.mp3",      image: "https://cdn.imgurl.ir/uploads/z327768_a_wallet_1.png" },
-    { id: "tablet",      word: "a tablet",      bare: "tablet",      ipa: "/ə ˈtæblət/",        aliases: ["tablet", "tablets", "ipad"],                             audio: "https://cdn.imgurl.ir/uploads/g87260_tablet.mp3",       image: "https://cdn.imgurl.ir/uploads/c08067_a_tablet_1.png" },
-    { id: "watch",       word: "a watch",       bare: "watch",       ipa: "/ə wɑːtʃ/",          aliases: ["watch", "watches", "wristwatch"],                        audio: "https://cdn.imgurl.ir/uploads/y85649_watch.mp3",        image: "https://cdn.imgurl.ir/uploads/y08797_a_watch_1.png" }
+    { id: "cellphone",   word: "a cell phone",  bare: "cell phone",  ipa: "/ə ˈsel foʊn/",      aliases: ["cellphone", "cell phone", "phone", "a phone", "mobile", "sell phone"], audio: "https://cdn.imgurl.ir/uploads/l582776_cellphone.mp3",   image: "https://cdn.imgurl.ir/uploads/y766894_a_cell_phone_1.png" },
+    { id: "newspaper",   word: "a newspaper",   bare: "newspaper",   ipa: "/ə ˈnuzpeɪpər/",     aliases: ["newspaper", "news paper", "paper"],                                    audio: "https://cdn.imgurl.ir/uploads/t562234_newspaper.mp3",   image: "https://cdn.imgurl.ir/uploads/m25347_a_newspaper_1.png" },
+    { id: "key",         word: "a key",         bare: "key",         ipa: "/ə kiː/",            aliases: ["key", "keys", "ki", "kee", "quay"],                                    audio: "https://cdn.imgurl.ir/uploads/b438206_key.mp3",         image: "https://cdn.imgurl.ir/uploads/r0663_a_key_1.png" },
+    { id: "credit-card", word: "a credit card", bare: "credit card", ipa: "/ə ˈkredɪt kɑːrd/",  aliases: ["credit card", "creditcard", "card"],                                   audio: "https://cdn.imgurl.ir/uploads/e878515_credit-card.mp3", image: "https://cdn.imgurl.ir/uploads/c836363_a_credit_card_1.png" },
+    { id: "camera",      word: "a camera",      bare: "camera",      ipa: "/ə ˈkæmrə/",         aliases: ["camera", "kamra", "camra"],                                            audio: "https://cdn.imgurl.ir/uploads/q357436_camera.mp3",      image: "https://cdn.imgurl.ir/uploads/22726_a_camera_1.png" },
+    { id: "umbrella",    word: "an umbrella",   bare: "umbrella",    ipa: "/ən ʌmˈbrelə/",      aliases: ["umbrella", "an umbrella", "a umbrella", "ambrella"],                   audio: "https://cdn.imgurl.ir/uploads/p997348_umbrella.mp3",    image: "https://cdn.imgurl.ir/uploads/a45664_an_umbrella_1.png" },
+    { id: "passport",    word: "a passport",    bare: "passport",    ipa: "/ə ˈpæspɔːrt/",      aliases: ["passport", "pass port"],                                               audio: "https://cdn.imgurl.ir/uploads/t119646_pport.mp3",       image: "https://cdn.imgurl.ir/uploads/q11632_pport_1.png" },
+    { id: "charger",     word: "a charger",     bare: "charger",     ipa: "/ə ˈtʃɑːrdʒər/",     aliases: ["charger", "charge her", "phone charger"],                              audio: "https://cdn.imgurl.ir/uploads/w128819_charger.mp3",     image: "https://cdn.imgurl.ir/uploads/e590817_charger_1.png" },
+    { id: "photo",       word: "a photo",       bare: "photo",       ipa: "/ə ˈfoʊtoʊ/",        aliases: ["photo", "foto", "photos", "picture", "fotoh"],                         audio: "https://cdn.imgurl.ir/uploads/s457565_photo.mp3",       image: "https://cdn.imgurl.ir/uploads/c513843_a_photo_1.png" },
+    { id: "glasses",     word: "glasses",       bare: "glasses",     ipa: "/ˈɡlæsɪz/",          aliases: ["glasses", "sunglasses", "sun glasses", "glass"],                       audio: "https://cdn.imgurl.ir/uploads/r73308_gles.mp3",         image: "https://cdn.imgurl.ir/uploads/t135626_sungles_1.png" },
+    { id: "notebook",    word: "a notebook",    bare: "notebook",    ipa: "/ə ˈnoʊtbʊk/",       aliases: ["notebook", "note book"],                                               audio: "https://cdn.imgurl.ir/uploads/u905875_notebook.mp3",    image: "https://cdn.imgurl.ir/uploads/c529991_a_notebook_1.png" },
+    { id: "pencil",      word: "a pencil",      bare: "pencil",      ipa: "/ə ˈpensl/",         aliases: ["pencil", "pencils", "pensil"],                                         audio: "https://cdn.imgurl.ir/uploads/l326640_pencil.mp3",      image: "https://cdn.imgurl.ir/uploads/h677030_a_pencil_1.png" },
+    { id: "wallet",      word: "a wallet",      bare: "wallet",      ipa: "/ə ˈwɑːlɪt/",        aliases: ["wallet", "wallets", "walet"],                                          audio: "https://cdn.imgurl.ir/uploads/v793231_wallet.mp3",      image: "https://cdn.imgurl.ir/uploads/z327768_a_wallet_1.png" },
+    { id: "tablet",      word: "a tablet",      bare: "tablet",      ipa: "/ə ˈtæblət/",        aliases: ["tablet", "tablets", "ipad"],                                           audio: "https://cdn.imgurl.ir/uploads/g87260_tablet.mp3",       image: "https://cdn.imgurl.ir/uploads/c08067_a_tablet_1.png" },
+    { id: "watch",       word: "a watch",       bare: "watch",       ipa: "/ə wɑːtʃ/",          aliases: ["watch", "watches", "wristwatch", "wach"],                              audio: "https://cdn.imgurl.ir/uploads/y85649_watch.mp3",        image: "https://cdn.imgurl.ir/uploads/y08797_a_watch_1.png" }
   ];
 
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var hasRecorder = typeof window.MediaRecorder !== "undefined" && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   var app = document.getElementById("game-app");
   if (!app) return;
 
@@ -41,16 +50,24 @@
   var skipped = 0;
   var snapped = false;
   var listening = false;
+  var checking = false;
+  var serverRouteOk = true; // flips false if /api/voice/check-word returns 404
   var recognition = null;
   var micStream = null;
+  var recorder = null;
+  var chunks = [];
   var meterCtx = null;
   var analyser = null;
   var meterRaf = 0;
+  var silenceTimer = 0;
+  var maxTimer = 0;
+  var sawSpeech = false;
+  var speechFrames = 0;
+  var sessionToken = 0;
   var currentAudio = null;
   var sfxCtx = null;
   var heardMsg = "Tap the mic and say the word!";
   var heardKind = "";
-  var micError = "";
 
   /* ── Helpers ───────────────────────────────────────────── */
   function esc(s) {
@@ -75,7 +92,7 @@
   }
 
   function stripArticle(s) {
-    return norm(s).replace(/^(a|an|the|it is|it s|its|this is)\s+/g, "").trim();
+    return norm(s).replace(/^(a|an|the|it is|it s|its|this is|say|word)\s+/g, "").trim();
   }
 
   function levenshtein(a, b) {
@@ -109,7 +126,6 @@
       if (!t) continue;
       if (clean === t || bareSpoken === t || clean.indexOf(t) !== -1) return true;
     }
-    // Check fuzzy distance against spoken phrase and individual words
     var maxDist = item.bare.length >= 7 ? 2 : 1;
     if (item.bare.indexOf(" ") === -1) {
       var parts = bareSpoken.split(" ");
@@ -122,7 +138,29 @@
     return false;
   }
 
-  /* ── Sound Effects (light Web Audio chimes) ────────────── */
+  function pickMimeType() {
+    if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== "function") return "";
+    var list = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg"];
+    for (var i = 0; i < list.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+    }
+    return "";
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onloadend = function () {
+        var res = String(reader.result || "");
+        var comma = res.indexOf(",");
+        resolve(comma !== -1 ? res.slice(comma + 1) : res);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  /* ── Sound Effects ─────────────────────────────────────── */
   function playTone(f, dur, type, gain, delay) {
     try {
       if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -205,66 +243,15 @@
     }
   }
 
-  /* ── Microphone Energy Meter (for Jump & pulse feedback) ─ */
-  function startMeter() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-    if (micStream) { loopMeter(); return; }
-    navigator.mediaDevices.getUserMedia({ audio: true })
-      .then(function (stream) {
-        if (!listening) {
-          stream.getTracks().forEach(function (t) { t.stop(); });
-          return;
-        }
-        micStream = stream;
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        meterCtx = new AC();
-        var src = meterCtx.createMediaStreamSource(stream);
-        analyser = meterCtx.createAnalyser();
-        analyser.fftSize = 256;
-        src.connect(analyser);
-        loopMeter();
-      })
-      .catch(function () {});
-  }
-
-  function loopMeter() {
-    if (!analyser || !listening) return;
-    var data = new Uint8Array(analyser.frequencyBinCount);
-    var tick = function () {
-      if (!listening || !analyser) return;
-      analyser.getByteFrequencyData(data);
-      var sum = 0;
-      for (var i = 0; i < data.length; i++) sum += data[i];
-      var avg = sum / data.length;
-      var level = Math.min(1, avg / 55);
-
-      var micBtn = document.getElementById("ss-mic");
-      if (micBtn) {
-        micBtn.style.setProperty("--mic-scale", (1.06 + level * 0.42).toFixed(3));
-        micBtn.style.setProperty("--mic-alpha", (0.25 + level * 0.7).toFixed(3));
-      }
-
-      if (mode === "jump" && !snapped) {
-        var wrap = document.getElementById("ss-token-wrap");
-        if (wrap) {
-          var lift = Math.round(level * 48);
-          wrap.style.transform = "translateY(-" + lift + "px)";
-        }
-      }
-      meterRaf = requestAnimationFrame(tick);
-    };
-    cancelAnimationFrame(meterRaf);
-    meterRaf = requestAnimationFrame(tick);
+  /* ── Cleanup helpers ───────────────────────────────────── */
+  function clearRecTimers() {
+    if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = 0; }
+    if (maxTimer) { clearTimeout(maxTimer); maxTimer = 0; }
   }
 
   function stopMeter() {
     cancelAnimationFrame(meterRaf);
     meterRaf = 0;
-    if (micStream) {
-      micStream.getTracks().forEach(function (t) { t.stop(); });
-      micStream = null;
-    }
     if (meterCtx) {
       try { meterCtx.close(); } catch (e) {}
       meterCtx = null;
@@ -274,31 +261,240 @@
     if (wrap && !snapped) wrap.style.transform = "";
   }
 
-  /* ── Speech Recognition ────────────────────────────────── */
-  function stopListening() {
+  function releaseStream() {
+    if (micStream) {
+      micStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      micStream = null;
+    }
+  }
+
+  function stopAllMic() {
+    sessionToken += 1;
     listening = false;
+    checking = false;
+    clearRecTimers();
+    if (recorder && recorder.state !== "inactive") {
+      try { recorder.onstop = null; recorder.stop(); } catch (e) {}
+    }
+    recorder = null;
+    chunks = [];
     if (recognition) {
-      try { recognition.onend = null; recognition.stop(); } catch (e) {}
+      try { recognition.onend = null; recognition.onerror = null; recognition.stop(); } catch (e) {}
       recognition = null;
     }
     stopMeter();
+    releaseStream();
     paintMicState();
   }
 
-  function startListening() {
-    if (snapped || phase !== "play") return;
-    if (!SR) {
-      micError = "Your browser doesn't support live mic recognition — tap Hear it to practice, or use Chrome / Edge / Safari.";
-      setHeard(micError, "warn");
+  /* ── PRIMARY ENGINE: MediaRecorder + /api/voice/check-word ── */
+  function startServerListen() {
+    stopAllMic();
+    stopWordAudio();
+    var myToken = sessionToken;
+    var item = deck[idx];
+    listening = true;
+    sawSpeech = false;
+    speechFrames = 0;
+    chunks = [];
+    setHeard("Opening mic…", "live");
+    paintMicState();
+
+    navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(function (stream) {
+        if (myToken !== sessionToken || !listening || snapped || phase !== "play") {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          return;
+        }
+        micStream = stream;
+
+        // Start MediaRecorder immediately so the first syllable is never clipped
+        var mime = pickMimeType();
+        var rec;
+        try {
+          rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        } catch (e) {
+          rec = new MediaRecorder(stream);
+        }
+        recorder = rec;
+        var chosenMime = (rec.mimeType || mime || "audio/webm").split(";")[0];
+
+        rec.ondataavailable = function (ev) {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+
+        rec.onstop = function () {
+          clearRecTimers();
+          stopMeter();
+          releaseStream();
+          recorder = null;
+          if (myToken !== sessionToken || snapped || phase !== "play") return;
+          var blob = new Blob(chunks, { type: chosenMime });
+          chunks = [];
+          if (!sawSpeech && blob.size < 4500) {
+            listening = false;
+            paintMicState();
+            setHeard("Didn't hear anything — tap mic and speak clearly!", "warn");
+            return;
+          }
+          checkClipWithServer(blob, chosenMime, item, myToken);
+        };
+
+        rec.start(120);
+        setHeard("Listening… say “" + item.bare + "”", "live");
+        paintMicState();
+
+        // Live RMS volume meter + auto-stop on pause after speech
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          meterCtx = new AC();
+          if (meterCtx.state === "suspended") meterCtx.resume().catch(function () {});
+          var src = meterCtx.createMediaStreamSource(stream);
+          analyser = meterCtx.createAnalyser();
+          analyser.fftSize = 512;
+          src.connect(analyser);
+          var buf = new Uint8Array(analyser.fftSize);
+          var floor = 0.012;
+
+          var tick = function () {
+            if (myToken !== sessionToken || !listening || !analyser || snapped) return;
+            analyser.getByteTimeDomainData(buf);
+            var sum = 0;
+            for (var i = 0; i < buf.length; i++) {
+              var v = (buf[i] - 128) / 128;
+              sum += v * v;
+            }
+            var rms = Math.sqrt(sum / buf.length);
+            if (!sawSpeech && rms < 0.04) {
+              floor = floor * 0.92 + rms * 0.08;
+            }
+            var level = Math.min(1, Math.max(0, (rms - floor * 0.8) / 0.14));
+
+            var micBtn = document.getElementById("ss-mic");
+            if (micBtn) {
+              micBtn.style.setProperty("--mic-scale", (1.06 + level * 0.45).toFixed(3));
+              micBtn.style.setProperty("--mic-alpha", (0.28 + level * 0.7).toFixed(3));
+            }
+            if (mode === "jump" && !snapped) {
+              var wrap = document.getElementById("ss-token-wrap");
+              if (wrap) wrap.style.transform = "translateY(-" + Math.round(level * 56) + "px)";
+            }
+
+            var threshold = Math.max(0.032, floor * 2.2);
+            if (rms > threshold) {
+              speechFrames += 1;
+              if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = 0; }
+              if (speechFrames >= 3 && !sawSpeech) {
+                sawSpeech = true;
+                setHeard("Hearing you! Keep saying “" + item.bare + "”…", "live");
+              }
+            } else if (sawSpeech && !silenceTimer) {
+              silenceTimer = setTimeout(function () {
+                if (myToken === sessionToken && recorder && recorder.state === "recording") {
+                  try { recorder.stop(); } catch (e) {}
+                }
+              }, 700);
+            }
+
+            meterRaf = requestAnimationFrame(tick);
+          };
+          meterRaf = requestAnimationFrame(tick);
+        }
+
+        // Safety stop so clips stay tiny & snappy
+        maxTimer = setTimeout(function () {
+          if (myToken === sessionToken && recorder && recorder.state === "recording") {
+            try { recorder.stop(); } catch (e) {}
+          }
+        }, 3800);
+      })
+      .catch(function (err) {
+        if (myToken !== sessionToken) return;
+        listening = false;
+        paintMicState();
+        var msg = (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError"))
+          ? "Microphone blocked — allow mic access in your browser bar."
+          : "Couldn't open microphone — check your mic and try again.";
+        setHeard(msg, "warn");
+      });
+  }
+
+  function finishRecordingNow() {
+    if (recorder && recorder.state === "recording") {
+      sawSpeech = true; // honor explicit tap-to-check
+      try { recorder.stop(); } catch (e) {}
       return;
     }
-    stopWordAudio();
-    stopListening();
-    micError = "";
-    listening = true;
-    setHeard("Listening… say “" + deck[idx].bare + "”", "live");
+    stopAllMic();
+  }
+
+  function checkClipWithServer(blob, mime, item, myToken) {
+    listening = false;
+    checking = true;
     paintMicState();
-    startMeter();
+    setHeard("Checking your pronunciation…", "live");
+
+    blobToBase64(blob)
+      .then(function (b64) {
+        return fetch(VOICE_API + "/api/voice/check-word", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ audio: b64, mime: mime })
+        });
+      })
+      .then(function (r) {
+        if (r.status === 404 || r.status === 405) {
+          serverRouteOk = false;
+          throw new Error("FALLBACK_SR");
+        }
+        return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+      })
+      .then(function (res) {
+        if (myToken !== sessionToken || snapped || phase !== "play") return;
+        checking = false;
+        paintMicState();
+        if (!res.ok || !res.d || !res.d.ok) {
+          setHeard((res.d && res.d.error) || "Couldn't check audio — try again!", "warn");
+          return;
+        }
+        var heard = String(res.d.transcript || "").trim();
+        if (!heard) {
+          setHeard("Didn't catch the word — try speaking closer to the mic!", "warn");
+          return;
+        }
+        if (matchesTarget(heard, item)) {
+          triggerSnap(heard);
+          return;
+        }
+        setHeard("Heard: “" + heard + "” — try “" + item.bare + "”", "warn");
+        shakeToken();
+      })
+      .catch(function (err) {
+        if (myToken !== sessionToken || snapped || phase !== "play") return;
+        checking = false;
+        paintMicState();
+        if (err && err.message === "FALLBACK_SR" && SR) {
+          startBrowserSpeechFallback();
+          return;
+        }
+        setHeard("Voice check failed — tap mic to try again.", "warn");
+      });
+  }
+
+  /* ── FALLBACK ENGINE: Conflict-free SpeechRecognition ──── */
+  function startBrowserSpeechFallback() {
+    if (snapped || phase !== "play") return;
+    if (!SR) {
+      setHeard("Your browser doesn't support live speech recognition — try Chrome, Edge, or Safari.", "warn");
+      return;
+    }
+    stopAllMic();
+    stopWordAudio();
+    var myToken = sessionToken;
+    var item = deck[idx];
+    listening = true;
+    setHeard("Listening… say “" + item.bare + "”", "live");
+    paintMicState();
 
     try {
       var rec = new SR();
@@ -308,8 +504,7 @@
       rec.maxAlternatives = 3;
 
       rec.onresult = function (e) {
-        if (snapped || phase !== "play") return;
-        var item = deck[idx];
+        if (myToken !== sessionToken || snapped || phase !== "play") return;
         for (var i = e.resultIndex; i < e.results.length; i++) {
           var res = e.results[i];
           var best = "";
@@ -323,34 +518,32 @@
           }
           if (best.trim()) {
             setHeard("Heard: “" + best.trim() + "” — try “" + item.bare + "”", res.isFinal ? "warn" : "live");
-            if (res.isFinal) {
-              var tok = document.getElementById("ss-token");
-              if (tok) {
-                tok.classList.remove("is-shake");
-                void tok.offsetWidth;
-                tok.classList.add("is-shake");
-              }
-            }
+            if (res.isFinal) shakeToken();
           }
         }
       };
 
       rec.onerror = function (e) {
+        if (myToken !== sessionToken) return;
         var code = e && e.error ? e.error : "";
         if (code === "not-allowed" || code === "service-not-allowed") {
-          micError = "Microphone blocked — allow mic access in your browser bar.";
-          stopListening();
-          setHeard(micError, "warn");
-        } else if (code === "no-speech" && listening && !snapped) {
+          stopAllMic();
+          setHeard("Microphone blocked — allow mic access in your browser bar.", "warn");
+        } else if (code === "network") {
+          stopAllMic();
+          setHeard("Speech service unreachable on this network — try again or use VPN.", "warn");
+        } else if (code === "no-speech") {
           setHeard("Didn't catch that — speak a bit louder!", "warn");
+        } else if (code === "audio-capture") {
+          stopAllMic();
+          setHeard("No microphone detected — check your mic connection.", "warn");
         }
       };
 
       rec.onend = function () {
-        if (listening && !snapped && phase === "play") {
+        if (myToken === sessionToken && listening && !snapped && phase === "play") {
           try { rec.start(); } catch (err) {
             listening = false;
-            stopMeter();
             paintMicState();
           }
         }
@@ -360,22 +553,51 @@
       rec.start();
     } catch (err) {
       listening = false;
-      stopMeter();
-      setHeard("Couldn't start the microphone — try tapping the mic again.", "warn");
       paintMicState();
+      setHeard("Couldn't start microphone — tap mic to try again.", "warn");
     }
+  }
+
+  function toggleMic() {
+    if (snapped || checking) return;
+    if (listening) {
+      if (recorder && recorder.state === "recording") {
+        finishRecordingNow();
+      } else {
+        stopAllMic();
+      }
+      return;
+    }
+    if (hasRecorder && serverRouteOk) {
+      startServerListen();
+    } else {
+      startBrowserSpeechFallback();
+    }
+  }
+
+  function shakeToken() {
+    var tok = document.getElementById("ss-token");
+    if (!tok) return;
+    tok.classList.remove("is-shake");
+    void tok.offsetWidth;
+    tok.classList.add("is-shake");
   }
 
   function paintMicState() {
     var btn = document.getElementById("ss-mic");
     var cap = document.getElementById("ss-mic-cap");
     var slot = document.getElementById("ss-slot");
-    if (btn) btn.classList.toggle("is-listening", listening);
-    if (cap) {
-      cap.textContent = listening ? "Listening… tap to stop" : "Tap mic to speak";
-      cap.classList.toggle("is-live", listening);
+    if (btn) {
+      btn.classList.toggle("is-listening", listening);
+      btn.disabled = checking;
     }
-    if (slot) slot.classList.toggle("is-listening", listening && !snapped);
+    if (cap) {
+      cap.textContent = checking
+        ? "Checking…"
+        : (listening ? "Listening… tap when done" : "Tap mic to speak");
+      cap.classList.toggle("is-live", listening || checking);
+    }
+    if (slot) slot.classList.toggle("is-listening", (listening || checking) && !snapped);
   }
 
   function setHeard(text, kind) {
@@ -410,7 +632,7 @@
   function triggerSnap(spokenText) {
     if (snapped) return;
     snapped = true;
-    stopListening();
+    stopAllMic();
     stopWordAudio();
     score += 1;
     streak += 1;
@@ -433,7 +655,7 @@
   function skipWord() {
     if (snapped) return;
     var item = deck[idx];
-    stopListening();
+    stopAllMic();
     stopWordAudio();
     sfxTap();
     skipped += 1;
@@ -474,7 +696,7 @@
 
   function finishGame() {
     phase = "done";
-    stopListening();
+    stopAllMic();
     stopWordAudio();
     var stars = starsFromScore();
     try {
@@ -502,7 +724,7 @@
 
   function startGame() {
     sfxTap();
-    stopListening();
+    stopAllMic();
     stopWordAudio();
     deck = shuffle(ITEMS).slice(0, roundSize);
     idx = 0;
@@ -595,7 +817,7 @@
               "</div>" +
             "</div>" +
             '<button type="button" class="ss-btn" id="ss-start">Start Speaking</button>' +
-            '<p class="ss-note">' + (SR ? "Works best in Chrome, Edge, or Safari with microphone access." : "Tip: your browser doesn't support live speech recognition — try Chrome or Safari.") + "</p>" +
+            '<p class="ss-note">Tap the mic, say the word, and pause — it checks your pronunciation automatically.</p>' +
           "</section>" +
         "</div>";
 
@@ -691,10 +913,7 @@
       sfxTap();
       playWordAudio();
     });
-    document.getElementById("ss-mic").addEventListener("click", function () {
-      if (listening) stopListening();
-      else startListening();
-    });
+    document.getElementById("ss-mic").addEventListener("click", toggleMic);
     document.getElementById("ss-skip").addEventListener("click", skipWord);
     paintMicState();
   }

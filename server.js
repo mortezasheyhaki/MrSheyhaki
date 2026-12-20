@@ -330,6 +330,47 @@ app.post("/api/voice/clue", async (req, res) => {
   }
 });
 
+// ── Pronunciation Check (/api/voice/check-word) ─────────────────────────────
+app.post("/api/voice/check-word", async (req, res) => {
+  const rawAudio = String(req.body?.audio || "").trim();
+  const rawMime = String(req.body?.mime || "audio/webm").split(";")[0].trim().toLowerCase();
+  const allowedMimes = new Set(["audio/webm", "audio/mp4", "audio/m4a", "audio/ogg", "audio/wav", "audio/mpeg", "audio/mp3"]);
+  const mime = allowedMimes.has(rawMime) ? (rawMime === "audio/m4a" ? "audio/mp4" : rawMime) : "audio/webm";
+
+  if (!rawAudio || rawAudio.length < 200) {
+    return res.status(400).json({ ok: false, error: "Audio clip is empty or too short." });
+  }
+  if (rawAudio.length > 1800000) {
+    return res.status(413).json({ ok: false, error: "Audio clip is too large." });
+  }
+  if (!ttsAi) {
+    return res.status(503).json({ ok: false, error: "Speech check requires GEMINI_API_KEY." });
+  }
+
+  try {
+    const interaction = await ttsAi.interactions.create({
+      model: "gemini-3.5-transcribe",
+      input: [
+        {
+          type: "audio",
+          data: rawAudio,
+          mime_type: mime,
+        },
+        {
+          type: "text",
+          text: "Transcribe only the exact English word or short phrase spoken. Return plain text with no quotes or explanation. If there is only silence or noise, return empty.",
+        },
+      ],
+      store: false,
+    });
+    const transcript = String(interaction?.output_text || "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
+    return res.json({ ok: true, transcript });
+  } catch (err) {
+    console.error("[voice/check-word] Gemini transcribe error:", err?.message || err);
+    return res.status(502).json({ ok: false, error: "Speech recognition failed." });
+  }
+});
+
 // ── AI Writing Coach (/api/writing/feedback) ────────────────────────────────
 app.post("/api/writing/feedback", async (req, res) => {
   const text = String(req.body?.text || "").trim();
