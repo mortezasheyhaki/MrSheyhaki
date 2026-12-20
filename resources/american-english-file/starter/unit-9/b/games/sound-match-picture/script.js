@@ -231,7 +231,7 @@
     status.textContent = "";
     status.className = "score-submit-status";
     LAScores.submit({
-      gameId: "sound-match-picture-clothes",
+      gameId: GAME_ID,
       gameName: "Sound Match Picture – Clothes",
       score: firstTryScore,
       maxScore: prompts.length,

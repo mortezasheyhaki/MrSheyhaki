@@ -84,11 +84,14 @@ const restartButton = $("restartButton");
    STATE
 ========================= */
 
+const GAME_ID = "starter-9a-video-listening";
 let nextQuestionIndex = 0;     // first question not yet started
 let currentQuestion = null;    // { question, index, phase: 'listen'|'answer', wrongCount, done }
 let score = 0;
 let answeredQuestions = 0;
 let firstTryCorrect = 0;
+let finished = false;
+let timerStarted = false;
 
 
 /* =========================
@@ -283,6 +286,8 @@ continueButton.addEventListener("click", resumeAfterQuestion);
 ========================= */
 
 function finishVideo() {
+    if (finished) return;
+    finished = true;
     video.pause();
     hideOverlay();
     currentQuestion = null;
@@ -291,6 +296,30 @@ function finishVideo() {
     finalScore.textContent = "Score: " + score;
     finalDetail.textContent =
         "Correct on the first try: " + firstTryCorrect + " of " + questions.length;
+
+    const totalPoints = questions.length * POINTS_FIRST_TRY;
+    const accuracy = totalPoints ? Math.round((score / totalPoints) * 100) : 0;
+
+    if (window.LAFinish && typeof LAFinish.show === "function") {
+        const timeMs = timerStarted && typeof LAFinish.stopTimer === "function" ? LAFinish.stopTimer() : 0;
+        timerStarted = false;
+        LAFinish.show({
+            gameId: GAME_ID,
+            score: firstTryCorrect,
+            total: questions.length,
+            accuracy: accuracy,
+            timeMs: timeMs,
+            onAgain: () => restartButton.click(),
+            onModes: () => { window.location.href = "../"; },
+            backHref: "../",
+            save: true
+        });
+    } else if (window.LAStars) {
+        try {
+            LAStars.recordPlay(GAME_ID);
+            LAStars.saveFromAccuracy(GAME_ID, accuracy);
+        } catch (e) {}
+    }
 
     completionScreen.classList.remove("hidden");
     completionScreen.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -344,6 +373,12 @@ video.addEventListener("loadedmetadata", () => {
 });
 
 video.addEventListener("play", () => {
+    if (!timerStarted && !finished) {
+        timerStarted = true;
+        if (window.LAFinish && typeof LAFinish.startTimer === "function") {
+            try { LAFinish.startTimer(); } catch (e) {}
+        }
+    }
     if (!currentQuestion) setStatus("Watching");
 });
 
@@ -423,6 +458,8 @@ restartButton.addEventListener("click", () => {
     firstTryCorrect = 0;
     nextQuestionIndex = 0;
     currentQuestion = null;
+    finished = false;
+    timerStarted = false;
 
     completionScreen.classList.add("hidden");
     videoError.classList.add("hidden");

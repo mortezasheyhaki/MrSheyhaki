@@ -468,13 +468,6 @@
     var score = part1Correct + part2Correct;
     var accuracy = Math.round((score / total) * 100);
     var stars = accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : 1;
-    try {
-      if (window.LAStars) {
-        LAStars.recordPlay(GAME_ID);
-        LAStars.save(GAME_ID, stars);
-      }
-    } catch (_) {}
-
     if (window.LAFinish) {
       var timeMs = 0;
       try { timeMs = LAFinish.stopTimer(); } catch (_) {}
@@ -491,6 +484,12 @@
         save: true
       });
     } else {
+      try {
+        if (window.LAStars) {
+          LAStars.recordPlay(GAME_ID);
+          LAStars.save(GAME_ID, stars);
+        }
+      } catch (_) {}
       app.innerHTML = renderTopbar("Done") +
         '<div class="csc-screen"><section class="csc-panel csc-continue csc-encourage">' +
           '<div class="csc-icon" aria-hidden="true">🏆</div>' +

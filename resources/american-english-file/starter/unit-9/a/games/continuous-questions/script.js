@@ -170,7 +170,11 @@ const GAME_ID = "starter-9a-continuous-questions";
   function saveStars() {
     try {
       if (!window.LAStars || !order || !order.length) return;
-      var acc = Math.round((score / order.length) * 100);
+      var totalStepsCount = order.reduce(function (s, i) {
+        return s + (SETS[i] && SETS[i].steps ? SETS[i].steps.length : 1);
+      }, 0);
+      if (!totalStepsCount) return;
+      var acc = Math.round((score / totalStepsCount) * 100);
       LAStars.recordPlay(GAME_ID);
       LAStars.saveFromAccuracy(GAME_ID, acc);
     } catch (_) {}

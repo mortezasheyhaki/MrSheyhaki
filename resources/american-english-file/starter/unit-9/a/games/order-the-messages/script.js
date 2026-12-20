@@ -365,7 +365,6 @@ const AUDIO_URL = "https://cdn.imgurl.ir/uploads/72018_AEF3e_Starter_SB_9_mp3cut
       if (slots[m.id] === m.correct) matchScore += 1;
     });
     phase = "match-done";
-    saveStars(matchScore, 5);
     render();
   }
 
