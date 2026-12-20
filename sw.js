@@ -1,7 +1,7 @@
 /* Mr. Sheyhaki Service Worker
  * Fast stale-while-revalidate caching for app shell, pages, and static assets.
  * API, socket.io, and auth requests stay network-only. */
-const CACHE_NAME = "ms-pwa-v5";
+const CACHE_NAME = "ms-pwa-v6";
 const PRECACHE = [
   "/",
   "/offline.html",
@@ -21,7 +21,10 @@ const PRECACHE = [
   "/pwa-192x192.png",
   "/apple-touch-icon.png",
   "/level-check/",
-  "/review/"
+  "/review/",
+  "/dashboard/",
+  "/dashboard/style.css",
+  "/dashboard/script.js"
 ];
 
 self.addEventListener("install", (event) => {

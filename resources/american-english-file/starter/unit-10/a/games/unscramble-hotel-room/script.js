@@ -535,7 +535,8 @@ var GAME_ID = "starter-10a-unscramble-hotel-room";
           timeMs: timeMs,
           onAgain: function () { startMode(modeIndex); },
           onModes: function () { phase = "menu"; render(); },
-          backHref: "../"
+          backHref: "../",
+          save: false
         });
         return;
       } catch (e) { console.warn("LAFinish", e); }

@@ -563,7 +563,8 @@ const GAME_ID = "starter-4b-sentence-builder";
           timeMs: timeMs,
           onAgain: () => startMode(mode),
           onModes: () => showStart(),
-          backHref: "../"
+          backHref: "../",
+          save: false
         });
         return;
       } catch (e) { console.warn("LAFinish", e); }

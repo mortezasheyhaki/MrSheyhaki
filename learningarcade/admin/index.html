@@ -11,44 +11,47 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --adm-bg: #f8fafc;
+      --adm-bg: #f6f7f9;
       --adm-surface: #ffffff;
-      --adm-surface-alt: #f1f5f9;
-      --adm-surface-hover: #f8fafc;
+      --adm-surface-alt: #f0f2f5;
+      --adm-surface-hover: #f8f9fb;
       --adm-text: #0f172a;
-      --adm-muted: #64748b;
-      --adm-border: #e2e8f0;
+      --adm-muted: #5b667a;
+      --adm-border: #e2e6ec;
       --adm-border-subtle: rgba(15, 23, 42, 0.06);
-      --adm-accent: #6d28d9;
-      --adm-accent-hover: #5b21b6;
-      --adm-accent-soft: rgba(109, 40, 217, 0.08);
-      --adm-accent-border: rgba(109, 40, 217, 0.25);
+      --adm-accent: #5b21b6;
+      --adm-accent-hover: #4c1d95;
+      --adm-accent-soft: rgba(91, 33, 182, 0.08);
+      --adm-accent-border: rgba(91, 33, 182, 0.22);
       --adm-ok: #15803d;
       --adm-ok-soft: rgba(21, 128, 61, 0.09);
       --adm-warn: #b45309;
-      --adm-warn-soft: rgba(180, 83, 9, 0.09);
+      --adm-warn-soft: rgba(180, 83, 9, 0.1);
       --adm-err: #dc2626;
       --adm-err-soft: rgba(220, 38, 38, 0.09);
       --adm-star: #d97706;
       --adm-radius: 12px;
-      --adm-font-display: "Plus Jakarta Sans", system-ui, sans-serif;
-      --adm-font-body: "DM Sans", system-ui, sans-serif;
-      --adm-font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --adm-radius-sm: 8px;
+      --adm-topbar-h: 58px;
+      --adm-font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --adm-font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+      --adm-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --adm-ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     html[data-theme="dark"] {
-      --adm-bg: #0b0f19;
-      --adm-surface: #131a2a;
-      --adm-surface-alt: #1a2338;
-      --adm-surface-hover: #1e2942;
-      --adm-text: #f8fafc;
-      --adm-muted: #94a3b8;
-      --adm-border: #263147;
-      --adm-border-subtle: rgba(248, 250, 252, 0.06);
+      --adm-bg: #0b101b;
+      --adm-surface: #131a28;
+      --adm-surface-alt: #1b2436;
+      --adm-surface-hover: #1f2a3e;
+      --adm-text: #f3f5f8;
+      --adm-muted: #93a1b8;
+      --adm-border: #253046;
+      --adm-border-subtle: rgba(243, 245, 248, 0.065);
       --adm-accent: #a78bfa;
       --adm-accent-hover: #8b5cf6;
       --adm-accent-soft: rgba(167, 139, 250, 0.14);
-      --adm-accent-border: rgba(167, 139, 250, 0.34);
+      --adm-accent-border: rgba(167, 139, 250, 0.32);
       --adm-ok: #4ade80;
       --adm-ok-soft: rgba(74, 222, 128, 0.12);
       --adm-warn: #fbbf24;
@@ -61,6 +64,8 @@
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
 
+    html { scroll-behavior: smooth; }
+
     body.admin-app {
       margin: 0;
       padding: 0;
@@ -70,10 +75,15 @@
       color: var(--adm-text);
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
     html[data-theme="dark"] body.admin-app {
-      letter-spacing: 0.01em;
+      letter-spacing: 0.008em;
+    }
+
+    body.admin-app.is-drawer-open {
+      overflow: hidden;
     }
 
     /* Hide shared arcade chrome to preserve dedicated SaaS admin workspace */
@@ -94,7 +104,19 @@
       font-family: var(--adm-font-mono);
     }
 
-    /* Top Bar — Strict 3-zone contract */
+    .adm-ico {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .adm-ico--sm { width: 14px; height: 14px; }
+
+    /* Top Bar — Strict 3-zone contract (58px desktop, 54px mobile) */
     .adm-topbar {
       position: sticky;
       top: 0;
@@ -105,96 +127,123 @@
     .adm-topbar-inner {
       max-width: 1440px;
       margin: 0 auto;
-      padding: 10px 24px;
+      padding: 0 24px;
+      height: var(--adm-topbar-h);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 24px;
-      min-height: 58px;
+      gap: 28px;
     }
     .adm-brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
       white-space: nowrap;
       flex-shrink: 0;
     }
     .adm-brand-wordmark {
       font-family: var(--adm-font-display);
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 800;
       color: var(--adm-text);
       text-decoration: none;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
     .adm-breadcrumb-sep {
-      color: var(--adm-muted);
-      font-size: 0.9rem;
+      color: var(--adm-border);
+      font-size: 0.95rem;
+      font-weight: 500;
     }
     .adm-breadcrumb-cur {
-      font-family: var(--adm-font-display);
-      font-size: 0.95rem;
-      font-weight: 700;
+      font-family: var(--adm-font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
       color: var(--adm-muted);
       white-space: nowrap;
     }
     .adm-top-nav {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 22px;
       min-width: 0;
     }
     .adm-top-nav a {
       text-decoration: none;
       color: var(--adm-muted);
-      font-size: 0.875rem;
+      font-size: 0.86rem;
       font-weight: 600;
-      padding: 6px 2px;
+      padding: 6px 0;
       border-bottom: 2px solid transparent;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: color 0.15s ease, border-color 0.15s ease;
+      transition: color 0.16s var(--adm-ease), border-color 0.16s var(--adm-ease);
     }
     .adm-top-nav a:hover {
       color: var(--adm-text);
-      border-bottom-color: var(--adm-border);
+      border-bottom-color: var(--adm-accent);
     }
     .adm-top-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
     }
     .adm-mobile-menu-btn {
       display: none;
-      min-width: 40px;
-      min-height: 40px;
-      padding: 0 10px;
-      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: var(--adm-radius-sm);
       border: 1px solid var(--adm-border);
       background: var(--adm-surface);
       color: var(--adm-text);
-      font: inherit;
-      font-weight: 600;
       cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s var(--adm-ease), border-color 0.15s var(--adm-ease);
+    }
+    .adm-mobile-menu-btn:hover {
+      background: var(--adm-surface-alt);
+      border-color: var(--adm-accent);
+    }
+    .adm-theme-label-full { display: inline; }
+    .adm-theme-icon-sun { display: none; }
+    html[data-theme="dark"] .adm-theme-icon-moon { display: none; }
+    html[data-theme="dark"] .adm-theme-icon-sun { display: inline-block; }
+
+    /* Mobile Quick-Tab Strip (hidden on desktop) */
+    .adm-mobile-tabs {
+      display: none;
     }
 
-    @media (max-width: 900px) {
-      .adm-topbar-inner { padding: 10px 16px; gap: 12px; }
+    @media (max-width: 960px) {
+      .adm-topbar-inner { padding: 0 16px; gap: 12px; }
       .adm-top-nav { display: none; }
-      .adm-mobile-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+      .adm-mobile-menu-btn { display: inline-flex; }
+    }
+    @media (max-width: 600px) {
+      :root { --adm-topbar-h: 54px; }
+      .adm-topbar-inner { padding: 0 12px; gap: 8px; }
+      .adm-breadcrumb-sep, .adm-breadcrumb-cur { display: none; }
+      .adm-theme-label-full { display: none; }
+      .adm-top-actions .adm-btn { padding: 0 10px; min-width: 40px; }
+      .adm-mobile-menu-btn { width: 40px; height: 40px; }
     }
 
     /* Buttons */
     .adm-btn {
       font-family: var(--adm-font-body);
       font-weight: 600;
-      font-size: 0.85rem;
-      padding: 8px 16px;
-      min-height: 40px;
-      border-radius: 8px;
+      font-size: 0.84rem;
+      padding: 8px 14px;
+      min-height: 38px;
+      border-radius: var(--adm-radius-sm);
       border: 1px solid var(--adm-border);
       background: var(--adm-surface);
       color: var(--adm-text);
@@ -204,28 +253,37 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 7px;
       text-decoration: none;
-      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+      transition: border-color 0.16s var(--adm-ease), background-color 0.16s var(--adm-ease), color 0.16s var(--adm-ease), transform 0.12s var(--adm-ease);
     }
     .adm-btn:hover:not(:disabled) {
-      border-color: var(--adm-accent);
+      border-color: var(--adm-accent-border);
       background: var(--adm-surface-alt);
     }
     .adm-btn:active:not(:disabled) { transform: translateY(1px); }
-    .adm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .adm-btn:disabled { opacity: 0.52; cursor: not-allowed; }
     .adm-btn--primary {
+      background: #5b21b6;
+      border-color: #5b21b6;
+      color: #ffffff;
+    }
+    .adm-btn--primary:hover:not(:disabled) {
+      background: #4c1d95;
+      border-color: #4c1d95;
+    }
+    html[data-theme="dark"] .adm-btn--primary {
       background: #6d28d9;
       border-color: #6d28d9;
       color: #ffffff;
     }
-    .adm-btn--primary:hover:not(:disabled) {
-      background: #5b21b6;
-      border-color: #5b21b6;
+    html[data-theme="dark"] .adm-btn--primary:hover:not(:disabled) {
+      background: #7c3aed;
+      border-color: #7c3aed;
     }
     .adm-btn--danger {
       color: var(--adm-err);
-      border-color: rgba(220, 38, 38, 0.3);
+      border-color: rgba(220, 38, 38, 0.28);
       background: var(--adm-surface);
     }
     .adm-btn--danger:hover:not(:disabled) {
@@ -242,30 +300,42 @@
     .adm-gate-wrap {
       max-width: 1440px;
       margin: 0 auto;
-      padding: 56px 24px;
+      padding: clamp(32px, 8vh, 84px) 20px;
       display: flex;
       justify-content: center;
+      align-items: flex-start;
     }
     .adm-gate {
       width: 100%;
       max-width: 440px;
       background: var(--adm-surface);
       border: 1px solid var(--adm-border);
-      border-radius: var(--adm-radius);
+      border-radius: 14px;
       padding: 32px 28px;
+    }
+    @media (max-width: 480px) {
+      .adm-gate { padding: 24px 20px; border-radius: 12px; }
+    }
+    .adm-gate-kicker {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--adm-accent);
+      margin-bottom: 6px;
     }
     .adm-gate h1 {
       margin: 0;
       font-family: var(--adm-font-display);
       font-size: 1.5rem;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       text-wrap: balance;
     }
     .adm-gate p {
       margin: 8px 0 22px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: var(--adm-muted);
+      line-height: 1.55;
     }
     .adm-host-bar {
       margin-bottom: 14px;
@@ -277,26 +347,53 @@
     }
     .adm-host-bar[hidden] { display: none; }
     .adm-form { display: flex; flex-direction: column; gap: 16px; }
-    .adm-field { display: flex; flex-direction: column; gap: 6px; }
+    .adm-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .adm-field label {
       font-size: 0.82rem;
       font-weight: 700;
       color: var(--adm-text);
     }
+    .adm-pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .adm-pw-wrap .adm-input { padding-right: 44px; }
+    .adm-pw-toggle {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--adm-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.14s var(--adm-ease), background-color 0.14s var(--adm-ease);
+    }
+    .adm-pw-toggle:hover {
+      color: var(--adm-text);
+      background: var(--adm-surface-alt);
+    }
     .adm-input, .adm-textarea, .adm-select, .adm-search {
       width: 100%;
       padding: 9px 12px;
       min-height: 40px;
-      border-radius: 8px;
+      border-radius: var(--adm-radius-sm);
       border: 1px solid var(--adm-border);
       background: var(--adm-surface);
       color: var(--adm-text);
       font-family: var(--adm-font-body);
       font-size: 0.9rem;
       outline: none;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.15s var(--adm-ease);
     }
-    .adm-textarea { min-height: 82px; resize: vertical; }
+    .adm-textarea { min-height: 86px; resize: vertical; }
     .adm-input:focus, .adm-textarea:focus, .adm-select:focus, .adm-search:focus {
       border-color: var(--adm-accent);
     }
@@ -319,41 +416,51 @@
       max-width: 1440px;
       margin: 0 auto;
       padding: 24px;
-      grid-template-columns: 240px minmax(0, 1fr);
+      grid-template-columns: 256px minmax(0, 1fr);
       gap: 24px;
       align-items: start;
     }
     .adm-shell.is-on { display: grid; }
 
+    .adm-sidebar-backdrop {
+      display: none;
+    }
+
     .adm-sidebar {
       position: sticky;
-      top: 82px;
+      top: calc(var(--adm-topbar-h) + 22px);
       background: var(--adm-surface);
       border: 1px solid var(--adm-border);
       border-radius: var(--adm-radius);
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
+      max-height: calc(100dvh - var(--adm-topbar-h) - 44px);
+      overflow-y: auto;
+    }
+    .adm-drawer-head {
+      display: none;
     }
     .adm-nav-group-label {
       font-size: 0.72rem;
       font-weight: 700;
       color: var(--adm-muted);
-      padding: 10px 10px 4px;
-      letter-spacing: 0.02em;
+      padding: 12px 10px 5px;
+      letter-spacing: 0.01em;
     }
+    .adm-nav-group-label:first-of-type { padding-top: 6px; }
     .adm-nav-item {
       width: 100%;
       border: 0;
       background: transparent;
       color: var(--adm-muted);
       font-family: var(--adm-font-body);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
-      padding: 9px 12px;
+      padding: 9px 10px;
       min-height: 40px;
-      border-radius: 8px;
+      border-radius: var(--adm-radius-sm);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -361,7 +468,15 @@
       gap: 8px;
       text-align: left;
       white-space: nowrap;
-      transition: background-color 0.14s ease, color 0.14s ease;
+      transition: background-color 0.14s var(--adm-ease), color 0.14s var(--adm-ease);
+    }
+    .adm-nav-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .adm-nav-item:hover {
       background: var(--adm-surface-alt);
@@ -374,30 +489,144 @@
     }
     .adm-nav-count {
       font-family: var(--adm-font-mono);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-variant-numeric: tabular-nums;
       color: var(--adm-muted);
+      flex-shrink: 0;
     }
     .adm-nav-item.is-active .adm-nav-count {
       color: var(--adm-accent);
     }
+    .adm-sidebar-links {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--adm-border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .adm-sidebar-ext {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--adm-radius-sm);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--adm-muted);
+      transition: background-color 0.14s var(--adm-ease), color 0.14s var(--adm-ease);
+    }
+    .adm-sidebar-ext:hover {
+      background: var(--adm-surface-alt);
+      color: var(--adm-text);
+    }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .adm-shell {
         padding: 16px;
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 16px;
       }
+      .adm-sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(15, 23, 42, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s var(--adm-ease);
+      }
+      .adm-sidebar-backdrop.is-open {
+        opacity: 1;
+        pointer-events: auto;
+      }
       .adm-sidebar {
-        position: static;
-        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 70;
+        width: min(300px, 86vw);
+        max-height: none;
+        border-radius: 0;
+        border: 0;
+        border-right: 1px solid var(--adm-border);
+        padding: 14px 14px 28px;
+        transform: translateX(-100%);
+        transition: transform 0.22s var(--adm-ease);
       }
       .adm-sidebar.is-open {
-        display: flex;
+        transform: translateX(0);
       }
-      .adm-btn, .adm-nav-item, .adm-input, .adm-select, .adm-search {
+      .adm-drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 4px 12px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid var(--adm-border-subtle);
+      }
+      .adm-drawer-title {
+        font-family: var(--adm-font-display);
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: var(--adm-text);
+      }
+      .adm-drawer-close {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--adm-radius-sm);
+        border: 1px solid var(--adm-border);
+        background: var(--adm-surface);
+        color: var(--adm-text);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .adm-mobile-tabs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+        margin: -4px 0 0;
+      }
+      .adm-mobile-tabs::-webkit-scrollbar { display: none; }
+      .adm-mob-tab {
+        flex-shrink: 0;
+        border: 1px solid var(--adm-border);
+        background: var(--adm-surface);
+        color: var(--adm-muted);
+        font-family: var(--adm-font-body);
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 7px 12px;
+        min-height: 38px;
+        border-radius: var(--adm-radius-sm);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.14s var(--adm-ease), color 0.14s var(--adm-ease), border-color 0.14s var(--adm-ease);
+      }
+      .adm-mob-tab.is-active {
+        background: var(--adm-accent-soft);
+        border-color: var(--adm-accent-border);
+        color: var(--adm-accent);
+        font-weight: 700;
+      }
+      .adm-btn, .adm-nav-item, .adm-input, .adm-select, .adm-search, .hw-icon-btn {
         min-height: 44px;
       }
+      .adm-btn--sm { min-height: 38px; }
+      .hw-icon-btn { min-width: 40px; }
+    }
+    @media (max-width: 600px) {
+      .adm-shell { padding: 12px 12px 32px; gap: 14px; }
     }
 
     /* Main Content Area */
@@ -420,14 +649,14 @@
     .adm-section-head h1 {
       margin: 0;
       font-family: var(--adm-font-display);
-      font-size: 1.55rem;
+      font-size: clamp(1.32rem, 2.2vw, 1.62rem);
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       text-wrap: balance;
     }
     .adm-section-sub {
       margin: 4px 0 0;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       color: var(--adm-muted);
     }
     .adm-head-actions {
@@ -436,9 +665,22 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+    @media (max-width: 640px) {
+      .adm-section-head { flex-direction: column; align-items: stretch; gap: 12px; }
+      .adm-head-actions--primary { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .adm-head-actions--primary .adm-btn { width: 100%; }
+    }
 
-    .adm-tab-pane { display: none; flex-direction: column; gap: 20px; }
-    .adm-tab-pane.is-active { display: flex; }
+    @keyframes admFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .adm-tab-pane { display: none; flex-direction: column; gap: 18px; min-width: 0; }
+    .adm-tab-pane.is-active {
+      display: flex;
+      animation: admFadeIn 0.18s var(--adm-ease);
+    }
 
     /* Notice / Warning Banner */
     .adm-notice {
@@ -446,7 +688,7 @@
       border-radius: 10px;
       border: 1px solid var(--adm-border);
       background: var(--adm-surface);
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       color: var(--adm-text);
     }
     .adm-notice--err {
@@ -461,15 +703,17 @@
       grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 12px;
     }
-    @media (max-width: 1220px) { .adm-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 640px) { .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1280px) { .adm-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 
     .adm-kpi {
       background: var(--adm-surface);
       border: 1px solid var(--adm-border);
       border-radius: var(--adm-radius);
       padding: 16px;
+      transition: border-color 0.16s var(--adm-ease);
     }
+    .adm-kpi:hover { border-color: var(--adm-accent-border); }
     .adm-kpi-label {
       display: block;
       font-size: 0.78rem;
@@ -480,16 +724,21 @@
       display: block;
       margin-top: 6px;
       font-family: var(--adm-font-display);
-      font-size: 1.55rem;
+      font-size: clamp(1.32rem, 1.8vw, 1.62rem);
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
     }
     .adm-kpi-sub {
       display: block;
-      margin-top: 4px;
-      font-size: 0.78rem;
+      margin-top: 5px;
+      font-size: 0.76rem;
       color: var(--adm-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 560px) {
+      .adm-kpi { padding: 14px; }
     }
 
     /* Surface Panels */
@@ -501,6 +750,10 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      min-width: 0;
+    }
+    @media (max-width: 600px) {
+      .adm-panel { padding: 16px; gap: 14px; }
     }
     .adm-panel-head {
       display: flex;
@@ -512,27 +765,27 @@
     .adm-panel-head h2 {
       margin: 0;
       font-family: var(--adm-font-display);
-      font-size: 1.1rem;
+      font-size: 1.06rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
     }
     .adm-panel-meta {
-      margin: 2px 0 0;
-      font-size: 0.82rem;
+      margin: 3px 0 0;
+      font-size: 0.81rem;
       color: var(--adm-muted);
     }
 
     .adm-two-col {
       display: grid;
       grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
+      gap: 18px;
+      align-items: stretch;
     }
     .adm-two-col--even {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    @media (max-width: 1080px) {
-      .adm-two-col, .adm-two-col--even { grid-template-columns: 1fr; }
+    @media (max-width: 1120px) {
+      .adm-two-col, .adm-two-col--even { grid-template-columns: minmax(0, 1fr); }
     }
 
     /* 7-Day Activity Pulse Chart */
@@ -541,8 +794,10 @@
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 10px;
       align-items: end;
-      height: 150px;
-      padding-top: 16px;
+      height: 164px;
+      padding: 16px 4px 4px;
+      background-image: linear-gradient(to bottom, var(--adm-border-subtle) 1px, transparent 1px);
+      background-size: 100% 33.33%;
     }
     .pulse-col {
       display: flex;
@@ -551,16 +806,17 @@
       gap: 6px;
       height: 100%;
       justify-content: flex-end;
+      min-width: 0;
     }
     .pulse-count {
       font-family: var(--adm-font-mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--adm-muted);
       font-variant-numeric: tabular-nums;
     }
     .pulse-track {
       width: 100%;
-      max-width: 38px;
+      max-width: 40px;
       flex: 1;
       display: flex;
       align-items: flex-end;
@@ -573,10 +829,11 @@
       background: var(--adm-accent);
       border-radius: 6px 6px 0 0;
       min-height: 3px;
-      transition: opacity 0.15s ease;
+      transition: opacity 0.16s var(--adm-ease);
     }
+    .pulse-col:hover .pulse-fill { opacity: 0.85 !important; }
     .pulse-day {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
       color: var(--adm-muted);
     }
@@ -597,11 +854,12 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 10px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
+      flex-wrap: wrap;
     }
     .skill-row-top strong { font-weight: 700; }
     .skill-row-meta {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--adm-muted);
       font-variant-numeric: tabular-nums;
     }
@@ -629,11 +887,11 @@
       gap: 12px;
       padding: 11px 0;
       border-bottom: 1px solid var(--adm-border-subtle);
-      font-size: 0.87rem;
+      font-size: 0.86rem;
     }
     .adm-list-row:last-child { border-bottom: 0; padding-bottom: 0; }
     .adm-list-row:first-child { padding-top: 0; }
-    .adm-list-main { min-width: 0; }
+    .adm-list-main { min-width: 0; flex: 1; }
     .adm-list-main strong {
       display: block;
       font-weight: 700;
@@ -643,7 +901,7 @@
     }
     .adm-list-sub {
       display: block;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       color: var(--adm-muted);
       white-space: nowrap;
       overflow: hidden;
@@ -654,10 +912,11 @@
       font-weight: 700;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
     .adm-list-val small {
       display: block;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 500;
       color: var(--adm-muted);
     }
@@ -666,7 +925,7 @@
     .adm-toolbar {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     .adm-toolbar-row {
       display: flex;
@@ -676,9 +935,13 @@
     }
     .adm-search-grow { flex: 1; min-width: 210px; }
     .adm-select-fit { width: auto; min-width: 170px; }
+    @media (max-width: 640px) {
+      .adm-toolbar-row { flex-direction: column; align-items: stretch; }
+      .adm-search-grow, .adm-select-fit { width: 100%; min-width: 0; }
+    }
 
     .adm-seg-group {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 4px;
@@ -686,6 +949,15 @@
       border-radius: 10px;
       background: var(--adm-surface-alt);
       border: 1px solid var(--adm-border);
+    }
+    @media (max-width: 720px) {
+      .adm-seg-group {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .adm-seg-group::-webkit-scrollbar { display: none; }
     }
     .adm-seg-btn {
       border: 0;
@@ -699,7 +971,8 @@
       border-radius: 7px;
       cursor: pointer;
       white-space: nowrap;
-      transition: background-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+      transition: background-color 0.14s var(--adm-ease), color 0.14s var(--adm-ease);
     }
     .adm-seg-btn:hover { color: var(--adm-text); }
     .adm-seg-btn.is-on {
@@ -708,14 +981,27 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
-    /* Student Roster — Clean dense grid, zero pill clutter */
+    /* Student Roster — Clean dense grid with desktop column header */
     .roster-table-shell {
       border: 1px solid var(--adm-border);
       border-radius: 10px;
       overflow: hidden;
     }
+    .roster-head {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1.7fr) minmax(90px, auto) minmax(90px, auto) minmax(90px, auto) 92px 24px;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 16px;
+      background: var(--adm-surface-alt);
+      border-bottom: 1px solid var(--adm-border);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--adm-muted);
+    }
+    .roster-head .r-num { text-align: right; }
     .roster-item + .roster-item {
-      border-top: 1px solid var(--adm-border);
+      border-top: 1px solid var(--adm-border-subtle);
     }
     .roster-row {
       width: 100%;
@@ -724,26 +1010,26 @@
       color: inherit;
       font: inherit;
       text-align: left;
-      padding: 11px 16px;
-      min-height: 52px;
+      padding: 12px 16px;
+      min-height: 54px;
       display: grid;
       grid-template-columns: 34px minmax(0, 1.7fr) minmax(90px, auto) minmax(90px, auto) minmax(90px, auto) 92px 24px;
       align-items: center;
       gap: 14px;
       cursor: pointer;
-      transition: background-color 0.12s ease;
+      transition: background-color 0.12s var(--adm-ease);
     }
     .roster-row:hover { background: var(--adm-surface-hover); }
     .roster-avatar {
       width: 34px;
       height: 34px;
-      border-radius: 8px;
+      border-radius: var(--adm-radius-sm);
       background: var(--adm-accent-soft);
       color: var(--adm-accent);
       border: 1px solid var(--adm-accent-border);
       font-family: var(--adm-font-display);
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       display: grid;
       place-items: center;
       flex-shrink: 0;
@@ -762,7 +1048,7 @@
       text-overflow: ellipsis;
     }
     .roster-meta {
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       color: var(--adm-muted);
       white-space: nowrap;
       overflow: hidden;
@@ -774,17 +1060,17 @@
     }
     .roster-col strong {
       display: block;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 700;
     }
     .roster-col span {
       display: block;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--adm-muted);
     }
     .roster-state {
       text-align: right;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -796,15 +1082,19 @@
       text-align: center;
       color: var(--adm-muted);
       font-size: 0.85rem;
-      transition: transform 0.15s ease;
+      transition: transform 0.16s var(--adm-ease);
     }
     .roster-item.is-open .roster-chev { transform: rotate(180deg); }
 
     @media (max-width: 860px) {
+      .roster-head { display: none; }
       .roster-row {
-        grid-template-columns: 34px minmax(0, 1fr) auto 24px;
+        grid-template-columns: 34px minmax(0, 1fr) auto 20px;
+        gap: 10px;
+        padding: 12px;
       }
       .roster-col--hide-md { display: none; }
+      .roster-state { display: none; }
     }
 
     .roster-detail {
@@ -816,6 +1106,34 @@
       gap: 14px;
     }
     .roster-item.is-open .roster-detail { display: flex; }
+
+    .detail-stats-grid {
+      display: none;
+    }
+    @media (max-width: 860px) {
+      .roster-detail { padding: 14px 12px 16px; }
+      .detail-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .detail-stat-cell {
+        padding: 8px 10px;
+        border-radius: var(--adm-radius-sm);
+        background: var(--adm-surface);
+        border: 1px solid var(--adm-border);
+      }
+      .detail-stat-cell span {
+        display: block;
+        font-size: 0.7rem;
+        color: var(--adm-muted);
+      }
+      .detail-stat-cell strong {
+        display: block;
+        font-size: 0.86rem;
+        font-variant-numeric: tabular-nums;
+      }
+    }
 
     .detail-header {
       display: flex;
@@ -832,15 +1150,20 @@
     .detail-hw-line {
       font-size: 0.82rem;
       color: var(--adm-text);
-      padding: 8px 0;
+      padding: 9px 0;
       border-top: 1px solid var(--adm-border-subtle);
       border-bottom: 1px solid var(--adm-border-subtle);
+      line-height: 1.55;
     }
     .hw-state-ok { color: var(--adm-ok); font-weight: 700; }
     .hw-state-pending { color: var(--adm-muted); }
 
     /* Standard High-Density Data Tables */
-    .adm-table-wrap { overflow-x: auto; }
+    .adm-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: var(--adm-radius-sm);
+    }
     .adm-table {
       width: 100%;
       border-collapse: collapse;
@@ -848,15 +1171,15 @@
     }
     .adm-table th {
       text-align: left;
-      padding: 8px 10px;
-      font-size: 0.74rem;
+      padding: 9px 10px;
+      font-size: 0.73rem;
       font-weight: 700;
       color: var(--adm-muted);
       border-bottom: 1px solid var(--adm-border);
       white-space: nowrap;
     }
     .adm-table td {
-      padding: 9px 10px;
+      padding: 10px 10px;
       border-bottom: 1px solid var(--adm-border-subtle);
       vertical-align: middle;
     }
@@ -874,29 +1197,33 @@
     /* Homework Composer */
     .hw-picker-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 8px;
-      max-height: 260px;
+      max-height: 280px;
       overflow-y: auto;
       padding: 10px;
       border-radius: 10px;
       border: 1px solid var(--adm-border);
       background: var(--adm-surface-alt);
     }
+    @media (max-width: 520px) {
+      .hw-picker-grid { grid-template-columns: 1fr; }
+    }
     .hw-pick-btn {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 9px 11px;
-      border-radius: 8px;
+      padding: 10px 12px;
+      min-height: 44px;
+      border-radius: var(--adm-radius-sm);
       border: 1px solid var(--adm-border);
       background: var(--adm-surface);
       color: var(--adm-text);
       font: inherit;
       text-align: left;
       cursor: pointer;
-      transition: border-color 0.14s ease;
+      transition: border-color 0.14s var(--adm-ease);
     }
     .hw-pick-btn:hover { border-color: var(--adm-accent); }
     .hw-pick-btn.is-picked {
@@ -937,7 +1264,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       background: var(--adm-surface);
       border-bottom: 1px solid var(--adm-border-subtle);
       font-size: 0.85rem;
@@ -950,8 +1277,8 @@
       flex-shrink: 0;
     }
     .hw-icon-btn {
-      min-width: 30px;
-      min-height: 30px;
+      min-width: 32px;
+      min-height: 32px;
       border-radius: 6px;
       border: 1px solid var(--adm-border);
       background: var(--adm-surface-alt);
@@ -975,11 +1302,15 @@
     }
     .adm-empty p { margin: 0 0 12px; }
 
+    @keyframes admPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.9; }
+    }
     .adm-skel-line {
       height: 16px;
       border-radius: 6px;
       background: var(--adm-surface-alt);
-      opacity: 0.7;
+      animation: admPulse 1.4s ease-in-out infinite;
     }
 
     /* Announcement Live Preview */
@@ -997,8 +1328,43 @@
     .ann-preview.is-reminder { border-color: rgba(217, 119, 6, 0.45); }
     .ann-preview.is-alert { border-color: rgba(220, 38, 38, 0.45); }
 
+    /* Toast Feedback */
+    .adm-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 90;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.84rem;
+      font-weight: 600;
+      max-width: min(360px, calc(100vw - 32px));
+      animation: admFadeIn 0.18s var(--adm-ease);
+    }
+    html[data-theme="dark"] .adm-toast {
+      background: #f3f5f8;
+      color: #0f172a;
+    }
+    .adm-toast.is-err {
+      background: #b91c1c;
+      color: #ffffff;
+    }
+    @media (max-width: 600px) {
+      .adm-toast {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        max-width: none;
+        text-align: center;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
+      html { scroll-behavior: auto; }
     }
   </style>
   <script>
@@ -1020,24 +1386,32 @@
   <header class="adm-topbar">
     <div class="adm-topbar-inner">
       <div class="adm-brand">
+        <button type="button" class="adm-mobile-menu-btn" id="mobileSidebarBtn" aria-label="Open admin menu" aria-expanded="false" aria-controls="adminSidebar" hidden>
+          <svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
         <a href="../" class="adm-brand-wordmark">Mr. Sheyhaki</a>
         <span class="adm-breadcrumb-sep" aria-hidden="true">/</span>
-        <span class="adm-breadcrumb-cur">Teacher Admin</span>
+        <span class="adm-breadcrumb-cur">Admin</span>
       </div>
 
       <nav class="adm-top-nav" aria-label="Site navigation">
         <a href="/">Home</a>
         <a href="../">Arcade</a>
-        <a href="../leaderboard/">Leaderboard</a>
-        <a href="../profile/">Student Profile</a>
-        <a href="../../multiplayer/">Multiplayer</a>
+        <a href="../../dashboard/#teacher">Progress</a>
+        <a href="../teacher/">Classroom</a>
         <a href="../../tools/">Tools</a>
       </nav>
 
       <div class="adm-top-actions">
-        <button type="button" class="adm-mobile-menu-btn" id="mobileSidebarBtn" aria-label="Toggle admin menu" aria-expanded="false" hidden>Menu</button>
-        <button type="button" class="adm-btn" id="themeToggleBtn">Dark Mode</button>
-        <button type="button" class="adm-btn" id="lockAdminBtn" hidden>Lock</button>
+        <button type="button" class="adm-btn" id="themeToggleBtn" aria-label="Toggle color theme">
+          <svg class="adm-ico adm-ico--sm adm-theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="adm-ico adm-ico--sm adm-theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          <span class="adm-theme-label-full" id="themeToggleLabel">Dark</span>
+        </button>
+        <button type="button" class="adm-btn" id="lockAdminBtn" hidden aria-label="Lock admin console">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span class="adm-theme-label-full">Lock</span>
+        </button>
       </div>
     </div>
   </header>
@@ -1045,6 +1419,7 @@
   <!-- Server-Verified Admin Gate -->
   <main id="gateWrap" class="adm-gate-wrap">
     <section id="gateSection" class="adm-gate" aria-label="Admin authentication">
+      <span class="adm-gate-kicker">Learning Arcade</span>
       <h1 id="gateTitle">Teacher Admin</h1>
       <p id="gateSub">Checking admin configuration…</p>
 
@@ -1056,11 +1431,21 @@
       <form id="setupForm" class="adm-form" hidden>
         <div class="adm-field">
           <label for="setupPw">Create Admin Password</label>
-          <input class="adm-input" id="setupPw" type="password" minlength="8" autocomplete="new-password" required placeholder="Minimum 8 characters" />
+          <div class="adm-pw-wrap">
+            <input class="adm-input" id="setupPw" type="password" minlength="8" autocomplete="new-password" required placeholder="Minimum 8 characters" />
+            <button type="button" class="adm-pw-toggle" data-toggle-pw="setupPw" aria-label="Show password">
+              <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
         <div class="adm-field">
           <label for="setupPwConfirm">Confirm Password</label>
-          <input class="adm-input" id="setupPwConfirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Repeat password" />
+          <div class="adm-pw-wrap">
+            <input class="adm-input" id="setupPwConfirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Repeat password" />
+            <button type="button" class="adm-pw-toggle" data-toggle-pw="setupPwConfirm" aria-label="Show password">
+              <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
         <p class="adm-error" id="setupErr" role="alert"></p>
         <button type="submit" class="adm-btn adm-btn--primary" id="setupSubmitBtn">Set Password &amp; Open Admin</button>
@@ -1069,7 +1454,12 @@
       <form id="loginForm" class="adm-form" hidden>
         <div class="adm-field">
           <label for="loginPw">Admin Password</label>
-          <input class="adm-input" id="loginPw" type="password" autocomplete="current-password" required placeholder="Enter teacher password" />
+          <div class="adm-pw-wrap">
+            <input class="adm-input" id="loginPw" type="password" autocomplete="current-password" required placeholder="Enter teacher password" />
+            <button type="button" class="adm-pw-toggle" data-toggle-pw="loginPw" aria-label="Show password">
+              <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
         <p class="adm-error" id="loginErr" role="alert"></p>
         <button type="submit" class="adm-btn adm-btn--primary" id="loginSubmitBtn">Open Admin Console</button>
@@ -1095,54 +1485,110 @@
     </section>
   </main>
 
+  <!-- Mobile Drawer Backdrop -->
+  <div class="adm-sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
   <!-- Authenticated Admin Workspace -->
   <div id="adminShell" class="adm-shell">
     <aside class="adm-sidebar" id="adminSidebar" aria-label="Admin sections">
+      <div class="adm-drawer-head">
+        <span class="adm-drawer-title">Teacher Admin</span>
+        <button type="button" class="adm-drawer-close" id="closeSidebarBtn" aria-label="Close admin menu">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
       <span class="adm-nav-group-label">Teaching &amp; Analytics</span>
       <button type="button" class="adm-nav-item is-active" data-tab="overview">
-        <span>Overview</span>
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </span>
         <span class="adm-nav-count" id="navOverviewMeta"></span>
       </button>
       <button type="button" class="adm-nav-item" data-tab="students">
-        <span>Students</span>
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Students</span>
+        </span>
         <span class="adm-nav-count" id="navStudentsCount">0</span>
       </button>
       <button type="button" class="adm-nav-item" data-tab="homework">
-        <span>Homework</span>
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Homework</span>
+        </span>
         <span class="adm-nav-count" id="navHwCount">0</span>
       </button>
       <button type="button" class="adm-nav-item" data-tab="announcements">
-        <span>Announcements</span>
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          <span>Announcements</span>
+        </span>
         <span class="adm-nav-count" id="navAnnState">Off</span>
       </button>
 
       <span class="adm-nav-group-label">Arcade &amp; Operations</span>
       <button type="button" class="adm-nav-item" data-tab="rooms">
-        <span>Live Rooms</span>
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4m-2-2v4m7-2h.01M18 12h.01"/></svg>
+          <span>Live Rooms</span>
+        </span>
         <span class="adm-nav-count" id="navRoomsCount">0</span>
       </button>
       <button type="button" class="adm-nav-item" data-tab="catalog">
-        <span>Game Catalog</span>
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Game Catalog</span>
+        </span>
         <span class="adm-nav-count" id="navCatalogCount">0</span>
       </button>
       <button type="button" class="adm-nav-item" data-tab="activity">
-        <span>Activity &amp; Exports</span>
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+          <span>Activity &amp; Exports</span>
+        </span>
         <span class="adm-nav-count" id="navActivityCount">0</span>
       </button>
       <button type="button" class="adm-nav-item" data-tab="settings">
-        <span>Security &amp; Cache</span>
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Security &amp; Cache</span>
+        </span>
       </button>
+
+      <div class="adm-sidebar-links">
+        <span class="adm-nav-group-label" style="padding-top:2px;">Related Pages</span>
+        <a href="../../dashboard/#teacher" class="adm-sidebar-ext"><span>Progress Hub</span><span aria-hidden="true">↗</span></a>
+        <a href="../teacher/" class="adm-sidebar-ext"><span>My Classroom</span><span aria-hidden="true">↗</span></a>
+        <a href="../leaderboard/" class="adm-sidebar-ext"><span>Leaderboard</span><span aria-hidden="true">↗</span></a>
+        <a href="../profile/" class="adm-sidebar-ext"><span>Student Profile</span><span aria-hidden="true">↗</span></a>
+      </div>
     </aside>
 
     <main class="adm-main" id="adminMain">
+      <nav class="adm-mobile-tabs" id="mobileTabs" aria-label="Quick section tabs">
+        <button type="button" class="adm-mob-tab is-active" data-tab="overview">Overview</button>
+        <button type="button" class="adm-mob-tab" data-tab="students">Students</button>
+        <button type="button" class="adm-mob-tab" data-tab="homework">Homework</button>
+        <button type="button" class="adm-mob-tab" data-tab="announcements">Notices</button>
+        <button type="button" class="adm-mob-tab" data-tab="rooms">Rooms</button>
+        <button type="button" class="adm-mob-tab" data-tab="catalog">Catalog</button>
+        <button type="button" class="adm-mob-tab" data-tab="activity">Exports</button>
+        <button type="button" class="adm-mob-tab" data-tab="settings">Security</button>
+      </nav>
+
       <div class="adm-section-head">
         <div>
           <h1 id="pageHeading">Class Overview</h1>
           <p class="adm-section-sub" id="statusLine">Syncing student activity…</p>
         </div>
-        <div class="adm-head-actions">
-          <button type="button" class="adm-btn" id="quickExportStudentsBtn">Export Roster CSV</button>
-          <button type="button" class="adm-btn adm-btn--primary" id="refreshBtn">Refresh Data</button>
+        <div class="adm-head-actions adm-head-actions--primary">
+          <button type="button" class="adm-btn" id="quickExportStudentsBtn">Export CSV</button>
+          <button type="button" class="adm-btn adm-btn--primary" id="refreshBtn">
+            <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <span>Refresh Data</span>
+          </button>
         </div>
       </div>
 
@@ -1562,15 +2008,30 @@
             <form id="changePwForm" class="adm-form">
               <div class="adm-field">
                 <label for="curPwInput">Current Password</label>
-                <input class="adm-input" id="curPwInput" type="password" autocomplete="current-password" required />
+                <div class="adm-pw-wrap">
+                  <input class="adm-input" id="curPwInput" type="password" autocomplete="current-password" required />
+                  <button type="button" class="adm-pw-toggle" data-toggle-pw="curPwInput" aria-label="Show password">
+                    <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
               </div>
               <div class="adm-field">
                 <label for="newPwInput">New Password (min 8 characters)</label>
-                <input class="adm-input" id="newPwInput" type="password" minlength="8" autocomplete="new-password" required />
+                <div class="adm-pw-wrap">
+                  <input class="adm-input" id="newPwInput" type="password" minlength="8" autocomplete="new-password" required />
+                  <button type="button" class="adm-pw-toggle" data-toggle-pw="newPwInput" aria-label="Show password">
+                    <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
               </div>
               <div class="adm-field">
                 <label for="confirmNewPwInput">Confirm New Password</label>
-                <input class="adm-input" id="confirmNewPwInput" type="password" minlength="8" autocomplete="new-password" required />
+                <div class="adm-pw-wrap">
+                  <input class="adm-input" id="confirmNewPwInput" type="password" minlength="8" autocomplete="new-password" required />
+                  <button type="button" class="adm-pw-toggle" data-toggle-pw="confirmNewPwInput" aria-label="Show password">
+                    <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
               </div>
               <p class="adm-error" id="changePwErr" role="alert"></p>
               <span class="adm-msg-ok" id="changePwOk" role="status"></span>
@@ -1584,6 +2045,8 @@
       </section>
     </main>
   </div>
+
+  <div class="adm-toast" id="admToast" role="status" aria-live="polite" hidden></div>
 
   <script src="../vendor/supabase.min.js"></script>
   <script src="../../resources/american-english-file/assets/course-data.js"></script>
@@ -1699,19 +2162,59 @@
     function applyTheme(t) {
       document.documentElement.setAttribute("data-theme", t);
       try { localStorage.setItem("mrsheyhaki-theme", t); } catch (e) {}
+      var lbl = document.getElementById("themeToggleLabel");
+      if (lbl) lbl.textContent = t === "dark" ? "Light" : "Dark";
       var btn = document.getElementById("themeToggleBtn");
-      if (btn) btn.textContent = t === "dark" ? "Light Mode" : "Dark Mode";
+      if (btn) btn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
     }
     applyTheme(document.documentElement.getAttribute("data-theme") || "light");
     document.getElementById("themeToggleBtn").addEventListener("click", function () {
       applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
     });
 
+    /* Toast Feedback */
+    var toastTimer = null;
+    function showToast(msg, isErr) {
+      var el = document.getElementById("admToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle("is-err", Boolean(isErr));
+      el.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.hidden = true; }, 2600);
+    }
+
+    /* Password Show / Hide Toggles */
+    document.addEventListener("click", function (e) {
+      var pwBtn = e.target.closest("[data-toggle-pw]");
+      if (!pwBtn) return;
+      var input = document.getElementById(pwBtn.getAttribute("data-toggle-pw"));
+      if (!input) return;
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      pwBtn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+
     /* Mobile Sidebar Drawer */
+    var sidebarBackdrop = document.getElementById("sidebarBackdrop");
+    var closeSidebarBtn = document.getElementById("closeSidebarBtn");
+    function setSidebarOpen(open) {
+      adminSidebar.classList.toggle("is-open", open);
+      if (sidebarBackdrop) sidebarBackdrop.classList.toggle("is-open", open);
+      document.body.classList.toggle("is-drawer-open", open);
+      mobileSidebarBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      mobileSidebarBtn.setAttribute("aria-label", open ? "Close admin menu" : "Open admin menu");
+    }
     mobileSidebarBtn.addEventListener("click", function () {
-      var next = !adminSidebar.classList.contains("is-open");
-      adminSidebar.classList.toggle("is-open", next);
-      mobileSidebarBtn.setAttribute("aria-expanded", next ? "true" : "false");
+      setSidebarOpen(!adminSidebar.classList.contains("is-open"));
+    });
+    if (closeSidebarBtn) closeSidebarBtn.addEventListener("click", function () { setSidebarOpen(false); });
+    if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", function () { setSidebarOpen(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && adminSidebar.classList.contains("is-open")) setSidebarOpen(false);
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 960 && adminSidebar.classList.contains("is-open")) setSidebarOpen(false);
     });
 
     /* Safe Escaping & Formatting */
@@ -1844,14 +2347,20 @@
       document.querySelectorAll(".adm-nav-item[data-tab]").forEach(function (btn) {
         btn.classList.toggle("is-active", btn.getAttribute("data-tab") === tabName);
       });
+      document.querySelectorAll(".adm-mob-tab[data-tab]").forEach(function (btn) {
+        var on = btn.getAttribute("data-tab") === tabName;
+        btn.classList.toggle("is-active", on);
+        if (on && btn.scrollIntoView) {
+          try { btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+        }
+      });
       document.querySelectorAll(".adm-tab-pane[data-pane]").forEach(function (pane) {
         pane.classList.toggle("is-active", pane.getAttribute("data-pane") === tabName);
       });
-      adminSidebar.classList.remove("is-open");
-      mobileSidebarBtn.setAttribute("aria-expanded", "false");
+      setSidebarOpen(false);
     }
 
-    document.querySelectorAll(".adm-nav-item[data-tab]").forEach(function (btn) {
+    document.querySelectorAll(".adm-nav-item[data-tab], .adm-mob-tab[data-tab]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         switchTab(btn.getAttribute("data-tab"));
       });
@@ -2868,6 +3377,15 @@
 
       container.innerHTML =
         '<div class="roster-table-shell">' +
+        '<div class="roster-head" aria-hidden="true">' +
+          '<span></span>' +
+          '<span>Student</span>' +
+          '<span class="r-num">XP &amp; Games</span>' +
+          '<span class="r-num">Stars &amp; HW</span>' +
+          '<span class="r-num">Plays &amp; Avg</span>' +
+          '<span class="r-num">Activity</span>' +
+          '<span></span>' +
+        '</div>' +
         list.map(function (s) {
           var isOpen = !!openKeys[s.key];
           var st = statusInfo(s);
@@ -2893,6 +3411,13 @@
               }).join(" · ") +
               '</div>';
           }
+
+          var mobileStatsHtml =
+            '<div class="detail-stats-grid">' +
+              '<div class="detail-stat-cell"><span>XP</span><strong>' + (s.xp || 0) + '</strong></div>' +
+              '<div class="detail-stat-cell"><span>Plays</span><strong>' + (s.totalPlays || 0) + '</strong></div>' +
+              '<div class="detail-stat-cell"><span>Avg Accuracy</span><strong>' + (s.avgAccuracy ? s.avgAccuracy + "%" : "—") + '</strong></div>' +
+            '</div>';
 
           var gamesTableHtml = (!s.games || !s.games.length)
             ? '<div class="detail-summary">No game activity recorded yet for this account.</div>'
@@ -2947,6 +3472,7 @@
                   '</div>' +
                   '<button type="button" class="adm-btn adm-btn--sm" data-copy-report="' + escapeHtml(s.key) + '">Copy Progress Report</button>' +
                 '</div>' +
+                mobileStatsHtml +
                 hwChecklistHtml +
                 gamesTableHtml +
                 recentLine +
@@ -2968,9 +3494,12 @@
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(text);
             copyBtn.textContent = "Copied!";
+            showToast("Copied progress report for " + st.displayName);
             setTimeout(function () { copyBtn.textContent = "Copy Progress Report"; }, 1800);
           }
-        } catch (err) {}
+        } catch (err) {
+          showToast("Could not copy report to clipboard", true);
+        }
         return;
       }
 
@@ -3590,8 +4119,10 @@
         dashboardData.rooms = res.data.rooms || [];
         renderRooms();
         renderOverview();
+        showToast("Closed room " + code);
       } else {
         btn.disabled = false;
+        showToast("Could not close room " + code, true);
       }
     });
 
@@ -3759,6 +4290,7 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
+      showToast("Downloaded " + filename);
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 

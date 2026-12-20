@@ -420,7 +420,7 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
           onAgain: start,
           onModes: showStart,
           backHref: "../",
-          save: true
+          save: false
         });
         return;
       }

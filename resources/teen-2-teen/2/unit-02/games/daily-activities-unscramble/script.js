@@ -344,7 +344,8 @@
           timeMs: timeMs,
           onAgain: startGame,
           onModes: function () { S.phase = "start"; render(); },
-          backHref: "../"
+          backHref: "../",
+          save: false
         });
       }
     } catch (e) {}

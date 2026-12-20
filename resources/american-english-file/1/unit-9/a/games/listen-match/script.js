@@ -139,7 +139,7 @@
       if (matched1[p.id]) card.classList.add("matched");
       if (selectedLeft === p.id) card.classList.add("selected");
       card.innerHTML = `
-        <img src="images/${p.id}.png" alt="Photo ${p.label}" loading="lazy"
+        <img src="images/${p.id}.jpg" alt="Photo ${p.label}" loading="lazy"
              onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
         <div class="pic-desc" style="display:none;padding:12px;color:#64748b;font-size:0.85rem">${p.hint}</div>
         <div class="pic-meta">

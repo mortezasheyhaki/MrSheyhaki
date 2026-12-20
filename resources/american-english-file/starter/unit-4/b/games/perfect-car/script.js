@@ -253,7 +253,8 @@ const GAME_ID = "starter-4b-perfect-car";
           timeMs: timeMs,
           onAgain: () => reset(),
           onModes: () => { location.href = "../"; },
-          backHref: "../"
+          backHref: "../",
+          save: false
         });
       } catch (e) { console.warn("LAFinish", e); }
     }

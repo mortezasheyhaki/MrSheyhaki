@@ -384,7 +384,8 @@ const GAME_ID = "starter-4b-car-adjectives";
           timeMs: timeMs,
           onAgain: () => location.reload(),
           onModes: () => { location.href = "../"; },
-          backHref: "../"
+          backHref: "../",
+          save: false
         });
       } catch (e) { console.warn("LAFinish", e); }
     }

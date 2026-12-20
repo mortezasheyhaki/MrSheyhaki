@@ -525,7 +525,7 @@
           accuracy: accuracy,
           stars: stars,
           timeMs: timeMs,
-          save: true,
+          save: false,
           onAgain: startGame,
           onModes: function () { phase = "start"; render(); },
           backHref: "../"

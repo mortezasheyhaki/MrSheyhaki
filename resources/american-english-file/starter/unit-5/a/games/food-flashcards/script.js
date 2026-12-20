@@ -371,7 +371,8 @@ var GAME_ID = "starter-5a-food-flashcards";
             timeMs: timeMs,
             onAgain: restart,
             onModes: restart,
-            backHref: "../"
+            backHref: "../",
+            save: false
           });
           return;
         } catch (e) {

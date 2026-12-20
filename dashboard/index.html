@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Progress Hub · Teacher &amp; Student Dashboard | Mr. Sheyhaki</title>
+  <meta name="description" content="Track stars, streaks, skill accuracy, unit mastery, weak spots, and class homework in one fast dashboard." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="ph-topbar">
+    <div class="ph-topbar-inner">
+      <a href="/dashboard/" class="ph-brand">Progress Hub</a>
+
+      <nav class="ph-nav" aria-label="Main navigation">
+        <a href="/" class="ph-nav-link">Home</a>
+        <a href="/review/" class="ph-nav-link">Review</a>
+        <a href="/level-check/" class="ph-nav-link">Level Check</a>
+        <a href="/learningarcade/teacher/" class="ph-nav-link">Classroom</a>
+      </nav>
+
+      <div class="ph-top-cta">
+        <button type="button" class="ph-btn ph-btn-primary" id="printReportBtn">Print Report</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ph-main">
+    <section class="ph-toolbar" aria-label="Dashboard controls">
+      <div class="ph-toolbar-left">
+        <div class="ph-segmented" role="tablist" aria-label="Dashboard view">
+          <button type="button" class="ph-seg-btn is-active" role="tab" aria-selected="true" data-view="student" id="tabStudent">Student Progress</button>
+          <button type="button" class="ph-seg-btn" role="tab" aria-selected="false" data-view="teacher" id="tabTeacher">Teacher Hub</button>
+        </div>
+        <span class="ph-meta-inline" id="syncStatusText">Local browser progress</span>
+      </div>
+
+      <div class="ph-toolbar-right">
+        <button type="button" class="ph-btn ph-btn-quiet" id="themeToggleBtn" aria-label="Toggle dark or light theme">Theme</button>
+        <button type="button" class="ph-btn ph-btn-quiet" id="exportSnapshotBtn">Export Snapshot</button>
+        <button type="button" class="ph-btn ph-btn-quiet" id="exportCsvBtn">Export CSV</button>
+      </div>
+    </section>
+
+    <!-- STUDENT VIEW -->
+    <section id="studentView" class="ph-view" role="tabpanel" aria-labelledby="tabStudent">
+      <div class="ph-hero-row">
+        <div>
+          <h1 class="ph-title" id="studentHeading">Your Learning Progress</h1>
+          <p class="ph-sub" id="studentSubline">Stars, streaks, skills, and weak spots from your played games.</p>
+        </div>
+        <div class="ph-hero-actions">
+          <label class="ph-sr-only" for="studentNameInput">Student name for exported report</label>
+          <input type="text" id="studentNameInput" class="ph-input ph-input-compact" placeholder="Your name for reports" maxlength="60" autocomplete="name" />
+          <a href="/review/" class="ph-btn ph-btn-accent" id="reviewCtaLink">Review Mistakes</a>
+        </div>
+      </div>
+
+      <div class="ph-kpi-grid" aria-label="Summary metrics">
+        <div class="ph-kpi">
+          <div class="ph-kpi-label">Total Stars</div>
+          <div class="ph-kpi-value tabular" id="kpiTotalStars">0</div>
+          <div class="ph-kpi-foot" id="kpiStarsFoot">0 games mastered (3 stars)</div>
+        </div>
+        <div class="ph-kpi">
+          <div class="ph-kpi-label">Games Played</div>
+          <div class="ph-kpi-value tabular" id="kpiGamesPlayed">0</div>
+          <div class="ph-kpi-foot" id="kpiPlaysFoot">0 total runs</div>
+        </div>
+        <div class="ph-kpi">
+          <div class="ph-kpi-label">Active Streak</div>
+          <div class="ph-kpi-value tabular" id="kpiStreak">0d</div>
+          <div class="ph-kpi-foot" id="kpiStreakFoot">Best: 0 days</div>
+        </div>
+        <div class="ph-kpi">
+          <div class="ph-kpi-label">Mistakes Queued</div>
+          <div class="ph-kpi-value tabular" id="kpiMistakes">0</div>
+          <div class="ph-kpi-foot" id="kpiMistakesFoot">Ready in Smart Review</div>
+        </div>
+      </div>
+
+      <div class="ph-split">
+        <section class="ph-panel" aria-labelledby="skillsTitle">
+          <div class="ph-panel-head">
+            <h2 id="skillsTitle">Skills Breakdown</h2>
+            <span class="ph-meta-inline" id="skillsSummaryMeta">—</span>
+          </div>
+          <div id="skillsList" class="ph-bars"></div>
+        </section>
+
+        <section class="ph-panel" aria-labelledby="activityTitle">
+          <div class="ph-panel-head">
+            <h2 id="activityTitle">Last 30 Days</h2>
+            <span class="ph-meta-inline" id="activitySummaryMeta">0 active days</span>
+          </div>
+          <div id="heatmapGrid" class="ph-heatmap" aria-label="30-day practice calendar"></div>
+          <div class="ph-heat-legend">
+            <span>30 days ago</span>
+            <span class="ph-heat-scale" aria-hidden="true"><i></i><i class="is-on"></i></span>
+            <span>Today</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="ph-panel" aria-labelledby="unitsTitle">
+        <div class="ph-panel-head ph-panel-head-wrap">
+          <div>
+            <h2 id="unitsTitle">Course &amp; Unit Mastery</h2>
+            <span class="ph-meta-inline" id="unitSummaryMeta">Loading curriculum index…</span>
+          </div>
+          <div class="ph-filter-row">
+            <label class="ph-sr-only" for="courseFilterSelect">Filter by course</label>
+            <select id="courseFilterSelect" class="ph-select">
+              <option value="all">All Courses</option>
+            </select>
+            <label class="ph-sr-only" for="unitSearchInput">Search games or units</label>
+            <input type="search" id="unitSearchInput" class="ph-input ph-input-compact" placeholder="Search unit or game…" />
+          </div>
+        </div>
+        <div id="unitMasteryBody" class="ph-unit-list"></div>
+      </section>
+
+      <div class="ph-split">
+        <section class="ph-panel" aria-labelledby="weakTitle">
+          <div class="ph-panel-head">
+            <h2 id="weakTitle">Focus Next</h2>
+            <a href="/review/" class="ph-inline-link">Open Review →</a>
+          </div>
+          <div id="weakList" class="ph-list"></div>
+        </section>
+
+        <section class="ph-panel" aria-labelledby="recentTitle">
+          <div class="ph-panel-head">
+            <h2 id="recentTitle">Recent &amp; Saved Games</h2>
+            <span class="ph-meta-inline" id="recentCountMeta">0 entries</span>
+          </div>
+          <div id="recentGamesWrap" class="ph-table-wrap">
+            <table class="ph-table">
+              <thead>
+                <tr>
+                  <th>Game</th>
+                  <th>Skill</th>
+                  <th class="is-num">Stars</th>
+                  <th class="is-num">Plays</th>
+                </tr>
+              </thead>
+              <tbody id="recentGamesBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TEACHER VIEW -->
+    <section id="teacherView" class="ph-view" role="tabpanel" aria-labelledby="tabTeacher" hidden>
+      <div class="ph-hero-row">
+        <div>
+          <h1 class="ph-title">Teacher Progress Hub</h1>
+          <p class="ph-sub">Combine live classroom records with imported student snapshots to spot weak units and assign targeted homework.</p>
+        </div>
+        <div class="ph-hero-actions">
+          <input type="file" id="importSnapshotInput" accept=".json,application/json" multiple hidden />
+          <button type="button" class="ph-btn ph-btn-accent" id="importSnapshotBtn">Import Snapshots</button>
+          <a href="/learningarcade/teacher/" class="ph-btn ph-btn-quiet">Open Classroom</a>
+        </div>
+      </div>
+
+      <div class="ph-kpi-grid" aria-label="Class metrics">
+        <div class="ph-kpi">
+          <div class="ph-kpi-label">Students Tracked</div>
+          <div class="ph-kpi-value tabular" id="tkpiStudents">0</div>
+          <div class="ph-kpi-foot" id="tkpiSourceFoot">0 cloud · 0 imported</div>
+        </div>
+        <div class="ph-kpi">
+          <div class="ph-kpi-label">Active (7 Days)</div>
+          <div class="ph-kpi-value tabular" id="tkpiActive">0</div>
+          <div class="ph-kpi-foot" id="tkpiActiveFoot">0% of class</div>
+        </div>
+        <div class="ph-kpi">
+          <div class="ph-kpi-label">Average Stars</div>
+          <div class="ph-kpi-value tabular" id="tkpiAvgStars">0</div>
+          <div class="ph-kpi-foot" id="tkpiAvgGames">0 avg games played</div>
+        </div>
+        <div class="ph-kpi">
+          <div class="ph-kpi-label">Needs Attention</div>
+          <div class="ph-kpi-value tabular" id="tkpiAttention">0</div>
+          <div class="ph-kpi-foot">Low activity or queued mistakes</div>
+        </div>
+      </div>
+
+      <section class="ph-panel" aria-labelledby="classTableTitle">
+        <div class="ph-panel-head ph-panel-head-wrap">
+          <div>
+            <h2 id="classTableTitle">Student Roster</h2>
+            <span class="ph-meta-inline" id="classFilterMeta">No students loaded yet</span>
+          </div>
+          <div class="ph-filter-row">
+            <label class="ph-sr-only" for="teacherSearchInput">Search students</label>
+            <input type="search" id="teacherSearchInput" class="ph-input ph-input-compact" placeholder="Search student…" />
+            <label class="ph-sr-only" for="teacherSortSelect">Sort students</label>
+            <select id="teacherSortSelect" class="ph-select">
+              <option value="stars-desc">Sort: Most stars</option>
+              <option value="games-desc">Sort: Most games</option>
+              <option value="mistakes-desc">Sort: Most mistakes</option>
+              <option value="streak-desc">Sort: Longest streak</option>
+              <option value="name-asc">Sort: Name (A–Z)</option>
+            </select>
+            <button type="button" class="ph-btn ph-btn-danger" id="clearSnapshotsBtn" hidden>Clear Imported</button>
+          </div>
+        </div>
+
+        <div id="teacherRosterEmpty" class="ph-empty">
+          <h3>No class data loaded yet</h3>
+          <p>Sign in with your teacher account in <a href="/learningarcade/teacher/" class="ph-inline-link">Classroom</a> to pull live students, or click <strong>Import Snapshots</strong> to load student JSON files exported from the Student Progress tab.</p>
+          <div class="ph-empty-actions">
+            <button type="button" class="ph-btn ph-btn-accent" id="emptyImportBtn">Import Student JSON</button>
+            <button type="button" class="ph-btn ph-btn-quiet" id="loadSelfSnapshotBtn">Preview with My Progress</button>
+          </div>
+        </div>
+
+        <div id="teacherTableWrap" class="ph-table-wrap" hidden>
+          <table class="ph-table ph-table-roster">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Source</th>
+                <th class="is-num">Stars</th>
+                <th class="is-num">Games</th>
+                <th class="is-num">Streak</th>
+                <th class="is-num">Mistakes</th>
+                <th>Weak Area</th>
+                <th class="is-num">Last Active</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="teacherRosterBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="ph-split">
+        <section class="ph-panel" aria-labelledby="classWeakTitle">
+          <div class="ph-panel-head">
+            <h2 id="classWeakTitle">Class Weak Spots</h2>
+            <span class="ph-meta-inline" id="classWeakMeta">Across loaded students</span>
+          </div>
+          <div id="classWeakList" class="ph-list"></div>
+        </section>
+
+        <section class="ph-panel" aria-labelledby="hwBuilderTitle">
+          <div class="ph-panel-head">
+            <h2 id="hwBuilderTitle">Quick Homework Link</h2>
+            <span class="ph-meta-inline" id="hwSelectedCount">0 selected</span>
+          </div>
+          <div class="ph-hw-form">
+            <input type="text" id="hwTitleInput" class="ph-input" value="This Week's Practice" maxlength="80" placeholder="Assignment title" />
+            <input type="search" id="hwSearchInput" class="ph-input" placeholder="Search games to add (e.g. Unit 9, clothes, past)…" />
+            <div id="hwSearchResults" class="ph-hw-results"></div>
+            <div id="hwSelectedList" class="ph-hw-selected"></div>
+            <div class="ph-hw-actions">
+              <button type="button" class="ph-btn ph-btn-primary" id="generateHwBtn">Copy Homework Link</button>
+              <span class="ph-meta-inline" id="hwStatusMsg"></span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ph-footer">
+    <span>Mr. Sheyhaki Progress Hub</span>
+    <span aria-hidden="true">·</span>
+    <a href="/learningarcade/profile/">Account &amp; Badges</a>
+    <span aria-hidden="true">·</span>
+    <a href="/learningarcade/teacher/">Attendance &amp; Notes</a>
+    <span aria-hidden="true">·</span>
+    <a href="/review/">Smart Review</a>
+  </footer>
+
+  <div id="phToast" class="ph-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/mistake-review.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js" defer></script>
+  <script src="/learningarcade/auth-system/auth.js" defer></script>
+  <script src="/learningarcade/progress.js" defer></script>
+  <script src="/learningarcade/homework.js" defer></script>
+  <script src="script.js" defer></script>
+</body>
+</html>
