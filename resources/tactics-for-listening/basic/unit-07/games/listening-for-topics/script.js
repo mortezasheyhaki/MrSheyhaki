@@ -20,12 +20,12 @@
   ];
 
   var ITEMS = [
-    { audio: "https://cdn.imgurl.ir/uploads/l93159_.mp3",  correct: "c" },
-    { audio: "https://cdn.imgurl.ir/uploads/b541880_.mp3", correct: "e" },
-    { audio: "https://cdn.imgurl.ir/uploads/m727111_.mp3", correct: "f" },
-    { audio: "https://cdn.imgurl.ir/uploads/491409_.mp3",  correct: "b" },
-    { audio: "https://cdn.imgurl.ir/uploads/g585023_.mp3", correct: "a" },
-    { audio: "https://cdn.imgurl.ir/uploads/x323721_.mp3", correct: "d" }
+    { audio: "https://cdn.imgurl.ir/uploads/l58704_.mp3",  correct: "c" },
+    { audio: "https://cdn.imgurl.ir/uploads/x53312_.mp3", correct: "e" },
+    { audio: "https://cdn.imgurl.ir/uploads/o885684_.mp3", correct: "f" },
+    { audio: "https://cdn.imgurl.ir/uploads/m043401_.mp3",  correct: "b" },
+    { audio: "https://cdn.imgurl.ir/uploads/l021404_.mp3", correct: "a" },
+    { audio: "https://cdn.imgurl.ir/uploads/h23836_.mp3", correct: "d" }
   ];
 
   var TOTAL = ITEMS.length;
