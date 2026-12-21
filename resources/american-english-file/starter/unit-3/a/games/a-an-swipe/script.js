@@ -224,7 +224,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function speak(text) {
-    if (!soundOn || !("speechSynthesis" in window)) return;
+    if (!soundOn || !text) return;
+    if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(text, { rate: 0.92 }); return; }
+    if (!("speechSynthesis" in window)) return;
     try {
       speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);

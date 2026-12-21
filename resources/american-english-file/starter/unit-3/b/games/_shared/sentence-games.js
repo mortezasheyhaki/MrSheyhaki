@@ -51,7 +51,9 @@
   }
   function speak(text) {
     try {
-      if (!window.speechSynthesis || !text || typeof SpeechSynthesisUtterance === "undefined") return;
+      if (!text) return;
+      if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(cleanSentence(text), { rate: 0.92 }); return; }
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(cleanSentence(text));
       u.lang = "en-US";

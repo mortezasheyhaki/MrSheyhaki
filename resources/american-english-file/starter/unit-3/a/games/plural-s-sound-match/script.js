@@ -329,8 +329,10 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function speakText(text, options) {
-    if (!window.speechSynthesis) return;
     options = options || {};
+    if (!text) return;
+    if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(String(text), { rate: options.rate != null ? options.rate : 1 }); return; }
+    if (!window.speechSynthesis) return;
 
     try {
       window.speechSynthesis.cancel();

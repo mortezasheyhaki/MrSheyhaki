@@ -433,6 +433,7 @@
       .wii-share-row { grid-template-columns: 1fr; }
     }
   </style>
+  <script src="/voice-helper.js" defer></script>
 </head>
 <body class="mp-lobby-body mp-theme-violet has-site-topbar">
 
@@ -728,7 +729,9 @@
     renderSound();
 
     function speak(text) {
-      if (!("speechSynthesis" in window) || !text) { toast("Audio reading is not supported in this browser.", true); return; }
+      if (!text) return;
+      if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(String(text), { rate: 0.94 }); return; }
+      if (!("speechSynthesis" in window)) { toast("Audio reading is not supported in this browser.", true); return; }
       try {
         window.speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(String(text));

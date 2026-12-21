@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pronunciation | Unit 1 Greetings | Pre-starter</title>
+  <meta name="description" content="Beginner English Pre-Starter practice: Say it clearly. Build confidence with guided listening and speaking on Mr. Sheyhaki.">
 <link rel="stylesheet" href="../../../../style.css">
 <link rel="stylesheet" href="../../../style.css">
-<link rel="stylesheet" href="../../../../theme.css">
+<link rel="stylesheet" href="/theme.css">
 <style>
   :root {
     --u-purple: #6937d8;
@@ -127,6 +128,7 @@
   .site-footer { text-align: center; padding: 24px; color: var(--u-muted); font-size: 0.85rem; font-weight: 600; }
 </style>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+  <script src="/voice-helper.js" defer></script>
 </head>
 <body>
 <header class="arcade-header-bar">
@@ -155,7 +157,7 @@
 </main>
 <footer class="site-footer"><p>© <span id="year"></span> Mr. Sheyhaki · Resources</p></footer>
 <script src="../../../script.js"></script>
-<script src="../../../../theme.js"></script>
+<script src="/theme.js"></script>
 <script>
 document.getElementById("year")&&(document.getElementById("year").textContent=new Date().getFullYear());
 
@@ -190,7 +192,7 @@ document.getElementById("year")&&(document.getElementById("year").textContent=ne
         var i=parseInt(btn.getAttribute("data-say"),10);
         list.querySelectorAll(".drill-card").forEach(function(c){ c.classList.remove("active"); });
         btn.closest(".drill-card").classList.add("active");
-        try{ if(window.speechSynthesis){ window.speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(DRILLS[i].phrase); u.lang="en-US"; u.rate=0.85; window.speechSynthesis.speak(u);} }catch(e){}
+        try{ if(window.MSVoice&&window.MSVoice.speakWithFallback){ window.MSVoice.speakWithFallback(DRILLS[i].phrase,{rate:0.85}); } else if(window.speechSynthesis){ window.speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(DRILLS[i].phrase); u.lang="en-US"; u.rate=0.85; window.speechSynthesis.speak(u);} }catch(e){}
       };
     });
     list.querySelectorAll("[data-done]").forEach(function(btn){

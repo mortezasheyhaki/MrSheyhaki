@@ -392,6 +392,7 @@
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
+  <script src="/voice-helper.js" defer></script>
 </head>
 <body class="mp-lobby-body mp-theme-violet has-site-topbar">
 
@@ -927,10 +928,12 @@
       }
       try {
         window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(String(text));
-        u.lang = "en-US";
-        u.rate = 0.94;
-        window.speechSynthesis.speak(u);
+        if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(String(text), { rate: 0.94 }); } else {
+          var u = new SpeechSynthesisUtterance(String(text));
+          u.lang = "en-US";
+          u.rate = 0.94;
+          window.speechSynthesis.speak(u);
+        }
       } catch (e) {}
     }
 

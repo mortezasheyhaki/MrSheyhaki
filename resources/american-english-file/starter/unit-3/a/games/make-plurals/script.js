@@ -126,7 +126,9 @@
   }
 
   function speak(text) {
-    if (!("speechSynthesis" in window) || !text) return;
+    if (!text) return;
+    if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(String(text), { rate: 0.92 }); return; }
+    if (!("speechSynthesis" in window)) return;
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(String(text));

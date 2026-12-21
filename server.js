@@ -72,7 +72,7 @@ app.use(
 
 app.use(express.json({ limit: "2mb" }));
 
-// ── Shared Supabase Client ──────────────────────────────────────────────────
+// ── Shared Supabase Client (public reads) ───────────────────────────────────
 let supabaseClient = null;
 function getSupabase() {
   if (supabaseClient) return supabaseClient;
@@ -83,6 +83,21 @@ function getSupabase() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   return supabaseClient;
+}
+
+// ── Server-Only Supabase Admin Client (Teacher Admin persistence) ───────────
+let supabaseAdminClient = null;
+let supabaseAdminDisabled = false;
+function getSupabaseAdmin() {
+  if (supabaseAdminDisabled) return null;
+  if (supabaseAdminClient) return supabaseAdminClient;
+  const url = mpConfig.supabaseUrl;
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  if (!url || !serviceKey || serviceKey.toLowerCase().includes("your_")) return null;
+  supabaseAdminClient = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return supabaseAdminClient;
 }
 
 // ── Shared Gemini Client ────────────────────────────────────────────────────
@@ -105,13 +120,156 @@ const ttsAi = _ttsKey
     })
   : null;
 
-// ── In-Memory Teacher Admin State (Homework, Announcements, Auth) ───────────
+// ── Persistent Teacher Admin State (Supabase service_role + memory cache) ───
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
-const adminSessions = new Map(); // token -> { createdAt, expiresAt }
+const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const ADMIN_LOGIN_MAX_FAILS = 10;
+const adminLoginFailures = new Map(); // ip -> { count, resetAt }
+
+const adminSessions = new Map(); // tokenHash -> { createdAt, expiresAt }
 let localAdminPasswordRecord = null; // { salt, hash } using scrypt
 let pinnedAssignment = null;
 let assignmentHistory = [];
 let activeAnnouncement = null;
+let adminPersistenceMode = "memory"; // "supabase" | "memory"
+let adminLoadPromise = null;
+let warnedAdminPersistence = false;
+
+function hashSessionToken(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
+function getClientIp(req) {
+  const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return fwd || req.socket?.remoteAddress || "unknown";
+}
+
+function isLoginRateLimited(req) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const entry = adminLoginFailures.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    if (entry) adminLoginFailures.delete(ip);
+    return false;
+  }
+  return entry.count >= ADMIN_LOGIN_MAX_FAILS;
+}
+
+function recordLoginFailure(req) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const entry = adminLoginFailures.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    adminLoginFailures.set(ip, { count: 1, resetAt: now + ADMIN_LOGIN_WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+}
+
+function clearLoginFailures(req) {
+  adminLoginFailures.delete(getClientIp(req));
+}
+
+function sanitizeSafeUrl(raw) {
+  const s = String(raw || "").trim().slice(0, 240);
+  if (!s) return "";
+  if (s.startsWith("/") && !s.startsWith("//")) return s;
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:" || u.protocol === "http:") return s;
+  } catch {}
+  return "";
+}
+
+function isMissingTableError(err) {
+  const code = String(err?.code || "");
+  const msg = String(err?.message || "");
+  return code === "42P01" || code === "PGRST205" || /does not exist|schema cache/i.test(msg);
+}
+
+async function ensureAdminStateLoaded() {
+  if (adminLoadPromise) return adminLoadPromise;
+  adminLoadPromise = (async () => {
+    const db = getSupabaseAdmin();
+    if (!db) {
+      adminPersistenceMode = "memory";
+      if (!warnedAdminPersistence) {
+        warnedAdminPersistence = true;
+        console.warn("[admin] SUPABASE_SERVICE_ROLE_KEY not set — Teacher Admin state is memory-only until configured.");
+      }
+      return;
+    }
+    try {
+      const [{ data: cfgRows, error: cfgErr }, { data: sessRows, error: sessErr }] = await Promise.all([
+        db.from("admin_config").select("key, value"),
+        db.from("admin_sessions").select("token_hash, created_at, expires_at"),
+      ]);
+      if (cfgErr) throw cfgErr;
+      if (sessErr) throw sessErr;
+
+      for (const row of cfgRows || []) {
+        if (!row || !row.key) continue;
+        if (row.key === "password_record" && row.value && typeof row.value === "object") {
+          localAdminPasswordRecord = row.value.salt && row.value.hash ? row.value : null;
+        } else if (row.key === "pinned_assignment") {
+          pinnedAssignment = row.value && typeof row.value === "object" && row.value.id ? row.value : null;
+        } else if (row.key === "assignment_history") {
+          assignmentHistory = Array.isArray(row.value) ? row.value : [];
+        } else if (row.key === "active_announcement") {
+          activeAnnouncement = row.value && typeof row.value === "object" && row.value.id ? row.value : null;
+        }
+      }
+
+      adminSessions.clear();
+      const now = Date.now();
+      const expiredHashes = [];
+      for (const s of sessRows || []) {
+        if (!s?.token_hash) continue;
+        const createdAt = Date.parse(s.created_at) || now;
+        const expiresAt = Date.parse(s.expires_at) || 0;
+        if (expiresAt > now) {
+          adminSessions.set(s.token_hash, { createdAt, expiresAt });
+        } else {
+          expiredHashes.push(s.token_hash);
+        }
+      }
+      if (expiredHashes.length) {
+        await db.from("admin_sessions").delete().in("token_hash", expiredHashes);
+      }
+      adminPersistenceMode = "supabase";
+      console.log("[admin] Teacher Admin state loaded from Supabase.");
+    } catch (err) {
+      adminPersistenceMode = "memory";
+      if (isMissingTableError(err)) {
+        supabaseAdminDisabled = true;
+        console.warn("[admin] Run teacher-admin.sql in Supabase SQL Editor to enable persistent Teacher Admin state.");
+      } else {
+        console.error("[admin] Failed to load state from Supabase:", err?.message || err);
+        adminLoadPromise = null; // allow retry on transient errors
+      }
+    }
+  })();
+  return adminLoadPromise;
+}
+
+async function saveAdminConfigKey(key, value) {
+  const db = getSupabaseAdmin();
+  if (!db || adminPersistenceMode !== "supabase") return;
+  const { error } = await db
+    .from("admin_config")
+    .upsert(
+      { key, value: value === undefined ? null : value, updated_at: new Date().toISOString() },
+      { onConflict: "key" }
+    );
+  if (error) throw error;
+}
+
+async function deleteAdminConfigKey(key) {
+  const db = getSupabaseAdmin();
+  if (!db || adminPersistenceMode !== "supabase") return;
+  const { error } = await db.from("admin_config").delete().eq("key", key);
+  if (error) throw error;
+}
 
 function scryptHash(password, salt) {
   return crypto.scryptSync(String(password), salt, 64).toString("hex");
@@ -135,9 +293,17 @@ function getAuthMode() {
 
 function pruneExpiredSessions() {
   const now = Date.now();
-  for (const [tok, sess] of adminSessions.entries()) {
+  const expired = [];
+  for (const [tokHash, sess] of adminSessions.entries()) {
     if (!sess || sess.expiresAt <= now) {
-      adminSessions.delete(tok);
+      adminSessions.delete(tokHash);
+      expired.push(tokHash);
+    }
+  }
+  if (expired.length && adminPersistenceMode === "supabase") {
+    const db = getSupabaseAdmin();
+    if (db) {
+      db.from("admin_sessions").delete().in("token_hash", expired).then(() => {}, () => {});
     }
   }
 }
@@ -152,12 +318,14 @@ function getValidSession(req) {
   pruneExpiredSessions();
   const token = extractBearer(req);
   if (!token) return null;
-  const sess = adminSessions.get(token);
+  const tokenHash = hashSessionToken(token);
+  const sess = adminSessions.get(tokenHash);
   if (!sess) return null;
-  return { token, ...sess };
+  return { tokenHash, ...sess };
 }
 
-function requireAdmin(req, res, next) {
+async function requireAdmin(req, res, next) {
+  await ensureAdminStateLoaded();
   const sess = getValidSession(req);
   if (!sess) {
     return res.status(401).json({ ok: false, error: "Unauthorized" });
@@ -166,25 +334,56 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
-function createAdminSession() {
+async function createAdminSession() {
   pruneExpiredSessions();
   const token = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashSessionToken(token);
   const now = Date.now();
-  adminSessions.set(token, {
-    createdAt: now,
-    expiresAt: now + SESSION_TTL_MS,
-  });
+  const expiresAt = now + SESSION_TTL_MS;
+  const db = getSupabaseAdmin();
+  if (db && adminPersistenceMode === "supabase") {
+    const { error } = await db.from("admin_sessions").insert({
+      token_hash: tokenHash,
+      created_at: new Date(now).toISOString(),
+      expires_at: new Date(expiresAt).toISOString(),
+    });
+    if (error) throw error;
+  }
+  adminSessions.set(tokenHash, { createdAt: now, expiresAt });
   return token;
 }
 
+async function deleteAdminSession(token) {
+  if (!token) return;
+  const tokenHash = hashSessionToken(token);
+  adminSessions.delete(tokenHash);
+  const db = getSupabaseAdmin();
+  if (db && adminPersistenceMode === "supabase") {
+    await db.from("admin_sessions").delete().eq("token_hash", tokenHash);
+  }
+}
+
+async function revokeOtherAdminSessions(keepTokenHash) {
+  const db = getSupabaseAdmin();
+  if (db && adminPersistenceMode === "supabase") {
+    const { error } = await db.from("admin_sessions").delete().neq("token_hash", keepTokenHash);
+    if (error) throw error;
+  }
+  for (const h of Array.from(adminSessions.keys())) {
+    if (h !== keepTokenHash) adminSessions.delete(h);
+  }
+}
+
 // ── Health & Room Lookup ────────────────────────────────────────────────────
-app.get("/health", (_req, res) => {
+app.get("/health", async (_req, res) => {
+  await ensureAdminStateLoaded();
   res.json({
     ok: true,
     service: "mrsheyhaki-web",
     time: new Date().toISOString(),
     rooms: roomManager.stats().rooms,
     supabaseConfigured: Boolean(getSupabase()),
+    adminPersistence: adminPersistenceMode,
     geminiConfigured: Boolean(String(process.env.GEMINI_API_KEY || "").trim()),
   });
 });
@@ -453,7 +652,8 @@ Return ONLY valid JSON matching this exact structure:
 });
 
 // ── Public Assignments & Announcements ──────────────────────────────────────
-app.get("/api/assignments", (_req, res) => {
+app.get("/api/assignments", async (_req, res) => {
+  await ensureAdminStateLoaded();
   res.json({
     ok: true,
     assignment: pinnedAssignment,
@@ -461,11 +661,17 @@ app.get("/api/assignments", (_req, res) => {
   });
 });
 
-app.post("/api/assignments", requireAdmin, (req, res) => {
+app.post("/api/assignments", requireAdmin, async (req, res) => {
   const body = req.body || {};
   if (body.clear) {
-    pinnedAssignment = null;
-    return res.json({ ok: true, assignment: null, assignmentHistory });
+    try {
+      await deleteAdminConfigKey("pinned_assignment");
+      pinnedAssignment = null;
+      return res.json({ ok: true, assignment: null, assignmentHistory });
+    } catch (err) {
+      console.error("[assignments] Failed to clear:", err?.message || err);
+      return res.status(500).json({ ok: false, error: "Could not clear assignment right now." });
+    }
   }
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
@@ -476,14 +682,15 @@ app.post("/api/assignments", requireAdmin, (req, res) => {
   const cleanItems = rawItems
     .slice(0, 24)
     .map((it) => {
-      if (typeof it === "string") return { id: it.trim() };
+      if (typeof it === "string") return { id: it.trim().slice(0, 120) };
       if (!it || typeof it !== "object" || !it.id) return null;
+      const safeUrl = sanitizeSafeUrl(it.url);
       return {
-        id: String(it.id).trim(),
+        id: String(it.id).trim().slice(0, 120),
         title: it.title ? String(it.title).slice(0, 100) : undefined,
         category: it.category ? String(it.category).slice(0, 40) : undefined,
         course: it.course ? String(it.course).slice(0, 60) : undefined,
-        url: it.url ? String(it.url).slice(0, 200) : undefined,
+        url: safeUrl || undefined,
       };
     })
     .filter(Boolean);
@@ -492,7 +699,7 @@ app.post("/api/assignments", requireAdmin, (req, res) => {
     return res.status(400).json({ ok: false, error: "No valid games provided." });
   }
 
-  pinnedAssignment = {
+  const nextAssignment = {
     id: "hw-" + Date.now(),
     title: String(body.title || "This Week's Assigned Games").trim().slice(0, 80),
     note: String(body.note || "").trim().slice(0, 180),
@@ -500,22 +707,34 @@ app.post("/api/assignments", requireAdmin, (req, res) => {
     items: cleanItems,
   };
 
-  const sig = pinnedAssignment.title + "|" + pinnedAssignment.items.map((i) => i.id).join(",");
-  assignmentHistory = [
-    pinnedAssignment,
+  const sig = nextAssignment.title + "|" + nextAssignment.items.map((i) => i.id).join(",");
+  const nextHistory = [
+    nextAssignment,
     ...assignmentHistory.filter(
       (h) => h && h.title + "|" + (h.items || []).map((i) => i.id).join(",") !== sig
     ),
   ].slice(0, 10);
 
-  return res.json({
-    ok: true,
-    assignment: pinnedAssignment,
-    assignmentHistory,
-  });
+  try {
+    await Promise.all([
+      saveAdminConfigKey("pinned_assignment", nextAssignment),
+      saveAdminConfigKey("assignment_history", nextHistory),
+    ]);
+    pinnedAssignment = nextAssignment;
+    assignmentHistory = nextHistory;
+    return res.json({
+      ok: true,
+      assignment: pinnedAssignment,
+      assignmentHistory,
+    });
+  } catch (err) {
+    console.error("[assignments] Failed to persist:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not save assignment right now." });
+  }
 });
 
-app.get("/api/announcement", (_req, res) => {
+app.get("/api/announcement", async (_req, res) => {
+  await ensureAdminStateLoaded();
   res.json({ ok: true, announcement: activeAnnouncement });
 });
 
@@ -1175,13 +1394,15 @@ app.get("/api/leaderboard", async (req, res) => {
 });
 
 // ── Teacher Admin API ───────────────────────────────────────────────────────
-app.get("/api/admin/status", (req, res) => {
+app.get("/api/admin/status", async (req, res) => {
+  await ensureAdminStateLoaded();
   const authMode = getAuthMode();
   const needsSetup = authMode === "local" && !localAdminPasswordRecord;
   const sess = getValidSession(req);
   res.json({
     ok: true,
     authMode,
+    adminPersistence: adminPersistenceMode,
     needsSetup,
     authenticated: Boolean(sess),
     sessionExpiresAt: sess ? sess.expiresAt : null,
@@ -1189,7 +1410,8 @@ app.get("/api/admin/status", (req, res) => {
   });
 });
 
-app.post("/api/admin/setup", (req, res) => {
+app.post("/api/admin/setup", async (req, res) => {
+  await ensureAdminStateLoaded();
   if (getAuthMode() === "env") {
     return res.status(409).json({ ok: false, error: "Admin password is managed by ADMIN_PASSWORD." });
   }
@@ -1201,12 +1423,23 @@ app.post("/api/admin/setup", (req, res) => {
     return res.status(400).json({ ok: false, error: "Password must be at least 8 characters." });
   }
   const salt = crypto.randomBytes(16).toString("hex");
-  localAdminPasswordRecord = { salt, hash: scryptHash(pw, salt) };
-  const token = createAdminSession();
-  return res.json({ ok: true, token });
+  const nextRecord = { salt, hash: scryptHash(pw, salt) };
+  try {
+    await saveAdminConfigKey("password_record", nextRecord);
+    localAdminPasswordRecord = nextRecord;
+    const token = await createAdminSession();
+    return res.json({ ok: true, token });
+  } catch (err) {
+    console.error("[admin/setup] Failed to persist:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not save admin setup right now." });
+  }
 });
 
-app.post("/api/admin/login", (req, res) => {
+app.post("/api/admin/login", async (req, res) => {
+  await ensureAdminStateLoaded();
+  if (isLoginRateLimited(req)) {
+    return res.status(429).json({ ok: false, error: "Too many failed attempts. Please wait 15 minutes and try again." });
+  }
   const authMode = getAuthMode();
   if (authMode === "local" && !localAdminPasswordRecord) {
     return res.status(409).json({ ok: false, needsSetup: true, error: "Admin setup required." });
@@ -1227,16 +1460,28 @@ app.post("/api/admin/login", (req, res) => {
   }
 
   if (!valid) {
+    recordLoginFailure(req);
     return res.status(401).json({ ok: false, error: "Incorrect password." });
   }
 
-  const token = createAdminSession();
-  return res.json({ ok: true, token });
+  clearLoginFailures(req);
+  try {
+    const token = await createAdminSession();
+    return res.json({ ok: true, token });
+  } catch (err) {
+    console.error("[admin/login] Failed to persist session:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not start admin session right now." });
+  }
 });
 
-app.post("/api/admin/logout", (req, res) => {
+app.post("/api/admin/logout", async (req, res) => {
+  await ensureAdminStateLoaded();
   const token = extractBearer(req);
-  if (token) adminSessions.delete(token);
+  try {
+    await deleteAdminSession(token);
+  } catch (err) {
+    console.error("[admin/logout] Failed to delete session:", err?.message || err);
+  }
   res.json({ ok: true });
 });
 
@@ -1251,11 +1496,17 @@ app.get("/api/admin/activity", requireAdmin, async (_req, res) => {
   }
 });
 
-app.post("/api/admin/announcement", requireAdmin, (req, res) => {
+app.post("/api/admin/announcement", requireAdmin, async (req, res) => {
   const body = req.body || {};
   if (body.clear) {
-    activeAnnouncement = null;
-    return res.json({ ok: true, announcement: null });
+    try {
+      await deleteAdminConfigKey("active_announcement");
+      activeAnnouncement = null;
+      return res.json({ ok: true, announcement: null });
+    } catch (err) {
+      console.error("[admin/announcement] Failed to clear:", err?.message || err);
+      return res.status(500).json({ ok: false, error: "Could not clear announcement right now." });
+    }
   }
   const title = String(body.title || "").trim().slice(0, 120);
   const message = String(body.message || "").trim().slice(0, 400);
@@ -1263,16 +1514,23 @@ app.post("/api/admin/announcement", requireAdmin, (req, res) => {
     return res.status(400).json({ ok: false, error: "Enter a headline or message." });
   }
   const level = ["info", "reminder", "alert"].includes(body.level) ? body.level : "info";
-  activeAnnouncement = {
+  const nextAnnouncement = {
     id: "ann-" + Date.now(),
     level,
     title: title || "Class Update",
     message,
-    linkUrl: String(body.linkUrl || "").trim().slice(0, 240),
+    linkUrl: sanitizeSafeUrl(body.linkUrl),
     linkText: String(body.linkText || "").trim().slice(0, 40),
     updatedAt: Date.now(),
   };
-  return res.json({ ok: true, announcement: activeAnnouncement });
+  try {
+    await saveAdminConfigKey("active_announcement", nextAnnouncement);
+    activeAnnouncement = nextAnnouncement;
+    return res.json({ ok: true, announcement: activeAnnouncement });
+  } catch (err) {
+    console.error("[admin/announcement] Failed to persist:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not save announcement right now." });
+  }
 });
 
 app.get("/api/admin/rooms", requireAdmin, (_req, res) => {
@@ -1295,15 +1553,17 @@ app.post("/api/admin/cache/clear", requireAdmin, (_req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/admin/sessions/revoke-others", requireAdmin, (req, res) => {
-  const current = req.adminSession.token;
-  for (const tok of Array.from(adminSessions.keys())) {
-    if (tok !== current) adminSessions.delete(tok);
+app.post("/api/admin/sessions/revoke-others", requireAdmin, async (req, res) => {
+  try {
+    await revokeOtherAdminSessions(req.adminSession.tokenHash);
+    return res.json({ ok: true, activeSessionCount: adminSessions.size });
+  } catch (err) {
+    console.error("[admin/sessions] Failed to revoke:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not revoke other sessions right now." });
   }
-  res.json({ ok: true, activeSessionCount: adminSessions.size });
 });
 
-app.post("/api/admin/change-password", requireAdmin, (req, res) => {
+app.post("/api/admin/change-password", requireAdmin, async (req, res) => {
   if (getAuthMode() === "env") {
     return res.status(400).json({ ok: false, error: "Password is controlled by ADMIN_PASSWORD secret." });
   }
@@ -1316,12 +1576,16 @@ app.post("/api/admin/change-password", requireAdmin, (req, res) => {
     return res.status(401).json({ ok: false, error: "Current password is incorrect." });
   }
   const salt = crypto.randomBytes(16).toString("hex");
-  localAdminPasswordRecord = { salt, hash: scryptHash(newPw, salt) };
-  const current = req.adminSession.token;
-  for (const tok of Array.from(adminSessions.keys())) {
-    if (tok !== current) adminSessions.delete(tok);
+  const nextRecord = { salt, hash: scryptHash(newPw, salt) };
+  try {
+    await saveAdminConfigKey("password_record", nextRecord);
+    localAdminPasswordRecord = nextRecord;
+    await revokeOtherAdminSessions(req.adminSession.tokenHash);
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/change-password] Failed to persist:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not update password right now." });
   }
-  return res.json({ ok: true });
 });
 
 // ── Shared Offline Game Data & Word-Bridge Validation Routes ────────────────
@@ -1465,4 +1729,7 @@ httpServer.listen(PORT, HOST, () => {
   console.log(`[server] Mr. Sheyhaki web + multiplayer server listening on http://${HOST}:${PORT}`);
   console.log(`[server] Supabase: ${getSupabase() ? "configured" : "not configured"}`);
   console.log(`[server] Gemini: ${process.env.GEMINI_API_KEY ? "configured" : "not set"}`);
+  ensureAdminStateLoaded().then(() => {
+    console.log(`[server] Admin persistence: ${adminPersistenceMode}`);
+  });
 });

@@ -111,7 +111,9 @@
 
     // --- TEXT-TO-SPEECH SYSTEM ---
     function speakText(text) {
-      if (!ttsEnabled || !('speechSynthesis' in window)) return;
+      if (!ttsEnabled || !text) return;
+      if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(text, { rate: 0.9 }); return; }
+      if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel(); // Stop ongoing speech
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'en-US';

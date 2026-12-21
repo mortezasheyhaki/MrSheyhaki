@@ -994,6 +994,7 @@
       .sp-secondary-actions .sp-btn, .sp-primary-actions .sp-btn { flex: 1 1 135px; min-height: 46px; }
     }
   </style>
+  <script src="/voice-helper.js" defer></script>
 </head>
 <body class="has-site-topbar">
 
@@ -1560,6 +1561,7 @@
       function speakText(text) {
         var clean = String(text || "").trim();
         if (!clean) return;
+        if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(clean, { rate: 0.94 }); return; }
         if (!("speechSynthesis" in window)) {
           showBanner("error", "Text-to-speech is not available in this browser.");
           return;

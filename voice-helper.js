@@ -202,12 +202,15 @@
   function speak(text, opts) {
     opts = opts || {};
     var btn = opts.button || null;
+    var silent = Boolean(opts.silent);
     var onError = typeof opts.onError === "function" ? opts.onError : null;
     var onState = typeof opts.onState === "function" ? opts.onState : null;
+    var onEnd = typeof opts.onEnd === "function" ? opts.onEnd : null;
 
     if (activeBtn && activeBtn === btn && (activeAudio || activeSource)) {
       stop();
       if (onState) onState("idle");
+      if (onEnd) onEnd();
       return Promise.resolve();
     }
 
@@ -235,11 +238,13 @@
           }
           if (err) {
             var em = err && err.message ? err.message : "Voice unavailable right now.";
-            showToast(em);
+            if (!silent) showToast(em);
             if (onState) onState("error");
             if (onError) onError(em);
+            else if (onEnd) onEnd();
           } else {
             if (onState) onState("idle");
+            if (onEnd) onEnd();
           }
         };
 
@@ -270,10 +275,51 @@
           activeBtn = null;
         }
         var em = err && err.message ? err.message : "Voice unavailable right now.";
-        showToast(em);
+        if (!silent) showToast(em);
         if (onState) onState("error");
         if (onError) onError(em);
+        else if (onEnd) onEnd();
       });
+  }
+
+  function speakFallbackBrowser(text, opts) {
+    opts = opts || {};
+    var onEnd = typeof opts.onEnd === "function" ? opts.onEnd : null;
+    try {
+      if (!text || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== "function") {
+        if (onEnd) onEnd();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text));
+      u.lang = opts.lang || "en-US";
+      u.rate = opts.rate || getRate();
+      u.onend = function () { if (onEnd) onEnd(); };
+      u.onerror = function () { if (onEnd) onEnd(); };
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      if (onEnd) onEnd();
+    }
+  }
+
+  function speakWithFallback(text, opts) {
+    opts = opts || {};
+    var clean = String(text || "").trim();
+    var onEnd = typeof opts.onEnd === "function" ? opts.onEnd : null;
+    if (!clean) {
+      if (onEnd) onEnd();
+      return Promise.resolve();
+    }
+    return speak(clean, {
+      button: opts.button || null,
+      rate: opts.rate,
+      silent: true,
+      onState: opts.onState,
+      onEnd: onEnd,
+      onError: function () {
+        speakFallbackBrowser(clean, opts);
+      }
+    });
   }
 
   function createSpeedToggle(onChange) {
@@ -316,6 +362,7 @@
     formatRate: formatRate,
     applyRate: applyRate,
     speak: speak,
+    speakWithFallback: speakWithFallback,
     stop: stop,
     createSpeedToggle: createSpeedToggle
   };

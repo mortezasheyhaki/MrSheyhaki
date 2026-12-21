@@ -201,9 +201,14 @@
 
   function speakText(text, opts) {
     opts = opts || {};
-    var rate = opts.rate || (slowMode ? 0.75 : 1);
+    var rate = opts.rate || (slowMode ? 0.8 : 1);
     var onEnd = opts.onEnd;
-    if (!text || !global.speechSynthesis || typeof global.SpeechSynthesisUtterance !== "function") {
+    if (!text) { if (onEnd) onEnd(); return; }
+    if (global.MSVoice && global.MSVoice.speakWithFallback) {
+      global.MSVoice.speakWithFallback(text, { rate: rate, onEnd: onEnd });
+      return;
+    }
+    if (!global.speechSynthesis || typeof global.SpeechSynthesisUtterance !== "function") {
       if (onEnd) onEnd();
       return;
     }

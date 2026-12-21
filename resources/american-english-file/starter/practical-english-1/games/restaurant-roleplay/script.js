@@ -590,6 +590,17 @@ window.ArcadeFX && (ArcadeFX.noMilestone = true);
       bubble.classList.add("talking");
       bubble.textContent = text;
     }
+    if (window.MSVoice && window.MSVoice.speakWithFallback) {
+      window.MSVoice.speakWithFallback(text, {
+        rate: 0.94,
+        onEnd: () => {
+          audioBusy = false;
+          if (bubble) bubble.classList.remove("talking");
+          if (onDone) onDone();
+        }
+      });
+      return;
+    }
     if (!canSpeak) {
       setTimeout(() => {
         audioBusy = false;

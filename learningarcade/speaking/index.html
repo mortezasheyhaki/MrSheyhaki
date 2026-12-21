@@ -121,6 +121,7 @@
 
   <!-- Cloudflare Web Analytics -->
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script>
+  <script src="/voice-helper.js" defer></script>
 </head>
 <body class="has-site-topbar">
 
@@ -339,10 +340,12 @@
           if ("speechSynthesis" in window) {
             try {
               window.speechSynthesis.cancel();
-              var u = new SpeechSynthesisUtterance(sample);
-              u.lang = "en-US";
-              u.rate = 0.94;
-              window.speechSynthesis.speak(u);
+              if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(sample, { rate: 0.94 }); } else {
+                var u = new SpeechSynthesisUtterance(sample);
+                u.lang = "en-US";
+                u.rate = 0.94;
+                window.speechSynthesis.speak(u);
+              }
             } catch (e) {}
           }
         });

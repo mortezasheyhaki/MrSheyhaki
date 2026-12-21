@@ -45,7 +45,9 @@ const SFX={
 function playAudio(u){try{if(muted)return;const a=new Audio(u);a.play().catch(()=>{})}catch(e){}}
 function speak(w){
   try{
-    if(muted||!('speechSynthesis' in window))return;
+    if(muted||!w)return;
+    if(window.MSVoice&&window.MSVoice.speakWithFallback){window.MSVoice.speakWithFallback(w,{rate:0.88});return;}
+    if(!('speechSynthesis' in window))return;
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(w); u.lang='en-US'; u.rate=.85;
     speechSynthesis.speak(u);

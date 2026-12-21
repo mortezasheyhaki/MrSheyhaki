@@ -147,6 +147,7 @@ const ITEMS = [
         }
       }
       var text = parts.join(" ") + "?";
+      if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(text, { rate: 0.92 }); return; }
       var u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US";
       u.rate = 0.92;

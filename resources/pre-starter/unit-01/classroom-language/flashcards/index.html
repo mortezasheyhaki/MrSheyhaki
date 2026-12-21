@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flashcards · Classroom Language · Unit 1</title>
+  <meta name="description" content="Beginner English Pre-Starter practice: 🃏 Flashcards. Build confidence with guided listening and speaking on Mr. Sheyhaki.">
 <link rel="stylesheet" href="../../../../../style.css">
 <link rel="stylesheet" href="../../../../style.css">
-<link rel="stylesheet" href="../../../../../theme.css">
+<link rel="stylesheet" href="/theme.css">
 <style>
   :root {
     --bg: #eff6ff; --card: #fff; --text: #0f172a; --muted: #64748b;
@@ -93,6 +94,7 @@
   }
 </style>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+  <script src="/voice-helper.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -118,7 +120,7 @@
   <div class="thumb-grid" id="thumbs"></div>
 </div>
 
-<script src="../../../../../theme.js"></script>
+<script src="/theme.js"></script>
 <script>
 (function () {
   var ITEMS = [
@@ -137,6 +139,8 @@
 
   function speak(text) {
     try {
+      if (!text) return;
+      if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(text, { rate: 0.88 }); return; }
       if (!window.speechSynthesis) return;
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);

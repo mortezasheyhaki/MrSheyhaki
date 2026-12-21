@@ -396,7 +396,9 @@
      ========================================================= */
 
   function speakWord(text) {
-    if (!text || !("speechSynthesis" in window)) return;
+    if (!text) return;
+    if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(text, { rate: 0.88 }); return; }
+    if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-US";

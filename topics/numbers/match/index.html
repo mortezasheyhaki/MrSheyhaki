@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Number Match · Topics</title>
+  <meta name="description" content="Practice English numbers with Number match — listen, match, speak, and write interactively on Mr. Sheyhaki.">
   <script>
   (function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
   if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
@@ -331,6 +332,7 @@
 
   </style>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+  <script src="/voice-helper.js" defer></script>
 </head>
 <body class="no-profile-fab">
   <div class="wrap">
@@ -484,6 +486,8 @@
 
     function speakWord(word) {
       try {
+        if (!word) return;
+        if (window.MSVoice && window.MSVoice.speakWithFallback) { window.MSVoice.speakWithFallback(word, { rate: 0.9 }); return; }
         if (!window.speechSynthesis) return;
         window.speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(word);
