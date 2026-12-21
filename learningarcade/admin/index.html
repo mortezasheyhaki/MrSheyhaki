@@ -2779,11 +2779,14 @@
 
     function directRankForXp(xp) {
       var tiers = [
-        { tier: 1, name: "Bronze Novice", icon: "🥉", minXp: 0 },
-        { tier: 2, name: "Silver Explorer", icon: "🥈", minXp: 150 },
-        { tier: 3, name: "Gold Challenger", icon: "🥇", minXp: 450 },
-        { tier: 4, name: "Platinum Scholar", icon: "💠", minXp: 1000 },
-        { tier: 5, name: "Diamond Legend", icon: "👑", minXp: 2000 }
+                { tier: 1, name: "Starter", icon: "🌱", minXp: 0 },
+        { tier: 2, name: "Explorer", icon: "🧭", minXp: 300 },
+        { tier: 3, name: "Challenger", icon: "🎯", minXp: 700 },
+        { tier: 4, name: "Scholar", icon: "📘", minXp: 1500 },
+        { tier: 5, name: "Champion", icon: "🏅", minXp: 3000 },
+        { tier: 6, name: "Expert", icon: "💎", minXp: 7000 },
+        { tier: 7, name: "Elite", icon: "⚡", minXp: 15000 },
+        { tier: 8, name: "Legend", icon: "👑", minXp: 30000 }
       ];
       var cur = tiers[0];
       tiers.forEach(function (r) { if (xp >= r.minXp) cur = r; });
@@ -3330,7 +3333,7 @@
       var lines = [
         "Student Progress Report — " + s.displayName + (s.username ? " (@" + s.username + ")" : ""),
         "Generated: " + new Date().toLocaleDateString(),
-        "Rank: " + (s.rankName || "Bronze Novice") + " (" + (s.xp || 0) + " XP)",
+        "Rank: " + (s.rankName || "Starter") + " (" + (s.xp || 0) + " XP)",
         "Activity: " + s.totalPlays + " plays · " + s.gamesPlayed + " games practiced · " + s.totalStars + " stars · " + (s.avgAccuracy ? s.avgAccuracy + "% avg accuracy" : "Accuracy N/A")
       ];
       if (hw.total > 0) {
@@ -3468,7 +3471,7 @@
               '<div class="roster-detail">' +
                 '<div class="detail-header">' +
                   '<div class="detail-summary">' +
-                    escapeHtml((s.xp || 0) + " XP · " + (s.rankName || "Bronze Novice") + " · " + s.gamesPlayed + " games · " + s.completedGames + " completed · Best streak " + (s.streak && s.streak.best ? s.streak.best : 0) + "d") +
+                    escapeHtml((s.xp || 0) + " XP · " + (s.rankName || "Starter") + " · " + s.gamesPlayed + " games · " + s.completedGames + " completed · Best streak " + (s.streak && s.streak.best ? s.streak.best : 0) + "d") +
                   '</div>' +
                   '<button type="button" class="adm-btn adm-btn--sm" data-copy-report="' + escapeHtml(s.key) + '">Copy Progress Report</button>' +
                 '</div>' +

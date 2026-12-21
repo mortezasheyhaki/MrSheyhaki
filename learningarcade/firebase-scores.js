@@ -20,11 +20,14 @@
   var REQUEST_TIMEOUT_MS = 8000;
 
   var RANKS = [
-    { tier: 1, name: "Bronze Novice", icon: "🥉", minXp: 0 },
-    { tier: 2, name: "Silver Explorer", icon: "🥈", minXp: 150 },
-    { tier: 3, name: "Gold Challenger", icon: "🥇", minXp: 450 },
-    { tier: 4, name: "Platinum Scholar", icon: "💠", minXp: 1000 },
-    { tier: 5, name: "Diamond Legend", icon: "👑", minXp: 2000 },
+        { tier: 1, name: "Starter", icon: "🌱", minXp: 0 },
+    { tier: 2, name: "Explorer", icon: "🧭", minXp: 300 },
+    { tier: 3, name: "Challenger", icon: "🎯", minXp: 700 },
+    { tier: 4, name: "Scholar", icon: "📘", minXp: 1500 },
+    { tier: 5, name: "Champion", icon: "🏅", minXp: 3000 },
+    { tier: 6, name: "Expert", icon: "💎", minXp: 7000 },
+    { tier: 7, name: "Elite", icon: "⚡", minXp: 15000 },
+    { tier: 8, name: "Legend", icon: "👑", minXp: 30000 }
   ];
 
   var ready = false;
