@@ -921,10 +921,22 @@
       .mp-wii-wave-b,
       .mp-wii-ans,
       .mp-wii-dot-a,
-      .mp-wii-dot-b {
+      .mp-wii-dot-b,
+      .mp-gr-chip,
+      .mp-gr-badge,
+      .mp-gr-bolt,
+      .mp-gr-ring,
+      .mp-db-edge,
+      .mp-db-box,
+      .mp-nmm-piece,
+      .mp-nmm-mill,
+      .mp-c4-disc,
+      .mp-c4-win,
+      .mp-bg-ball,
+      .mp-bg-stamp {
         animation: none !important;
       }
-      .mp-wii-ans {
+      .mp-wii-ans, .mp-db-edge, .mp-db-box {
         opacity: 1 !important;
         transform: none !important;
       }
@@ -986,6 +998,52 @@
         text-align: center;
       }
     }
+
+    /* Animated preview keyframes: Grammar Games */
+    .mp-gr-ring { animation: mpGrRing 2.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+    .mp-gr-chip { transform-box: fill-box; transform-origin: center; }
+    .mp-gr-c1 { animation: mpGrFloat 4.2s ease-in-out infinite; }
+    .mp-gr-c2 { animation: mpGrFloat 4.2s ease-in-out 1.4s infinite; }
+    .mp-gr-c3 { animation: mpGrFloat 4.2s ease-in-out 2.8s infinite; }
+    .mp-gr-badge { animation: mpGrPop 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .mp-gr-bolt { animation: mpGrBolt 1.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes mpGrRing { 0% { transform: scale(0.75); opacity: 0.8; } 100% { transform: scale(1.65); opacity: 0; } }
+    @keyframes mpGrFloat { 0%, 100% { transform: translateY(0); opacity: 0.78; } 30%, 55% { transform: translateY(-6px); opacity: 1; } }
+    @keyframes mpGrPop { 0%, 100% { transform: scale(0.92); } 50% { transform: scale(1.08); } }
+    @keyframes mpGrBolt { 0%, 100% { transform: rotate(-6deg) scale(0.92); } 50% { transform: rotate(8deg) scale(1.1); } }
+
+    /* Animated preview keyframes: Dots & Boxes */
+    .mp-db-edge { opacity: 0.25; }
+    .mp-db-e1 { animation: mpDbDraw 3.6s ease-in-out 0s infinite; }
+    .mp-db-e2 { animation: mpDbDraw 3.6s ease-in-out 0.45s infinite; }
+    .mp-db-e3 { animation: mpDbDraw 3.6s ease-in-out 0.9s infinite; }
+    .mp-db-e4 { animation: mpDbDraw 3.6s ease-in-out 1.35s infinite; }
+    .mp-db-box { opacity: 0; transform-box: fill-box; transform-origin: center; }
+    .mp-db-b1 { animation: mpDbBox 3.6s ease-in-out 1.4s infinite; }
+    .mp-db-b2 { animation: mpDbBox 3.6s ease-in-out 1.8s infinite; }
+    @keyframes mpDbDraw { 0%, 10% { opacity: 0.2; } 25%, 80% { opacity: 1; } 95%, 100% { opacity: 0.2; } }
+    @keyframes mpDbBox { 0%, 20% { opacity: 0; transform: scale(0.6); } 35%, 82% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; } }
+
+    /* Animated preview keyframes: Nine Men's Morris */
+    .mp-nmm-mill { animation: mpNmmMill 2.6s ease-in-out infinite; }
+    .mp-nmm-p1 { animation: mpNmmSlideA 3.4s ease-in-out infinite; }
+    .mp-nmm-p2 { animation: mpNmmSlideB 3.4s ease-in-out infinite; }
+    @keyframes mpNmmMill { 0%, 100% { opacity: 0.28; } 50% { opacity: 0.95; } }
+    @keyframes mpNmmSlideA { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(34px, 0); } }
+    @keyframes mpNmmSlideB { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, -34px); } }
+
+    /* Animated preview keyframes: Connect Four */
+    .mp-c4-disc { animation: mpC4Drop 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .mp-c4-win { animation: mpC4Pulse 1.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+    @keyframes mpC4Drop { 0%, 12% { transform: translateY(-88px); opacity: 0; } 35%, 80% { transform: translateY(0); opacity: 1; } 95%, 100% { transform: translateY(0); opacity: 0; } }
+    @keyframes mpC4Pulse { from { transform: scale(0.94); } to { transform: scale(1.06); } }
+
+    /* Animated preview keyframes: Bingo */
+    .mp-bg-ball { animation: mpBgBounce 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .mp-bg-s1 { animation: mpBgStamp 3.2s ease-in-out 0s infinite; transform-box: fill-box; transform-origin: center; }
+    .mp-bg-s2 { animation: mpBgStamp 3.2s ease-in-out 1.1s infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes mpBgBounce { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(6deg); } }
+    @keyframes mpBgStamp { 0%, 20%, 100% { transform: scale(1); opacity: 0.72; } 45% { transform: scale(1.1); opacity: 1; } }
   </style>
 
   <meta property="og:type" content="website">
@@ -1066,7 +1124,7 @@
 
     <div class="mp-section-head">
       <h2 class="mp-section-title">Choose a game</h2>
-      <span class="mp-section-count" id="gamesCount">8 games</span>
+      <span class="mp-section-count" id="gamesCount">12 games</span>
     </div>
 
     <div class="mp-games-grid" id="gamesGrid">
@@ -1479,11 +1537,28 @@
 
       <!-- 6b. Grammar games (links to the grammar arcade) -->
       <div class="mp-card-wrap">
-      <a class="mp-game-card accent-emerald" href="/multiplayer/grammar/" data-game="grammar" data-offline="false" data-base="/multiplayer/grammar/">
+      <a class="mp-game-card accent-emerald" href="/multiplayer/grammar/" data-game="grammar" data-offline="true" data-base="/multiplayer/grammar/">
         <div class="mp-card-stage" aria-hidden="true">
           <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
-            <rect x="34" y="22" width="312" height="112" rx="18" fill="var(--stage-card-bg, #ffffff)" stroke="rgba(16,185,129,0.45)" stroke-width="2.5"/>
-            <text x="190" y="92" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="46" font-weight="700" fill="#047857">Aa Is Are</text>
+            <rect x="26" y="18" width="328" height="120" rx="18" fill="var(--stage-card-bg, #ffffff)" stroke="rgba(16,185,129,0.45)" stroke-width="2.5"/>
+            <circle class="mp-gr-ring" cx="76" cy="78" r="24" fill="none" stroke="rgba(16,185,129,0.35)" stroke-width="3"/>
+            <g class="mp-gr-chip mp-gr-c1">
+              <rect x="44" y="34" width="112" height="36" rx="10" fill="#10b981"/>
+              <text x="100" y="57" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="17" font-weight="700" fill="#ffffff">Where is it?</text>
+            </g>
+            <g class="mp-gr-chip mp-gr-c2">
+              <rect x="172" y="34" width="116" height="36" rx="10" fill="#7c3aed"/>
+              <text x="230" y="57" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="17" font-weight="700" fill="#ffffff">She plays</text>
+            </g>
+            <g class="mp-gr-chip mp-gr-c3">
+              <rect x="92" y="84" width="128" height="36" rx="10" fill="#2563eb"/>
+              <text x="156" y="107" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Do they go?</text>
+            </g>
+            <g class="mp-gr-badge">
+              <circle cx="308" cy="96" r="19" fill="#059669"/>
+              <path d="M300 96l5 5 11-12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <path class="mp-gr-bolt" d="M322 30l-9 17h7l-4 14 13-19h-7z" fill="#f59e0b"/>
           </svg>
         </div>
         <div class="mp-game-content">
@@ -1495,13 +1570,14 @@
               <span>Solo &amp; multiplayer</span>
             </div>
           </div>
-          <p class="mp-game-desc">Two grammar games: Where is it / Where are they? and Simple Present.</p>
+          <p class="mp-game-desc">Two animated grammar games: Where is it / Where are they? and Simple Present.</p>
           <div class="mp-game-foot">
-            <span class="mp-game-mode-note is-supported">2 games</span>
+            <span class="mp-game-mode-note is-supported">2 games · Quick match</span>
             <span class="mp-game-cta" data-cta>Open →</span>
           </div>
         </div>
       </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=simple-present" data-quick="simple-present"><span aria-hidden="true">⚡</span> Quick match</a>
       </div>
 
       <!-- 7. Hangman (Vocabulary, offline + online) -->
@@ -1631,6 +1707,171 @@
         <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=family-words" data-quick="family-words"><span aria-hidden="true">⚡</span> Quick match</a>
       </div>
 
+      <!-- 9. Dots & Boxes (2 players) -->
+      <div class="mp-card-wrap">
+      <a class="mp-game-card accent-indigo" href="/multiplayer/dots-boxes/" data-game="dots-boxes" data-offline="true" data-base="/multiplayer/dots-boxes/">
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <g transform="translate(115, 16)">
+              <rect class="mp-db-box mp-db-b1" x="6" y="6" width="66" height="54" rx="8" fill="rgba(37,99,235,0.22)"/>
+              <rect class="mp-db-box mp-db-b2" x="78" y="66" width="66" height="54" rx="8" fill="rgba(225,29,72,0.22)"/>
+              <line x1="6" y1="6" x2="72" y2="6" stroke="#2563eb" stroke-width="6" stroke-linecap="round" class="mp-db-edge mp-db-e1"/>
+              <line x1="72" y1="6" x2="72" y2="60" stroke="#2563eb" stroke-width="6" stroke-linecap="round" class="mp-db-edge mp-db-e2"/>
+              <line x1="6" y1="6" x2="6" y2="60" stroke="#e11d48" stroke-width="6" stroke-linecap="round" class="mp-db-edge mp-db-e3"/>
+              <line x1="6" y1="60" x2="72" y2="60" stroke="#2563eb" stroke-width="6" stroke-linecap="round" class="mp-db-edge mp-db-e4"/>
+              <line x1="78" y1="66" x2="144" y2="66" stroke="#e11d48" stroke-width="6" stroke-linecap="round" class="mp-db-edge mp-db-e3"/>
+              <line x1="144" y1="66" x2="144" y2="120" stroke="#e11d48" stroke-width="6" stroke-linecap="round" class="mp-db-edge mp-db-e4"/>
+              <line x1="78" y1="120" x2="144" y2="120" stroke="#e11d48" stroke-width="6" stroke-linecap="round" class="mp-db-edge mp-db-e2"/>
+              <line x1="78" y1="66" x2="78" y2="120" stroke="#2563eb" stroke-width="6" stroke-linecap="round" class="mp-db-edge mp-db-e1"/>
+              <circle cx="6" cy="6" r="7" fill="#0f172a"/><circle cx="75" cy="6" r="7" fill="#0f172a"/><circle cx="144" cy="6" r="7" fill="#0f172a"/>
+              <circle cx="6" cy="63" r="7" fill="#0f172a"/><circle cx="75" cy="63" r="7" fill="#0f172a"/><circle cx="144" cy="63" r="7" fill="#0f172a"/>
+              <circle cx="6" cy="120" r="7" fill="#0f172a"/><circle cx="75" cy="120" r="7" fill="#0f172a"/><circle cx="144" cy="120" r="7" fill="#0f172a"/>
+            </g>
+          </svg>
+        </div>
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Dots &amp; Boxes</h2>
+            <div class="mp-game-meta">
+              <span>2 players</span>
+              <span aria-hidden="true">·</span>
+              <span>Strategy</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Connect dots, close boxes for bonus turns, and outscore your friend or AI. Includes music.</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Solo AI</span>
+            <span class="mp-game-cta" data-cta>Play →</span>
+          </div>
+        </div>
+      </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=dots-boxes" data-quick="dots-boxes"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
+
+      <!-- 10. Nine Men's Morris (2 players) -->
+      <div class="mp-card-wrap">
+      <a class="mp-game-card accent-emerald" href="/multiplayer/nine-mens-morris/" data-game="nine-mens-morris" data-offline="true" data-base="/multiplayer/nine-mens-morris/">
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <g transform="translate(128, 16)">
+              <rect x="6" y="6" width="112" height="112" rx="4" fill="#f3e5c7" stroke="#78350f" stroke-width="4"/>
+              <rect x="28" y="28" width="68" height="68" fill="none" stroke="#78350f" stroke-width="3.5"/>
+              <rect x="48" y="48" width="28" height="28" fill="none" stroke="#78350f" stroke-width="3"/>
+              <line x1="62" y1="6" x2="62" y2="48" stroke="#78350f" stroke-width="3"/>
+              <line x1="62" y1="76" x2="62" y2="118" stroke="#78350f" stroke-width="3"/>
+              <line x1="6" y1="62" x2="48" y2="62" stroke="#78350f" stroke-width="3"/>
+              <line x1="76" y1="62" x2="118" y2="62" stroke="#78350f" stroke-width="3"/>
+              <line class="mp-nmm-mill" x1="6" y1="6" x2="118" y2="6" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="6" cy="6" r="8" fill="#0f766e" stroke="#042f2e" stroke-width="2"/>
+              <circle cx="62" cy="6" r="8" fill="#0f766e" stroke="#042f2e" stroke-width="2"/>
+              <circle cx="118" cy="6" r="8" fill="#0f766e" stroke="#042f2e" stroke-width="2"/>
+              <circle class="mp-nmm-piece mp-nmm-p1" cx="28" cy="96" r="8" fill="#fafaf9" stroke="#334155" stroke-width="2"/>
+              <circle class="mp-nmm-piece mp-nmm-p2" cx="96" cy="62" r="8" fill="#fafaf9" stroke="#334155" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Nine Men's Morris</h2>
+            <div class="mp-game-meta">
+              <span>2 players</span>
+              <span aria-hidden="true">·</span>
+              <span>Classic board</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Form mills of three in a row, capture rival pieces, and master placing, sliding, and flying phases.</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Solo AI</span>
+            <span class="mp-game-cta" data-cta>Play →</span>
+          </div>
+        </div>
+      </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=nine-mens-morris" data-quick="nine-mens-morris"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
+
+      <!-- 11. Connect Four (2 players) -->
+      <div class="mp-card-wrap">
+      <a class="mp-game-card accent-amber" href="/multiplayer/connect-four/" data-game="connect-four" data-offline="true" data-base="/multiplayer/connect-four/">
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <g transform="translate(106, 16)">
+              <rect x="0" y="0" width="168" height="124" rx="14" fill="#1d4ed8"/>
+              <circle cx="24" cy="100" r="13" fill="#e2e8f0"/><circle cx="64" cy="100" r="13" fill="#e2e8f0"/><circle cx="104" cy="100" r="13" fill="#e2e8f0"/><circle cx="144" cy="100" r="13" fill="#e2e8f0"/>
+              <circle cx="24" cy="62" r="13" fill="#e2e8f0"/><circle cx="64" cy="62" r="13" fill="#e2e8f0"/><circle cx="104" cy="62" r="13" fill="#e2e8f0"/><circle cx="144" cy="62" r="13" fill="#e2e8f0"/>
+              <circle cx="24" cy="24" r="13" fill="#e2e8f0"/><circle cx="64" cy="24" r="13" fill="#e2e8f0"/><circle cx="104" cy="24" r="13" fill="#e2e8f0"/><circle cx="144" cy="24" r="13" fill="#e2e8f0"/>
+              <circle class="mp-c4-win" cx="24" cy="100" r="13" fill="#e11d48"/>
+              <circle class="mp-c4-win" cx="64" cy="100" r="13" fill="#e11d48"/>
+              <circle class="mp-c4-win" cx="104" cy="100" r="13" fill="#e11d48"/>
+              <circle class="mp-c4-disc" cx="144" cy="100" r="13" fill="#e11d48"/>
+              <circle cx="64" cy="62" r="13" fill="#facc15"/>
+              <circle cx="104" cy="62" r="13" fill="#facc15"/>
+              <circle cx="144" cy="62" r="13" fill="#facc15"/>
+            </g>
+          </svg>
+        </div>
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Connect Four</h2>
+            <div class="mp-game-meta">
+              <span>2 players</span>
+              <span aria-hidden="true">·</span>
+              <span>Gravity duel</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Drop red and yellow discs to line up four in a row horizontally, vertically, or diagonally.</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Solo AI</span>
+            <span class="mp-game-cta" data-cta>Play →</span>
+          </div>
+        </div>
+      </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=connect-four" data-quick="connect-four"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
+
+      <!-- 12. Bingo (2-4 players) -->
+      <div class="mp-card-wrap">
+      <a class="mp-game-card accent-rose" href="/multiplayer/bingo/" data-game="bingo" data-offline="true" data-base="/multiplayer/bingo/">
+        <div class="mp-card-stage" aria-hidden="true">
+          <svg class="mp-stage-svg" viewBox="0 0 380 156" preserveAspectRatio="xMidYMid slice">
+            <g transform="translate(86, 18)">
+              <rect x="0" y="0" width="120" height="120" rx="14" fill="var(--stage-card-bg, #ffffff)" stroke="rgba(124,58,237,0.45)" stroke-width="2.5"/>
+              <rect x="10" y="10" width="28" height="28" rx="6" fill="#7c3aed" class="mp-bg-stamp mp-bg-s1"/>
+              <rect x="46" y="10" width="28" height="28" rx="6" fill="#ede9fe"/>
+              <rect x="82" y="10" width="28" height="28" rx="6" fill="#ede9fe"/>
+              <rect x="10" y="46" width="28" height="28" rx="6" fill="#ede9fe"/>
+              <rect x="46" y="46" width="28" height="28" rx="6" fill="#10b981"/>
+              <rect x="82" y="46" width="28" height="28" rx="6" fill="#ede9fe"/>
+              <rect x="10" y="82" width="28" height="28" rx="6" fill="#ede9fe"/>
+              <rect x="46" y="82" width="28" height="28" rx="6" fill="#ede9fe"/>
+              <rect x="82" y="82" width="28" height="28" rx="6" fill="#f59e0b" class="mp-bg-stamp mp-bg-s2"/>
+              <g class="mp-bg-ball">
+                <circle cx="176" cy="60" r="34" fill="#7c3aed"/>
+                <circle cx="164" cy="48" r="10" fill="rgba(255,255,255,0.28)"/>
+                <text x="176" y="55" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#fde68a">B</text>
+                <text x="176" y="76" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" font-weight="700" fill="#ffffff">12</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="mp-game-content">
+          <div class="mp-game-head">
+            <h2>Bingo</h2>
+            <div class="mp-game-meta">
+              <span>2–4 players</span>
+              <span aria-hidden="true">·</span>
+              <span>75-ball party</span>
+            </div>
+          </div>
+          <p class="mp-game-desc">Mark called B-I-N-G-O numbers, race friends or AI bots, and shout Bingo first to win!</p>
+          <div class="mp-game-foot">
+            <span class="mp-game-mode-note is-supported" data-mode-note>Online &amp; Solo Bots</span>
+            <span class="mp-game-cta" data-cta>Play →</span>
+          </div>
+        </div>
+      </a>
+        <a class="mp-quick-btn" href="/multiplayer/quick-match/?game=bingo" data-quick="bingo"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
+
     </div>
 
     <p class="mp-auth-note" id="authNote">
@@ -1664,7 +1905,12 @@
         "where-is-it": "/multiplayer/where-is-it/",
         "hangman": "/multiplayer/hangman/",
         "snakes-ladders": "/multiplayer/snakes-ladders/",
-        "penalty-shootout": "/multiplayer/penalty-shootout/online/"
+        "penalty-shootout": "/multiplayer/penalty-shootout/online/",
+        "simple-present": "/multiplayer/simple-present/",
+        "dots-boxes": "/multiplayer/dots-boxes/",
+        "nine-mens-morris": "/multiplayer/nine-mens-morris/",
+        "connect-four": "/multiplayer/connect-four/",
+        "bingo": "/multiplayer/bingo/"
       };
 
       var modeSwitch = document.getElementById("modeSwitch");
@@ -1707,19 +1953,36 @@
         if (!isOnline) setMsg("", false);
         if (authNote) authNote.hidden = !isOnline;
 
+        var CLASSIC_GAMES = {
+          "dots-boxes": 1,
+          "nine-mens-morris": 1,
+          "connect-four": 1,
+          "bingo": 1,
+          "grammar": 1
+        };
+
         cards.forEach(function (card) {
           var base = card.getAttribute("data-base");
+          var gid = card.getAttribute("data-game");
           var noteEl = card.querySelector("[data-mode-note]");
           var ctaEl = card.querySelector("[data-cta]");
 
           card.classList.remove("is-online-only-muted");
           card.href = base;
-          if (noteEl) {
-            noteEl.textContent = "Online & Offline";
-            noteEl.classList.add("is-supported");
-          }
-          if (ctaEl) {
-            ctaEl.textContent = "Choose topic →";
+          if (CLASSIC_GAMES[gid]) {
+            if (noteEl) {
+              noteEl.textContent = gid === "bingo" ? "Online & Solo Bots" : (gid === "grammar" ? "2 games · Quick match" : "Online & Solo AI");
+              noteEl.classList.add("is-supported");
+            }
+            if (ctaEl) ctaEl.textContent = gid === "grammar" ? "Open →" : "Play →";
+          } else {
+            if (noteEl) {
+              noteEl.textContent = "Online & Offline";
+              noteEl.classList.add("is-supported");
+            }
+            if (ctaEl) {
+              ctaEl.textContent = "Choose topic →";
+            }
           }
         });
       }

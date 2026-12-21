@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dots &amp; Boxes · Multiplayer &amp; Solo | Mr. Sheyhaki</title>
+  <meta name="description" content="Play Dots and Boxes online with a friend, via Quick Match, pass-and-play locally, or solo against AI. Desktop and mobile friendly with music." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/classic-board.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --cb-accent: #2563eb; --cb-accent-2: #1d4ed8; --cb-p1: #2563eb; --cb-p2: #e11d48; }
+    .db-svg { width: 100%; max-width: 460px; height: auto; display: block; user-select: none; }
+    .db-edge-hit { cursor: pointer; stroke: transparent; stroke-width: 30; stroke-linecap: round; }
+    .db-edge-hit.disabled { cursor: default; pointer-events: none; }
+    .db-edge-vis { stroke: rgba(100, 116, 139, 0.25); stroke-width: 6; stroke-linecap: round; transition: stroke 0.16s ease, stroke-width 0.16s ease; }
+    .db-edge-hit:hover + .db-edge-vis, .db-edge-hit:focus + .db-edge-vis { stroke: rgba(37, 99, 235, 0.55); stroke-width: 8; }
+    .db-edge-drawn-0 { stroke: #2563eb; stroke-width: 8; }
+    .db-edge-drawn-1 { stroke: #e11d48; stroke-width: 8; }
+    .db-edge-last { filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.9)); }
+    .db-box-0 { fill: rgba(37, 99, 235, 0.2); }
+    .db-box-1 { fill: rgba(225, 29, 72, 0.2); }
+    .db-box-pop { animation: dbPop 0.28s ease-out; transform-origin: center; transform-box: fill-box; }
+    @keyframes dbPop { 0% { transform: scale(0.45); opacity: 0.2; } 100% { transform: scale(1); opacity: 1; } }
+    html[data-theme="dark"] .db-edge-vis { stroke: rgba(148, 163, 184, 0.24); }
+    html[data-theme="dark"] .db-dot { fill: #f1f5f9; }
+    .db-dot { fill: #0f172a; }
+    .db-box-lbl { font-family: "Fredoka", sans-serif; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="cb-app">
+    <header class="cb-top">
+      <div class="cb-top-left">
+        <a class="cb-icon-btn" href="/multiplayer/" aria-label="Back to Multiplayer">← Games</a>
+        <a class="cb-icon-btn is-accent" href="/multiplayer/quick-match/?game=dots-boxes">⚡ Quick match</a>
+      </div>
+      <div class="cb-top-right">
+        <button type="button" class="cb-icon-btn" data-music-toggle aria-pressed="false">
+          <span class="cb-sound-ico" aria-hidden="true">🔊</span>
+          <span class="cb-sound-lbl">Music</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="cb-title-block">
+      <h1>Dots &amp; Boxes</h1>
+      <p class="cb-sub">2 players · Close a box to score and play again</p>
+    </div>
+
+    <!-- Setup Screen -->
+    <section class="cb-panel" id="screenSetup">
+      <div class="cb-seg" role="tablist" aria-label="Game mode">
+        <button type="button" class="active" data-mode="solo" role="tab" aria-selected="true">Solo vs AI</button>
+        <button type="button" data-mode="local" role="tab" aria-selected="false">Local 2P</button>
+        <button type="button" data-mode="online" role="tab" aria-selected="false">Online</button>
+      </div>
+
+      <div class="cb-field">
+        <label>Board size</label>
+        <div class="cb-seg" id="sizeSeg">
+          <button type="button" data-size="3">3 × 3</button>
+          <button type="button" class="active" data-size="4">4 × 4</button>
+          <button type="button" data-size="5">5 × 5</button>
+        </div>
+      </div>
+
+      <div id="paneSolo" class="cb-field">
+        <label for="aiDiff">AI level</label>
+        <select id="aiDiff" class="cb-input">
+          <option value="easy">Easy — Relaxed</option>
+          <option value="smart" selected>Smart — Avoids gifting boxes</option>
+        </select>
+        <button type="button" class="cb-btn" id="btnStartSolo">Start Solo Game</button>
+      </div>
+
+      <div id="paneLocal" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="cb-row">
+          <div class="cb-field">
+            <label for="p1Name">Blue Player</label>
+            <input id="p1Name" class="cb-input" maxlength="16" value="Player 1" />
+          </div>
+          <div class="cb-field">
+            <label for="p2Name">Coral Player</label>
+            <input id="p2Name" class="cb-input" maxlength="16" value="Player 2" />
+          </div>
+        </div>
+        <button type="button" class="cb-btn" id="btnStartLocal">Start 2-Player Game</button>
+      </div>
+
+      <div id="paneOnline" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="authNotice" class="hidden">
+          <p>Sign in to create or join a live online room.</p>
+          <a class="cb-btn" id="loginLink" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/dots-boxes/" style="margin-top:8px;">Sign in</a>
+        </div>
+        <div id="onlineControls" style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" class="cb-btn" id="btnCreateRoom">Create Online Room</button>
+          <a class="cb-btn ok" href="/multiplayer/quick-match/?game=dots-boxes">⚡ Find Opponent (Quick Match)</a>
+          <div class="cb-row">
+            <input id="joinCodeInput" class="cb-input" placeholder="Room code" maxlength="8" style="text-transform:uppercase;letter-spacing:0.14em;text-align:center;" />
+            <button type="button" class="cb-btn ghost" id="btnJoinRoom">Join Room</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cb-msg" id="setupMsg"></div>
+    </section>
+
+    <!-- Online Lobby Screen -->
+    <section class="cb-panel hidden" id="screenLobby">
+      <h2>Online Room</h2>
+      <div class="cb-code-box">
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--cb-muted);">Share this code</div>
+          <div class="cb-code-val" id="lobbyCode">----</div>
+        </div>
+        <button type="button" class="cb-icon-btn" id="btnCopyInvite">Copy invite</button>
+      </div>
+      <div class="cb-player-list" id="lobbyPlayers"></div>
+      <div class="cb-row">
+        <button type="button" class="cb-btn" id="btnOnlineStart" disabled>Start Game</button>
+        <button type="button" class="cb-btn ghost" id="btnLeaveRoom">Leave Room</button>
+      </div>
+      <div class="cb-msg" id="lobbyMsg"></div>
+    </section>
+
+    <!-- Play Screen -->
+    <section class="cb-play hidden" id="screenPlay">
+      <div class="cb-hud">
+        <div class="cb-seat" id="seat0" style="--seat-color:#2563eb">
+          <div class="cb-seat-info"><span class="cb-swatch"></span><span class="cb-seat-name" id="name0">Blue</span></div>
+          <span class="cb-seat-score" id="score0">0</span>
+        </div>
+        <div class="cb-seat" id="seat1" style="--seat-color:#e11d48">
+          <div class="cb-seat-info"><span class="cb-swatch"></span><span class="cb-seat-name" id="name1">Coral</span></div>
+          <span class="cb-seat-score" id="score1">0</span>
+        </div>
+      </div>
+
+      <div class="cb-status-line" id="turnStatus">Your turn</div>
+
+      <div class="cb-board-wrap">
+        <svg id="boardSvg" class="db-svg" viewBox="0 0 400 400" role="img" aria-label="Dots and Boxes board"></svg>
+      </div>
+
+      <div class="cb-result hidden" id="resultBox">
+        <h2 id="resultTitle">Game Over</h2>
+        <p id="resultSub"></p>
+        <div class="cb-row">
+          <button type="button" class="cb-btn" id="btnRematch">Play Again</button>
+          <button type="button" class="cb-btn ghost" id="btnBackSetup">Change Mode</button>
+        </div>
+      </div>
+
+      <div class="cb-actions" id="playActions">
+        <button type="button" class="cb-icon-btn" id="btnRestartNow">Restart</button>
+        <button type="button" class="cb-icon-btn" id="btnExitGame">Leave</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/theme.js"></script>
+  <script src="/multiplayer/classic-audio.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin
+      : "https://mrsheyhaki-multiplayer.onrender.com";
+
+    var $ = function (id) { return document.getElementById(id); };
+    var mode = "solo";
+    var boardSize = 4;
+    var state = null;
+    var aiTimer = null;
+    var socket = null;
+    var me = null;
+    var currentRoom = null;
+
+    if (window.ClassicAudio) window.ClassicAudio.init("dots");
+
+    function showScreen(name) {
+      $("screenSetup").classList.toggle("hidden", name !== "setup");
+      $("screenLobby").classList.toggle("hidden", name !== "lobby");
+      $("screenPlay").classList.toggle("hidden", name !== "play");
+    }
+
+    function setMsg(elId, txt, cls) {
+      var el = $(elId);
+      if (!el) return;
+      el.textContent = txt || "";
+      el.className = "cb-msg" + (cls ? " " + cls : "");
+    }
+
+    // Mode tabs
+    document.querySelectorAll("[data-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        mode = btn.getAttribute("data-mode");
+        document.querySelectorAll("[data-mode]").forEach(function (b) {
+          var active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        $("paneSolo").classList.toggle("hidden", mode !== "solo");
+        $("paneLocal").classList.toggle("hidden", mode !== "local");
+        $("paneOnline").classList.toggle("hidden", mode !== "online");
+        setMsg("setupMsg", "");
+        if (mode === "online") initOnlineAuth();
+      });
+    });
+
+    // Size selector
+    document.querySelectorAll("[data-size]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        boardSize = Number(btn.getAttribute("data-size")) || 4;
+        document.querySelectorAll("[data-size]").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+      });
+    });
+
+    function makeLocalState(size, names, isAi) {
+      return {
+        size: size,
+        names: names,
+        isAi: !!isAi,
+        hEdges: Array.from({ length: size + 1 }, function () { return Array(size).fill(null); }),
+        vEdges: Array.from({ length: size }, function () { return Array(size + 1).fill(null); }),
+        boxes: Array.from({ length: size }, function () { return Array(size).fill(null); }),
+        scores: [0, 0],
+        turnIndex: 0,
+        status: "playing",
+        winnerIndex: null,
+        lastMove: null,
+      };
+    }
+
+    function countBoxEdges(s, r, c) {
+      var n = 0;
+      if (s.hEdges[r][c] !== null) n++;
+      if (s.hEdges[r + 1][c] !== null) n++;
+      if (s.vEdges[r][c] !== null) n++;
+      if (s.vEdges[r][c + 1] !== null) n++;
+      return n;
+    }
+
+    function applyLocalMove(kind, r, c) {
+      if (!state || state.status !== "playing") return false;
+      if (kind === "h" && state.hEdges[r][c] !== null) return false;
+      if (kind === "v" && state.vEdges[r][c] !== null) return false;
+
+      var p = state.turnIndex;
+      if (kind === "h") state.hEdges[r][c] = p;
+      else state.vEdges[r][c] = p;
+
+      var completed = [];
+      var sz = state.size;
+      if (kind === "h") {
+        if (r > 0 && state.boxes[r - 1][c] === null && countBoxEdges(state, r - 1, c) === 4) {
+          state.boxes[r - 1][c] = p; completed.push([r - 1, c]);
+        }
+        if (r < sz && state.boxes[r][c] === null && countBoxEdges(state, r, c) === 4) {
+          state.boxes[r][c] = p; completed.push([r, c]);
+        }
+      } else {
+        if (c > 0 && state.boxes[r][c - 1] === null && countBoxEdges(state, r, c - 1) === 4) {
+          state.boxes[r][c - 1] = p; completed.push([r, c - 1]);
+        }
+        if (c < sz && state.boxes[r][c] === null && countBoxEdges(state, r, c) === 4) {
+          state.boxes[r][c] = p; completed.push([r, c]);
+        }
+      }
+
+      state.scores[p] += completed.length;
+      state.lastMove = { kind: kind, r: r, c: c, playerIndex: p, completed: completed };
+
+      if (window.ClassicAudio) {
+        if (completed.length > 0) window.ClassicAudio.sfx("score");
+        else window.ClassicAudio.sfx("place");
+      }
+
+      if (state.scores[0] + state.scores[1] >= sz * sz) {
+        state.status = "finished";
+        if (state.scores[0] > state.scores[1]) state.winnerIndex = 0;
+        else if (state.scores[1] > state.scores[0]) state.winnerIndex = 1;
+        else state.winnerIndex = "draw";
+        if (window.ClassicAudio) {
+          window.ClassicAudio.sfx(state.winnerIndex === 1 && state.isAi ? "lose" : "win");
+        }
+      } else if (completed.length === 0) {
+        state.turnIndex = 1 - p;
+      }
+
+      render();
+      if (state.isAi && state.status === "playing" && state.turnIndex === 1) {
+        scheduleAi();
+      }
+      return true;
+    }
+
+    function listOpenEdges(s) {
+      var out = [];
+      for (var r = 0; r <= s.size; r++) {
+        for (var c = 0; c < s.size; c++) {
+          if (s.hEdges[r][c] === null) out.push({ kind: "h", r: r, c: c });
+        }
+      }
+      for (var r2 = 0; r2 < s.size; r2++) {
+        for (var c2 = 0; c2 <= s.size; c2++) {
+          if (s.vEdges[r2][c2] === null) out.push({ kind: "v", r: r2, c: c2 });
+        }
+      }
+      return out;
+    }
+
+    function edgeImpact(s, m) {
+      var adj = [];
+      if (m.kind === "h") {
+        if (m.r > 0) adj.push([m.r - 1, m.c]);
+        if (m.r < s.size) adj.push([m.r, m.c]);
+      } else {
+        if (m.c > 0) adj.push([m.r, m.c - 1]);
+        if (m.c < s.size) adj.push([m.r, m.c]);
+      }
+      var completes = 0;
+      var createsThree = 0;
+      adj.forEach(function (pair) {
+        var cnt = countBoxEdges(s, pair[0], pair[1]);
+        if (cnt === 3) completes++;
+        else if (cnt === 2) createsThree++;
+      });
+      return { completes: completes, createsThree: createsThree };
+    }
+
+    function pickAiMove() {
+      var moves = listOpenEdges(state);
+      if (!moves.length) return null;
+      var diff = $("aiDiff").value;
+      var scoring = moves.filter(function (m) { return edgeImpact(state, m).completes > 0; });
+      if (scoring.length) return scoring[Math.floor(Math.random() * scoring.length)];
+      if (diff === "smart") {
+        var safe = moves.filter(function (m) { return edgeImpact(state, m).createsThree === 0; });
+        if (safe.length) return safe[Math.floor(Math.random() * safe.length)];
+      }
+      return moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    function scheduleAi() {
+      clearTimeout(aiTimer);
+      aiTimer = setTimeout(function () {
+        if (!state || !state.isAi || state.status !== "playing" || state.turnIndex !== 1) return;
+        var mv = pickAiMove();
+        if (mv) applyLocalMove(mv.kind, mv.r, mv.c);
+      }, 420);
+    }
+
+    function isMyTurn() {
+      if (!state || state.status !== "playing") return false;
+      if (mode === "online") {
+        return !!(me && state.turnPlayerId === me.id);
+      }
+      if (state.isAi) return state.turnIndex === 0;
+      return true;
+    }
+
+    function handleEdgeClick(kind, r, c) {
+      if (!isMyTurn()) return;
+      if (mode === "online") {
+        socket.emit("dots:move", { kind: kind, r: r, c: c });
+      } else {
+        applyLocalMove(kind, r, c);
+      }
+    }
+
+    function el(tag, attrs) {
+      var node = document.createElementNS(SVG_NS, tag);
+      for (var k in attrs) node.setAttribute(k, attrs[k]);
+      return node;
+    }
+
+    function render() {
+      if (!state) return;
+      showScreen("play");
+      var names = mode === "online"
+        ? (state.seats || []).map(function (s) { return s.displayName; })
+        : state.names;
+      $("name0").textContent = names[0] || "Blue";
+      $("name1").textContent = names[1] || "Coral";
+      $("score0").textContent = String(state.scores[0] || 0);
+      $("score1").textContent = String(state.scores[1] || 0);
+      $("seat0").classList.toggle("active", state.status === "playing" && state.turnIndex === 0);
+      $("seat1").classList.toggle("active", state.status === "playing" && state.turnIndex === 1);
+
+      var turnEl = $("turnStatus");
+      if (state.status === "finished") {
+        turnEl.textContent = state.winnerIndex === "draw"
+          ? "It's a tie!"
+          : (names[state.winnerIndex] || "Winner") + " wins!";
+        $("resultBox").classList.remove("hidden");
+        $("playActions").classList.add("hidden");
+        $("resultTitle").textContent = state.winnerIndex === "draw"
+          ? "Draw Game!"
+          : (names[state.winnerIndex] || "Player") + " Wins!";
+        $("resultSub").textContent = state.scores[0] + " – " + state.scores[1];
+      } else {
+        $("resultBox").classList.add("hidden");
+        $("playActions").classList.remove("hidden");
+        var extra = state.lastMove && state.lastMove.completed && state.lastMove.completed.length > 0;
+        var label = (names[state.turnIndex] || "Player") + "'s turn";
+        if (mode === "online" && isMyTurn()) label = "Your turn";
+        if (state.isAi && state.turnIndex === 1) label = "AI is thinking…";
+        turnEl.textContent = extra ? label + " (bonus turn!)" : label;
+      }
+
+      // Draw SVG board
+      var sz = state.size;
+      var pad = 42;
+      var cell = (400 - pad * 2) / sz;
+      var svg = $("boardSvg");
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      var allowClick = isMyTurn();
+
+      // Boxes
+      for (var br = 0; br < sz; br++) {
+        for (var bc = 0; bc < sz; bc++) {
+          var owner = state.boxes[br][bc];
+          if (owner !== null) {
+            var isNew = state.lastMove && (state.lastMove.completed || []).some(function (p) { return p[0] === br && p[1] === bc; });
+            var rect = el("rect", {
+              x: pad + bc * cell + 5,
+              y: pad + br * cell + 5,
+              width: cell - 10,
+              height: cell - 10,
+              rx: 10,
+              class: "db-box-" + owner + (isNew ? " db-box-pop" : ""),
+            });
+            svg.appendChild(rect);
+            var txt = el("text", {
+              x: pad + (bc + 0.5) * cell,
+              y: pad + (br + 0.5) * cell,
+              fill: owner === 0 ? "#2563eb" : "#e11d48",
+              "font-size": Math.round(cell * 0.36),
+              class: "db-box-lbl",
+            });
+            txt.textContent = (names[owner] || "P").slice(0, 1).toUpperCase();
+            svg.appendChild(txt);
+          }
+        }
+      }
+
+      // Horizontal edges
+      for (var hr = 0; hr <= sz; hr++) {
+        for (var hc = 0; hc < sz; hc++) {
+          var hOwner = state.hEdges[hr][hc];
+          var x1 = pad + hc * cell;
+          var y1 = pad + hr * cell;
+          var x2 = pad + (hc + 1) * cell;
+          var isLastH = state.lastMove && state.lastMove.kind === "h" && state.lastMove.r === hr && state.lastMove.c === hc;
+          var hit = el("line", {
+            x1: x1, y1: y1, x2: x2, y2: y1,
+            class: "db-edge-hit" + (hOwner !== null || !allowClick ? " disabled" : ""),
+          });
+          if (hOwner === null && allowClick) {
+            (function (r, c) {
+              hit.addEventListener("click", function () { handleEdgeClick("h", r, c); });
+            })(hr, hc);
+          }
+          var vis = el("line", {
+            x1: x1, y1: y1, x2: x2, y2: y1,
+            class: "db-edge-vis" + (hOwner !== null ? " db-edge-drawn-" + hOwner : "") + (isLastH ? " db-edge-last" : ""),
+            style: "pointer-events:none",
+          });
+          svg.appendChild(hit);
+          svg.appendChild(vis);
+        }
+      }
+
+      // Vertical edges
+      for (var vr = 0; vr < sz; vr++) {
+        for (var vc = 0; vc <= sz; vc++) {
+          var vOwner = state.vEdges[vr][vc];
+          var vx1 = pad + vc * cell;
+          var vy1 = pad + vr * cell;
+          var vy2 = pad + (vr + 1) * cell;
+          var isLastV = state.lastMove && state.lastMove.kind === "v" && state.lastMove.r === vr && state.lastMove.c === vc;
+          var vhit = el("line", {
+            x1: vx1, y1: vy1, x2: vx1, y2: vy2,
+            class: "db-edge-hit" + (vOwner !== null || !allowClick ? " disabled" : ""),
+          });
+          if (vOwner === null && allowClick) {
+            (function (r, c) {
+              vhit.addEventListener("click", function () { handleEdgeClick("v", r, c); });
+            })(vr, vc);
+          }
+          var vvis = el("line", {
+            x1: vx1, y1: vy1, x2: vx1, y2: vy2,
+            class: "db-edge-vis" + (vOwner !== null ? " db-edge-drawn-" + vOwner : "") + (isLastV ? " db-edge-last" : ""),
+            style: "pointer-events:none",
+          });
+          svg.appendChild(vhit);
+          svg.appendChild(vvis);
+        }
+      }
+
+      // Dots
+      for (var dr = 0; dr <= sz; dr++) {
+        for (var dc = 0; dc <= sz; dc++) {
+          svg.appendChild(el("circle", {
+            cx: pad + dc * cell,
+            cy: pad + dr * cell,
+            r: sz === 5 ? 7 : 8.5,
+            class: "db-dot",
+          }));
+        }
+      }
+    }
+
+    // Start buttons
+    $("btnStartSolo").addEventListener("click", function () {
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      state = makeLocalState(boardSize, ["You", "AI Bot"], true);
+      render();
+    });
+    $("btnStartLocal").addEventListener("click", function () {
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      var n1 = ($("p1Name").value || "").trim() || "Player 1";
+      var n2 = ($("p2Name").value || "").trim() || "Player 2";
+      state = makeLocalState(boardSize, [n1, n2], false);
+      render();
+    });
+    $("btnRematch").addEventListener("click", function () {
+      if (mode === "online") socket.emit("dots:rematch", { size: boardSize });
+      else {
+        state = makeLocalState(state.size, state.names, state.isAi);
+        render();
+      }
+    });
+    $("btnRestartNow").addEventListener("click", function () {
+      if (mode === "online") socket.emit("dots:rematch", { size: boardSize });
+      else {
+        clearTimeout(aiTimer);
+        state = makeLocalState(state.size, state.names, state.isAi);
+        render();
+      }
+    });
+    $("btnBackSetup").addEventListener("click", function () {
+      clearTimeout(aiTimer);
+      if (mode === "online" && socket) socket.emit("room:leave");
+      currentRoom = null; state = null; showScreen("setup");
+    });
+    $("btnExitGame").addEventListener("click", function () {
+      clearTimeout(aiTimer);
+      if (mode === "online" && socket) socket.emit("room:leave");
+      currentRoom = null; state = null; showScreen("setup");
+    });
+
+    // Online Socket.IO
+    var authReady = false;
+    async function initOnlineAuth() {
+      if (authReady && socket) return;
+      try {
+        if (!window.MSAuth || !window.MSAuth.getSession) throw new Error("Auth unavailable");
+        var sess = await window.MSAuth.getSession();
+        if (!sess || !sess.access_token) {
+          $("authNotice").classList.remove("hidden");
+          $("onlineControls").classList.add("hidden");
+          return;
+        }
+        $("authNotice").classList.add("hidden");
+        $("onlineControls").classList.remove("hidden");
+        me = sess.user;
+        if (!socket) {
+          socket = window.io(SERVER_URL, { auth: { token: sess.access_token }, transports: ["polling", "websocket"] });
+          socket.on("server:hello", function (info) {
+            if (info && info.player) me = info.player;
+            var rc = new URLSearchParams(location.search).get("room");
+            if (rc && !currentRoom) {
+              socket.emit("room:join", { code: rc });
+            }
+          });
+          socket.on("room:error", function (p) {
+            var msg = (p && p.error) || "Action failed";
+            setMsg("setupMsg", msg, "err");
+            setMsg("lobbyMsg", msg, "err");
+            if (window.ClassicAudio) window.ClassicAudio.sfx("error");
+          });
+          socket.on("room:update", function (room) {
+            currentRoom = room;
+            if (room.game && room.game.type === "dots-boxes" && (room.status === "playing" || room.status === "ended")) {
+              var prevLen = state && state.lastMove ? JSON.stringify(state.lastMove) : "";
+              state = room.game;
+              var nextLen = state && state.lastMove ? JSON.stringify(state.lastMove) : "";
+              if (window.ClassicAudio && prevLen && prevLen !== nextLen) {
+                if (state.status === "finished") {
+                  window.ClassicAudio.sfx(state.winnerIndex === "draw" || (me && state.winnerPlayerId === me.id) ? "win" : "lose");
+                } else if (state.lastMove && state.lastMove.completed && state.lastMove.completed.length) {
+                  window.ClassicAudio.sfx("score");
+                } else {
+                  window.ClassicAudio.sfx("place");
+                }
+              }
+              render();
+            } else if (room.status === "lobby") {
+              renderLobby(room);
+            }
+          });
+        }
+        authReady = true;
+      } catch (e) {
+        $("authNotice").classList.remove("hidden");
+        $("onlineControls").classList.add("hidden");
+      }
+    }
+
+    function renderLobby(room) {
+      showScreen("lobby");
+      $("lobbyCode").textContent = room.code;
+      var list = $("lobbyPlayers");
+      while (list.firstChild) list.removeChild(list.firstChild);
+      (room.players || []).forEach(function (p) {
+        var row = document.createElement("div");
+        row.className = "cb-player-item";
+        var left = document.createElement("span");
+        var dot = document.createElement("span");
+        dot.className = "cb-dot-live" + (p.connected === false ? " cb-dot-off" : "");
+        left.appendChild(dot);
+        left.appendChild(document.createTextNode(p.displayName || p.username || "Player"));
+        var right = document.createElement("span");
+        right.style.color = "var(--cb-muted)";
+        right.style.fontSize = "0.8rem";
+        right.textContent = p.isHost ? "Host" : "Joined";
+        row.appendChild(left);
+        row.appendChild(right);
+        list.appendChild(row);
+      });
+      var isHost = me && room.hostId === me.id;
+      $("btnOnlineStart").disabled = !(isHost && room.players.length >= 2);
+      setMsg("lobbyMsg", room.players.length < 2 ? "Waiting for a second player to join…" : (isHost ? "Ready! Press Start Game." : "Waiting for host to start…"));
+    }
+
+    $("btnCreateRoom").addEventListener("click", function () {
+      if (!socket) return;
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      socket.emit("room:create", { gameType: "dots-boxes" });
+    });
+    $("btnJoinRoom").addEventListener("click", function () {
+      var code = ($("joinCodeInput").value || "").trim().toUpperCase();
+      if (code.length < 4) return setMsg("setupMsg", "Enter a valid room code.", "err");
+      if (!socket) return;
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      socket.emit("room:join", { code: code });
+    });
+    $("btnOnlineStart").addEventListener("click", function () {
+      if (socket) socket.emit("dots:start", { size: boardSize });
+    });
+    $("btnLeaveRoom").addEventListener("click", function () {
+      if (socket) socket.emit("room:leave");
+      currentRoom = null; showScreen("setup");
+    });
+    $("btnCopyInvite").addEventListener("click", function () {
+      if (!currentRoom) return;
+      var url = location.origin + "/multiplayer/dots-boxes/?room=" + encodeURIComponent(currentRoom.code);
+      navigator.clipboard?.writeText(url).then(function () {
+        setMsg("lobbyMsg", "Invite link copied!", "ok");
+      }).catch(function () {
+        setMsg("lobbyMsg", "Room code: " + currentRoom.code, "ok");
+      });
+    });
+
+    // Auto-open Online tab if ?room= is present
+    if (new URLSearchParams(location.search).get("room")) {
+      document.querySelector('[data-mode="online"]').click();
+    }
+  })();
+  </script>
+</body>
+</html>

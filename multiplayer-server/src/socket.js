@@ -77,13 +77,17 @@ export function attachSocket(io) {
         const card = roomManager.wiiCardFor(player.id);
         if (card) socket.emit("wii:card", card);
       }
+      if (recon.room.game && recon.room.game.type === "bingo") {
+        const bcard = roomManager.bingoCardFor(player.id);
+        if (bcard) socket.emit("bingo:card", bcard);
+      }
     }
 
     socket.emit("server:hello", {
       ok: true,
       phase: 4,
-      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup", "hangman", "where-is-it", "simple-present"],
-      message: "Authenticated multiplayer server — A or An + Snakes & Ladders + Family Words + Tic-Tac-Toe ready",
+      features: ["family-words", "tictactoe-should", "word-bridge", "question-pickup", "hangman", "where-is-it", "simple-present", "dots-boxes", "nine-mens-morris", "connect-four", "bingo"],
+      message: "Authenticated multiplayer server — all classroom & classic board games ready",
       player: {
         id: player.id,
         username: player.username,
@@ -147,7 +151,10 @@ export function attachSocket(io) {
       if (result.leftCode) {
         socket.leave(roomChannel(result.leftCode));
         clearTttTimer(result.leftCode);
-        if (result.roomClosed) clearSpTimers(result.leftCode);
+        if (result.roomClosed) {
+          clearSpTimers(result.leftCode);
+          clearBingoTimer(result.leftCode);
+        }
         if (result.room) emitRoom(io, result.room);
       }
       if (typeof ack === "function") ack(result);
@@ -852,6 +859,185 @@ socket.on("game:start", (payload, ack) => {
       if (typeof ack === "function") ack(result);
     });
 
+    // ── Dots and Boxes (2 players) ─────────────────────────────────
+    socket.on("dots:start", (payload, ack) => {
+      const result = roomManager.dotsStart(player.id, { size: payload?.size });
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("dots:move", (payload, ack) => {
+      const result = roomManager.dotsMove(player.id, payload);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("dots:rematch", (payload, ack) => {
+      const result = roomManager.dotsRematch(player.id, { size: payload?.size });
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    // ── Nine Men's Morris (2 players) ──────────────────────────────
+    socket.on("nmm:start", (_payload, ack) => {
+      const result = roomManager.nmmStart(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("nmm:action", (payload, ack) => {
+      const result = roomManager.nmmAction(player.id, payload);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("nmm:rematch", (_payload, ack) => {
+      const result = roomManager.nmmRematch(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    // ── Connect Four (2 players) ───────────────────────────────────
+    socket.on("c4:start", (_payload, ack) => {
+      const result = roomManager.c4Start(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("c4:move", (payload, ack) => {
+      const result = roomManager.c4Move(player.id, payload?.col);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("c4:rematch", (_payload, ack) => {
+      const result = roomManager.c4Rematch(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    // ── Bingo (2–4 players) ────────────────────────────────────────
+    socket.on("bingo:start", (payload, ack) => {
+      const result = roomManager.bingoStart(player.id, { autoSeconds: payload?.autoSeconds });
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      clearBingoTimer(result.room.code);
+      emitBingoCards(io, result.cards);
+      emitRoom(io, result.room);
+      if (result.room.game?.autoSeconds > 0) {
+        scheduleBingoAutoCall(io, result.room.code, result.room.game.autoSeconds);
+      }
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("bingo:call", (_payload, ack) => {
+      const result = roomManager.bingoCall(player.id);
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      io.to(roomChannel(result.room.code)).emit("bingo:called", {
+        number: result.number,
+        letter: result.letter,
+        remaining: result.remaining,
+      });
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("bingo:mark", (payload, ack) => {
+      const result = roomManager.bingoMark(player.id, payload?.r, payload?.c);
+      if (!result.ok) {
+        socket.emit("bingo:feedback", { ok: false, message: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      if (result.card) socket.emit("bingo:card", result.card);
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("bingo:claim", (_payload, ack) => {
+      const result = roomManager.bingoClaim(player.id);
+      if (!result.ok) {
+        socket.emit("bingo:feedback", { ok: false, message: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      clearBingoTimer(result.room.code);
+      io.to(roomChannel(result.room.code)).emit("bingo:winner", {
+        winnerId: result.winnerId,
+        winningLine: result.winningLine,
+      });
+      emitRoom(io, result.room);
+      if (typeof ack === "function") ack(result);
+    });
+
+    socket.on("bingo:rematch", (payload, ack) => {
+      const result = roomManager.bingoRematch(player.id, { autoSeconds: payload?.autoSeconds });
+      if (!result.ok) {
+        socket.emit("room:error", { error: result.error });
+        if (typeof ack === "function") ack(result);
+        return;
+      }
+      clearBingoTimer(result.room.code);
+      emitBingoCards(io, result.cards);
+      emitRoom(io, result.room);
+      if (result.room.game?.autoSeconds > 0) {
+        scheduleBingoAutoCall(io, result.room.code, result.room.game.autoSeconds);
+      }
+      if (typeof ack === "function") ack(result);
+    });
+
     socket.on("disconnect", (reason) => {
       console.log(`[socket] ${brief} disconnected (${reason})`);
       removeFromQueues(player.id);
@@ -1027,4 +1213,41 @@ function doSpRevealThenAdvance(io, roomCode, delayMs = 1300) {
       scheduleSpQuestionEnd(io, roomCode, adv.room.game.timeLimit);
     }
   }, delayMs);
+}
+
+// ── Bingo cards & auto-caller timers (in-memory) ───────────────────
+const bingoTimers = new Map();
+
+function emitBingoCards(io, cards) {
+  Object.entries(cards || {}).forEach(([playerId, card]) => {
+    io.to(`user:${playerId}`).emit("bingo:card", card);
+  });
+}
+
+function clearBingoTimer(roomCode) {
+  const t = bingoTimers.get(roomCode);
+  if (t) {
+    clearInterval(t);
+    bingoTimers.delete(roomCode);
+  }
+}
+
+function scheduleBingoAutoCall(io, roomCode, seconds) {
+  clearBingoTimer(roomCode);
+  const ms = Math.max(2, Number(seconds) || 4) * 1000;
+  const t = setInterval(() => {
+    const res = roomManager.bingoAutoCall(roomCode);
+    if (!res.ok) {
+      clearBingoTimer(roomCode);
+      return;
+    }
+    io.to(roomChannel(roomCode)).emit("bingo:called", {
+      number: res.number,
+      letter: res.letter,
+      remaining: res.remaining,
+    });
+    emitRoom(io, res.room);
+    if (res.remaining <= 0) clearBingoTimer(roomCode);
+  }, ms);
+  bingoTimers.set(roomCode, t);
 }

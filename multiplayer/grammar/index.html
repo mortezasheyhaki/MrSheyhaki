@@ -33,6 +33,61 @@
     </div>
   </header>
 
+  <style>
+    .gm-card-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .gm-stage {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(124, 58, 237, 0.08));
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      margin-bottom: 12px;
+    }
+    html[data-theme="dark"] .gm-stage {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(124, 58, 237, 0.16));
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    .gm-stage svg { display: block; width: 100%; height: auto; }
+    .gm-quick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: var(--site-surface, #ffffff);
+      border: 1px solid var(--site-border, rgba(15, 23, 42, 0.14));
+      color: #6d28d9;
+      font-weight: 800;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    html[data-theme="dark"] .gm-quick { color: #c4b5fd; }
+    .gm-quick:hover { border-color: #7c3aed; transform: translateY(-1px); }
+
+    /* Where is it animations */
+    .gm-wii-bob { animation: gmBob 2.6s ease-in-out infinite; }
+    .gm-wii-ping { animation: gmPing 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+    .gm-wii-pop { animation: gmPop 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    /* Simple Present animations */
+    .gm-sp-chip-1 { animation: gmChip 4.2s ease-in-out infinite; }
+    .gm-sp-chip-2 { animation: gmChip 4.2s ease-in-out 1.4s infinite; }
+    .gm-sp-chip-3 { animation: gmChip 4.2s ease-in-out 2.8s infinite; }
+    .gm-sp-bolt { animation: gmBolt 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+    @keyframes gmBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    @keyframes gmPing { 0% { transform: scale(0.7); opacity: 0.8; } 100% { transform: scale(1.45); opacity: 0; } }
+    @keyframes gmPop { 0%, 18%, 100% { opacity: 0.35; transform: scale(0.92); } 40%, 75% { opacity: 1; transform: scale(1.04); } }
+    @keyframes gmChip { 0%, 100% { transform: translateY(0); opacity: 0.7; } 25%, 50% { transform: translateY(-6px); opacity: 1; } }
+    @keyframes gmBolt { 0%, 100% { transform: scale(0.94) rotate(-4deg); } 50% { transform: scale(1.08) rotate(4deg); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gm-wii-bob, .gm-wii-ping, .gm-wii-pop, .gm-sp-chip-1, .gm-sp-chip-2, .gm-sp-chip-3, .gm-sp-bolt { animation: none !important; }
+    }
+  </style>
+
   <!-- Grammar games: choose a game -->
   <main class="mp-shell" id="screenGrammar">
     <div class="mp-subhead">
@@ -44,19 +99,60 @@
     </div>
 
     <div class="mp-mode-choice-grid">
-      <a class="mp-mode-choice-card is-online" href="/multiplayer/where-is-it/">
-        <span class="mp-mode-choice-ico" aria-hidden="true">🗣️</span>
-        <h2 class="mp-mode-choice-title">Where is it / Where are they?</h2>
-        <p class="mp-mode-choice-desc">2 players · One player looks at a picture, the other asks the question out loud and writes the answer. Online or offline.</p>
-        <span class="mp-mode-choice-cta">Play →</span>
-      </a>
+      <div class="gm-card-wrap">
+        <a class="mp-mode-choice-card is-online" href="/multiplayer/where-is-it/">
+          <div class="gm-stage" aria-hidden="true">
+            <svg viewBox="0 0 360 132">
+              <circle class="gm-wii-ping" cx="92" cy="68" r="30" fill="none" stroke="#10b981" stroke-width="3"/>
+              <g class="gm-wii-bob">
+                <rect x="44" y="34" width="96" height="68" rx="14" fill="#ffffff" stroke="#10b981" stroke-width="2.5"/>
+                <rect x="64" y="54" width="56" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                <circle cx="92" cy="48" r="6" fill="#ef4444"/>
+              </g>
+              <g class="gm-wii-pop">
+                <rect x="172" y="28" width="150" height="36" rx="12" fill="#059669"/>
+                <text x="247" y="51" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="16" font-weight="700" fill="#fff">Where is it?</text>
+              </g>
+              <g class="gm-wii-pop" style="animation-delay:1.2s">
+                <rect x="172" y="72" width="150" height="36" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+                <text x="247" y="95" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="15" font-weight="700" fill="#047857">It's on the desk!</text>
+              </g>
+            </svg>
+          </div>
+          <h2 class="mp-mode-choice-title">Where is it / Where are they?</h2>
+          <p class="mp-mode-choice-desc">2 players · One player looks at a picture, the other asks the question out loud and writes the answer. Online or offline.</p>
+          <span class="mp-mode-choice-cta">Play →</span>
+        </a>
+        <a class="gm-quick" href="/multiplayer/quick-match/?game=where-is-it"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
 
-      <a class="mp-mode-choice-card is-offline" href="/multiplayer/simple-present/">
-        <span class="mp-mode-choice-ico" aria-hidden="true">⚡</span>
-        <h2 class="mp-mode-choice-title">Simple Present</h2>
-        <p class="mp-mode-choice-desc">1–10 players · Choose any of 5 parts: Positive, Negative, Questions + Short Answers, Write the Verb, and Third-Person Spelling (20 random from 40 verbs).</p>
-        <span class="mp-mode-choice-cta">Play →</span>
-      </a>
+      <div class="gm-card-wrap">
+        <a class="mp-mode-choice-card is-offline" href="/multiplayer/simple-present/">
+          <div class="gm-stage" aria-hidden="true">
+            <svg viewBox="0 0 360 132">
+              <g class="gm-sp-chip-1">
+                <rect x="26" y="28" width="96" height="36" rx="10" fill="#7c3aed"/>
+                <text x="74" y="52" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="16" font-weight="700" fill="#fff">She plays</text>
+              </g>
+              <g class="gm-sp-chip-2">
+                <rect x="132" y="48" width="96" height="36" rx="10" fill="#059669"/>
+                <text x="180" y="72" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="16" font-weight="700" fill="#fff">Do they?</text>
+              </g>
+              <g class="gm-sp-chip-3">
+                <rect x="238" y="28" width="96" height="36" rx="10" fill="#2563eb"/>
+                <text x="286" y="52" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="16" font-weight="700" fill="#fff">He goes</text>
+              </g>
+              <rect x="86" y="92" width="188" height="24" rx="12" fill="rgba(124,58,237,0.14)"/>
+              <text x="180" y="108" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="800" fill="#6d28d9">5 parts · Positive · Spelling</text>
+              <path class="gm-sp-bolt" d="M312 82l-8 14h6l-3 12 11-16h-6z" fill="#f59e0b"/>
+            </svg>
+          </div>
+          <h2 class="mp-mode-choice-title">Simple Present</h2>
+          <p class="mp-mode-choice-desc">1–10 players · Choose any of 5 parts: Positive, Negative, Questions + Short Answers, Write the Verb, and Third-Person Spelling (20 random from 40 verbs).</p>
+          <span class="mp-mode-choice-cta">Play →</span>
+        </a>
+        <a class="gm-quick" href="/multiplayer/quick-match/?game=simple-present"><span aria-hidden="true">⚡</span> Quick match</a>
+      </div>
     </div>
   </main>
 

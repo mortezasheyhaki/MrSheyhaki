@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Connect Four · Multiplayer &amp; Solo | Mr. Sheyhaki</title>
+  <meta name="description" content="Play Connect Four online with a friend, via Quick Match, locally on one device, or solo against smart AI. Desktop and mobile friendly with music." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/classic-board.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --cb-accent: #1d4ed8; --cb-accent-2: #1e40af; }
+    .c4-wrap { width: min(520px, 100%); }
+    .c4-col-bar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+      padding: 0 8px;
+    }
+    .c4-drop-btn {
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px dashed var(--cb-border);
+      background: transparent;
+      color: var(--cb-muted);
+      font-weight: 800;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+    .c4-drop-btn:hover:not(:disabled) {
+      background: rgba(37, 99, 235, 0.12);
+      color: #2563eb;
+      transform: translateY(2px);
+    }
+    .c4-rack {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 7px;
+      padding: 10px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+      box-shadow: inset 0 4px 12px rgba(255, 255, 255, 0.18), 0 10px 24px rgba(30, 58, 138, 0.3);
+      width: 100%;
+    }
+    .c4-cell {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      background: var(--cb-bg);
+      box-shadow: inset 0 4px 8px rgba(15, 23, 42, 0.35);
+      position: relative;
+      cursor: pointer;
+    }
+    .c4-cell.disabled { cursor: default; }
+    .c4-disc {
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      animation: c4Drop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .c4-disc.p0 {
+      background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48 68%, #9f1239);
+      box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+    }
+    .c4-disc.p1 {
+      background: radial-gradient(circle at 35% 30%, #fef08a, #facc15 65%, #ca8a04);
+      box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.2);
+    }
+    .c4-disc.win {
+      box-shadow: 0 0 0 4px #ffffff, 0 0 16px rgba(255, 255, 255, 0.9);
+      animation: c4Pulse 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes c4Drop {
+      0% { transform: translateY(-220%); opacity: 0.7; }
+      78% { transform: translateY(6%); opacity: 1; }
+      100% { transform: translateY(0); }
+    }
+    @keyframes c4Pulse {
+      from { transform: scale(0.95); }
+      to { transform: scale(1.04); }
+    }
+    @media (max-width: 440px) {
+      .c4-rack { gap: 5px; padding: 7px; }
+      .c4-col-bar { gap: 4px; padding: 0 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cb-app">
+    <header class="cb-top">
+      <div class="cb-top-left">
+        <a class="cb-icon-btn" href="/multiplayer/" aria-label="Back to Multiplayer">← Games</a>
+        <a class="cb-icon-btn is-accent" href="/multiplayer/quick-match/?game=connect-four">⚡ Quick match</a>
+      </div>
+      <div class="cb-top-right">
+        <button type="button" class="cb-icon-btn" data-music-toggle aria-pressed="false">
+          <span class="cb-sound-ico" aria-hidden="true">🔊</span>
+          <span class="cb-sound-lbl">Music</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="cb-title-block">
+      <h1>Connect Four</h1>
+      <p class="cb-sub">2 players · Drop four discs in a row to win</p>
+    </div>
+
+    <section class="cb-panel" id="screenSetup">
+      <div class="cb-seg" role="tablist" aria-label="Game mode">
+        <button type="button" class="active" data-mode="solo" role="tab" aria-selected="true">Solo vs AI</button>
+        <button type="button" data-mode="local" role="tab" aria-selected="false">Local 2P</button>
+        <button type="button" data-mode="online" role="tab" aria-selected="false">Online</button>
+      </div>
+
+      <div id="paneSolo" class="cb-field">
+        <label for="aiDiff">AI level</label>
+        <select id="aiDiff" class="cb-input">
+          <option value="easy">Easy — Friendly</option>
+          <option value="smart" selected>Smart — Blocks &amp; attacks</option>
+        </select>
+        <button type="button" class="cb-btn" id="btnStartSolo">Start Solo Game</button>
+      </div>
+
+      <div id="paneLocal" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="cb-row">
+          <div class="cb-field">
+            <label for="p1Name">Red Player</label>
+            <input id="p1Name" class="cb-input" maxlength="16" value="Player 1" />
+          </div>
+          <div class="cb-field">
+            <label for="p2Name">Yellow Player</label>
+            <input id="p2Name" class="cb-input" maxlength="16" value="Player 2" />
+          </div>
+        </div>
+        <button type="button" class="cb-btn" id="btnStartLocal">Start 2-Player Game</button>
+      </div>
+
+      <div id="paneOnline" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="authNotice" class="hidden">
+          <p>Sign in to create or join a live online room.</p>
+          <a class="cb-btn" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/connect-four/" style="margin-top:8px;">Sign in</a>
+        </div>
+        <div id="onlineControls" style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" class="cb-btn" id="btnCreateRoom">Create Online Room</button>
+          <a class="cb-btn ok" href="/multiplayer/quick-match/?game=connect-four">⚡ Find Opponent (Quick Match)</a>
+          <div class="cb-row">
+            <input id="joinCodeInput" class="cb-input" placeholder="Room code" maxlength="8" style="text-transform:uppercase;letter-spacing:0.14em;text-align:center;" />
+            <button type="button" class="cb-btn ghost" id="btnJoinRoom">Join Room</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cb-msg" id="setupMsg"></div>
+    </section>
+
+    <section class="cb-panel hidden" id="screenLobby">
+      <h2>Online Room</h2>
+      <div class="cb-code-box">
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--cb-muted);">Share this code</div>
+          <div class="cb-code-val" id="lobbyCode">----</div>
+        </div>
+        <button type="button" class="cb-icon-btn" id="btnCopyInvite">Copy invite</button>
+      </div>
+      <div class="cb-player-list" id="lobbyPlayers"></div>
+      <div class="cb-row">
+        <button type="button" class="cb-btn" id="btnOnlineStart" disabled>Start Game</button>
+        <button type="button" class="cb-btn ghost" id="btnLeaveRoom">Leave Room</button>
+      </div>
+      <div class="cb-msg" id="lobbyMsg"></div>
+    </section>
+
+    <section class="cb-play hidden" id="screenPlay">
+      <div class="cb-hud">
+        <div class="cb-seat" id="seat0" style="--seat-color:#e11d48">
+          <div class="cb-seat-info"><span class="cb-swatch"></span><span class="cb-seat-name" id="name0">Red</span></div>
+          <span class="cb-seat-score" id="wins0">0</span>
+        </div>
+        <div class="cb-seat" id="seat1" style="--seat-color:#ca8a04">
+          <div class="cb-seat-info"><span class="cb-swatch" style="background:#facc15;border:1px solid #ca8a04"></span><span class="cb-seat-name" id="name1">Yellow</span></div>
+          <span class="cb-seat-score" id="wins1">0</span>
+        </div>
+      </div>
+
+      <div class="cb-status-line" id="turnStatus">Your turn</div>
+
+      <div class="cb-board-wrap c4-wrap" style="display:flex;flex-direction:column;gap:4px;">
+        <div class="c4-col-bar" id="colBar"></div>
+        <div class="c4-rack" id="rack" role="grid" aria-label="Connect Four board"></div>
+      </div>
+
+      <div class="cb-result hidden" id="resultBox">
+        <h2 id="resultTitle">Game Over</h2>
+        <div class="cb-row">
+          <button type="button" class="cb-btn" id="btnRematch">Play Again</button>
+          <button type="button" class="cb-btn ghost" id="btnBackSetup">Change Mode</button>
+        </div>
+      </div>
+
+      <div class="cb-actions" id="playActions">
+        <button type="button" class="cb-icon-btn" id="btnRestartNow">Restart</button>
+        <button type="button" class="cb-icon-btn" id="btnExitGame">Leave</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/theme.js"></script>
+  <script src="/multiplayer/classic-audio.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+    var ROWS = 6, COLS = 7;
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin
+      : "https://mrsheyhaki-multiplayer.onrender.com";
+
+    var $ = function (id) { return document.getElementById(id); };
+    var mode = "solo";
+    var state = null;
+    var wins = [0, 0];
+    var aiTimer = null;
+    var socket = null;
+    var me = null;
+    var currentRoom = null;
+
+    if (window.ClassicAudio) window.ClassicAudio.init("connect");
+
+    function showScreen(name) {
+      $("screenSetup").classList.toggle("hidden", name !== "setup");
+      $("screenLobby").classList.toggle("hidden", name !== "lobby");
+      $("screenPlay").classList.toggle("hidden", name !== "play");
+    }
+    function setMsg(elId, txt, cls) {
+      var el = $(elId);
+      if (!el) return;
+      el.textContent = txt || "";
+      el.className = "cb-msg" + (cls ? " " + cls : "");
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        mode = btn.getAttribute("data-mode");
+        document.querySelectorAll("[data-mode]").forEach(function (b) {
+          var active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        $("paneSolo").classList.toggle("hidden", mode !== "solo");
+        $("paneLocal").classList.toggle("hidden", mode !== "local");
+        $("paneOnline").classList.toggle("hidden", mode !== "online");
+        setMsg("setupMsg", "");
+        if (mode === "online") initOnlineAuth();
+      });
+    });
+
+    function makeLocalState(names, isAi) {
+      return {
+        names: names,
+        isAi: !!isAi,
+        board: Array.from({ length: ROWS }, function () { return Array(COLS).fill(null); }),
+        turnIndex: 0,
+        moves: 0,
+        status: "playing",
+        winCells: [],
+        lastMove: null,
+        winnerIndex: null,
+      };
+    }
+
+    function dropRow(board, col) {
+      for (var r = ROWS - 1; r >= 0; r--) {
+        if (board[r][col] === null) return r;
+      }
+      return -1;
+    }
+
+    function findWin(board, row, col, p) {
+      var dirs = [[0,1],[1,0],[1,1],[1,-1]];
+      for (var d = 0; d < dirs.length; d++) {
+        var dr = dirs[d][0], dc = dirs[d][1];
+        var line = [[row, col]];
+        for (var s = 1; s < 4; s++) {
+          var r = row + dr * s, c = col + dc * s;
+          if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] !== p) break;
+          line.push([r, c]);
+        }
+        for (var s2 = 1; s2 < 4; s2++) {
+          var r2 = row - dr * s2, c2 = col - dc * s2;
+          if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS || board[r2][c2] !== p) break;
+          line.unshift([r2, c2]);
+        }
+        if (line.length >= 4) return line;
+      }
+      return [];
+    }
+
+    function scoreBoard(board, ai) {
+      var opp = 1 - ai;
+      var score = 0;
+      for (var r = 0; r < ROWS; r++) {
+        if (board[r][3] === ai) score += 4;
+      }
+      function evalWin(a, b, c, d) {
+        var arr = [a, b, c, d];
+        var ac = 0, oc = 0;
+        for (var i = 0; i < 4; i++) {
+          if (arr[i] === ai) ac++;
+          else if (arr[i] === opp) oc++;
+        }
+        if (ac === 4) return 1000;
+        if (oc === 4) return -1000;
+        if (ac === 3 && oc === 0) return 12;
+        if (ac === 2 && oc === 0) return 3;
+        if (oc === 3 && ac === 0) return -14;
+        return 0;
+      }
+      for (var r2 = 0; r2 < ROWS; r2++) {
+        for (var c2 = 0; c2 < COLS; c2++) {
+          if (c2 + 3 < COLS) score += evalWin(board[r2][c2], board[r2][c2+1], board[r2][c2+2], board[r2][c2+3]);
+          if (r2 + 3 < ROWS) score += evalWin(board[r2][c2], board[r2+1][c2], board[r2+2][c2], board[r2+3][c2]);
+          if (r2 + 3 < ROWS && c2 + 3 < COLS) score += evalWin(board[r2][c2], board[r2+1][c2+1], board[r2+2][c2+2], board[r2+3][c2+3]);
+          if (r2 + 3 < ROWS && c2 - 3 >= 0) score += evalWin(board[r2][c2], board[r2+1][c2-1], board[r2+2][c2-2], board[r2+3][c2-3]);
+        }
+      }
+      return score;
+    }
+
+    function pickAiCol() {
+      var valid = [];
+      for (var c = 0; c < COLS; c++) if (dropRow(state.board, c) !== -1) valid.push(c);
+      if (!valid.length) return -1;
+      if ($("aiDiff").value === "easy") return valid[Math.floor(Math.random() * valid.length)];
+
+      // Immediate win
+      for (var i = 0; i < valid.length; i++) {
+        var col = valid[i], r = dropRow(state.board, col);
+        state.board[r][col] = 1;
+        var win = findWin(state.board, r, col, 1).length >= 4;
+        state.board[r][col] = null;
+        if (win) return col;
+      }
+      // Immediate block
+      for (var j = 0; j < valid.length; j++) {
+        var bcol = valid[j], br = dropRow(state.board, bcol);
+        state.board[br][bcol] = 0;
+        var oppWin = findWin(state.board, br, bcol, 0).length >= 4;
+        state.board[br][bcol] = null;
+        if (oppWin) return bcol;
+      }
+      // Heuristic 2-ply lookahead
+      var bestCol = valid[0], bestScore = -1e9;
+      for (var k = 0; k < valid.length; k++) {
+        var mcol = valid[k], mr = dropRow(state.board, mcol);
+        state.board[mr][mcol] = 1;
+        var worstReply = 1e9;
+        var anyReply = false;
+        for (var oc = 0; oc < COLS; oc++) {
+          var or = dropRow(state.board, oc);
+          if (or === -1) continue;
+          anyReply = true;
+          state.board[or][oc] = 0;
+          var sc = scoreBoard(state.board, 1);
+          state.board[or][oc] = null;
+          if (sc < worstReply) worstReply = sc;
+        }
+        var finalScore = anyReply ? worstReply : scoreBoard(state.board, 1);
+        state.board[mr][mcol] = null;
+        if (finalScore > bestScore || (finalScore === bestScore && Math.abs(mcol - 3) < Math.abs(bestCol - 3))) {
+          bestScore = finalScore;
+          bestCol = mcol;
+        }
+      }
+      return bestCol;
+    }
+
+    function applyLocalDrop(col) {
+      if (!state || state.status !== "playing") return;
+      var row = dropRow(state.board, col);
+      if (row === -1) return;
+      var p = state.turnIndex;
+      state.board[row][col] = p;
+      state.moves += 1;
+      state.lastMove = { row: row, col: col, playerIndex: p };
+      if (window.ClassicAudio) window.ClassicAudio.sfx("drop");
+
+      var wc = findWin(state.board, row, col, p);
+      if (wc.length >= 4) {
+        state.status = "finished";
+        state.winnerIndex = p;
+        state.winCells = wc;
+        wins[p] += 1;
+        if (window.ClassicAudio) window.ClassicAudio.sfx(state.isAi && p === 1 ? "lose" : "win");
+      } else if (state.moves >= ROWS * COLS) {
+        state.status = "finished";
+        state.winnerIndex = "draw";
+      } else {
+        state.turnIndex = 1 - p;
+      }
+      render();
+      if (state.isAi && state.status === "playing" && state.turnIndex === 1) {
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(function () {
+          var ac = pickAiCol();
+          if (ac >= 0) applyLocalDrop(ac);
+        }, 420);
+      }
+    }
+
+    function isMyTurn() {
+      if (!state || state.status !== "playing") return false;
+      if (mode === "online") return !!(me && state.turnPlayerId === me.id);
+      if (state.isAi) return state.turnIndex === 0;
+      return true;
+    }
+
+    function handleDrop(col) {
+      if (!isMyTurn()) return;
+      if (mode === "online") socket.emit("c4:move", { col: col });
+      else applyLocalDrop(col);
+    }
+
+    function render() {
+      if (!state) return;
+      showScreen("play");
+      var names = mode === "online" ? (state.seats || []).map(function (s) { return s.displayName; }) : state.names;
+      $("name0").textContent = names[0] || "Red";
+      $("name1").textContent = names[1] || "Yellow";
+      $("wins0").textContent = String(wins[0]);
+      $("wins1").textContent = String(wins[1]);
+      $("seat0").classList.toggle("active", state.status === "playing" && state.turnIndex === 0);
+      $("seat1").classList.toggle("active", state.status === "playing" && state.turnIndex === 1);
+
+      if (state.status === "finished") {
+        $("turnStatus").textContent = state.winnerIndex === "draw" ? "Board full — Draw!" : (names[state.winnerIndex] || "Winner") + " connects four!";
+        $("resultBox").classList.remove("hidden");
+        $("playActions").classList.add("hidden");
+        $("resultTitle").textContent = state.winnerIndex === "draw" ? "It's a Draw!" : (names[state.winnerIndex] || "Winner") + " Wins!";
+      } else {
+        $("resultBox").classList.add("hidden");
+        $("playActions").classList.remove("hidden");
+        var lbl = (names[state.turnIndex] || "Player") + "'s turn";
+        if (mode === "online" && isMyTurn()) lbl = "Your turn";
+        if (state.isAi && state.turnIndex === 1) lbl = "AI is thinking…";
+        $("turnStatus").textContent = lbl;
+      }
+
+      var winSet = new Set((state.winCells || []).map(function (p) { return p[0] + "," + p[1]; }));
+      var allow = isMyTurn();
+
+      var colBar = $("colBar");
+      while (colBar.firstChild) colBar.removeChild(colBar.firstChild);
+      for (var c = 0; c < COLS; c++) {
+        var db = document.createElement("button");
+        db.type = "button";
+        db.className = "c4-drop-btn";
+        db.setAttribute("aria-label", "Drop in column " + (c + 1));
+        db.textContent = "↓";
+        var full = state.board[0][c] !== null;
+        db.disabled = !allow || full;
+        (function (col) { db.addEventListener("click", function () { handleDrop(col); }); })(c);
+        colBar.appendChild(db);
+      }
+
+      var rack = $("rack");
+      while (rack.firstChild) rack.removeChild(rack.firstChild);
+      for (var r = 0; r < ROWS; r++) {
+        for (var col2 = 0; col2 < COLS; col2++) {
+          var cellVal = state.board[r][col2];
+          var cellBtn = document.createElement("button");
+          cellBtn.type = "button";
+          cellBtn.className = "c4-cell" + (!allow || state.board[0][col2] !== null ? " disabled" : "");
+          cellBtn.setAttribute("aria-label", "Row " + (r + 1) + " Column " + (col2 + 1));
+          if (allow && state.board[0][col2] === null) {
+            (function (cIdx) { cellBtn.addEventListener("click", function () { handleDrop(cIdx); }); })(col2);
+          }
+          if (cellVal !== null) {
+            var disc = document.createElement("span");
+            disc.className = "c4-disc p" + cellVal + (winSet.has(r + "," + col2) ? " win" : "");
+            if (!(state.lastMove && state.lastMove.row === r && state.lastMove.col === col2)) {
+              disc.style.animation = winSet.has(r + "," + col2) ? "" : "none";
+            }
+            cellBtn.appendChild(disc);
+          }
+          rack.appendChild(cellBtn);
+        }
+      }
+    }
+
+    $("btnStartSolo").addEventListener("click", function () {
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      wins = [0, 0];
+      state = makeLocalState(["You", "AI Bot"], true);
+      render();
+    });
+    $("btnStartLocal").addEventListener("click", function () {
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      wins = [0, 0];
+      state = makeLocalState([($("p1Name").value || "").trim() || "Player 1", ($("p2Name").value || "").trim() || "Player 2"], false);
+      render();
+    });
+    $("btnRematch").addEventListener("click", function () {
+      if (mode === "online") socket.emit("c4:rematch");
+      else { state = makeLocalState(state.names, state.isAi); render(); }
+    });
+    $("btnRestartNow").addEventListener("click", function () {
+      clearTimeout(aiTimer);
+      if (mode === "online") socket.emit("c4:rematch");
+      else { state = makeLocalState(state.names, state.isAi); render(); }
+    });
+    function exitAll() {
+      clearTimeout(aiTimer);
+      if (mode === "online" && socket) socket.emit("room:leave");
+      currentRoom = null; state = null; showScreen("setup");
+    }
+    $("btnBackSetup").addEventListener("click", exitAll);
+    $("btnExitGame").addEventListener("click", exitAll);
+
+    var authReady = false;
+    async function initOnlineAuth() {
+      if (authReady && socket) return;
+      try {
+        if (!window.MSAuth || !window.MSAuth.getSession) throw new Error("Auth unavailable");
+        var sess = await window.MSAuth.getSession();
+        if (!sess || !sess.access_token) {
+          $("authNotice").classList.remove("hidden");
+          $("onlineControls").classList.add("hidden");
+          return;
+        }
+        $("authNotice").classList.add("hidden");
+        $("onlineControls").classList.remove("hidden");
+        me = sess.user;
+        if (!socket) {
+          socket = window.io(SERVER_URL, { auth: { token: sess.access_token }, transports: ["polling", "websocket"] });
+          socket.on("server:hello", function (info) {
+            if (info && info.player) me = info.player;
+            var rc = new URLSearchParams(location.search).get("room");
+            if (rc && !currentRoom) socket.emit("room:join", { code: rc });
+          });
+          socket.on("room:error", function (p) {
+            var msg = (p && p.error) || "Action failed";
+            setMsg("setupMsg", msg, "err"); setMsg("lobbyMsg", msg, "err");
+            if (window.ClassicAudio) window.ClassicAudio.sfx("error");
+          });
+          socket.on("room:update", function (room) {
+            currentRoom = room;
+            if (room.game && room.game.type === "connect-four" && (room.status === "playing" || room.status === "ended")) {
+              var prevMove = state && state.moves;
+              state = room.game;
+              if (prevMove != null && state.moves !== prevMove && window.ClassicAudio) {
+                if (state.status === "finished") {
+                  window.ClassicAudio.sfx(state.winnerIndex === "draw" || (me && state.winnerPlayerId === me.id) ? "win" : "lose");
+                } else {
+                  window.ClassicAudio.sfx("drop");
+                }
+              }
+              render();
+            } else if (room.status === "lobby") renderLobby(room);
+          });
+        }
+        authReady = true;
+      } catch (e) {
+        $("authNotice").classList.remove("hidden");
+        $("onlineControls").classList.add("hidden");
+      }
+    }
+
+    function renderLobby(room) {
+      showScreen("lobby");
+      $("lobbyCode").textContent = room.code;
+      var list = $("lobbyPlayers");
+      while (list.firstChild) list.removeChild(list.firstChild);
+      (room.players || []).forEach(function (p) {
+        var row = document.createElement("div"); row.className = "cb-player-item";
+        var left = document.createElement("span");
+        var dot = document.createElement("span"); dot.className = "cb-dot-live" + (p.connected === false ? " cb-dot-off" : "");
+        left.appendChild(dot); left.appendChild(document.createTextNode(p.displayName || p.username || "Player"));
+        var right = document.createElement("span"); right.style.color = "var(--cb-muted)"; right.style.fontSize = "0.8rem"; right.textContent = p.isHost ? "Host" : "Joined";
+        row.appendChild(left); row.appendChild(right); list.appendChild(row);
+      });
+      var isHost = me && room.hostId === me.id;
+      $("btnOnlineStart").disabled = !(isHost && room.players.length >= 2);
+      setMsg("lobbyMsg", room.players.length < 2 ? "Waiting for a second player…" : (isHost ? "Ready! Press Start Game." : "Waiting for host…"));
+    }
+
+    $("btnCreateRoom").addEventListener("click", function () {
+      if (!socket) return;
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      socket.emit("room:create", { gameType: "connect-four" });
+    });
+    $("btnJoinRoom").addEventListener("click", function () {
+      var code = ($("joinCodeInput").value || "").trim().toUpperCase();
+      if (code.length < 4) return setMsg("setupMsg", "Enter a valid room code.", "err");
+      if (!socket) return;
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      socket.emit("room:join", { code: code });
+    });
+    $("btnOnlineStart").addEventListener("click", function () { if (socket) socket.emit("c4:start"); });
+    $("btnLeaveRoom").addEventListener("click", function () { if (socket) socket.emit("room:leave"); currentRoom = null; showScreen("setup"); });
+    $("btnCopyInvite").addEventListener("click", function () {
+      if (!currentRoom) return;
+      var url = location.origin + "/multiplayer/connect-four/?room=" + encodeURIComponent(currentRoom.code);
+      navigator.clipboard?.writeText(url).then(function () { setMsg("lobbyMsg", "Invite link copied!", "ok"); }).catch(function () { setMsg("lobbyMsg", "Code: " + currentRoom.code, "ok"); });
+    });
+
+    if (new URLSearchParams(location.search).get("room")) {
+      document.querySelector('[data-mode="online"]').click();
+    }
+  })();
+  </script>
+</body>
+</html>

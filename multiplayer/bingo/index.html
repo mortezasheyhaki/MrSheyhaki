@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Bingo · Multiplayer &amp; Solo | Mr. Sheyhaki</title>
+  <meta name="description" content="Play 75-ball Bingo with 2 to 4 players online, via Quick Match, or solo against friendly bots. Desktop and mobile friendly with music." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/classic-board.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --cb-accent: #7c3aed; --cb-accent-2: #6d28d9; }
+    .bg-caller {
+      width: min(560px, 100%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--cb-surface);
+      border: 1px solid var(--cb-border);
+      border-radius: 18px;
+      padding: 10px 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+    .bg-ball {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      font-family: "Fredoka", sans-serif;
+      color: #fff;
+      background: radial-gradient(circle at 30% 25%, #c084fc, #7c3aed 65%, #4c1d95);
+      box-shadow: 0 8px 18px rgba(124, 58, 237, 0.35);
+      text-align: center;
+      line-height: 1;
+      animation: bgPop 0.34s ease-out;
+    }
+    .bg-ball.l-B { background: radial-gradient(circle at 30% 25%, #60a5fa, #2563eb 68%, #1e3a8a); }
+    .bg-ball.l-I { background: radial-gradient(circle at 30% 25%, #fb7185, #e11d48 68%, #881337); }
+    .bg-ball.l-N { background: radial-gradient(circle at 30% 25%, #c084fc, #7c3aed 68%, #4c1d95); }
+    .bg-ball.l-G { background: radial-gradient(circle at 30% 25%, #34d399, #059669 68%, #064e3b); }
+    .bg-ball.l-O { background: radial-gradient(circle at 30% 25%, #fbbf24, #d97706 68%, #78350f); }
+    .bg-ball-letter { font-size: 0.9rem; opacity: 0.92; display: block; }
+    .bg-ball-num { font-size: 1.55rem; font-weight: 700; display: block; }
+    @keyframes bgPop { 0% { transform: scale(0.6) rotate(-14deg); } 100% { transform: scale(1) rotate(0); } }
+
+    .bg-recent-wrap { flex: 1; min-width: 0; }
+    .bg-recent-lbl { font-size: 0.76rem; font-weight: 700; color: var(--cb-muted); margin-bottom: 5px; }
+    .bg-recent {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .bg-chip {
+      flex: 0 0 auto;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--cb-surface-2);
+      border: 1px solid var(--cb-border);
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: var(--cb-text);
+    }
+
+    .bg-card {
+      width: min(460px, 100%);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .bg-head {
+      aspect-ratio: 1.4;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-family: "Fredoka", sans-serif;
+      font-size: clamp(1.1rem, 4vw, 1.55rem);
+      font-weight: 700;
+      color: #fff;
+    }
+    .bg-head.B { background: #2563eb; }
+    .bg-head.I { background: #e11d48; }
+    .bg-head.N { background: #7c3aed; }
+    .bg-head.G { background: #059669; }
+    .bg-head.O { background: #d97706; }
+
+    .bg-cell {
+      aspect-ratio: 1;
+      border-radius: 14px;
+      border: 2px solid var(--cb-border);
+      background: var(--cb-surface-2);
+      color: var(--cb-text);
+      font-family: "Fredoka", sans-serif;
+      font-size: clamp(1.05rem, 4vw, 1.45rem);
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      position: relative;
+      transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+    .bg-cell.called-hint {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
+    }
+    .bg-cell.marked {
+      background: linear-gradient(145deg, #8b5cf6, #6d28d9);
+      border-color: #6d28d9;
+      color: #fff;
+      transform: scale(0.96);
+    }
+    .bg-cell.free {
+      background: linear-gradient(145deg, #10b981, #059669);
+      border-color: #059669;
+      color: #fff;
+      font-size: clamp(0.68rem, 2.2vw, 0.85rem);
+      letter-spacing: 0.05em;
+    }
+    .bg-cell.win-cell {
+      background: linear-gradient(145deg, #facc15, #eab308);
+      border-color: #a16207;
+      color: #0f172a;
+      animation: bgWin 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes bgWin { from { transform: scale(0.96); } to { transform: scale(1.05); } }
+
+    .bg-bingo-btn {
+      background: linear-gradient(135deg, #f59e0b, #e11d48);
+      box-shadow: 0 10px 24px rgba(225, 29, 72, 0.3);
+      font-family: "Fredoka", sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: 0.08em;
+    }
+    .bg-bingo-btn:hover { background: linear-gradient(135deg, #d97706, #be123c); }
+    @media (max-width: 420px) {
+      .bg-card { gap: 4px; }
+      .bg-cell { border-radius: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cb-app">
+    <header class="cb-top">
+      <div class="cb-top-left">
+        <a class="cb-icon-btn" href="/multiplayer/" aria-label="Back to Multiplayer">← Games</a>
+        <a class="cb-icon-btn is-accent" href="/multiplayer/quick-match/?game=bingo">⚡ Quick match</a>
+      </div>
+      <div class="cb-top-right">
+        <button type="button" class="cb-icon-btn" data-music-toggle aria-pressed="false">
+          <span class="cb-sound-ico" aria-hidden="true">🔊</span>
+          <span class="cb-sound-lbl">Music</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="cb-title-block">
+      <h1>Bingo</h1>
+      <p class="cb-sub">2–4 players · Mark called numbers and shout BINGO!</p>
+    </div>
+
+    <section class="cb-panel" id="screenSetup">
+      <div class="cb-seg two-col" role="tablist" aria-label="Game mode">
+        <button type="button" class="active" data-mode="solo" role="tab" aria-selected="true">Solo vs Bots</button>
+        <button type="button" data-mode="online" role="tab" aria-selected="false">Online (2–4P)</button>
+      </div>
+
+      <div class="cb-field">
+        <label for="autoSpeed">Number calling speed</label>
+        <select id="autoSpeed" class="cb-input">
+          <option value="3">Fast — Every 3 seconds</option>
+          <option value="4" selected>Normal — Every 4 seconds</option>
+          <option value="5">Relaxed — Every 5 seconds</option>
+          <option value="0">Manual — Host taps Next Ball</option>
+        </select>
+      </div>
+
+      <div id="paneSolo" class="cb-field">
+        <label for="botCount">Bot opponents</label>
+        <select id="botCount" class="cb-input">
+          <option value="1">1 bot (2 players)</option>
+          <option value="2">2 bots (3 players)</option>
+          <option value="3" selected>3 bots (4 players)</option>
+        </select>
+        <button type="button" class="cb-btn" id="btnStartSolo">Start Solo Bingo</button>
+      </div>
+
+      <div id="paneOnline" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="authNotice" class="hidden">
+          <p>Sign in to create or join a live 2–4 player Bingo room.</p>
+          <a class="cb-btn" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/bingo/" style="margin-top:8px;">Sign in</a>
+        </div>
+        <div id="onlineControls" style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" class="cb-btn" id="btnCreateRoom">Create Online Room (2–4P)</button>
+          <a class="cb-btn ok" href="/multiplayer/quick-match/?game=bingo">⚡ Find Opponent (Quick Match)</a>
+          <div class="cb-row">
+            <input id="joinCodeInput" class="cb-input" placeholder="Room code" maxlength="8" style="text-transform:uppercase;letter-spacing:0.14em;text-align:center;" />
+            <button type="button" class="cb-btn ghost" id="btnJoinRoom">Join Room</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cb-msg" id="setupMsg"></div>
+    </section>
+
+    <section class="cb-panel hidden" id="screenLobby">
+      <h2>Bingo Room (2–4 Players)</h2>
+      <div class="cb-code-box">
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--cb-muted);">Share this code</div>
+          <div class="cb-code-val" id="lobbyCode">----</div>
+        </div>
+        <button type="button" class="cb-icon-btn" id="btnCopyInvite">Copy invite</button>
+      </div>
+      <div class="cb-player-list" id="lobbyPlayers"></div>
+      <div class="cb-row">
+        <button type="button" class="cb-btn" id="btnOnlineStart" disabled>Start Game</button>
+        <button type="button" class="cb-btn ghost" id="btnLeaveRoom">Leave Room</button>
+      </div>
+      <div class="cb-msg" id="lobbyMsg"></div>
+    </section>
+
+    <section class="cb-play hidden" id="screenPlay">
+      <div class="cb-hud four-col" id="seatsHud"></div>
+
+      <div class="bg-caller">
+        <div class="bg-ball" id="currentBall" aria-live="polite">
+          <div><span class="bg-ball-letter" id="ballLetter">-</span><span class="bg-ball-num" id="ballNum">--</span></div>
+        </div>
+        <div class="bg-recent-wrap">
+          <div class="bg-recent-lbl" id="calledMeta">0 called · 75 left</div>
+          <div class="bg-recent" id="recentList"></div>
+        </div>
+      </div>
+
+      <div class="cb-board-wrap">
+        <div class="bg-card" id="bingoCard" role="grid" aria-label="Your Bingo card"></div>
+      </div>
+
+      <div class="cb-actions">
+        <button type="button" class="cb-btn bg-bingo-btn" id="btnClaimBingo">BINGO!</button>
+        <button type="button" class="cb-btn ghost hidden" id="btnNextBall">Call Next Ball</button>
+      </div>
+      <div class="cb-msg" id="playMsg"></div>
+
+      <div class="cb-result hidden" id="resultBox">
+        <h2 id="resultTitle">BINGO!</h2>
+        <p id="resultSub"></p>
+        <div class="cb-row">
+          <button type="button" class="cb-btn" id="btnRematch">New Card &amp; Play Again</button>
+          <button type="button" class="cb-btn ghost" id="btnBackSetup">Change Mode</button>
+        </div>
+      </div>
+
+      <div class="cb-actions" id="playFooter">
+        <button type="button" class="cb-icon-btn" id="btnExitGame">Leave</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/theme.js"></script>
+  <script src="/multiplayer/classic-audio.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+    var LETTERS = ["B", "I", "N", "G", "O"];
+    var COLORS = ["#7c3aed", "#2563eb", "#059669", "#d97706"];
+    var BOT_NAMES = ["Maya Bot", "Leo Bot", "Zoe Bot"];
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin
+      : "https://mrsheyhaki-multiplayer.onrender.com";
+
+    var $ = function (id) { return document.getElementById(id); };
+    var mode = "solo";
+    var state = null;
+    var myCard = null;
+    var myMarks = null;
+    var soloTimer = null;
+    var socket = null;
+    var me = null;
+    var currentRoom = null;
+
+    if (window.ClassicAudio) window.ClassicAudio.init("bingo");
+
+    function showScreen(name) {
+      $("screenSetup").classList.toggle("hidden", name !== "setup");
+      $("screenLobby").classList.toggle("hidden", name !== "lobby");
+      $("screenPlay").classList.toggle("hidden", name !== "play");
+    }
+    function setMsg(elId, txt, cls) {
+      var el = $(elId);
+      if (!el) return;
+      el.textContent = txt || "";
+      el.className = "cb-msg" + (cls ? " " + cls : "");
+    }
+    function letterFor(n) {
+      if (n <= 15) return "B";
+      if (n <= 30) return "I";
+      if (n <= 45) return "N";
+      if (n <= 60) return "G";
+      return "O";
+    }
+    function shuffle(a) {
+      var c = a.slice();
+      for (var i = c.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = c[i]; c[i] = c[j]; c[j] = t;
+      }
+      return c;
+    }
+    function makeCard() {
+      var cols = [];
+      for (var c = 0; c < 5; c++) {
+        var pool = [];
+        for (var n = c * 15 + 1; n <= c * 15 + 15; n++) pool.push(n);
+        cols.push(shuffle(pool).slice(0, 5));
+      }
+      return Array.from({ length: 5 }, function (_, r) {
+        return Array.from({ length: 5 }, function (_, col) { return r === 2 && col === 2 ? 0 : cols[col][r]; });
+      });
+    }
+    function makeMarks() {
+      return Array.from({ length: 5 }, function (_, r) {
+        return Array.from({ length: 5 }, function (_, c) { return r === 2 && c === 2; });
+      });
+    }
+    function countMarks(m) {
+      var s = 0;
+      for (var r = 0; r < 5; r++) for (var c = 0; c < 5; c++) if (m[r][c]) s++;
+      return s;
+    }
+    function findBingoLine(card, marks, calledSet) {
+      var lines = [];
+      for (var r = 0; r < 5; r++) lines.push([0,1,2,3,4].map(function (c) { return [r, c]; }));
+      for (var c = 0; c < 5; c++) lines.push([0,1,2,3,4].map(function (r) { return [r, c]; }));
+      lines.push([0,1,2,3,4].map(function (i) { return [i, i]; }));
+      lines.push([0,1,2,3,4].map(function (i) { return [i, 4 - i]; }));
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var ok = line.every(function (p) {
+          if (p[0] === 2 && p[1] === 2) return true;
+          return marks[p[0]][p[1]] && calledSet.has(card[p[0]][p[1]]);
+        });
+        if (ok) return line;
+      }
+      return null;
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        mode = btn.getAttribute("data-mode");
+        document.querySelectorAll("[data-mode]").forEach(function (b) {
+          var active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        $("paneSolo").classList.toggle("hidden", mode !== "solo");
+        $("paneOnline").classList.toggle("hidden", mode !== "online");
+        setMsg("setupMsg", "");
+        if (mode === "online") initOnlineAuth();
+      });
+    });
+
+    function startSolo() {
+      clearInterval(soloTimer);
+      var botCount = Number($("botCount").value) || 3;
+      var autoSec = Number($("autoSpeed").value);
+      var deck = shuffle(Array.from({ length: 75 }, function (_, i) { return i + 1; }));
+      var players = [{ id: "you", name: "You", card: makeCard(), marks: makeMarks(), isBot: false }];
+      for (var i = 0; i < botCount; i++) {
+        players.push({ id: "bot" + i, name: BOT_NAMES[i], card: makeCard(), marks: makeMarks(), isBot: true });
+      }
+      myCard = players[0].card;
+      myMarks = players[0].marks;
+      state = {
+        status: "playing",
+        deck: deck,
+        called: [],
+        calledSet: new Set(),
+        autoSeconds: autoSec,
+        players: players,
+        winnerId: null,
+        winnerName: null,
+        winningLine: [],
+      };
+      setMsg("playMsg", "Tap numbers on your card as they are called!");
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      callSoloBall();
+      if (autoSec > 0) {
+        soloTimer = setInterval(callSoloBall, autoSec * 1000);
+      }
+      render();
+    }
+
+    function callSoloBall() {
+      if (!state || state.status !== "playing") { clearInterval(soloTimer); return; }
+      if (!state.deck.length) { clearInterval(soloTimer); setMsg("playMsg", "All 75 numbers called!"); return; }
+      var num = state.deck.pop();
+      state.called.push(num);
+      state.calledSet.add(num);
+      if (window.ClassicAudio) window.ClassicAudio.sfx("call");
+
+      // Bots auto-mark after a realistic moment
+      state.players.forEach(function (pl) {
+        if (!pl.isBot) return;
+        for (var r = 0; r < 5; r++) {
+          for (var c = 0; c < 5; c++) {
+            if (pl.card[r][c] === num) pl.marks[r][c] = true;
+          }
+        }
+        var line = findBingoLine(pl.card, pl.marks, state.calledSet);
+        if (line && state.status === "playing") {
+          clearInterval(soloTimer);
+          state.status = "finished";
+          state.winnerId = pl.id;
+          state.winnerName = pl.name;
+          state.winningLine = line;
+          if (window.ClassicAudio) window.ClassicAudio.sfx("lose");
+        }
+      });
+      render();
+    }
+
+    function handleCellClick(r, c) {
+      if (!state || state.status !== "playing" || !myCard) return;
+      if (r === 2 && c === 2) return;
+      var num = myCard[r][c];
+      if (mode === "online") {
+        socket.emit("bingo:mark", { r: r, c: c });
+        return;
+      }
+      if (!state.calledSet.has(num)) {
+        setMsg("playMsg", letterFor(num) + "-" + num + " hasn't been called yet.", "err");
+        if (window.ClassicAudio) window.ClassicAudio.sfx("error");
+        return;
+      }
+      myMarks[r][c] = !myMarks[r][c];
+      setMsg("playMsg", "");
+      if (window.ClassicAudio) window.ClassicAudio.sfx("tap");
+      render();
+    }
+
+    function handleClaim() {
+      if (!state || state.status !== "playing") return;
+      if (mode === "online") {
+        socket.emit("bingo:claim");
+        return;
+      }
+      var line = findBingoLine(myCard, myMarks, state.calledSet);
+      if (!line) {
+        setMsg("playMsg", "Not a Bingo yet — complete a called row, column, or diagonal!", "err");
+        if (window.ClassicAudio) window.ClassicAudio.sfx("error");
+        return;
+      }
+      clearInterval(soloTimer);
+      state.status = "finished";
+      state.winnerId = "you";
+      state.winnerName = "You";
+      state.winningLine = line;
+      if (window.ClassicAudio) window.ClassicAudio.sfx("win");
+      render();
+    }
+
+    function render() {
+      if (!state) return;
+      showScreen("play");
+
+      var hud = $("seatsHud");
+      while (hud.firstChild) hud.removeChild(hud.firstChild);
+      var seats = mode === "online"
+        ? (state.seats || []).map(function (s, i) { return { name: s.displayName, count: s.markedCount, color: COLORS[i % 4], isWinner: state.winnerId === s.id }; })
+        : state.players.map(function (p, i) { return { name: p.name, count: countMarks(p.marks), color: COLORS[i % 4], isWinner: state.winnerId === p.id }; });
+
+      seats.forEach(function (s) {
+        var box = document.createElement("div");
+        box.className = "cb-seat" + (s.isWinner ? " active" : "");
+        box.style.setProperty("--seat-color", s.color);
+        var info = document.createElement("div"); info.className = "cb-seat-info";
+        var sw = document.createElement("span"); sw.className = "cb-swatch";
+        var nm = document.createElement("span"); nm.className = "cb-seat-name"; nm.textContent = s.name;
+        info.appendChild(sw); info.appendChild(nm);
+        var sc = document.createElement("span"); sc.className = "cb-seat-score"; sc.textContent = String(s.count);
+        box.appendChild(info); box.appendChild(sc);
+        hud.appendChild(box);
+      });
+
+      var called = state.called || [];
+      var curNum = mode === "online" ? state.currentNumber : (called.length ? called[called.length - 1] : null);
+      var curLetter = curNum ? letterFor(curNum) : "-";
+      $("ballLetter").textContent = curLetter;
+      $("ballNum").textContent = curNum ? String(curNum) : "--";
+      $("currentBall").className = "bg-ball" + (curNum ? " l-" + curLetter : "");
+      var remaining = mode === "online" ? state.remaining : state.deck.length;
+      $("calledMeta").textContent = called.length + " called · " + remaining + " left";
+
+      var rec = $("recentList");
+      while (rec.firstChild) rec.removeChild(rec.firstChild);
+      called.slice(-8).reverse().forEach(function (n) {
+        var chip = document.createElement("span");
+        chip.className = "bg-chip";
+        chip.textContent = letterFor(n) + "-" + n;
+        rec.appendChild(chip);
+      });
+
+      var calledSet = mode === "online" ? new Set(called) : state.calledSet;
+      var winSet = new Set();
+      var showWinCells = state.status === "finished" && (mode !== "online" || (me && state.winnerId === me.id));
+      if (showWinCells && state.winningLine) {
+        state.winningLine.forEach(function (p) { winSet.add(p[0] + "," + p[1]); });
+      }
+
+      var cardEl = $("bingoCard");
+      while (cardEl.firstChild) cardEl.removeChild(cardEl.firstChild);
+      LETTERS.forEach(function (L) {
+        var h = document.createElement("div");
+        h.className = "bg-head " + L;
+        h.textContent = L;
+        cardEl.appendChild(h);
+      });
+
+      if (myCard && myMarks) {
+        for (var r = 0; r < 5; r++) {
+          for (var c = 0; c < 5; c++) {
+            var val = myCard[r][c];
+            var btn = document.createElement("button");
+            btn.type = "button";
+            var isFree = r === 2 && c === 2;
+            var marked = !!myMarks[r][c];
+            var cls = "bg-cell";
+            if (isFree) cls += " free";
+            else if (marked) cls += " marked";
+            else if (calledSet.has(val)) cls += " called-hint";
+            if (winSet.has(r + "," + c)) cls += " win-cell";
+            btn.className = cls;
+            btn.textContent = isFree ? "FREE" : String(val);
+            btn.disabled = isFree || state.status !== "playing";
+            if (!isFree) {
+              (function (rr, cc) { btn.addEventListener("click", function () { handleCellClick(rr, cc); }); })(r, c);
+            }
+            cardEl.appendChild(btn);
+          }
+        }
+      }
+
+      var canManualCall = state.status === "playing" && (
+        (mode === "solo" && state.autoSeconds === 0) ||
+        (mode === "online" && currentRoom && me && currentRoom.hostId === me.id && state.autoSeconds === 0)
+      );
+      $("btnNextBall").classList.toggle("hidden", !canManualCall);
+      $("btnClaimBingo").disabled = state.status !== "playing";
+
+      if (state.status === "finished") {
+        $("resultBox").classList.remove("hidden");
+        var wName = mode === "online"
+          ? ((state.seats || []).find(function (s) { return s.id === state.winnerId; }) || {}).displayName || "Winner"
+          : state.winnerName;
+        $("resultTitle").textContent = wName + " got BINGO!";
+        $("resultSub").textContent = "Called " + called.length + " numbers.";
+      } else {
+        $("resultBox").classList.add("hidden");
+      }
+    }
+
+    $("btnStartSolo").addEventListener("click", startSolo);
+    $("btnNextBall").addEventListener("click", function () {
+      if (mode === "online") socket.emit("bingo:call");
+      else callSoloBall();
+    });
+    $("btnClaimBingo").addEventListener("click", handleClaim);
+    $("btnRematch").addEventListener("click", function () {
+      if (mode === "online") socket.emit("bingo:rematch", { autoSeconds: Number($("autoSpeed").value) });
+      else startSolo();
+    });
+    function exitAll() {
+      clearInterval(soloTimer);
+      if (mode === "online" && socket) socket.emit("room:leave");
+      currentRoom = null; state = null; myCard = null; myMarks = null; showScreen("setup");
+    }
+    $("btnBackSetup").addEventListener("click", exitAll);
+    $("btnExitGame").addEventListener("click", exitAll);
+
+    var authReady = false;
+    async function initOnlineAuth() {
+      if (authReady && socket) return;
+      try {
+        if (!window.MSAuth || !window.MSAuth.getSession) throw new Error("Auth unavailable");
+        var sess = await window.MSAuth.getSession();
+        if (!sess || !sess.access_token) {
+          $("authNotice").classList.remove("hidden"); $("onlineControls").classList.add("hidden"); return;
+        }
+        $("authNotice").classList.add("hidden"); $("onlineControls").classList.remove("hidden");
+        me = sess.user;
+        if (!socket) {
+          socket = window.io(SERVER_URL, { auth: { token: sess.access_token }, transports: ["polling", "websocket"] });
+          socket.on("server:hello", function (info) {
+            if (info && info.player) me = info.player;
+            var rc = new URLSearchParams(location.search).get("room");
+            if (rc && !currentRoom) socket.emit("room:join", { code: rc });
+          });
+          socket.on("room:error", function (p) {
+            var msg = (p && p.error) || "Action failed";
+            setMsg("setupMsg", msg, "err"); setMsg("lobbyMsg", msg, "err");
+            if (window.ClassicAudio) window.ClassicAudio.sfx("error");
+          });
+          socket.on("bingo:card", function (data) {
+            if (data && data.card && data.marks) {
+              myCard = data.card;
+              myMarks = data.marks;
+              if (state) render();
+            }
+          });
+          socket.on("bingo:called", function () {
+            if (window.ClassicAudio) window.ClassicAudio.sfx("call");
+          });
+          socket.on("bingo:feedback", function (fb) {
+            setMsg("playMsg", fb && fb.message ? fb.message : "Not valid yet.", "err");
+            if (window.ClassicAudio) window.ClassicAudio.sfx("error");
+          });
+          socket.on("bingo:winner", function (info) {
+            if (window.ClassicAudio) window.ClassicAudio.sfx(me && info && info.winnerId === me.id ? "win" : "lose");
+          });
+          socket.on("room:update", function (room) {
+            currentRoom = room;
+            if (room.game && room.game.type === "bingo" && (room.status === "playing" || room.status === "ended")) {
+              state = room.game;
+              render();
+            } else if (room.status === "lobby") renderLobby(room);
+          });
+        }
+        authReady = true;
+      } catch (e) {
+        $("authNotice").classList.remove("hidden"); $("onlineControls").classList.add("hidden");
+      }
+    }
+
+    function renderLobby(room) {
+      showScreen("lobby");
+      $("lobbyCode").textContent = room.code;
+      var list = $("lobbyPlayers");
+      while (list.firstChild) list.removeChild(list.firstChild);
+      (room.players || []).forEach(function (p) {
+        var row = document.createElement("div"); row.className = "cb-player-item";
+        var left = document.createElement("span");
+        var dot = document.createElement("span"); dot.className = "cb-dot-live" + (p.connected === false ? " cb-dot-off" : "");
+        left.appendChild(dot); left.appendChild(document.createTextNode(p.displayName || p.username || "Player"));
+        var right = document.createElement("span"); right.style.color = "var(--cb-muted)"; right.style.fontSize = "0.8rem"; right.textContent = p.isHost ? "Host" : "Joined";
+        row.appendChild(left); row.appendChild(right); list.appendChild(row);
+      });
+      var isHost = me && room.hostId === me.id;
+      $("btnOnlineStart").disabled = !(isHost && room.players.length >= 2);
+      setMsg("lobbyMsg", room.players.length < 2 ? "Waiting for at least 2 players (max 4)…" : (isHost ? "Ready! Press Start Game." : "Waiting for host to start…"));
+    }
+
+    $("btnCreateRoom").addEventListener("click", function () {
+      if (!socket) return;
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      socket.emit("room:create", { gameType: "bingo" });
+    });
+    $("btnJoinRoom").addEventListener("click", function () {
+      var code = ($("joinCodeInput").value || "").trim().toUpperCase();
+      if (code.length < 4) return setMsg("setupMsg", "Enter a valid room code.", "err");
+      if (!socket) return;
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      socket.emit("room:join", { code: code });
+    });
+    $("btnOnlineStart").addEventListener("click", function () {
+      if (socket) socket.emit("bingo:start", { autoSeconds: Number($("autoSpeed").value) });
+    });
+    $("btnLeaveRoom").addEventListener("click", function () { if (socket) socket.emit("room:leave"); currentRoom = null; showScreen("setup"); });
+    $("btnCopyInvite").addEventListener("click", function () {
+      if (!currentRoom) return;
+      var url = location.origin + "/multiplayer/bingo/?room=" + encodeURIComponent(currentRoom.code);
+      navigator.clipboard?.writeText(url).then(function () { setMsg("lobbyMsg", "Invite link copied!", "ok"); }).catch(function () { setMsg("lobbyMsg", "Code: " + currentRoom.code, "ok"); });
+    });
+
+    if (new URLSearchParams(location.search).get("room")) {
+      document.querySelector('[data-mode="online"]').click();
+    }
+  })();
+  </script>
+</body>
+</html>

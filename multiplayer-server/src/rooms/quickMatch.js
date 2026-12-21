@@ -18,6 +18,11 @@ export const QUICK_GAMES = {
   "question-pickup": "question-pickup",
   "hangman": "hangman",
   "where-is-it": "where-is-it",
+  "simple-present": "simple-present",
+  "dots-boxes": "dots-boxes",
+  "nine-mens-morris": "nine-mens-morris",
+  "connect-four": "connect-four",
+  "bingo": "bingo",
 };
 
 export const QUICK_TIMEOUT_MS = 60_000;

@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Nine Men's Morris · Multiplayer &amp; Solo | Mr. Sheyhaki</title>
+  <meta name="description" content="Play Nine Men's Morris online, via Quick Match, locally on one device, or solo against smart AI. Desktop and mobile friendly with music." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/classic-board.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --cb-accent: #0f766e; --cb-accent-2: #115e59; }
+    .nmm-svg {
+      width: 100%;
+      max-width: 460px;
+      height: auto;
+      display: block;
+      user-select: none;
+      border-radius: 16px;
+      background: linear-gradient(155deg, #f3e5c7, #e5cfa2);
+      box-shadow: inset 0 2px 10px rgba(120, 53, 15, 0.16);
+    }
+    html[data-theme="dark"] .nmm-svg {
+      background: linear-gradient(155deg, #2d251b, #1f1912);
+    }
+    .nmm-line { stroke: #78350f; stroke-width: 5; stroke-linecap: round; fill: none; opacity: 0.72; }
+    html[data-theme="dark"] .nmm-line { stroke: #d6b98b; opacity: 0.65; }
+    .nmm-mill-line { stroke: #f59e0b; stroke-width: 10; stroke-linecap: round; opacity: 0.65; }
+    .nmm-node-hit { fill: transparent; cursor: pointer; }
+    .nmm-node-hit.disabled { cursor: default; pointer-events: none; }
+    .nmm-point { fill: #78350f; transition: fill 0.14s ease, r 0.14s ease; }
+    html[data-theme="dark"] .nmm-point { fill: #d6b98b; }
+    .nmm-point-target { fill: #10b981; animation: nmmPulse 0.9s ease-in-out infinite alternate; }
+    .nmm-piece-0 { fill: #fafaf9; stroke: #334155; stroke-width: 3; }
+    .nmm-piece-1 { fill: #0f766e; stroke: #042f2e; stroke-width: 3; }
+    .nmm-piece-selected { stroke: #f59e0b !important; stroke-width: 5 !important; filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.85)); }
+    .nmm-piece-capture { stroke: #ef4444 !important; stroke-width: 5 !important; animation: nmmPulse 0.6s ease-in-out infinite alternate; }
+    .nmm-reserve { font-size: 0.78rem; font-weight: 700; color: var(--cb-muted); display: block; margin-top: 2px; }
+    @keyframes nmmPulse { from { transform: scale(0.92); opacity: 0.8; } to { transform: scale(1.12); opacity: 1; } }
+    .nmm-point-target, .nmm-piece-capture { transform-box: fill-box; transform-origin: center; }
+  </style>
+</head>
+<body>
+  <div class="cb-app">
+    <header class="cb-top">
+      <div class="cb-top-left">
+        <a class="cb-icon-btn" href="/multiplayer/" aria-label="Back to Multiplayer">← Games</a>
+        <a class="cb-icon-btn is-accent" href="/multiplayer/quick-match/?game=nine-mens-morris">⚡ Quick match</a>
+      </div>
+      <div class="cb-top-right">
+        <button type="button" class="cb-icon-btn" data-music-toggle aria-pressed="false">
+          <span class="cb-sound-ico" aria-hidden="true">🔊</span>
+          <span class="cb-sound-lbl">Music</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="cb-title-block">
+      <h1>Nine Men's Morris</h1>
+      <p class="cb-sub">2 players · Make 3 in a row (a mill) to capture an opponent piece</p>
+    </div>
+
+    <section class="cb-panel" id="screenSetup">
+      <div class="cb-seg" role="tablist" aria-label="Game mode">
+        <button type="button" class="active" data-mode="solo" role="tab" aria-selected="true">Solo vs AI</button>
+        <button type="button" data-mode="local" role="tab" aria-selected="false">Local 2P</button>
+        <button type="button" data-mode="online" role="tab" aria-selected="false">Online</button>
+      </div>
+
+      <div id="paneSolo" class="cb-field">
+        <label for="aiDiff">AI level</label>
+        <select id="aiDiff" class="cb-input">
+          <option value="easy">Easy — Beginner</option>
+          <option value="smart" selected>Smart — Builds &amp; blocks mills</option>
+        </select>
+        <button type="button" class="cb-btn" id="btnStartSolo">Start Solo Game</button>
+      </div>
+
+      <div id="paneLocal" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="cb-row">
+          <div class="cb-field">
+            <label for="p1Name">Ivory Player</label>
+            <input id="p1Name" class="cb-input" maxlength="16" value="Player 1" />
+          </div>
+          <div class="cb-field">
+            <label for="p2Name">Emerald Player</label>
+            <input id="p2Name" class="cb-input" maxlength="16" value="Player 2" />
+          </div>
+        </div>
+        <button type="button" class="cb-btn" id="btnStartLocal">Start 2-Player Game</button>
+      </div>
+
+      <div id="paneOnline" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="authNotice" class="hidden">
+          <p>Sign in to create or join a live online room.</p>
+          <a class="cb-btn" href="/learningarcade/auth-system/login.html?redirect=/multiplayer/nine-mens-morris/" style="margin-top:8px;">Sign in</a>
+        </div>
+        <div id="onlineControls" style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" class="cb-btn" id="btnCreateRoom">Create Online Room</button>
+          <a class="cb-btn ok" href="/multiplayer/quick-match/?game=nine-mens-morris">⚡ Find Opponent (Quick Match)</a>
+          <div class="cb-row">
+            <input id="joinCodeInput" class="cb-input" placeholder="Room code" maxlength="8" style="text-transform:uppercase;letter-spacing:0.14em;text-align:center;" />
+            <button type="button" class="cb-btn ghost" id="btnJoinRoom">Join Room</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cb-msg" id="setupMsg"></div>
+    </section>
+
+    <section class="cb-panel hidden" id="screenLobby">
+      <h2>Online Room</h2>
+      <div class="cb-code-box">
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--cb-muted);">Share this code</div>
+          <div class="cb-code-val" id="lobbyCode">----</div>
+        </div>
+        <button type="button" class="cb-icon-btn" id="btnCopyInvite">Copy invite</button>
+      </div>
+      <div class="cb-player-list" id="lobbyPlayers"></div>
+      <div class="cb-row">
+        <button type="button" class="cb-btn" id="btnOnlineStart" disabled>Start Game</button>
+        <button type="button" class="cb-btn ghost" id="btnLeaveRoom">Leave Room</button>
+      </div>
+      <div class="cb-msg" id="lobbyMsg"></div>
+    </section>
+
+    <section class="cb-play hidden" id="screenPlay">
+      <div class="cb-hud">
+        <div class="cb-seat" id="seat0" style="--seat-color:#475569">
+          <div class="cb-seat-info">
+            <span class="cb-swatch" style="background:#fafaf9;border:2px solid #334155"></span>
+            <div style="min-width:0">
+              <div class="cb-seat-name" id="name0">Ivory</div>
+              <span class="nmm-reserve" id="meta0">9 left to place</span>
+            </div>
+          </div>
+          <span class="cb-seat-score" id="cap0">0</span>
+        </div>
+        <div class="cb-seat" id="seat1" style="--seat-color:#0f766e">
+          <div class="cb-seat-info">
+            <span class="cb-swatch" style="background:#0f766e"></span>
+            <div style="min-width:0">
+              <div class="cb-seat-name" id="name1">Emerald</div>
+              <span class="nmm-reserve" id="meta1">9 left to place</span>
+            </div>
+          </div>
+          <span class="cb-seat-score" id="cap1">0</span>
+        </div>
+      </div>
+
+      <div class="cb-status-line" id="turnStatus">Place a piece</div>
+
+      <div class="cb-board-wrap">
+        <svg id="boardSvg" class="nmm-svg" viewBox="0 0 420 420" role="img" aria-label="Nine Men's Morris board"></svg>
+      </div>
+
+      <div class="cb-result hidden" id="resultBox">
+        <h2 id="resultTitle">Game Over</h2>
+        <p id="resultSub"></p>
+        <div class="cb-row">
+          <button type="button" class="cb-btn" id="btnRematch">Play Again</button>
+          <button type="button" class="cb-btn ghost" id="btnBackSetup">Change Mode</button>
+        </div>
+      </div>
+
+      <div class="cb-actions" id="playActions">
+        <button type="button" class="cb-icon-btn" id="btnRestartNow">Restart</button>
+        <button type="button" class="cb-icon-btn" id="btnExitGame">Leave</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/theme.js"></script>
+  <script src="/multiplayer/classic-audio.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script>
+  (function () {
+    "use strict";
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var SERVER_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname.endsWith(".run.app"))
+      ? location.origin
+      : "https://mrsheyhaki-multiplayer.onrender.com";
+
+    // 24 board coordinates inside 420x420 viewBox
+    var COORDS = [
+      [42,42],[210,42],[378,42],[378,210],[378,378],[210,378],[42,378],[42,210],     // outer 0-7
+      [98,98],[210,98],[322,98],[322,210],[322,322],[210,322],[98,322],[98,210],    // mid 8-15
+      [154,154],[210,154],[266,154],[266,210],[266,266],[210,266],[154,266],[154,210], // inner 16-23
+    ];
+    var ADJ = [
+      [1,7],[0,2,9],[1,3],[2,4,11],[3,5],[4,6,13],[5,7],[0,6,15],
+      [9,15],[1,8,10,17],[9,11],[3,10,12,19],[11,13],[5,12,14,21],[13,15],[7,8,14,23],
+      [17,23],[9,16,18],[17,19],[11,18,20],[19,21],[13,20,22],[21,23],[15,16,22],
+    ];
+    var MILLS = [
+      [0,1,2],[2,3,4],[4,5,6],[6,7,0],
+      [8,9,10],[10,11,12],[12,13,14],[14,15,8],
+      [16,17,18],[18,19,20],[20,21,22],[22,23,16],
+      [1,9,17],[3,11,19],[5,13,21],[7,15,23],
+    ];
+
+    var $ = function (id) { return document.getElementById(id); };
+    var mode = "solo";
+    var state = null;
+    var selected = null;
+    var aiTimer = null;
+    var socket = null;
+    var me = null;
+    var currentRoom = null;
+
+    if (window.ClassicAudio) window.ClassicAudio.init("morris");
+
+    function showScreen(name) {
+      $("screenSetup").classList.toggle("hidden", name !== "setup");
+      $("screenLobby").classList.toggle("hidden", name !== "lobby");
+      $("screenPlay").classList.toggle("hidden", name !== "play");
+    }
+    function setMsg(elId, txt, cls) {
+      var el = $(elId);
+      if (!el) return;
+      el.textContent = txt || "";
+      el.className = "cb-msg" + (cls ? " " + cls : "");
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        mode = btn.getAttribute("data-mode");
+        document.querySelectorAll("[data-mode]").forEach(function (b) {
+          var active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        $("paneSolo").classList.toggle("hidden", mode !== "solo");
+        $("paneLocal").classList.toggle("hidden", mode !== "local");
+        $("paneOnline").classList.toggle("hidden", mode !== "online");
+        setMsg("setupMsg", "");
+        if (mode === "online") initOnlineAuth();
+      });
+    });
+
+    function countOnBoard(b, p) { var n = 0; for (var i = 0; i < 24; i++) if (b[i] === p) n++; return n; }
+    function inMill(b, pos, p) { return MILLS.some(function (m) { return m.indexOf(pos) !== -1 && m.every(function (i) { return b[i] === p; }); }); }
+    function millsFor(b, pos, p) { return MILLS.filter(function (m) { return m.indexOf(pos) !== -1 && m.every(function (i) { return b[i] === p; }); }); }
+    function capturable(b, target) {
+      var all = [];
+      for (var i = 0; i < 24; i++) if (b[i] === target) all.push(i);
+      var open = all.filter(function (pos) { return !inMill(b, pos, target); });
+      return open.length ? open : all;
+    }
+    function phaseOf(s, p) {
+      if (s.unplaced[p] > 0) return "placing";
+      if (countOnBoard(s.board, p) === 3) return "flying";
+      return "moving";
+    }
+    function hasMove(s, p) {
+      var ph = phaseOf(s, p);
+      if (ph === "placing" || ph === "flying") return s.board.some(function (v) { return v === null; });
+      if (countOnBoard(s.board, p) < 3) return false;
+      for (var i = 0; i < 24; i++) {
+        if (s.board[i] === p && ADJ[i].some(function (n) { return s.board[n] === null; })) return true;
+      }
+      return false;
+    }
+
+    function makeLocalState(names, isAi) {
+      return {
+        names: names,
+        isAi: !!isAi,
+        board: Array(24).fill(null),
+        unplaced: [9, 9],
+        captured: [0, 0],
+        turnIndex: 0,
+        pendingCapture: false,
+        lastMill: [],
+        status: "playing",
+        winnerIndex: null,
+        winReason: null,
+      };
+    }
+
+    function finishLocalTurn(nextP) {
+      var total = countOnBoard(state.board, nextP) + state.unplaced[nextP];
+      if (state.unplaced[nextP] === 0 && total < 3) {
+        state.status = "finished"; state.winnerIndex = 1 - nextP; state.winReason = "pieces";
+      } else if (!hasMove(state, nextP)) {
+        state.status = "finished"; state.winnerIndex = 1 - nextP; state.winReason = "blocked";
+      } else {
+        state.turnIndex = nextP;
+      }
+      if (state.status === "finished" && window.ClassicAudio) {
+        window.ClassicAudio.sfx(state.isAi && state.winnerIndex === 1 ? "lose" : "win");
+      }
+    }
+
+    function applyLocalAction(action) {
+      if (!state || state.status !== "playing") return false;
+      var p = state.turnIndex;
+      if (state.pendingCapture) {
+        if (action.kind !== "capture") return false;
+        var cap = capturable(state.board, 1 - p);
+        if (cap.indexOf(action.pos) === -1) return false;
+        state.board[action.pos] = null;
+        state.captured[p] += 1;
+        state.pendingCapture = false;
+        state.lastMill = [];
+        selected = null;
+        if (window.ClassicAudio) window.ClassicAudio.sfx("capture");
+        finishLocalTurn(1 - p);
+        render();
+        if (state.isAi && state.status === "playing" && state.turnIndex === 1) scheduleAi();
+        return true;
+      }
+
+      var ph = phaseOf(state, p);
+      var dest = -1;
+      if (ph === "placing") {
+        if (action.kind !== "place" || state.board[action.pos] !== null) return false;
+        state.board[action.pos] = p;
+        state.unplaced[p] -= 1;
+        dest = action.pos;
+      } else {
+        if (action.kind !== "move") return false;
+        if (state.board[action.from] !== p || state.board[action.to] !== null) return false;
+        if (ph === "moving" && ADJ[action.from].indexOf(action.to) === -1) return false;
+        state.board[action.from] = null;
+        state.board[action.to] = p;
+        dest = action.to;
+      }
+      selected = null;
+
+      var formed = millsFor(state.board, dest, p);
+      if (formed.length && capturable(state.board, 1 - p).length) {
+        state.pendingCapture = true;
+        state.lastMill = formed[0];
+        if (window.ClassicAudio) window.ClassicAudio.sfx("mill");
+        render();
+        if (state.isAi && state.turnIndex === 1) scheduleAi();
+        return true;
+      }
+
+      state.lastMill = [];
+      if (window.ClassicAudio) window.ClassicAudio.sfx("place");
+      finishLocalTurn(1 - p);
+      render();
+      if (state.isAi && state.status === "playing" && state.turnIndex === 1) scheduleAi();
+      return true;
+    }
+
+    function formsMillAt(board, pos, p) {
+      var prev = board[pos];
+      board[pos] = p;
+      var ok = inMill(board, pos, p);
+      board[pos] = prev;
+      return ok;
+    }
+
+    function scheduleAi() {
+      clearTimeout(aiTimer);
+      aiTimer = setTimeout(function () {
+        if (!state || !state.isAi || state.status !== "playing" || state.turnIndex !== 1) return;
+        var smart = $("aiDiff").value === "smart";
+        if (state.pendingCapture) {
+          var caps = capturable(state.board, 0);
+          var pick = caps[0];
+          if (smart) {
+            var threat = caps.find(function (pos) {
+              return ADJ[pos].some(function (n) { return state.board[n] === 0; });
+            });
+            if (threat !== undefined) pick = threat;
+          }
+          applyLocalAction({ kind: "capture", pos: pick });
+          return;
+        }
+        var ph = phaseOf(state, 1);
+        if (ph === "placing") {
+          var empties = [];
+          for (var i = 0; i < 24; i++) if (state.board[i] === null) empties.push(i);
+          var chosen = empties[Math.floor(Math.random() * empties.length)];
+          if (smart) {
+            var winNow = empties.find(function (p) { return formsMillAt(state.board, p, 1); });
+            var block = empties.find(function (p) { return formsMillAt(state.board, p, 0); });
+            var hub = empties.filter(function (p) { return ADJ[p].length >= 3; });
+            if (winNow !== undefined) chosen = winNow;
+            else if (block !== undefined) chosen = block;
+            else if (hub.length) chosen = hub[Math.floor(Math.random() * hub.length)];
+          }
+          applyLocalAction({ kind: "place", pos: chosen });
+          return;
+        }
+        // Moving or flying
+        var moves = [];
+        for (var f = 0; f < 24; f++) {
+          if (state.board[f] !== 1) continue;
+          var targets = ph === "flying"
+            ? state.board.map(function (v, idx) { return v === null ? idx : -1; }).filter(function (x) { return x >= 0; })
+            : ADJ[f].filter(function (n) { return state.board[n] === null; });
+          targets.forEach(function (t) { moves.push({ from: f, to: t }); });
+        }
+        if (!moves.length) return;
+        var chosenMove = moves[Math.floor(Math.random() * moves.length)];
+        if (smart) {
+          var mWin = moves.find(function (mv) {
+            state.board[mv.from] = null; state.board[mv.to] = 1;
+            var ok = inMill(state.board, mv.to, 1);
+            state.board[mv.to] = null; state.board[mv.from] = 1;
+            return ok;
+          });
+          var mBlk = moves.find(function (mv) { return formsMillAt(state.board, mv.to, 0); });
+          if (mWin) chosenMove = mWin;
+          else if (mBlk) chosenMove = mBlk;
+        }
+        applyLocalAction({ kind: "move", from: chosenMove.from, to: chosenMove.to });
+      }, 460);
+    }
+
+    function isMyTurn() {
+      if (!state || state.status !== "playing") return false;
+      if (mode === "online") return !!(me && state.turnPlayerId === me.id);
+      if (state.isAi) return state.turnIndex === 0;
+      return true;
+    }
+
+    function currentPhase() {
+      return mode === "online" ? state.phase : phaseOf(state, state.turnIndex);
+    }
+
+    function handleNodeClick(pos) {
+      if (!isMyTurn()) return;
+      var mySeat = mode === "online"
+        ? (state.seats || []).findIndex(function (s) { return me && s.id === me.id; })
+        : state.turnIndex;
+
+      if (state.pendingCapture) {
+        var allowed = mode === "online" ? (state.capturable || []) : capturable(state.board, 1 - state.turnIndex);
+        if (allowed.indexOf(pos) === -1) return;
+        if (mode === "online") socket.emit("nmm:action", { kind: "capture", pos: pos });
+        else applyLocalAction({ kind: "capture", pos: pos });
+        return;
+      }
+
+      var ph = currentPhase();
+      if (ph === "placing") {
+        if (state.board[pos] !== null) return;
+        if (mode === "online") socket.emit("nmm:action", { kind: "place", pos: pos });
+        else applyLocalAction({ kind: "place", pos: pos });
+        return;
+      }
+
+      // Moving or flying
+      if (state.board[pos] === mySeat) {
+        selected = selected === pos ? null : pos;
+        if (window.ClassicAudio) window.ClassicAudio.sfx("tap");
+        render();
+        return;
+      }
+      if (selected !== null && state.board[pos] === null) {
+        if (ph === "moving" && ADJ[selected].indexOf(pos) === -1) return;
+        var mv = { kind: "move", from: selected, to: pos };
+        selected = null;
+        if (mode === "online") socket.emit("nmm:action", mv);
+        else applyLocalAction(mv);
+      }
+    }
+
+    function el(tag, attrs) {
+      var n = document.createElementNS(SVG_NS, tag);
+      for (var k in attrs) n.setAttribute(k, attrs[k]);
+      return n;
+    }
+
+    function render() {
+      if (!state) return;
+      showScreen("play");
+      var names = mode === "online" ? (state.seats || []).map(function (s) { return s.displayName; }) : state.names;
+      $("name0").textContent = names[0] || "Ivory";
+      $("name1").textContent = names[1] || "Emerald";
+      $("cap0").textContent = String(state.captured[0] || 0);
+      $("cap1").textContent = String(state.captured[1] || 0);
+      $("meta0").textContent = state.unplaced[0] > 0 ? state.unplaced[0] + " left to place" : countOnBoard(state.board, 0) + " on board";
+      $("meta1").textContent = state.unplaced[1] > 0 ? state.unplaced[1] + " left to place" : countOnBoard(state.board, 1) + " on board";
+      $("seat0").classList.toggle("active", state.status === "playing" && state.turnIndex === 0);
+      $("seat1").classList.toggle("active", state.status === "playing" && state.turnIndex === 1);
+
+      var allow = isMyTurn();
+      var ph = currentPhase();
+
+      if (state.status === "finished") {
+        $("turnStatus").textContent = (names[state.winnerIndex] || "Winner") + " wins!";
+        $("resultBox").classList.remove("hidden");
+        $("playActions").classList.add("hidden");
+        $("resultTitle").textContent = (names[state.winnerIndex] || "Winner") + " Wins!";
+        $("resultSub").textContent = state.winReason === "blocked" ? "Opponent had no legal moves left." : "Opponent dropped below 3 pieces.";
+      } else {
+        $("resultBox").classList.add("hidden");
+        $("playActions").classList.remove("hidden");
+        var who = mode === "online" && allow ? "Your turn" : (state.isAi && state.turnIndex === 1 ? "AI is thinking…" : (names[state.turnIndex] || "Player") + "'s turn");
+        var actionTxt = state.pendingCapture ? " · Mill! Tap a glowing opponent piece to capture" :
+          ph === "placing" ? " · Place a piece" :
+          ph === "flying" ? " · Flying: move any piece anywhere" :
+          " · Slide a piece to a connected point";
+        $("turnStatus").textContent = who + actionTxt;
+      }
+
+      var svg = $("boardSvg");
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+      // Draw squares & cross connectors
+      [
+        [42,42,336], [98,98,224], [154,154,112],
+      ].forEach(function (sq) {
+        svg.appendChild(el("rect", { x: sq[0], y: sq[1], width: sq[2], height: sq[2], class: "nmm-line" }));
+      });
+      [[1,17],[3,19],[5,21],[7,23]].forEach(function (pair) {
+        var a = COORDS[pair[0]], b = COORDS[pair[1]];
+        svg.appendChild(el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "nmm-line" }));
+      });
+
+      // Highlight formed mill line
+      if (state.lastMill && state.lastMill.length === 3) {
+        var m0 = COORDS[state.lastMill[0]], m2 = COORDS[state.lastMill[2]];
+        svg.appendChild(el("line", { x1: m0[0], y1: m0[1], x2: m2[0], y2: m2[1], class: "nmm-mill-line" }));
+      }
+
+      var capSet = new Set(state.pendingCapture ? (mode === "online" ? (state.capturable || []) : capturable(state.board, 1 - state.turnIndex)) : []);
+      var targetSet = new Set();
+      if (allow && !state.pendingCapture && selected !== null) {
+        if (ph === "flying") {
+          for (var i = 0; i < 24; i++) if (state.board[i] === null) targetSet.add(i);
+        } else if (ph === "moving") {
+          ADJ[selected].forEach(function (n) { if (state.board[n] === null) targetSet.add(n); });
+        }
+      }
+
+      for (var pIdx = 0; pIdx < 24; pIdx++) {
+        var xy = COORDS[pIdx];
+        var val = state.board[pIdx];
+        if (val === null) {
+          svg.appendChild(el("circle", {
+            cx: xy[0], cy: xy[1],
+            r: targetSet.has(pIdx) ? 10 : 6.5,
+            class: targetSet.has(pIdx) ? "nmm-point-target" : "nmm-point",
+          }));
+        } else {
+          var cls = "nmm-piece-" + val;
+          if (selected === pIdx) cls += " nmm-piece-selected";
+          if (capSet.has(pIdx) && allow) cls += " nmm-piece-capture";
+          svg.appendChild(el("circle", { cx: xy[0], cy: xy[1], r: 17, class: cls }));
+        }
+        var hit = el("circle", {
+          cx: xy[0], cy: xy[1], r: 24,
+          class: "nmm-node-hit" + (!allow ? " disabled" : ""),
+        });
+        if (allow) {
+          (function (idx) { hit.addEventListener("click", function () { handleNodeClick(idx); }); })(pIdx);
+        }
+        svg.appendChild(hit);
+      }
+    }
+
+    $("btnStartSolo").addEventListener("click", function () {
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      selected = null; state = makeLocalState(["You", "AI Bot"], true); render();
+    });
+    $("btnStartLocal").addEventListener("click", function () {
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      selected = null;
+      state = makeLocalState([($("p1Name").value || "").trim() || "Player 1", ($("p2Name").value || "").trim() || "Player 2"], false);
+      render();
+    });
+    $("btnRematch").addEventListener("click", function () {
+      selected = null;
+      if (mode === "online") socket.emit("nmm:rematch");
+      else { state = makeLocalState(state.names, state.isAi); render(); }
+    });
+    $("btnRestartNow").addEventListener("click", function () {
+      clearTimeout(aiTimer); selected = null;
+      if (mode === "online") socket.emit("nmm:rematch");
+      else { state = makeLocalState(state.names, state.isAi); render(); }
+    });
+    function exitAll() {
+      clearTimeout(aiTimer); selected = null;
+      if (mode === "online" && socket) socket.emit("room:leave");
+      currentRoom = null; state = null; showScreen("setup");
+    }
+    $("btnBackSetup").addEventListener("click", exitAll);
+    $("btnExitGame").addEventListener("click", exitAll);
+
+    var authReady = false;
+    async function initOnlineAuth() {
+      if (authReady && socket) return;
+      try {
+        if (!window.MSAuth || !window.MSAuth.getSession) throw new Error("Auth unavailable");
+        var sess = await window.MSAuth.getSession();
+        if (!sess || !sess.access_token) {
+          $("authNotice").classList.remove("hidden"); $("onlineControls").classList.add("hidden"); return;
+        }
+        $("authNotice").classList.add("hidden"); $("onlineControls").classList.remove("hidden");
+        me = sess.user;
+        if (!socket) {
+          socket = window.io(SERVER_URL, { auth: { token: sess.access_token }, transports: ["polling", "websocket"] });
+          socket.on("server:hello", function (info) {
+            if (info && info.player) me = info.player;
+            var rc = new URLSearchParams(location.search).get("room");
+            if (rc && !currentRoom) socket.emit("room:join", { code: rc });
+          });
+          socket.on("room:error", function (p) {
+            var msg = (p && p.error) || "Action failed";
+            setMsg("setupMsg", msg, "err"); setMsg("lobbyMsg", msg, "err");
+            if (window.ClassicAudio) window.ClassicAudio.sfx("error");
+          });
+          socket.on("room:update", function (room) {
+            currentRoom = room;
+            if (room.game && room.game.type === "nine-mens-morris" && (room.status === "playing" || room.status === "ended")) {
+              var prevMove = state && JSON.stringify(state.lastMove);
+              state = room.game;
+              var nextMove = state && JSON.stringify(state.lastMove);
+              if (prevMove && prevMove !== nextMove && window.ClassicAudio) {
+                if (state.status === "finished") window.ClassicAudio.sfx(me && state.winnerPlayerId === me.id ? "win" : "lose");
+                else if (state.pendingCapture) window.ClassicAudio.sfx("mill");
+                else if (state.lastMove && state.lastMove.action === "capture") window.ClassicAudio.sfx("capture");
+                else window.ClassicAudio.sfx("place");
+              }
+              render();
+            } else if (room.status === "lobby") renderLobby(room);
+          });
+        }
+        authReady = true;
+      } catch (e) {
+        $("authNotice").classList.remove("hidden"); $("onlineControls").classList.add("hidden");
+      }
+    }
+
+    function renderLobby(room) {
+      showScreen("lobby");
+      $("lobbyCode").textContent = room.code;
+      var list = $("lobbyPlayers");
+      while (list.firstChild) list.removeChild(list.firstChild);
+      (room.players || []).forEach(function (p) {
+        var row = document.createElement("div"); row.className = "cb-player-item";
+        var left = document.createElement("span");
+        var dot = document.createElement("span"); dot.className = "cb-dot-live" + (p.connected === false ? " cb-dot-off" : "");
+        left.appendChild(dot); left.appendChild(document.createTextNode(p.displayName || p.username || "Player"));
+        var right = document.createElement("span"); right.style.color = "var(--cb-muted)"; right.style.fontSize = "0.8rem"; right.textContent = p.isHost ? "Host" : "Joined";
+        row.appendChild(left); row.appendChild(right); list.appendChild(row);
+      });
+      var isHost = me && room.hostId === me.id;
+      $("btnOnlineStart").disabled = !(isHost && room.players.length >= 2);
+      setMsg("lobbyMsg", room.players.length < 2 ? "Waiting for a second player…" : (isHost ? "Ready! Press Start Game." : "Waiting for host…"));
+    }
+
+    $("btnCreateRoom").addEventListener("click", function () {
+      if (!socket) return;
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      socket.emit("room:create", { gameType: "nine-mens-morris" });
+    });
+    $("btnJoinRoom").addEventListener("click", function () {
+      var code = ($("joinCodeInput").value || "").trim().toUpperCase();
+      if (code.length < 4) return setMsg("setupMsg", "Enter a valid room code.", "err");
+      if (!socket) return;
+      if (window.ClassicAudio) window.ClassicAudio.start();
+      socket.emit("room:join", { code: code });
+    });
+    $("btnOnlineStart").addEventListener("click", function () { if (socket) socket.emit("nmm:start"); });
+    $("btnLeaveRoom").addEventListener("click", function () { if (socket) socket.emit("room:leave"); currentRoom = null; showScreen("setup"); });
+    $("btnCopyInvite").addEventListener("click", function () {
+      if (!currentRoom) return;
+      var url = location.origin + "/multiplayer/nine-mens-morris/?room=" + encodeURIComponent(currentRoom.code);
+      navigator.clipboard?.writeText(url).then(function () { setMsg("lobbyMsg", "Invite link copied!", "ok"); }).catch(function () { setMsg("lobbyMsg", "Code: " + currentRoom.code, "ok"); });
+    });
+
+    if (new URLSearchParams(location.search).get("room")) {
+      document.querySelector('[data-mode="online"]').click();
+    }
+  })();
+  </script>
+</body>
+</html>

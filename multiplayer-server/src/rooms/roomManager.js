@@ -99,6 +99,37 @@ import {
   startSpNextStage,
   publicSimplePresentState,
 } from "../games/simplePresent.js";
+import {
+  DB_MAX_PLAYERS,
+  normalizeDotsSize,
+  createDotsBoxesState,
+  applyDotsMove,
+  publicDotsBoxesState,
+} from "../games/dotsBoxes.js";
+import {
+  NMM_MAX_PLAYERS,
+  createMorrisState,
+  applyMorrisAction,
+  publicMorrisState,
+} from "../games/nineMensMorris.js";
+import {
+  C4_MAX_PLAYERS,
+  createConnectFourState,
+  applyConnectFourMove,
+  publicConnectFourState,
+} from "../games/connectFour.js";
+import {
+  BINGO_MAX_PLAYERS,
+  BINGO_MIN_PLAYERS,
+  normalizeAutoSeconds,
+  createBingoState,
+  callBingoNumber,
+  markBingoCell,
+  claimBingo,
+  publicBingoState,
+  bingoCardFor,
+  bingoCardsMap,
+} from "../games/bingo.js";
 
 /** @type {Map<string, object>} */
 const rooms = new Map();
@@ -168,6 +199,26 @@ function publicRoom(room) {
 
   if (room.game && room.game.type === "simple-present") {
     base.game = publicSimplePresentState(room.game, room.players);
+    return base;
+  }
+
+  if (room.game && room.game.type === "dots-boxes") {
+    base.game = publicDotsBoxesState(room.game, room.players);
+    return base;
+  }
+
+  if (room.game && room.game.type === "nine-mens-morris") {
+    base.game = publicMorrisState(room.game, room.players);
+    return base;
+  }
+
+  if (room.game && room.game.type === "connect-four") {
+    base.game = publicConnectFourState(room.game, room.players);
+    return base;
+  }
+
+  if (room.game && room.game.type === "bingo") {
+    base.game = publicBingoState(room.game, room.players);
     return base;
   }
 
@@ -391,6 +442,10 @@ export const roomManager = {
     else if (gameType === "where-is-it") room.maxPlayers = WII_MAX_PLAYERS;
     else if (gameType === "hangman") room.maxPlayers = HM_MAX_PLAYERS;
     else if (gameType === "simple-present") room.maxPlayers = SP_MAX_PLAYERS;
+    else if (gameType === "dots-boxes") room.maxPlayers = DB_MAX_PLAYERS;
+    else if (gameType === "nine-mens-morris") room.maxPlayers = NMM_MAX_PLAYERS;
+    else if (gameType === "connect-four") room.maxPlayers = C4_MAX_PLAYERS;
+    else if (gameType === "bingo") room.maxPlayers = BINGO_MAX_PLAYERS;
     else room.maxPlayers = config.maxPlayersPerRoom;
     return { ok: true, room: publicRoom(room) };
   },
@@ -1144,6 +1199,214 @@ export const roomManager = {
     room.status = "playing";
     room.players.forEach((p) => { p.ready = false; });
     return { ok: true, room: publicRoom(room) };
+  },
+
+  // ── Dots and Boxes ─────────────────────────────────────────────
+  dotsStart(playerId, options = {}) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start" };
+    if (room.players.length < 2) return { ok: false, error: "Wait for a second player to join" };
+    const size = normalizeDotsSize(options.size || room.dotsSize);
+    room.dotsSize = size;
+    room.gameType = "dots-boxes";
+    room.maxPlayers = DB_MAX_PLAYERS;
+    room.game = createDotsBoxesState(room.players.map((p) => p.id), { size });
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  dotsMove(playerId, move) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "dots-boxes" || room.status !== "playing") {
+      return { ok: false, error: "No Dots and Boxes game running" };
+    }
+    const res = applyDotsMove(room.game, playerId, move);
+    if (!res.ok) return res;
+    if (res.finished) room.status = "ended";
+    return { ok: true, ...res, room: publicRoom(room) };
+  },
+
+  dotsRematch(playerId, options = {}) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.players.length < 2) return { ok: false, error: "Need 2 players for rematch" };
+    const size = normalizeDotsSize(options.size || room.dotsSize || room.game?.size);
+    room.dotsSize = size;
+    const prevFirst = room.game?.players?.[0];
+    const ids = room.players.map((p) => p.id);
+    if (ids.length === 2 && ids[0] === prevFirst) ids.reverse();
+    room.game = createDotsBoxesState(ids, { size });
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  // ── Nine Men's Morris ──────────────────────────────────────────
+  nmmStart(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start" };
+    if (room.players.length < 2) return { ok: false, error: "Wait for a second player to join" };
+    room.gameType = "nine-mens-morris";
+    room.maxPlayers = NMM_MAX_PLAYERS;
+    room.game = createMorrisState(room.players.map((p) => p.id));
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  nmmAction(playerId, action) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "nine-mens-morris" || room.status !== "playing") {
+      return { ok: false, error: "No Nine Men's Morris game running" };
+    }
+    const res = applyMorrisAction(room.game, playerId, action);
+    if (!res.ok) return res;
+    if (res.finished) room.status = "ended";
+    return { ok: true, ...res, room: publicRoom(room) };
+  },
+
+  nmmRematch(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.players.length < 2) return { ok: false, error: "Need 2 players for rematch" };
+    const prevFirst = room.game?.players?.[0];
+    const ids = room.players.map((p) => p.id);
+    if (ids.length === 2 && ids[0] === prevFirst) ids.reverse();
+    room.game = createMorrisState(ids);
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  // ── Connect Four ───────────────────────────────────────────────
+  c4Start(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start" };
+    if (room.players.length < 2) return { ok: false, error: "Wait for a second player to join" };
+    room.gameType = "connect-four";
+    room.maxPlayers = C4_MAX_PLAYERS;
+    room.game = createConnectFourState(room.players.map((p) => p.id));
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  c4Move(playerId, col) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "connect-four" || room.status !== "playing") {
+      return { ok: false, error: "No Connect Four game running" };
+    }
+    const res = applyConnectFourMove(room.game, playerId, col);
+    if (!res.ok) return res;
+    if (res.finished) room.status = "ended";
+    return { ok: true, ...res, room: publicRoom(room) };
+  },
+
+  c4Rematch(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.players.length < 2) return { ok: false, error: "Need 2 players for rematch" };
+    const prevFirst = room.game?.players?.[0];
+    const ids = room.players.map((p) => p.id);
+    if (ids.length === 2 && ids[0] === prevFirst) ids.reverse();
+    room.game = createConnectFourState(ids);
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room) };
+  },
+
+  // ── Bingo (2–4 players) ────────────────────────────────────────
+  bingoStart(playerId, options = {}) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can start" };
+    if (room.players.length < BINGO_MIN_PLAYERS) {
+      return { ok: false, error: "Wait for at least 2 players to join" };
+    }
+    if (room.players.length > BINGO_MAX_PLAYERS) {
+      return { ok: false, error: "Maximum 4 players allowed" };
+    }
+    const autoSeconds = normalizeAutoSeconds(options.autoSeconds ?? room.bingoAutoSeconds ?? 4);
+    room.bingoAutoSeconds = autoSeconds;
+    room.gameType = "bingo";
+    room.maxPlayers = BINGO_MAX_PLAYERS;
+    room.game = createBingoState(room.players.map((p) => p.id), { autoSeconds });
+    callBingoNumber(room.game); // Call first number immediately so action begins right away
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room), cards: bingoCardsMap(room.game) };
+  },
+
+  bingoCardFor(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "bingo") return null;
+    return bingoCardFor(room.game, playerId);
+  },
+
+  bingoCall(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "bingo" || room.status !== "playing") {
+      return { ok: false, error: "No Bingo game running" };
+    }
+    if (room.hostId !== playerId) return { ok: false, error: "Only the host can call numbers" };
+    const res = callBingoNumber(room.game);
+    if (!res.ok) return res;
+    return { ok: true, ...res, room: publicRoom(room) };
+  },
+
+  bingoAutoCall(roomCode) {
+    const room = rooms.get(normalizeRoomCode(roomCode));
+    if (!room || !room.game || room.game.type !== "bingo" || room.status !== "playing") {
+      return { ok: false, error: "No Bingo game running" };
+    }
+    const res = callBingoNumber(room.game);
+    if (!res.ok) return res;
+    return { ok: true, ...res, room: publicRoom(room) };
+  },
+
+  bingoMark(playerId, r, c) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "bingo" || room.status !== "playing") {
+      return { ok: false, error: "No Bingo game running" };
+    }
+    const res = markBingoCell(room.game, playerId, r, c);
+    if (!res.ok) return res;
+    return {
+      ok: true,
+      ...res,
+      card: bingoCardFor(room.game, playerId),
+      room: publicRoom(room),
+    };
+  },
+
+  bingoClaim(playerId) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room || !room.game || room.game.type !== "bingo" || room.status !== "playing") {
+      return { ok: false, error: "No Bingo game running" };
+    }
+    const res = claimBingo(room.game, playerId);
+    if (!res.ok) return res;
+    room.status = "ended";
+    return { ok: true, ...res, room: publicRoom(room) };
+  },
+
+  bingoRematch(playerId, options = {}) {
+    const room = findRoomByPlayerId(playerId);
+    if (!room) return { ok: false, error: "Not in a room" };
+    if (room.players.length < BINGO_MIN_PLAYERS) {
+      return { ok: false, error: "Need at least 2 players for rematch" };
+    }
+    const autoSeconds = normalizeAutoSeconds(options.autoSeconds ?? room.bingoAutoSeconds ?? 4);
+    room.bingoAutoSeconds = autoSeconds;
+    room.game = createBingoState(room.players.map((p) => p.id), { autoSeconds });
+    callBingoNumber(room.game);
+    room.status = "playing";
+    room.players.forEach((p) => { p.ready = false; });
+    return { ok: true, room: publicRoom(room), cards: bingoCardsMap(room.game) };
   },
 
   listRooms() {
