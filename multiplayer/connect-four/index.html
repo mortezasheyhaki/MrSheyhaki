@@ -449,8 +449,10 @@
       } else {
         $("resultBox").classList.add("hidden");
         $("playActions").classList.remove("hidden");
-        var lbl = (names[state.turnIndex] || "Player") + "'s turn";
-        if (mode === "online" && isMyTurn()) lbl = "Your turn";
+        var activeName = names[state.turnIndex] || "Player";
+        var lbl = (activeName === "You" || (mode === "online" && isMyTurn()))
+          ? "Your turn"
+          : activeName + "'s turn";
         if (state.isAi && state.turnIndex === 1) lbl = "AI is thinking…";
         $("turnStatus").textContent = lbl;
       }

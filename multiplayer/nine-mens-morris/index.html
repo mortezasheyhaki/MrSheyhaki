@@ -500,7 +500,10 @@
       } else {
         $("resultBox").classList.add("hidden");
         $("playActions").classList.remove("hidden");
-        var who = mode === "online" && allow ? "Your turn" : (state.isAi && state.turnIndex === 1 ? "AI is thinking…" : (names[state.turnIndex] || "Player") + "'s turn");
+        var activeName = names[state.turnIndex] || "Player";
+        var who = (activeName === "You" || (mode === "online" && allow))
+          ? "Your turn"
+          : (state.isAi && state.turnIndex === 1 ? "AI is thinking…" : activeName + "'s turn");
         var actionTxt = state.pendingCapture ? " · Mill! Tap a glowing opponent piece to capture" :
           ph === "placing" ? " · Place a piece" :
           ph === "flying" ? " · Flying: move any piece anywhere" :

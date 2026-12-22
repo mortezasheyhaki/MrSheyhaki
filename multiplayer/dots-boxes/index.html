@@ -16,16 +16,20 @@
     .db-svg { width: 100%; max-width: 460px; height: auto; display: block; user-select: none; }
     .db-edge-hit { cursor: pointer; stroke: transparent; stroke-width: 30; stroke-linecap: round; }
     .db-edge-hit.disabled { cursor: default; pointer-events: none; }
-    .db-edge-vis { stroke: rgba(100, 116, 139, 0.25); stroke-width: 6; stroke-linecap: round; transition: stroke 0.16s ease, stroke-width 0.16s ease; }
-    .db-edge-hit:hover + .db-edge-vis, .db-edge-hit:focus + .db-edge-vis { stroke: rgba(37, 99, 235, 0.55); stroke-width: 8; }
-    .db-edge-drawn-0 { stroke: #2563eb; stroke-width: 8; }
-    .db-edge-drawn-1 { stroke: #e11d48; stroke-width: 8; }
-    .db-edge-last { filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.9)); }
-    .db-box-0 { fill: rgba(37, 99, 235, 0.2); }
-    .db-box-1 { fill: rgba(225, 29, 72, 0.2); }
+    .db-edge-vis { stroke: rgba(100, 116, 139, 0.26); stroke-width: 6; stroke-linecap: round; transition: stroke 0.16s ease, stroke-width 0.16s ease; }
+    .db-edge-hit:hover + .db-edge-vis, .db-edge-hit:focus + .db-edge-vis { stroke: rgba(37, 99, 235, 0.62); stroke-width: 8; }
+    .db-edge-vis.db-edge-drawn-0 { stroke: #2563eb; stroke-width: 9; }
+    .db-edge-vis.db-edge-drawn-1 { stroke: #e11d48; stroke-width: 9; }
+    .db-edge-last { filter: drop-shadow(0 0 7px rgba(250, 204, 21, 0.95)); }
+    .db-box-0 { fill: rgba(37, 99, 235, 0.24); }
+    .db-box-1 { fill: rgba(225, 29, 72, 0.24); }
     .db-box-pop { animation: dbPop 0.28s ease-out; transform-origin: center; transform-box: fill-box; }
     @keyframes dbPop { 0% { transform: scale(0.45); opacity: 0.2; } 100% { transform: scale(1); opacity: 1; } }
-    html[data-theme="dark"] .db-edge-vis { stroke: rgba(148, 163, 184, 0.24); }
+    html[data-theme="dark"] .db-edge-vis:not(.db-edge-drawn-0):not(.db-edge-drawn-1) { stroke: rgba(148, 163, 184, 0.26); }
+    html[data-theme="dark"] .db-edge-hit:hover + .db-edge-vis:not(.db-edge-drawn-0):not(.db-edge-drawn-1),
+    html[data-theme="dark"] .db-edge-hit:focus + .db-edge-vis:not(.db-edge-drawn-0):not(.db-edge-drawn-1) { stroke: rgba(96, 165, 250, 0.72); stroke-width: 8; }
+    html[data-theme="dark"] .db-edge-vis.db-edge-drawn-0 { stroke: #3b82f6; stroke-width: 9; }
+    html[data-theme="dark"] .db-edge-vis.db-edge-drawn-1 { stroke: #fb7185; stroke-width: 9; }
     html[data-theme="dark"] .db-dot { fill: #f1f5f9; }
     .db-dot { fill: #0f172a; }
     .db-box-lbl { font-family: "Fredoka", sans-serif; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
@@ -414,8 +418,10 @@
         $("resultBox").classList.add("hidden");
         $("playActions").classList.remove("hidden");
         var extra = state.lastMove && state.lastMove.completed && state.lastMove.completed.length > 0;
-        var label = (names[state.turnIndex] || "Player") + "'s turn";
-        if (mode === "online" && isMyTurn()) label = "Your turn";
+        var activeName = names[state.turnIndex] || "Player";
+        var label = (activeName === "You" || (mode === "online" && isMyTurn()))
+          ? "Your turn"
+          : activeName + "'s turn";
         if (state.isAi && state.turnIndex === 1) label = "AI is thinking…";
         turnEl.textContent = extra ? label + " (bonus turn!)" : label;
       }
@@ -478,6 +484,7 @@
             class: "db-edge-vis" + (hOwner !== null ? " db-edge-drawn-" + hOwner : "") + (isLastH ? " db-edge-last" : ""),
             style: "pointer-events:none",
           });
+          if (hOwner !== null) vis.setAttribute("stroke", hOwner === 0 ? "#3b82f6" : "#fb7185");
           svg.appendChild(hit);
           svg.appendChild(vis);
         }
@@ -505,6 +512,7 @@
             class: "db-edge-vis" + (vOwner !== null ? " db-edge-drawn-" + vOwner : "") + (isLastV ? " db-edge-last" : ""),
             style: "pointer-events:none",
           });
+          if (vOwner !== null) vvis.setAttribute("stroke", vOwner === 0 ? "#3b82f6" : "#fb7185");
           svg.appendChild(vhit);
           svg.appendChild(vvis);
         }
