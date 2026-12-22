@@ -1,0 +1,56 @@
+/* Put the words in order · Teen2Teen 2 Unit 5 · one sentence at a time */
+.pio-card {
+  width: 100%; max-width: 620px; margin: 0 auto; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2.2dvh, 18px);
+  padding: clamp(16px, 3.4dvh, 28px) clamp(14px, 3vw, 24px);
+  border-radius: 22px; background: var(--u4-card, #fff); border: 1px solid var(--u4-line, #f1d5d5);
+  box-shadow: 0 16px 40px rgba(60, 20, 20, 0.08); text-align: center;
+}
+.pio-kicker, .pio-count { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--u4-muted, #8a5a5a); }
+.pio-help { margin: 0; font-size: 15px; font-weight: 600; color: var(--u4-muted, #8a5a5a); }
+.pio-example { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 10px; font-family: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif; font-size: clamp(18px, 3.2dvh, 24px); font-weight: 700; }
+.pio-from { color: var(--u4-muted, #8a5a5a); }
+.pio-arrow { color: var(--u4-accent, #e85d5d); }
+.pio-to { color: #059669; }
+
+/* the answer line: one slot per word */
+.pio-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 56px; width: 100%; padding: 10px; border-radius: 16px; background: var(--u4-card-2, #fff0f0); border: 2px dashed var(--u4-line, #f1d5d5); }
+.pio-slot {
+  appearance: none; min-width: 48px; min-height: 42px; padding: 0 12px; border-radius: 12px;
+  border: 2px dashed var(--u4-accent-line, #f0a8a8); background: var(--u4-card, #fff); color: var(--u4-ink, #2b1d1d);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: clamp(15px, 2.6dvh, 19px); font-weight: 800; cursor: pointer;
+}
+.pio-slot.is-filled { border: 2px solid var(--u4-accent, #e85d5d); }
+.pio-slot.is-right { border-color: #059669; background: #d1fae5; color: #065f46; }
+.pio-slot.is-wrong { border-color: #e11d48; background: #ffe4e6; color: #9f1239; animation: pio-shake 0.36s ease; }
+@keyframes pio-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* the tiles to choose from */
+.pio-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 60px; width: 100%; }
+.pio-tile {
+  appearance: none; min-height: clamp(44px, 7dvh, 54px); padding: 0 16px; border-radius: 14px;
+  border: 2px solid var(--u4-accent-line, #f0a8a8); background: var(--u4-card, #fff); color: var(--u4-ink, #2b1d1d);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: clamp(15px, 2.6dvh, 19px); font-weight: 800; cursor: pointer;
+  box-shadow: 0 6px 14px rgba(60, 20, 20, 0.08); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.pio-tile:active { transform: scale(0.97); }
+.pio-tile:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(232, 93, 93, 0.25); }
+
+.pio-foot { display: flex; gap: 10px; justify-content: center; }
+.pio-ghost {
+  appearance: none; min-height: 40px; padding: 0 18px; border-radius: 999px;
+  border: 1.5px solid var(--u4-line, #f1d5d5); background: var(--u4-card, #fff); color: var(--u4-accent, #e85d5d);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.pio-ghost:disabled { opacity: 0.4; cursor: default; }
+.pio-feedback { margin: 0; min-height: 24px; font-size: 16px; font-weight: 700; color: var(--u4-muted, #8a5a5a); }
+.pio-feedback.is-ok { color: #065f46; }
+.pio-feedback.is-bad { color: #9f1239; }
+.pio-start { min-width: 160px; }
+@media (max-height: 640px) {
+  .pio-card { gap: 8px; padding: 12px 14px; }
+  .pio-slots { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pio-slot.is-wrong { animation: none; }
+}

@@ -523,7 +523,9 @@ COURSE_DATA["teen2teen"].levels["2"].units[5].games = [
   { title: "My favorite restaurant", url: "games/reading-sonic/", label: "Reading" },
   { title: "Count or non-count?", url: "games/count-swipe/", label: "Grammar" },
   { title: "Positive verbs", url: "games/verb-positive/", label: "Grammar" },
-  { title: "Negative verbs", url: "games/verb-negative/", label: "Grammar" }
+  { title: "Negative verbs", url: "games/verb-negative/", label: "Grammar" },
+  { title: "Verb conversations", url: "games/verb-conversations/", label: "Grammar" },
+  { title: "Put the words in order", url: "games/put-words-in-order/", label: "Grammar" }
 ];
 
 // T2T2 Unit 2 – Daily activities games

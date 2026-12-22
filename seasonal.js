@@ -268,6 +268,149 @@
     }
   }
 
+
+  /* ---------- Christmas music: Jingle Bells (synthesised; public-domain tune) ----------
+   * Plays only while the Christmas theme is active, so it stops by itself after Dec 26.
+   * Browsers block sound until the visitor interacts, so it starts on the first tap or key press.
+   * The mute button remembers the visitor's choice. */
+  var MUSIC_KEY = "ms-music-muted";
+  var MUSIC_BEAT = 0.42;               // seconds per beat (about 143 bpm)
+  // [midi note, beats] · E E E / E E E / E G C D E / F F F F / F E E E / E D D E / D G
+  var MELODY = [
+    [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,0.5],[64,4],
+    [65,1],[65,1],[65,1],[65,1],[65,1],[64,1],[64,1],[64,1],[64,1],[62,1],[62,1],[64,1],[62,2],[67,4]
+  ];
+  var MELODY_BEATS = MELODY.reduce(function (n, x) { return n + x[1]; }, 0);
+  var BASS = [48, 55];                 // simple root movement under the melody (C3, G3)
+
+  var music = { ctx: null, master: null, started: false, timer: null, next: 0, index: 0, bassIndex: 0, muted: false, button: null };
+
+  function isMuted() { try { return localStorage.getItem(MUSIC_KEY) === "1"; } catch (e) { return false; } }
+  function saveMuted(v) { try { localStorage.setItem(MUSIC_KEY, v ? "1" : "0"); } catch (e) {} }
+
+  function midiToHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+
+  function bell(time, hz, dur, gain, bus) {
+    var ctx = music.ctx;
+    var env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, time);
+    env.gain.exponentialRampToValueAtTime(gain, time + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    env.connect(bus);
+    var a = ctx.createOscillator(); a.type = "sine"; a.frequency.value = hz; a.connect(env);
+    var b = ctx.createOscillator(); b.type = "sine"; b.frequency.value = hz * 2.76;
+    var bg = ctx.createGain(); bg.gain.value = 0.25; b.connect(bg); bg.connect(env);
+    a.start(time); a.stop(time + dur + 0.05);
+    b.start(time); b.stop(time + dur + 0.05);
+  }
+
+  function pluck(time, hz, dur, gain, bus) {
+    var ctx = music.ctx;
+    var env = ctx.createGain();
+    env.gain.setValueAtTime(gain, time);
+    env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    env.connect(bus);
+    var o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = hz; o.connect(env);
+    o.start(time); o.stop(time + dur + 0.05);
+  }
+
+  function schedule() {
+    var ctx = music.ctx;
+    while (music.next < ctx.currentTime + 0.25) {
+      var note = MELODY[music.index];
+      var dur = note[1] * MUSIC_BEAT;
+      if (note[0] > 0) bell(music.next, midiToHz(note[0]), Math.max(0.3, dur * 1.6), 0.16, music.master);
+      music.next += dur;
+      music.index = (music.index + 1) % MELODY.length;
+    }
+    // bass: one note per beat, on a steady pulse
+    if (!music.bassNext || music.bassNext < ctx.currentTime) music.bassNext = ctx.currentTime + 0.05;
+    while (music.bassNext < ctx.currentTime + 0.25) {
+      pluck(music.bassNext, midiToHz(BASS[music.bassIndex]), MUSIC_BEAT * 0.9, 0.06, music.master);
+      music.bassNext += MUSIC_BEAT * 2;
+      music.bassIndex = (music.bassIndex + 1) % BASS.length;
+    }
+  }
+
+  function startMusic() {
+    if (music.started || isMuted()) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!music.ctx) {
+      music.ctx = new AC();
+      music.master = music.ctx.createGain();
+      music.master.gain.value = 0.5;
+      music.master.connect(music.ctx.destination);
+    }
+    if (music.ctx.state === "suspended") music.ctx.resume();
+    music.started = true;
+    music.next = music.ctx.currentTime + 0.1;
+    music.index = 0;
+    schedule();
+    music.timer = setInterval(schedule, 120);
+  }
+
+  function stopMusic() {
+    music.started = false;
+    if (music.timer) { clearInterval(music.timer); music.timer = null; }
+    if (music.ctx && music.ctx.state === "running") music.ctx.suspend();
+  }
+
+  function paintButton() {
+    if (!music.button) return;
+    var muted = isMuted();
+    music.button.textContent = muted ? "🔕 Music off" : "🔔 Music on";
+    music.button.setAttribute("aria-pressed", muted ? "true" : "false");
+    music.button.setAttribute("aria-label", muted ? "Turn Christmas music on" : "Mute Christmas music");
+  }
+
+  function toggleMusic(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    var nowMuted = !isMuted();
+    saveMuted(nowMuted);
+    if (nowMuted) {
+      stopMusic();
+    } else {
+      startMusic();
+    }
+    paintButton();
+  }
+
+  function mountMusicButton() {
+    if (document.getElementById("ms-music-btn")) return;
+    var btn = document.createElement("button");
+    btn.id = "ms-music-btn";
+    btn.type = "button";
+    btn.style.cssText = "position:fixed;left:14px;bottom:14px;z-index:60;display:inline-flex;align-items:center;gap:6px;" +
+      "padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);" +
+      "background:rgba(20,40,30,0.85);color:#fff;font:700 13px/1 system-ui,-apple-system,sans-serif;" +
+      "box-shadow:0 6px 18px rgba(0,0,0,0.25);cursor:pointer;-webkit-tap-highlight-color:transparent;";
+    btn.addEventListener("click", toggleMusic);
+    document.body.appendChild(btn);
+    music.button = btn;
+    paintButton();
+  }
+
+  function mountMusicIfChristmas(seasonKey) {
+    if (seasonKey !== "christmas") return;     // the music ends when the Christmas theme ends
+    if (isGamePage()) return;                 // same pages as the theme
+    if (!document.body) return;
+    mountMusicButton();
+    // the first tap or key press starts the music (browsers block sound before that)
+    var unlock = function () {
+      if (!isMuted()) startMusic();
+      document.removeEventListener("pointerdown", unlock, true);
+      document.removeEventListener("keydown", unlock, true);
+    };
+    document.addEventListener("pointerdown", unlock, true);
+    document.addEventListener("keydown", unlock, true);
+    // pause when the page is hidden, carry on when it is shown again
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { if (music.ctx && music.ctx.state === "running") music.ctx.suspend(); }
+      else if (music.started && !isMuted() && music.ctx) { music.ctx.resume(); }
+    });
+  }
+
   var season = detectSeason();
   if (!season) return;
 
@@ -277,8 +420,9 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { applyIfAllowed(season); });
+    document.addEventListener("DOMContentLoaded", function () { applyIfAllowed(season); mountMusicIfChristmas(season); });
   } else {
     applyIfAllowed(season);
+    mountMusicIfChristmas(season);
   }
 })();
