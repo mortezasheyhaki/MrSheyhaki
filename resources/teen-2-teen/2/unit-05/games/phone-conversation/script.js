@@ -43,7 +43,7 @@
     { wrong: "Joanna's mom wants chicken.",                 ans: "Joanna's mom doesn't want any chicken." },
     { wrong: "The cat doesn't like chicken",                ans: "The cat likes chicken." },
     { wrong: "The cat needs chicken.",                      ans: "The cat doesn't need any chicken." },
-    { wrong: "The cat doesn't have any cans of chicken.",   ans: "The cat has some cans of chicken in the cupboard." }
+    { wrong: "The cat doesn't have any cans of chicken.",   ans: "The cat has some cans of chicken." }
   ];
 
   var TOTAL = BLANKS.length + FIXES.length;
