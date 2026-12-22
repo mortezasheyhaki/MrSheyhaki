@@ -526,7 +526,8 @@ COURSE_DATA["teen2teen"].levels["2"].units[5].games = [
   { title: "Negative verbs", url: "games/verb-negative/", label: "Grammar" },
   { title: "Verb conversations", url: "games/verb-conversations/", label: "Grammar" },
   { title: "Put the words in order", url: "games/put-words-in-order/", label: "Grammar" },
-  { title: "Phone conversation", url: "games/phone-conversation/", label: "Writing" }
+  { title: "Phone conversation", url: "games/phone-conversation/", label: "Writing" },
+  { title: "Complete the statements", url: "games/complete-statements/", label: "Writing" }
 ];
 
 // T2T2 Unit 2 – Daily activities games
