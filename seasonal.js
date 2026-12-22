@@ -269,99 +269,6 @@
   }
 
 
-  /* ---------- Christmas music: theme song (MP3) ----------
-   * Plays only while the Christmas theme is active, so it stops by itself after Dec 26.
-   * Browsers block sound until the visitor interacts, so it starts on the first tap or key press.
-   * The mute button remembers the visitor's choice. */
-  var MUSIC_KEY = "ms-music-muted";
-  var MUSIC_SRC = "https://cdn.imgurl.ir/uploads/x737732_.mp3";
-
-  var music = { audio: null, started: false, button: null };
-
-  function isMuted() { try { return localStorage.getItem(MUSIC_KEY) === "1"; } catch (e) { return false; } }
-  function saveMuted(v) { try { localStorage.setItem(MUSIC_KEY, v ? "1" : "0"); } catch (e) {} }
-
-  function playAudio() {
-    var p = music.audio.play();
-    // if the browser refuses, allow the next tap to try again
-    if (p && p.catch) p.catch(function () { music.started = false; });
-  }
-
-  function startMusic() {
-    if (music.started || isMuted()) return;
-    if (!music.audio) {
-      music.audio = new Audio(MUSIC_SRC);
-      music.audio.loop = true;
-      music.audio.volume = 0.35;
-    }
-    music.audio.currentTime = 0;
-    music.started = true;
-    playAudio();
-  }
-
-  function stopMusic() {
-    music.started = false;
-    if (music.audio) music.audio.pause();
-  }
-
-  function paintButton() {
-    if (!music.button) return;
-    var muted = isMuted();
-    music.button.textContent = muted ? "🔕 Music off" : "🔔 Music on";
-    music.button.setAttribute("aria-pressed", muted ? "true" : "false");
-    music.button.setAttribute("aria-label", muted ? "Turn Christmas music on" : "Mute Christmas music");
-  }
-
-  function toggleMusic(e) {
-    if (e) { e.preventDefault(); e.stopPropagation(); }
-    var nowMuted = !isMuted();
-    saveMuted(nowMuted);
-    if (nowMuted) {
-      stopMusic();
-    } else {
-      startMusic();
-    }
-    paintButton();
-  }
-
-  function mountMusicButton() {
-    if (document.getElementById("ms-music-btn")) return;
-    var btn = document.createElement("button");
-    btn.id = "ms-music-btn";
-    btn.type = "button";
-    btn.style.cssText = "position:fixed;left:14px;bottom:14px;z-index:60;display:inline-flex;align-items:center;gap:6px;" +
-      "padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);" +
-      "background:rgba(20,40,30,0.85);color:#fff;font:700 13px/1 system-ui,-apple-system,sans-serif;" +
-      "box-shadow:0 6px 18px rgba(0,0,0,0.25);cursor:pointer;-webkit-tap-highlight-color:transparent;";
-    btn.addEventListener("click", toggleMusic);
-    document.body.appendChild(btn);
-    music.button = btn;
-    paintButton();
-  }
-
-  function mountMusicIfChristmas(seasonKey) {
-    if (seasonKey !== "christmas") return;     // the music ends when the Christmas theme ends
-    if (isGamePage()) return;                 // same pages as the theme
-    if (!document.body) return;
-    mountMusicButton();
-    // the first tap or key press starts the music (browsers block sound before that)
-    var unlock = function (e) {
-      // a tap on the music button is handled by the button itself
-      if (music.button && music.button.contains(e.target)) return;
-      if (!isMuted()) startMusic();
-      document.removeEventListener("click", unlock, true);
-      document.removeEventListener("keydown", unlock, true);
-    };
-    document.addEventListener("click", unlock, true);
-    document.addEventListener("keydown", unlock, true);
-    // pause when the page is hidden, carry on when it is shown again
-    document.addEventListener("visibilitychange", function () {
-      if (!music.audio) return;
-      if (document.hidden) music.audio.pause();
-      else if (music.started && !isMuted()) playAudio();
-    });
-  }
-
   var season = detectSeason();
   if (!season) return;
 
@@ -371,9 +278,9 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { applyIfAllowed(season); mountMusicIfChristmas(season); });
+    document.addEventListener("DOMContentLoaded", function () { applyIfAllowed(season); });
   } else {
     applyIfAllowed(season);
-    mountMusicIfChristmas(season);
+   
   }
 })();
