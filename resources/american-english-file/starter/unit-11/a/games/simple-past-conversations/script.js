@@ -49,13 +49,13 @@
   var app = document.getElementById("game-app");
   if (!app) return;
 
-  var phase = "start";     // start | intro | item | done
-  var partIdx = 0, itemIdx = 0;
-  var firstTry = 0, mistakes = 0, wrongOnItem = 0, locked = false, animating = false;
-  var timers = [], playRecorded = false;
+  var phase = "start";     // start | intro | part | done
+  var partIdx = 0;
+  var done = [];           // per part: array of booleans, one per item
+  var checks = [];         // per part: array of check counts, one per item
+  var firstTry = 0, mistakes = 0, locked = false;
+  var playRecorded = false;
 
-  function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
-  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function sfx(name) { try { if (window.LASfx && LASfx[name]) LASfx[name](); } catch (e) {} }
   function reduceMotion() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
@@ -63,14 +63,7 @@
   function norm(s) {
     return String(s).toLowerCase().replace(/[’]/g, "'").replace(/\bdid not\b/g, "didn't").replace(/[.!?]+$/, "").replace(/\s+/g, " ").trim();
   }
-
   function part() { return PARTS[partIdx]; }
-  function item() { return part().items[itemIdx]; }
-  function overall() {
-    var n = 0;
-    for (var k = 0; k < partIdx; k++) n += PARTS[k].items.length;
-    return n + itemIdx;
-  }
 
   function topBar(counter) {
     return (
@@ -80,6 +73,17 @@
         '<span class="sp-count">' + esc(counter || "") + "</span>" +
       "</header>"
     );
+  }
+
+  function overallProgress() {
+    var total = 0, got = 0;
+    PARTS.forEach(function (p, pi) {
+      p.items.forEach(function (_it, ii) {
+        total++;
+        if (done[pi] && done[pi][ii]) got++;
+      });
+    });
+    return { got: got, total: total };
   }
 
   function renderStart() {
@@ -98,9 +102,9 @@
   }
 
   function start() {
-    clearTimers();
-    partIdx = 0; itemIdx = 0; firstTry = 0; mistakes = 0;
-    playRecorded = false;
+    partIdx = 0; firstTry = 0; mistakes = 0; playRecorded = false;
+    done = PARTS.map(function (p) { return p.items.map(function () { return false; }); });
+    checks = PARTS.map(function (p) { return p.items.map(function () { return 0; }); });
     try { if (window.LAFinish) LAFinish.startTimer(); } catch (e) {}
     showPartIntro(false);
   }
@@ -108,9 +112,10 @@
   function showPartIntro(animate) {
     phase = "intro";
     var p = part();
+    var prog = overallProgress();
     app.innerHTML =
       topBar("Part " + (partIdx + 1) + " / " + PARTS.length) +
-      '<div class="sp-progress" aria-hidden="true"><span style="width:' + Math.round((overall() / TOTAL) * 100) + '%"></span></div>' +
+      '<div class="sp-progress" aria-hidden="true"><span style="width:' + Math.round((prog.got / prog.total) * 100) + '%"></span></div>' +
       '<section class="sp-card sp-intro' + (animate && !reduceMotion() ? " is-entering" : "") + '">' +
         '<p class="sp-sym" aria-hidden="true">' + p.sym + "</p>" +
         '<p class="sp-kicker">Part ' + (partIdx + 1) + " · " + p.items.length + " items</p>" +
@@ -118,93 +123,143 @@
         '<p class="sp-help">' + esc(p.help) + "</p>" +
         '<button type="button" class="sp-btn" id="sp-go">Start part ' + (partIdx + 1) + " →</button>" +
       "</section>";
-    document.getElementById("sp-go").onclick = function () { sfx("click"); itemIdx = 0; showItem(false); };
+    document.getElementById("sp-go").onclick = function () { sfx("click"); showPart(false); };
   }
 
-  function lineHtml(it, withInputs) {
-    return it.lines.map(function (line) {
+  function itemHtml(it, pi, ii) {
+    var isDone = done[pi][ii];
+    var lines = it.lines.map(function (line) {
       var inner = line.p.map(function (x) {
         if (typeof x === "string") return esc(x);
-        return '<input type="text" class="sp-blank-input" data-b="' + x.b + '" aria-label="Blank ' + (x.b + 1) + '" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">';
+        return '<input type="text" class="sp-blank-input" data-i="' + ii + '" data-b="' + x.b + '" aria-label="Item ' + (ii + 1) + ", blank " + (x.b + 1) + '" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"' + (isDone ? " disabled" : "") + ">";
       }).join("");
       return '<p class="sc-line"><span class="sc-who">' + esc(line.s) + ":</span> " + inner + "</p>";
     }).join("");
+    return (
+      '<div class="sc-item' + (isDone ? " is-done" : "") + '" data-item="' + ii + '">' +
+        '<p class="sc-num">' + (ii + 1) + '</p>' +
+        '<div class="sc-body"><p class="sc-verb">(' + esc(it.verb) + ")</p>" +
+        '<div class="sc-convo">' + lines + "</div></div>" +
+      "</div>"
+    );
   }
 
-  function showItem(animate) {
-    phase = "item";
+  function showPart(animate) {
+    phase = "part";
     locked = false;
-    wrongOnItem = 0;
-    var it = item();
+    var p = part();
+    var prog = overallProgress();
+    var allDone = done[partIdx].every(function (d) { return d; });
+    var isLast = partIdx >= PARTS.length - 1;
+    var button = allDone
+      ? '<button type="submit" class="sp-btn sp-check" id="sp-next">' + (isLast ? "See results →" : "Next part →") + "</button>"
+      : '<button type="submit" class="sp-btn sp-check" id="sp-check">Check part</button>';
     app.innerHTML =
-      topBar((overall() + 1) + " / " + TOTAL) +
-      '<div class="sp-progress" aria-hidden="true"><span style="width:' + Math.round((overall() / TOTAL) * 100) + '%"></span></div>' +
-      '<section class="sp-card sp-stage' + (animate && !reduceMotion() ? " is-entering" : "") + '" aria-label="Item">' +
-        '<p class="sp-kicker">' + esc(part().sym + " " + part().title) + "</p>" +
-        '<p class="sc-verb">(' + esc(it.verb) + ")</p>" +
-        '<div class="sc-convo">' + lineHtml(it) + "</div>" +
-        '<form class="sp-form" id="sp-form" autocomplete="off"><button type="submit" class="sp-btn sp-check" id="sp-check">Check</button></form>' +
-        '<p class="sp-feedback" id="sp-feedback" aria-live="polite">&nbsp;</p>' +
+      topBar("Part " + (partIdx + 1) + " / " + PARTS.length) +
+      '<div class="sp-progress" aria-hidden="true"><span style="width:' + Math.round((prog.got / prog.total) * 100) + '%"></span></div>' +
+      '<section class="sp-part' + (animate && !reduceMotion() ? " is-entering" : "") + '" aria-label="' + esc(p.title) + '">' +
+        '<div class="sp-part-head"><span class="sp-part-sym" aria-hidden="true">' + p.sym + "</span>" +
+          '<div><p class="sp-kicker">Part ' + (partIdx + 1) + "</p><h2 class=\"sp-part-title\">" + esc(p.title) + "</h2></div></div>" +
+        '<div class="sp-items">' + p.items.map(function (it, ii) { return itemHtml(it, partIdx, ii); }).join("") + "</div>" +
+        '<form class="sp-form sp-part-foot" id="sp-form" autocomplete="off">' +
+          '<p class="sp-feedback" id="sp-feedback" aria-live="polite">&nbsp;</p>' + button +
+        "</form>" +
       "</section>";
-    document.getElementById("sp-form").onsubmit = function (e) { e.preventDefault(); submit(); };
-    var first = app.querySelector(".sp-blank-input");
-    if (first) setTimeout(function () { first.focus(); }, 30);
-    app.querySelectorAll(".sp-blank-input").forEach(function (inp, i, all) {
+    document.getElementById("sp-form").onsubmit = function (e) {
+      e.preventDefault();
+      if (document.getElementById("sp-next")) nextPart(); else checkPart();
+    };
+    var inputs = app.querySelectorAll(".sp-blank-input:not([disabled])");
+    inputs.forEach(function (inp, i, all) {
       inp.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") { e.preventDefault(); if (i < all.length - 1) all[i + 1].focus(); else submit(); }
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (i < all.length - 1) all[i + 1].focus(); else checkPart();
       });
     });
+    if (inputs[0]) setTimeout(function () { inputs[0].focus(); }, 30);
   }
 
-  function submit() {
-    if (locked || animating) return;
-    var it = item();
-    var inputs = Array.prototype.slice.call(app.querySelectorAll(".sp-blank-input"));
+  function itemAnswers(pi, ii) {
+    var it = PARTS[pi].items[ii];
+    return it.answers;
+  }
+
+  // read what the student typed for one item, one value per blank
+  function typedFor(pi, ii) {
+    var inputs = app.querySelectorAll('.sp-blank-input[data-i="' + ii + '"]');
+    return Array.prototype.map.call(inputs, function (i) { return i.value; });
+  }
+
+  function checkPart() {
+    if (locked) return;
     var fb = document.getElementById("sp-feedback");
-    if (inputs.some(function (i) { return !i.value.trim(); })) {
-      fb.textContent = "Fill in every blank first."; fb.className = "sp-feedback is-bad"; return;
-    }
-    var ok = inputs.every(function (inp, i) { return norm(inp.value) === norm(it.answers[i]); });
-    if (ok) {
-      locked = true;
-      if (wrongOnItem === 0) firstTry++;
-      sfx("correct");
-      inputs.forEach(function (inp) { inp.disabled = true; inp.classList.add("is-right"); });
-      document.getElementById("sp-check").disabled = true;
-      fb.textContent = "Yes! " + it.answers.join(" ");
-      fb.className = "sp-feedback is-ok";
-      later(advance, 1200);
-      return;
-    }
-    wrongOnItem++; mistakes++;
-    sfx("wrong");
-    inputs.forEach(function (inp, i) {
-      if (norm(inp.value) !== norm(it.answers[i])) {
-        inp.classList.add("is-wrong");
-        later(function () { inp.classList.remove("is-wrong"); }, 380);
+    var pi = partIdx;
+    var items = part().items;
+    // every blank must be filled before checking
+    var empty = items.some(function (_it, ii) {
+      if (done[pi][ii]) return false;
+      return typedFor(pi, ii).some(function (v) { return !v.trim(); });
+    });
+    if (empty) { fb.textContent = "Fill in every blank first."; fb.className = "sp-feedback is-bad"; return; }
+
+    var wrong = 0;
+    items.forEach(function (it, ii) {
+      if (done[pi][ii]) return;
+      checks[pi][ii]++;
+      var typed = typedFor(pi, ii);
+      var ok = typed.every(function (v, k) { return norm(v) === norm(it.answers[k]); });
+      var row = app.querySelector('.sc-item[data-item="' + ii + '"]');
+      if (ok) {
+        done[pi][ii] = true;
+        if (checks[pi][ii] === 1) firstTry++;
+        app.querySelectorAll('.sp-blank-input[data-i="' + ii + '"]').forEach(function (inp) {
+          inp.disabled = true; inp.classList.remove("is-wrong"); inp.classList.add("is-right");
+        });
+        if (row) { row.classList.add("is-done"); }
+      } else {
+        wrong++; mistakes++;
+        app.querySelectorAll('.sp-blank-input[data-i="' + ii + '"]').forEach(function (inp, k) {
+          if (norm(inp.value) !== norm(it.answers[k])) {
+            inp.classList.add("is-wrong");
+          }
+        });
+        if (row) { row.classList.add("is-wrong"); }
       }
     });
-    fb.textContent = wrongOnItem >= 2 ? "Answer: " + it.answers.join(" ") : "Not quite. Check the past form of the verb.";
-    fb.className = "sp-feedback is-bad";
+
+    var allDone = done[pi].every(function (d) { return d; });
+    if (allDone) {
+      sfx("correct");
+      fb.textContent = "All correct! Well done.";
+      fb.className = "sp-feedback is-ok";
+    } else {
+      sfx("wrong");
+      fb.textContent = wrong + (wrong === 1 ? " answer is" : " answers are") + " not right. Check the red blanks.";
+      fb.className = "sp-feedback is-bad";
+    }
+    // refresh the progress bar and the button without losing typed values
+    refreshButtonAndProgress(allDone);
   }
 
-  function advance() {
-    if (!locked || animating) return;
-    itemIdx++;
-    if (itemIdx >= part().items.length) {
-      partIdx++;
-      if (partIdx >= PARTS.length) return finish();
-      return showPartIntro(true);
+  function refreshButtonAndProgress(allDone) {
+    var prog = overallProgress();
+    var bar = app.querySelector(".sp-progress span");
+    if (bar) bar.style.width = Math.round((prog.got / prog.total) * 100) + "%";
+    var btn = document.getElementById("sp-check") || document.getElementById("sp-next");
+    if (!btn) return;
+    if (allDone) {
+      var isLast = partIdx >= PARTS.length - 1;
+      btn.id = "sp-next";
+      btn.textContent = isLast ? "See results →" : "Next part →";
+      btn.onclick = null;
     }
-    animating = true;
-    var stage = app.querySelector(".sp-stage");
-    if (stage && !reduceMotion()) {
-      stage.classList.add("is-leaving");
-      later(function () { animating = false; showItem(true); }, 260);
-    } else {
-      animating = false;
-      showItem(false);
-    }
+  }
+
+  function nextPart() {
+    partIdx++;
+    if (partIdx >= PARTS.length) return finish();
+    showPartIntro(true);
   }
 
   function stars() {
@@ -231,5 +286,6 @@
     app.innerHTML = topBar("") + '<section class="sp-card"><h1>Well done!</h1><p>' + firstTry + " of " + TOTAL + ' right the first time.</p><a class="sp-btn" href="../">Back to games</a></section>';
   }
 
+  // the Next part button is wired by submit (form), so no separate click handler is needed
   renderStart();
 })();

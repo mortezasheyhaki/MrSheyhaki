@@ -747,7 +747,7 @@ COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.games = 
 COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.a.games = [
   { title: "Dominic’s move abroad", url: "dominic-listening/", label: "Listening" },
   { title: "Simple past writing", url: "simple-past-writing/", label: "Writing" },
-  { title: "Simple past conversations", url: "simple-past-conversations/", label: "Grammar" }
+  { title: "Simple past dialogues", url: "simple-past-dialogues/", label: "Grammar" }
 ];
 
 COURSE_DATA["american-english-file"].levels.starter.units[11].name = "Life in the US & daily life";
