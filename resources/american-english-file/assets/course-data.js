@@ -749,7 +749,8 @@ COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.a.games = 
   { title: "Simple past writing", url: "simple-past-writing/", label: "Writing" },
   { title: "Simple past dialogues", url: "simple-past-dialogues/", label: "Grammar" },
   { title: "Listen and complete", url: "listen-and-complete/", label: "Listening" },
-  { title: "Reading and listening", url: "reading-listening/", label: "Reading" }
+  { title: "Reading and listening", url: "reading-listening/", label: "Reading" },
+  { title: "Speak with Sam", url: "speaking-chat/", label: "Speaking" }
 ];
 
 COURSE_DATA["american-english-file"].levels.starter.units[11].name = "Life in the US & daily life";

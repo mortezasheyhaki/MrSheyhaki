@@ -17,6 +17,7 @@ import { createIsHeSheRouter } from "./multiplayer-server/src/api/isHeSheRoutes.
 import { createStarterExamRouter } from "./multiplayer-server/src/api/starterExamRoutes.js";
 import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
 import { createQuestionPickupRouter } from "./multiplayer-server/src/api/questionPickupRoutes.js";
+import { createSpeakingChatRouter } from "./multiplayer-server/src/api/speakingChatRoutes.js";
 import {
   generatePuzzle as generateWbPuzzle,
   isRealWord as isWbRealWord,
@@ -413,6 +414,7 @@ app.use(createIsHeSheRouter());
 app.use(createStarterExamRouter());
 app.use(createUnit1ExamRouter());
 app.use(createQuestionPickupRouter());
+app.use(createSpeakingChatRouter({ generate: (request) => generateWithFallback(getGeminiClient(), request) }));
 
 // ── Gemini retry + fallback helpers ─────────────────────────────────────────
 // Models to try in order. The first is the main model; the rest are backups
