@@ -149,7 +149,7 @@
       return (
         '<div class="roc-blog">' +
           '<div class="roc-blog-head"><span class="roc-blog-who">' + esc(b.meta) + "</span>" +
-          '<button type="button" class="ms-hear-btn" data-hear="' + esc(b.text) + '" aria-label="Listen to ' + esc(b.who) + "’s blog\">🔊 Listen</button></div>" +
+          '<button type="button" class="ms-hear-btn" data-hear="' + esc(b.text) + '" aria-label="Listen to ' + esc(b.who) + "’s blog\" title=\"Listen\">🔊</button></div>" +
           '<p class="roc-blog-text">' + esc(b.text) + "</p>" +
         "</div>"
       );
@@ -249,7 +249,7 @@
     var c = counts();
     app.innerHTML =
       '<div class="roc-sticky-head"><div class="roc-sticky-inner">' +
-        K.topbar({ title: TITLE, count: c.total + " / " + TOTAL, pct: pct() }) +
+        K.topbar({ kicker: "Teen2Teen 2 · Unit 1 · Reading", title: TITLE, count: c.total + " / " + TOTAL, pct: pct() }) +
       "</div></div>" +
       '<div class="roc-page">' +
         '<nav class="roc-nav" aria-label="Reading sections">' +
