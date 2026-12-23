@@ -1033,11 +1033,74 @@
       display: grid;
       place-items: center;
       flex-shrink: 0;
+      overflow: hidden;
+    }
+    .roster-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .roster-avatar.is-preset {
+      font-size: 1.15rem;
+      line-height: 1;
+      border-color: rgba(255, 255, 255, 0.25);
     }
     .roster-avatar.is-guest {
       background: var(--adm-surface-alt);
       color: var(--adm-muted);
       border-color: var(--adm-border);
+    }
+    .detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .detail-avatar-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--adm-radius-sm);
+      background: var(--adm-surface-alt);
+      border: 1px solid var(--adm-border-subtle);
+      flex-wrap: wrap;
+    }
+    .detail-avatar-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--adm-accent-soft);
+      color: var(--adm-accent);
+      border: 1px solid var(--adm-accent-border);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .detail-avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .detail-avatar-preview.is-preset {
+      font-size: 1.55rem;
+      line-height: 1;
+    }
+    .detail-avatar-meta {
+      flex: 1;
+      min-width: 160px;
+      font-size: 0.8rem;
+      color: var(--adm-muted);
+    }
+    .detail-avatar-meta strong {
+      display: block;
+      color: var(--adm-text);
+      font-size: 0.84rem;
     }
     .roster-main { min-width: 0; }
     .roster-name {
@@ -2804,8 +2867,27 @@
       if (!sb) {
         warnings.push("Supabase client could not initialize.");
       } else {
+        var fetchAdmProfiles = async function () {
+          try {
+            var r = await sb.from("profiles").select("id,username,display_name,avatar_url,avatar_preset,created_at").order("created_at", { ascending: false }).limit(500);
+            if (r && r.error) {
+              var msg = String(r.error.message || "").toLowerCase();
+              if (msg.indexOf("column") !== -1 || msg.indexOf("schema cache") !== -1 || r.error.code === "PGRST204" || r.error.code === "42703") {
+                var rBase = await sb.from("profiles").select("id,username,display_name,created_at").order("created_at", { ascending: false }).limit(500);
+                if (rBase && rBase.error) warnings.push("profiles: " + rBase.error.message);
+                return (rBase && rBase.data) || [];
+              }
+              warnings.push("profiles: " + r.error.message);
+              return [];
+            }
+            return (r && r.data) || [];
+          } catch (e) {
+            warnings.push("Could not query profiles.");
+            return [];
+          }
+        };
         var resArr = await Promise.all([
-          sb.from("profiles").select("id,username,display_name,created_at").order("created_at", { ascending: false }).limit(500).then(function (r) { if (r.error) warnings.push("profiles: " + r.error.message); return r.data || []; }).catch(function () { warnings.push("Could not query profiles."); return []; }),
+          fetchAdmProfiles(),
           sb.from("game_progress").select("*").order("last_at", { ascending: false }).limit(2000).then(function (r) { if (r.error) warnings.push("game_progress: " + r.error.message); return r.data || []; }).catch(function () { warnings.push("Could not query game_progress."); return []; }),
           sb.from("scores").select("*").order("at", { ascending: false }).limit(1000).then(function (r) { if (r.error) warnings.push("scores: " + r.error.message); return r.data || []; }).catch(function () { warnings.push("Could not query scores."); return []; })
         ]);
@@ -2823,6 +2905,8 @@
             displayName: defaults.displayName || defaults.username || "Student",
             username: defaults.username || "",
             classCode: defaults.classCode || "",
+            avatarUrl: cleanAdmAvatarUrl(defaults.avatarUrl),
+            avatarPreset: cleanAdmAvatarPreset(defaults.avatarPreset),
             registered: Boolean(defaults.registered),
             joinedAt: defaults.joinedAt || 0,
             lastActiveAt: 0,
@@ -2830,8 +2914,11 @@
             recentScores: [],
             activityDates: []
           };
-        } else if (defaults.classCode && !studentMap[key].classCode) {
-          studentMap[key].classCode = defaults.classCode;
+        } else {
+          var existing = studentMap[key];
+          if (defaults.classCode && !existing.classCode) existing.classCode = defaults.classCode;
+          if (defaults.avatarUrl && !existing.avatarUrl) existing.avatarUrl = cleanAdmAvatarUrl(defaults.avatarUrl);
+          if (defaults.avatarPreset && !existing.avatarPreset) existing.avatarPreset = cleanAdmAvatarPreset(defaults.avatarPreset);
         }
         return studentMap[key];
       }
@@ -2861,6 +2948,8 @@
           displayName: parsed.name || p.username || "Student",
           username: p.username || "",
           classCode: parsed.classCode,
+          avatarUrl: cleanAdmAvatarUrl(p.avatar_url),
+          avatarPreset: cleanAdmAvatarPreset(p.avatar_preset),
           registered: true,
           joinedAt: directParseMs(p.created_at)
         });
@@ -3014,7 +3103,8 @@
         totalStars += stStars;
 
         return {
-          key: st.key, displayName: st.displayName, username: st.username, classCode: st.classCode, registered: st.registered,
+          key: st.key, userId: st.userId || null, displayName: st.displayName, username: st.username, classCode: st.classCode,
+          avatarUrl: st.avatarUrl || "", avatarPreset: st.avatarPreset || "", registered: st.registered,
           active24h: active24h, active7d: active7d, lastActiveAt: st.lastActiveAt, joinedAt: st.joinedAt,
           xp: xp, rankTier: rank.tier, rankName: rank.name, rankIcon: rank.icon,
           totalStars: stStars, gamesPlayed: games.length, completedGames: stCompleted, totalPlays: stPlays,
@@ -3349,11 +3439,82 @@
       return lines.join("\n");
     }
 
+    var ADM_AVATAR_PRESETS = {
+      fox: { label: "Fox", emoji: "🦊", bg: "linear-gradient(135deg, #f97316, #dc2626)" },
+      cat: { label: "Cat", emoji: "🐱", bg: "linear-gradient(135deg, #ec4899, #8b5cf6)" },
+      panda: { label: "Panda", emoji: "🐼", bg: "linear-gradient(135deg, #334155, #64748b)" },
+      owl: { label: "Owl", emoji: "🦉", bg: "linear-gradient(135deg, #92400e, #d97706)" },
+      tiger: { label: "Tiger", emoji: "🐯", bg: "linear-gradient(135deg, #f59e0b, #ea580c)" },
+      penguin: { label: "Penguin", emoji: "🐧", bg: "linear-gradient(135deg, #0ea5e9, #1e40af)" },
+      astronaut: { label: "Astronaut", emoji: "🧑‍🚀", bg: "linear-gradient(135deg, #4f46e5, #0f172a)" },
+      robot: { label: "Robot", emoji: "🤖", bg: "linear-gradient(135deg, #06b6d4, #6366f1)" },
+      rocket: { label: "Rocket", emoji: "🚀", bg: "linear-gradient(135deg, #2563eb, #7c3aed)" },
+      star: { label: "Star", emoji: "⭐", bg: "linear-gradient(135deg, #eab308, #f97316)" },
+      lightning: { label: "Lightning", emoji: "⚡", bg: "linear-gradient(135deg, #facc15, #2563eb)" },
+      controller: { label: "Gamer", emoji: "🎮", bg: "linear-gradient(135deg, #7c3aed, #db2777)" },
+      headphones: { label: "Music", emoji: "🎧", bg: "linear-gradient(135deg, #14b8a6, #4f46e5)" },
+      books: { label: "Scholar", emoji: "📚", bg: "linear-gradient(135deg, #059669, #0284c7)" },
+      globe: { label: "Explorer", emoji: "🌍", bg: "linear-gradient(135deg, #10b981, #2563eb)" },
+      fire: { label: "Streak", emoji: "🔥", bg: "linear-gradient(135deg, #ef4444, #f59e0b)" }
+    };
+    function cleanAdmAvatarPreset(raw) {
+      var v = String(raw || "").trim().toLowerCase();
+      return Object.prototype.hasOwnProperty.call(ADM_AVATAR_PRESETS, v) ? v : "";
+    }
+    function cleanAdmAvatarUrl(raw) {
+      var s = String(raw || "").trim();
+      if (!s || s.length > 512 || /[\s"'<>\\]/.test(s)) return "";
+      try {
+        var u = new URL(s);
+        if (u.protocol === "https:") return u.href;
+        if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return u.href;
+      } catch (e) {}
+      return "";
+    }
+    function hydrateAdmAvatar(el, st) {
+      if (!el || !st) return;
+      var initial = (st.displayName || "?").charAt(0).toUpperCase() || "?";
+      var url = cleanAdmAvatarUrl(st.avatarUrl);
+      var preset = ADM_AVATAR_PRESETS[cleanAdmAvatarPreset(st.avatarPreset)] || null;
+      el.style.background = "";
+      el.classList.remove("is-photo", "is-preset");
+      el.textContent = "";
+      while (el.firstChild) el.removeChild(el.firstChild);
+      if (url) {
+        el.classList.add("is-photo");
+        var img = document.createElement("img");
+        img.alt = (st.displayName || "Student") + " profile picture";
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", function () {
+          el.style.background = "";
+          el.classList.remove("is-photo");
+          if (preset) {
+            el.classList.add("is-preset");
+            el.style.background = preset.bg;
+            el.textContent = preset.emoji;
+          } else {
+            el.textContent = initial;
+          }
+        });
+        img.src = url;
+        el.appendChild(img);
+        return;
+      }
+      if (preset) {
+        el.classList.add("is-preset");
+        el.style.background = preset.bg;
+        el.textContent = preset.emoji;
+        return;
+      }
+      el.textContent = initial;
+    }
+
     function renderRoster() {
       var container = document.getElementById("rosterContainer");
       var meta = document.getElementById("rosterCountMeta");
       var list = filteredStudents();
-      meta.textContent = list.length + " student" + (list.length === 1 ? "" : "s") + " shown · Click a row to inspect games and copy a report";
+      meta.textContent = list.length + " student" + (list.length === 1 ? "" : "s") + " shown · Click a row to inspect games, moderate photos, and copy a report";
 
       if (!list.length) {
         container.innerHTML =
@@ -3389,7 +3550,7 @@
           '<span class="r-num">Activity</span>' +
           '<span></span>' +
         '</div>' +
-        list.map(function (s) {
+        list.map(function (s, idx) {
           var isOpen = !!openKeys[s.key];
           var st = statusInfo(s);
           var hw = studentHwCounts(s);
@@ -3400,6 +3561,11 @@
           if (s.rankName) subParts.push(s.rankName);
           if (s.streak && s.streak.current > 0) subParts.push(s.streak.current + "d streak");
           subParts.push("Last active: " + formatRelative(s.lastActiveAt));
+
+          var hasPhoto = Boolean(cleanAdmAvatarUrl(s.avatarUrl));
+          var hasPreset = Boolean(cleanAdmAvatarPreset(s.avatarPreset));
+          var avLabel = hasPhoto ? "Uploaded profile photo" : (hasPreset ? ("Preset avatar: " + ADM_AVATAR_PRESETS[cleanAdmAvatarPreset(s.avatarPreset)].label) : "Default initial (no picture)");
+          var canModerate = Boolean(s.registered && s.userId && (hasPhoto || hasPreset));
 
           var hwChecklistHtml = "";
           if (hw.total > 0) {
@@ -3421,6 +3587,16 @@
               '<div class="detail-stat-cell"><span>Plays</span><strong>' + (s.totalPlays || 0) + '</strong></div>' +
               '<div class="detail-stat-cell"><span>Avg Accuracy</span><strong>' + (s.avgAccuracy ? s.avgAccuracy + "%" : "—") + '</strong></div>' +
             '</div>';
+
+          var avatarModHtml = s.registered
+            ? '<div class="detail-avatar-box">' +
+                '<div class="detail-avatar-preview" data-det-av="' + idx + '">' + escapeHtml((s.displayName || "?").charAt(0).toUpperCase()) + '</div>' +
+                '<div class="detail-avatar-meta"><strong>Profile Picture</strong><span>' + escapeHtml(avLabel) + '</span></div>' +
+                (canModerate
+                  ? '<button type="button" class="adm-btn adm-btn--sm adm-btn--danger" data-remove-avatar="' + escapeHtml(s.key) + '" data-remove-preset="' + (hasPhoto ? "0" : "1") + '">' + (hasPhoto ? "Remove Photo" : "Reset Avatar") + '</button>'
+                  : '') +
+              '</div>'
+            : '';
 
           var gamesTableHtml = (!s.games || !s.games.length)
             ? '<div class="detail-summary">No game activity recorded yet for this account.</div>'
@@ -3457,7 +3633,7 @@
           return (
             '<div class="roster-item' + (isOpen ? " is-open" : "") + '" data-key="' + escapeHtml(s.key) + '">' +
               '<button type="button" class="roster-row" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
-                '<div class="roster-avatar' + (s.registered ? "" : " is-guest") + '">' + escapeHtml((s.displayName || "?").charAt(0).toUpperCase()) + '</div>' +
+                '<div class="roster-avatar' + (s.registered ? "" : " is-guest") + '" data-ros-av="' + idx + '">' + escapeHtml((s.displayName || "?").charAt(0).toUpperCase()) + '</div>' +
                 '<div class="roster-main">' +
                   '<div class="roster-name">' + escapeHtml(s.displayName) + '</div>' +
                   '<div class="roster-meta">' + escapeHtml(subParts.join(" · ")) + '</div>' +
@@ -3473,8 +3649,11 @@
                   '<div class="detail-summary">' +
                     escapeHtml((s.xp || 0) + " XP · " + (s.rankName || "Starter") + " · " + s.gamesPlayed + " games · " + s.completedGames + " completed · Best streak " + (s.streak && s.streak.best ? s.streak.best : 0) + "d") +
                   '</div>' +
-                  '<button type="button" class="adm-btn adm-btn--sm" data-copy-report="' + escapeHtml(s.key) + '">Copy Progress Report</button>' +
+                  '<div class="detail-actions">' +
+                    '<button type="button" class="adm-btn adm-btn--sm" data-copy-report="' + escapeHtml(s.key) + '">Copy Progress Report</button>' +
+                  '</div>' +
                 '</div>' +
+                avatarModHtml +
                 mobileStatsHtml +
                 hwChecklistHtml +
                 gamesTableHtml +
@@ -3484,9 +3663,67 @@
           );
         }).join("") +
         '</div>';
+
+      list.forEach(function (s, idx) {
+        hydrateAdmAvatar(container.querySelector('[data-ros-av="' + idx + '"]'), s);
+        hydrateAdmAvatar(container.querySelector('[data-det-av="' + idx + '"]'), s);
+      });
     }
 
     document.getElementById("rosterContainer").addEventListener("click", async function (e) {
+      var removeAvBtn = e.target.closest("[data-remove-avatar]");
+      if (removeAvBtn) {
+        var rKey = removeAvBtn.getAttribute("data-remove-avatar");
+        var rmPreset = removeAvBtn.getAttribute("data-remove-preset") === "1";
+        var targetSt = (dashboardData.students || []).find(function (x) { return x.key === rKey; });
+        if (!targetSt || !targetSt.userId) return;
+        if (!adminToken || backendMode !== "server") {
+          showToast("Removing student avatars requires the Teacher Admin server connection.", true);
+          return;
+        }
+        var defaultLabel = rmPreset ? "Reset Avatar" : "Remove Photo";
+        if (removeAvBtn.getAttribute("data-confirm") !== "1") {
+          removeAvBtn.setAttribute("data-confirm", "1");
+          removeAvBtn.textContent = rmPreset ? "Confirm Reset" : "Confirm Remove";
+          setTimeout(function () {
+            if (removeAvBtn && removeAvBtn.isConnected) {
+              removeAvBtn.removeAttribute("data-confirm");
+              removeAvBtn.textContent = defaultLabel;
+            }
+          }, 3200);
+          return;
+        }
+        removeAvBtn.disabled = true;
+        removeAvBtn.textContent = "Removing…";
+        try {
+          var res = await adminFetch("/api/admin/students/" + encodeURIComponent(targetSt.userId) + "/remove-avatar", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + adminToken
+            },
+            body: JSON.stringify({ removePreset: rmPreset })
+          });
+          if (!res.ok || !res.data || !res.data.ok) {
+            showToast((res.data && res.data.error) || "Could not remove profile picture.", true);
+            removeAvBtn.disabled = false;
+            removeAvBtn.removeAttribute("data-confirm");
+            removeAvBtn.textContent = defaultLabel;
+            return;
+          }
+          targetSt.avatarUrl = "";
+          if (rmPreset) targetSt.avatarPreset = "";
+          showToast((rmPreset ? "Reset avatar for " : "Removed profile photo for ") + targetSt.displayName);
+          renderRoster();
+        } catch (err) {
+          showToast("Could not remove profile picture.", true);
+          removeAvBtn.disabled = false;
+          removeAvBtn.removeAttribute("data-confirm");
+          removeAvBtn.textContent = defaultLabel;
+        }
+        return;
+      }
+
       var copyBtn = e.target.closest("[data-copy-report]");
       if (copyBtn) {
         var key = copyBtn.getAttribute("data-copy-report");

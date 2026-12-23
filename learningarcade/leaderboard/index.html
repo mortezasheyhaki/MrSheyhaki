@@ -641,6 +641,19 @@
       font-weight: 700;
       border: 2px solid rgba(255, 255, 255, 0.25);
       box-shadow: 0 0 18px -2px var(--lb-cyan-glow);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .lb-pod-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .lb-pod-avatar.is-preset {
+      font-size: 1.55rem;
+      line-height: 1;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.26);
     }
     .lb-pod.r1 .lb-pod-avatar {
       width: 58px;
@@ -648,6 +661,9 @@
       font-size: 1.5rem;
       background: linear-gradient(135deg, #f59e0b, #ea580c);
       box-shadow: 0 0 24px -2px var(--lb-gold-glow);
+    }
+    .lb-pod.r1 .lb-pod-avatar.is-preset {
+      font-size: 1.9rem;
     }
     .lb-pod.r3 .lb-pod-avatar {
       background: linear-gradient(135deg, #ea580c, #b45309);
@@ -766,6 +782,19 @@
       color: var(--lb-accent);
       box-shadow: 0 0 12px -4px var(--lb-glow-soft);
       flex-shrink: 0;
+      overflow: hidden;
+    }
+    .lb-mini-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .lb-mini-av.is-preset {
+      font-size: 1.22rem;
+      line-height: 1;
+      border-color: rgba(255, 255, 255, 0.28);
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.24);
     }
     .lb-player-name {
       font-weight: 700;
@@ -1318,6 +1347,100 @@
       return String(rank);
     }
 
+    var LB_PRESET_MAP = {
+      fox: { emoji: "🦊", bg: "linear-gradient(135deg, #f97316, #dc2626)" },
+      cat: { emoji: "🐱", bg: "linear-gradient(135deg, #ec4899, #8b5cf6)" },
+      panda: { emoji: "🐼", bg: "linear-gradient(135deg, #334155, #64748b)" },
+      owl: { emoji: "🦉", bg: "linear-gradient(135deg, #92400e, #d97706)" },
+      tiger: { emoji: "🐯", bg: "linear-gradient(135deg, #f59e0b, #ea580c)" },
+      penguin: { emoji: "🐧", bg: "linear-gradient(135deg, #0ea5e9, #1e40af)" },
+      astronaut: { emoji: "🧑‍🚀", bg: "linear-gradient(135deg, #4f46e5, #0f172a)" },
+      robot: { emoji: "🤖", bg: "linear-gradient(135deg, #06b6d4, #6366f1)" },
+      rocket: { emoji: "🚀", bg: "linear-gradient(135deg, #2563eb, #7c3aed)" },
+      star: { emoji: "⭐", bg: "linear-gradient(135deg, #eab308, #f97316)" },
+      lightning: { emoji: "⚡", bg: "linear-gradient(135deg, #facc15, #2563eb)" },
+      controller: { emoji: "🎮", bg: "linear-gradient(135deg, #7c3aed, #db2777)" },
+      headphones: { emoji: "🎧", bg: "linear-gradient(135deg, #14b8a6, #4f46e5)" },
+      books: { emoji: "📚", bg: "linear-gradient(135deg, #059669, #0284c7)" },
+      globe: { emoji: "🌍", bg: "linear-gradient(135deg, #10b981, #2563eb)" },
+      fire: { emoji: "🔥", bg: "linear-gradient(135deg, #ef4444, #f59e0b)" }
+    };
+
+    function safeLbAvatarUrl(raw) {
+      if (window.LAAuth && typeof LAAuth.sanitizeAvatarUrl === "function") {
+        return LAAuth.sanitizeAvatarUrl(raw);
+      }
+      var s = String(raw || "").trim();
+      if (!s || s.length > 512 || /[\s"'<>\\]/.test(s)) return "";
+      try {
+        var u = new URL(s);
+        if (u.protocol === "https:") return u.href;
+        if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return u.href;
+      } catch (e) {}
+      return "";
+    }
+
+    function getLbPreset(id) {
+      var k = String(id || "").trim().toLowerCase();
+      if (!k) return null;
+      if (window.LAAuth && typeof LAAuth.getAvatarPresetInfo === "function") {
+        var info = LAAuth.getAvatarPresetInfo(k);
+        if (info) return info;
+      }
+      return LB_PRESET_MAP[k] || null;
+    }
+
+    function fillLbAvatar(el, row, isMe) {
+      if (!el || !row) return;
+      var initial = (row.name || "P").charAt(0).toUpperCase() || "P";
+      var url = safeLbAvatarUrl(row.avatarUrl || "");
+      var presetId = String(row.avatarPreset || "");
+      if (isMe && !url && !presetId) {
+        var sess = (window.LAAuth && typeof LAAuth.getSession === "function") ? LAAuth.getSession() : null;
+        if (sess) {
+          url = safeLbAvatarUrl(sess.avatarUrl || "");
+          presetId = sess.avatarPreset || "";
+        } else {
+          try { presetId = localStorage.getItem("laGuestAvatarPreset") || ""; } catch (e) {}
+        }
+      }
+      var preset = getLbPreset(presetId);
+
+      el.style.background = "";
+      el.classList.remove("is-photo", "is-preset");
+      el.textContent = "";
+      while (el.firstChild) el.removeChild(el.firstChild);
+
+      if (url) {
+        el.classList.add("is-photo");
+        var img = document.createElement("img");
+        img.alt = (row.name || "Player") + " avatar";
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", function () {
+          el.style.background = "";
+          el.classList.remove("is-photo");
+          if (preset) {
+            el.classList.add("is-preset");
+            el.style.background = preset.bg;
+            el.textContent = preset.emoji;
+          } else {
+            el.textContent = initial;
+          }
+        });
+        img.src = url;
+        el.appendChild(img);
+        return;
+      }
+      if (preset) {
+        el.classList.add("is-preset");
+        el.style.background = preset.bg;
+        el.textContent = preset.emoji;
+        return;
+      }
+      el.textContent = initial;
+    }
+
     function metricNumeric(row) {
       if (state.view === "overall") {
         if (state.sortBy === "stars") return Number(row.totalStars) || 0;
@@ -1419,7 +1542,7 @@
         if (top3[1]) visual.push({ item: top3[1], delay: 70 });
         if (top3[0]) visual.push({ item: top3[0], delay: 0 });
         if (top3[2]) visual.push({ item: top3[2], delay: 140 });
-        els.podium.innerHTML = visual.map(function (entry) {
+        els.podium.innerHTML = visual.map(function (entry, vIdx) {
           var item = entry.item;
           var r = item.row;
           var isMe = isMeRow(r, me);
@@ -1432,7 +1555,7 @@
           return (
             '<article class="lb-pod r' + item.rank + (isMe ? " is-me" : "") + '" style="--pod-delay:' + entry.delay + 'ms">' +
               '<div class="lb-pod-medal">' + medal(item.rank) + "</div>" +
-              '<div class="lb-pod-avatar">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + "</div>" +
+              '<div class="lb-pod-avatar" data-pod-av="' + vIdx + '">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + "</div>" +
               '<div class="lb-pod-name">' + escapeHtml(r.name) + (isMe ? " (you)" : "") + "</div>" +
               (r.rankIcon ? '<div class="lb-pod-rankname">' + r.rankIcon + " " + escapeHtml(r.rankName) + "</div>" : "") +
               '<div class="lb-pod-val tabular">' + escapeHtml(primaryVal) + "</div>" +
@@ -1440,6 +1563,9 @@
             "</article>"
           );
         }).join("");
+        visual.forEach(function (entry, vIdx) {
+          fillLbAvatar(els.podium.querySelector('[data-pod-av="' + vIdx + '"]'), entry.item.row, isMeRow(entry.item.row, me));
+        });
       } else {
         els.podium.hidden = true;
       }
@@ -1473,7 +1599,7 @@
           return (
             '<tr class="' + (isMe ? "is-me" : "") + '" style="--row-delay:' + delay + 'ms">' +
               '<td class="lb-rank-cell">' + (item.rank <= 3 ? medal(item.rank) : '<span class="lb-rank-num">' + item.rank + "</span>") + "</td>" +
-              '<td><div class="lb-player-cell"><span class="lb-mini-av">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + '</span><div><span class="lb-player-name">' + escapeHtml(r.name) + (isMe ? " (you)" : "") + '</span><span class="lb-player-sub">' + escapeHtml(sub) + "</span></div></div></td>" +
+              '<td><div class="lb-player-cell"><span class="lb-mini-av" data-tbl-av="' + idx + '">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + '</span><div><span class="lb-player-name">' + escapeHtml(r.name) + (isMe ? " (you)" : "") + '</span><span class="lb-player-sub">' + escapeHtml(sub) + "</span></div></div></td>" +
               '<td class="num">' + r.totalStars + " ★</td>" +
               '<td class="num hide-sm">' + r.gamesPlayed + " (" + r.totalPlays + " plays)</td>" +
               '<td class="num hide-sm">' + (r.avgAccuracy ? r.avgAccuracy + "%" : "—") + "</td>" +
@@ -1482,6 +1608,9 @@
             "</tr>"
           );
         }).join("");
+        indexedRows.forEach(function (item, idx) {
+          fillLbAvatar(els.tableBody.querySelector('[data-tbl-av="' + idx + '"]'), item.row, isMeRow(item.row, me));
+        });
       } else {
         els.tableHead.innerHTML =
           "<tr>" +
@@ -1503,7 +1632,7 @@
           return (
             '<tr class="' + (isMe ? "is-me" : "") + '" style="--row-delay:' + delay + 'ms">' +
               '<td class="lb-rank-cell">' + (item.rank <= 3 ? medal(item.rank) : '<span class="lb-rank-num">' + item.rank + "</span>") + "</td>" +
-              '<td><div class="lb-player-cell"><span class="lb-mini-av">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + '</span><div><span class="lb-player-name">' + escapeHtml(r.name) + (isMe ? " (you)" : "") + '</span><span class="lb-player-sub">' + (r.classCode ? "Class " + escapeHtml(r.classCode) + " · " : "") + "Active " + escapeHtml(formatRel(r.lastAt)) + "</span></div></div></td>" +
+              '<td><div class="lb-player-cell"><span class="lb-mini-av" data-tbl-av="' + idx + '">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + '</span><div><span class="lb-player-name">' + escapeHtml(r.name) + (isMe ? " (you)" : "") + '</span><span class="lb-player-sub">' + (r.classCode ? "Class " + escapeHtml(r.classCode) + " · " : "") + "Active " + escapeHtml(formatRel(r.lastAt)) + "</span></div></div></td>" +
               '<td class="num">' + r.stars + " ★</td>" +
               '<td class="num">' + (r.accuracy ? r.accuracy + "%" : "—") + "</td>" +
               '<td class="num hide-sm">' + r.plays + "</td>" +
@@ -1512,6 +1641,9 @@
             "</tr>"
           );
         }).join("");
+        indexedRows.forEach(function (item, idx) {
+          fillLbAvatar(els.tableBody.querySelector('[data-tbl-av="' + idx + '"]'), item.row, isMeRow(item.row, me));
+        });
       }
     }
 

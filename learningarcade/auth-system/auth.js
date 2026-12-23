@@ -39,6 +39,33 @@
     { id: "not-a-student", label: "Not a student / No book", desc: "General arcade practice without a textbook", url: "/learningarcade/" }
   ];
 
+  var AVATAR_BUCKET = "avatars";
+  var MAX_AVATAR_BYTES = 512 * 1024;
+  var ALLOWED_AVATAR_MIMES = {
+    "image/webp": "webp",
+    "image/jpeg": "jpg",
+    "image/png": "png"
+  };
+
+  var AVATAR_PRESETS = [
+    { id: "fox", label: "Fox", emoji: "🦊", bg: "linear-gradient(135deg, #f97316, #dc2626)" },
+    { id: "cat", label: "Cat", emoji: "🐱", bg: "linear-gradient(135deg, #ec4899, #8b5cf6)" },
+    { id: "panda", label: "Panda", emoji: "🐼", bg: "linear-gradient(135deg, #334155, #64748b)" },
+    { id: "owl", label: "Owl", emoji: "🦉", bg: "linear-gradient(135deg, #92400e, #d97706)" },
+    { id: "tiger", label: "Tiger", emoji: "🐯", bg: "linear-gradient(135deg, #f59e0b, #ea580c)" },
+    { id: "penguin", label: "Penguin", emoji: "🐧", bg: "linear-gradient(135deg, #0ea5e9, #1e40af)" },
+    { id: "astronaut", label: "Astronaut", emoji: "🧑‍🚀", bg: "linear-gradient(135deg, #4f46e5, #0f172a)" },
+    { id: "robot", label: "Robot", emoji: "🤖", bg: "linear-gradient(135deg, #06b6d4, #6366f1)" },
+    { id: "rocket", label: "Rocket", emoji: "🚀", bg: "linear-gradient(135deg, #2563eb, #7c3aed)" },
+    { id: "star", label: "Star", emoji: "⭐", bg: "linear-gradient(135deg, #eab308, #f97316)" },
+    { id: "lightning", label: "Lightning", emoji: "⚡", bg: "linear-gradient(135deg, #facc15, #2563eb)" },
+    { id: "controller", label: "Gamer", emoji: "🎮", bg: "linear-gradient(135deg, #7c3aed, #db2777)" },
+    { id: "headphones", label: "Music", emoji: "🎧", bg: "linear-gradient(135deg, #14b8a6, #4f46e5)" },
+    { id: "books", label: "Scholar", emoji: "📚", bg: "linear-gradient(135deg, #059669, #0284c7)" },
+    { id: "globe", label: "Explorer", emoji: "🌍", bg: "linear-gradient(135deg, #10b981, #2563eb)" },
+    { id: "fire", label: "Streak", emoji: "🔥", bg: "linear-gradient(135deg, #ef4444, #f59e0b)" }
+  ];
+
   var ready = false;
   var initError = null;
   var sb = null;
@@ -276,6 +303,38 @@
     return null;
   }
 
+  function normalizeAvatarPreset(raw) {
+    var v = String(raw || "").trim().toLowerCase();
+    for (var i = 0; i < AVATAR_PRESETS.length; i++) {
+      if (AVATAR_PRESETS[i].id === v) return v;
+    }
+    return "";
+  }
+
+  function getAvatarPresetInfo(id) {
+    var norm = normalizeAvatarPreset(id);
+    for (var i = 0; i < AVATAR_PRESETS.length; i++) {
+      if (AVATAR_PRESETS[i].id === norm) return AVATAR_PRESETS[i];
+    }
+    return null;
+  }
+
+  function sanitizeAvatarUrl(raw) {
+    var s = String(raw || "").trim();
+    if (!s || s.length > 512) return "";
+    if (/[\s"'<>\\]/.test(s)) return "";
+    try {
+      var u = new URL(s);
+      if (u.protocol === "https:") return u.href;
+      if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) {
+        return u.href;
+      }
+      return "";
+    } catch (e) {
+      return "";
+    }
+  }
+
   function readExtCache(userId) {
     if (!userId) return {};
     try {
@@ -294,7 +353,9 @@
         birthdate: ext.birthdate !== undefined ? ext.birthdate : (prev.birthdate || ""),
         role: ext.role !== undefined ? ext.role : (prev.role || ""),
         studyingBook: ext.studyingBook !== undefined ? ext.studyingBook : (prev.studyingBook || ""),
-        activeTitle: ext.activeTitle !== undefined ? ext.activeTitle : (prev.activeTitle || "")
+        activeTitle: ext.activeTitle !== undefined ? ext.activeTitle : (prev.activeTitle || ""),
+        avatarUrl: ext.avatarUrl !== undefined ? sanitizeAvatarUrl(ext.avatarUrl) : sanitizeAvatarUrl(prev.avatarUrl || ""),
+        avatarPreset: ext.avatarPreset !== undefined ? normalizeAvatarPreset(ext.avatarPreset) : normalizeAvatarPreset(prev.avatarPreset || "")
       };
       localStorage.setItem(EXT_CACHE_PREFIX + userId, JSON.stringify(merged));
     } catch (e) {}
@@ -322,11 +383,17 @@
     var role = normalizeRole(meta.role || cache.role || "");
     var book = normalizeBook(meta.studying_book || meta.studyingBook || cache.studyingBook || "");
     var title = String(meta.active_title || meta.activeTitle || cache.activeTitle || "").trim().slice(0, 48);
+    var hasMetaUrl = Object.prototype.hasOwnProperty.call(meta, "avatar_url");
+    var hasMetaPreset = Object.prototype.hasOwnProperty.call(meta, "avatar_preset");
+    var avatarUrl = sanitizeAvatarUrl(hasMetaUrl ? meta.avatar_url : (cache.avatarUrl || ""));
+    var avatarPreset = normalizeAvatarPreset(hasMetaPreset ? meta.avatar_preset : (cache.avatarPreset || ""));
     return {
       birthdate: bdayCheck.ok ? bdayCheck.value : "",
       role: role,
       studyingBook: book,
-      activeTitle: title
+      activeTitle: title,
+      avatarUrl: avatarUrl,
+      avatarPreset: avatarPreset
     };
   }
 
@@ -351,6 +418,8 @@
           role: ext.role,
           studyingBook: ext.studyingBook,
           activeTitle: ext.activeTitle,
+          avatarUrl: ext.avatarUrl,
+          avatarPreset: ext.avatarPreset,
           totalStars: 0,
           gamesPlayed: 0,
         })
@@ -424,14 +493,25 @@
       if (extraPayload.role) full.role = extraPayload.role;
       if (extraPayload.studying_book) full.studying_book = extraPayload.studying_book;
       if (extraPayload.active_title !== undefined) full.active_title = extraPayload.active_title || null;
+      if (extraPayload.avatar_url !== undefined) full.avatar_url = sanitizeAvatarUrl(extraPayload.avatar_url) || null;
+      if (extraPayload.avatar_preset !== undefined) full.avatar_preset = normalizeAvatarPreset(extraPayload.avatar_preset) || null;
     }
     try {
       var res = await sb.from("profiles").upsert(full, { onConflict: "id" });
       if (res && res.error) {
         var msg = String(res.error.message || "").toLowerCase();
-        // If remote profiles table hasn't run the ALTER TABLE migration yet, retry with base columns only
+        // If remote profiles table hasn't run the ALTER TABLE migration yet, retry without avatar columns first, then base columns
         if (msg.indexOf("column") !== -1 || msg.indexOf("schema cache") !== -1 || res.error.code === "PGRST204" || res.error.code === "42703") {
-          await sb.from("profiles").upsert(basePayload, { onConflict: "id" });
+          var withoutAvatar = Object.assign({}, full);
+          delete withoutAvatar.avatar_url;
+          delete withoutAvatar.avatar_preset;
+          var retryRes = await sb.from("profiles").upsert(withoutAvatar, { onConflict: "id" });
+          if (retryRes && retryRes.error) {
+            var retryMsg = String(retryRes.error.message || "").toLowerCase();
+            if (retryMsg.indexOf("column") !== -1 || retryMsg.indexOf("schema cache") !== -1 || retryRes.error.code === "PGRST204" || retryRes.error.code === "42703") {
+              await sb.from("profiles").upsert(basePayload, { onConflict: "id" });
+            }
+          }
         } else {
           console.warn("[LAAuth] profile sync:", res.error.message);
         }
@@ -454,7 +534,9 @@
         birthdate: ext.birthdate || null,
         role: ext.role || null,
         studying_book: ext.studyingBook || null,
-        active_title: ext.activeTitle || null
+        active_title: ext.activeTitle || null,
+        avatar_url: ext.avatarUrl || null,
+        avatar_preset: ext.avatarPreset || null
       }
     );
   }
@@ -847,6 +929,30 @@
       if (opts.activeTitle !== undefined) {
         meta.active_title = String(opts.activeTitle || "").trim().slice(0, 48);
       }
+      if (opts.avatarUrl !== undefined) {
+        var rawUrl = String(opts.avatarUrl || "").trim();
+        if (rawUrl === "") {
+          meta.avatar_url = "";
+        } else {
+          var safeUrl = sanitizeAvatarUrl(rawUrl);
+          if (!safeUrl) {
+            return { ok: false, error: "Invalid profile photo URL." };
+          }
+          meta.avatar_url = safeUrl;
+        }
+      }
+      if (opts.avatarPreset !== undefined) {
+        var rawPreset = String(opts.avatarPreset || "").trim();
+        if (rawPreset === "") {
+          meta.avatar_preset = "";
+        } else {
+          var normPreset = normalizeAvatarPreset(rawPreset);
+          if (!normPreset) {
+            return { ok: false, error: "Please select a valid avatar option." };
+          }
+          meta.avatar_preset = normPreset;
+        }
+      }
 
       var upd = await sb.auth.updateUser({ data: meta });
       if (upd.error) return { ok: false, error: mapAuthError(upd.error) };
@@ -857,7 +963,9 @@
         birthdate: meta.birthdate || "",
         role: meta.role || "",
         studyingBook: meta.studying_book || "",
-        activeTitle: meta.active_title || ""
+        activeTitle: meta.active_title || "",
+        avatarUrl: meta.avatar_url || "",
+        avatarPreset: meta.avatar_preset || ""
       });
       saveSessionFromUser(updatedUser);
 
@@ -869,7 +977,9 @@
           birthdate: meta.birthdate || null,
           role: meta.role || null,
           studying_book: meta.studying_book || null,
-          active_title: meta.active_title || null
+          active_title: meta.active_title || null,
+          avatar_url: meta.avatar_url || null,
+          avatar_preset: meta.avatar_preset || null
         }
       );
 
@@ -885,6 +995,104 @@
       }
 
       return { ok: true, player: getSession() };
+    } catch (e) {
+      return { ok: false, error: mapAuthError(e) };
+    }
+  }
+
+  async function uploadAvatar(blob, mimeType) {
+    if (!init()) {
+      return { ok: false, error: initError || "Supabase is still loading — wait a second and try again" };
+    }
+    var cleanMime = String(mimeType || (blob && blob.type) || "").toLowerCase();
+    var ext = ALLOWED_AVATAR_MIMES[cleanMime];
+    if (!ext) {
+      return { ok: false, error: "Please choose a JPG, PNG, or WebP photo." };
+    }
+    if (!blob || !(blob.size > 0)) {
+      return { ok: false, error: "The selected image appears to be empty." };
+    }
+    if (blob.size > MAX_AVATAR_BYTES) {
+      return { ok: false, error: "Processed photo is too large (max 512 KB). Try zooming or a smaller image." };
+    }
+    try {
+      var userRes = await sb.auth.getUser();
+      var user = userRes && userRes.data && userRes.data.user;
+      if (!user) {
+        clearSession();
+        return { ok: false, error: "Please sign in to upload a profile photo." };
+      }
+
+      var targetPath = user.id + "/avatar." + ext;
+      var storage = sb.storage.from(AVATAR_BUCKET);
+      var upRes = await storage.upload(targetPath, blob, {
+        upsert: true,
+        contentType: cleanMime,
+        cacheControl: "3600"
+      });
+      if (upRes && upRes.error) {
+        var msg = String(upRes.error.message || "").toLowerCase();
+        if (msg.indexOf("bucket") !== -1 || msg.indexOf("not found") !== -1) {
+          return {
+            ok: false,
+            error: "Photo uploads need a one-time Supabase setup (run SUPABASE-AVATARS-SETUP.sql). Preset avatars work right now!"
+          };
+        }
+        if (msg.indexOf("policy") !== -1 || msg.indexOf("permission") !== -1 || msg.indexOf("security") !== -1 || upRes.error.statusCode === "403") {
+          return {
+            ok: false,
+            error: "Upload permission is not configured yet in Supabase Storage. Run SUPABASE-AVATARS-SETUP.sql to enable uploads."
+          };
+        }
+        return { ok: false, error: upRes.error.message || "Could not upload photo." };
+      }
+
+      // Clean up old avatar files with different extensions (best-effort)
+      var stalePaths = [];
+      ["webp", "jpg", "png"].forEach(function (k) {
+        if (k !== ext) stalePaths.push(user.id + "/avatar." + k);
+      });
+      if (stalePaths.length) {
+        storage.remove(stalePaths).catch(function () {});
+      }
+
+      var pub = storage.getPublicUrl(targetPath);
+      var rawPublicUrl = pub && pub.data && pub.data.publicUrl ? pub.data.publicUrl : "";
+      var bustedUrl = sanitizeAvatarUrl(rawPublicUrl ? (rawPublicUrl + (rawPublicUrl.indexOf("?") === -1 ? "?" : "&") + "v=" + Date.now()) : "");
+      if (!bustedUrl) {
+        return { ok: false, error: "Could not read the uploaded photo URL." };
+      }
+
+      return await updateProfile({ avatarUrl: bustedUrl, avatarPreset: "" });
+    } catch (e) {
+      return { ok: false, error: mapAuthError(e) };
+    }
+  }
+
+  async function removeAvatar(opts) {
+    if (!init()) {
+      return { ok: false, error: initError || "Supabase is still loading — wait a second and try again" };
+    }
+    var keepPreset = Boolean(opts && opts.keepPreset);
+    try {
+      var userRes = await sb.auth.getUser();
+      var user = userRes && userRes.data && userRes.data.user;
+      if (!user) {
+        clearSession();
+        return { ok: false, error: "Your session expired. Please sign in again." };
+      }
+      try {
+        var storage = sb.storage.from(AVATAR_BUCKET);
+        await storage.remove([
+          user.id + "/avatar.webp",
+          user.id + "/avatar.jpg",
+          user.id + "/avatar.png"
+        ]);
+      } catch (eRm) {}
+
+      var patch = { avatarUrl: "" };
+      if (!keepPreset) patch.avatarPreset = "";
+      return await updateProfile(patch);
     } catch (e) {
       return { ok: false, error: mapAuthError(e) };
     }
@@ -955,6 +1163,8 @@
         role: s.role || "",
         studyingBook: s.studyingBook || "",
         activeTitle: s.activeTitle || "",
+        avatarUrl: sanitizeAvatarUrl(s.avatarUrl || ""),
+        avatarPreset: normalizeAvatarPreset(s.avatarPreset || ""),
         createdAt: u.created_at || null,
       };
     } catch (e) {
@@ -968,6 +1178,8 @@
     upgradeLegacy: upgradeLegacy,
     updateDisplayName: updateDisplayName,
     updateProfile: updateProfile,
+    uploadAvatar: uploadAvatar,
+    removeAvatar: removeAvatar,
     changePassword: changePassword,
     getAccountDetails: getAccountDetails,
     logout: logout,
@@ -984,8 +1196,13 @@
     validateBirthdate: validateBirthdate,
     getRoleInfo: getRoleInfo,
     getBookInfo: getBookInfo,
+    getAvatarPresetInfo: getAvatarPresetInfo,
+    sanitizeAvatarUrl: sanitizeAvatarUrl,
+    normalizeAvatarPreset: normalizeAvatarPreset,
     ROLES: ROLES,
     BOOKS: BOOKS,
+    AVATAR_PRESETS: AVATAR_PRESETS,
+    MAX_AVATAR_BYTES: MAX_AVATAR_BYTES,
     MIN_PASSWORD: MIN_PASSWORD,
   };
 

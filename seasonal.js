@@ -37,7 +37,8 @@
       greeting: "🎄 Merry Christmas & Happy Holidays!",
       particle: "snow",
       countDesktop: 26,
-      countMobile: 14
+      countMobile: 14,
+      mascotImg: "https://cdn.imgurl.ir/uploads/p98788_.png"
     },
     newyear: {
       greeting: "✨ Happy New Year!",
@@ -253,6 +254,27 @@
     document.body.appendChild(layer);
   }
 
+  function applyMascotImage(seasonKey) {
+    var img = document.getElementById("hubCharacterImg") || document.querySelector(".hub-character-img");
+    if (!img) return;
+    var defaultSrc = img.getAttribute("data-default-src") || img.getAttribute("src") || "";
+    if (defaultSrc && !img.getAttribute("data-default-src")) {
+      img.setAttribute("data-default-src", defaultSrc);
+    }
+    var cfg = seasonKey ? THEMES[seasonKey] : null;
+    var targetSrc = (cfg && cfg.mascotImg) ? cfg.mascotImg : defaultSrc;
+    if (!targetSrc) return;
+    if (cfg && cfg.mascotImg) {
+      if (img.getAttribute("src") !== targetSrc && img.getAttribute("data-seasonal-failed") !== targetSrc) {
+        img.setAttribute("data-seasonal-active", "1");
+        img.setAttribute("src", targetSrc);
+      }
+    } else if (img.getAttribute("data-seasonal-active") === "1" && defaultSrc) {
+      img.removeAttribute("data-seasonal-active");
+      img.setAttribute("src", defaultSrc);
+    }
+  }
+
   function applyIfAllowed(seasonKey) {
     if (isGamePage()) {
       document.documentElement.removeAttribute("data-season");
@@ -263,6 +285,7 @@
     document.documentElement.setAttribute("data-season", seasonKey);
     injectCSS();
     if (document.body) {
+      applyMascotImage(seasonKey);
       mountGreeting(seasonKey);
       mountParticles(seasonKey);
     }

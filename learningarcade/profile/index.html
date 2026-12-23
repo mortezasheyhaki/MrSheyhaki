@@ -329,9 +329,20 @@
       position: relative;
       flex-shrink: 0;
       padding: 3px;
+      border: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      display: block;
       border-radius: 20px;
       background: linear-gradient(135deg, var(--pf-accent), var(--pf-accent-3));
       box-shadow: 0 0 24px var(--pf-glow-strong);
+    }
+    .pf-avatar-wrap:focus-visible {
+      outline: 2.5px solid var(--neon-a, var(--pf-accent));
+      outline-offset: 4px;
     }
     .pf-avatar {
       width: 62px;
@@ -345,12 +356,59 @@
       font-weight: 700;
       font-size: 1.55rem;
       border: 2px solid var(--pf-surface);
+      overflow: hidden;
+      position: relative;
+    }
+    .pf-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .pf-avatar.is-preset {
+      font-size: 1.95rem;
+      line-height: 1;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
     }
     .pf-avatar.rank-1 { background: linear-gradient(135deg, #b45309, #f59e0b); }
     .pf-avatar.rank-2 { background: linear-gradient(135deg, #475569, #94a3b8); }
     .pf-avatar.rank-3 { background: linear-gradient(135deg, #d97706, #facc15); color: #1e293b; }
     .pf-avatar.rank-4 { background: linear-gradient(135deg, #0284c7, #6366f1); }
     .pf-avatar.rank-5 { background: linear-gradient(135deg, #7c3aed, #ec4899); }
+    .pf-avatar.rank-6 { background: linear-gradient(135deg, #0891b2, #3b82f6); }
+    .pf-avatar.rank-7 { background: linear-gradient(135deg, #e11d48, #9333ea); }
+    .pf-avatar.rank-8 { background: linear-gradient(135deg, #d97706, #ec4899); }
+
+    .pf-avatar-edit-badge {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--pf-surface);
+      border: 1.5px solid var(--pf-outline-glow);
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      line-height: 1;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .pf-avatar-wrap:hover .pf-avatar-edit-badge,
+    .pf-avatar-wrap:focus-visible .pf-avatar-edit-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+    @media (hover: none), (max-width: 720px) {
+      .pf-avatar-edit-badge {
+        opacity: 0.96;
+        transform: scale(1);
+      }
+    }
 
     .pf-rank-pip {
       position: absolute;
@@ -1230,12 +1288,28 @@
       margin-top: 2px;
       border: 1.5px solid rgba(255, 255, 255, 0.28);
       box-shadow: 0 0 14px -3px var(--pf-glow-soft);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .lb-pod-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .lb-pod-av.is-preset {
+      font-size: 1.32rem;
+      line-height: 1;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.26);
     }
     .lb-pod.r1 .lb-pod-av {
       width: 46px;
       height: 46px;
       font-size: 1.15rem;
       background: linear-gradient(135deg, #f59e0b, #ea580c);
+    }
+    .lb-pod.r1 .lb-pod-av.is-preset {
+      font-size: 1.55rem;
     }
     .lb-pod.r3 .lb-pod-av {
       background: linear-gradient(135deg, #ea580c, #b45309);
@@ -1306,6 +1380,19 @@
       font-weight: 800;
       font-size: 0.82rem;
       flex-shrink: 0;
+      overflow: hidden;
+    }
+    .lb-row-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .lb-row-av.is-preset {
+      font-size: 1.08rem;
+      line-height: 1;
+      border-color: rgba(255, 255, 255, 0.3);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
     }
     .lb-row-name-wrap {
       display: flex;
@@ -1798,10 +1885,813 @@
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
       }
-      .la-particles { display: none !important; }
+      .la-particles, .pf-ambient { display: none !important; }
       .pf-btn:hover, .pf-kpi:hover, .quick-item:hover, .ach-tile:hover, .pf-choice:hover, .badge-card:hover {
         transform: none !important;
       }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+       Neon Light Outlines, Moving Animations & High-Tier Prestige (Ranks 1–8)
+       ══════════════════════════════════════════════════════════════ */
+    @property --pf-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    /* Rank-adaptive neon accent variables (Ranks 1–8) */
+    body.profile-app {
+      --neon-a: #7c3aed;
+      --neon-b: #06b6d4;
+      --neon-c: #6366f1;
+      --neon-glow: rgba(124, 58, 237, 0.32);
+      --neon-glow-2: rgba(6, 182, 212, 0.24);
+    }
+    body.profile-app[data-rank-tier="1"] {
+      --neon-a: #d97706;
+      --neon-b: #7c3aed;
+      --neon-c: #f59e0b;
+      --neon-glow: rgba(217, 119, 6, 0.30);
+      --neon-glow-2: rgba(124, 58, 237, 0.22);
+    }
+    body.profile-app[data-rank-tier="2"] {
+      --neon-a: #38bdf8;
+      --neon-b: #818cf8;
+      --neon-c: #94a3b8;
+      --neon-glow: rgba(56, 189, 248, 0.34);
+      --neon-glow-2: rgba(129, 140, 248, 0.26);
+    }
+    body.profile-app[data-rank-tier="3"] {
+      --neon-a: #f59e0b;
+      --neon-b: #fb7185;
+      --neon-c: #fde047;
+      --neon-glow: rgba(245, 158, 11, 0.38);
+      --neon-glow-2: rgba(251, 113, 133, 0.24);
+    }
+    body.profile-app[data-rank-tier="4"] {
+      --neon-a: #06b6d4;
+      --neon-b: #6366f1;
+      --neon-c: #38bdf8;
+      --neon-glow: rgba(6, 182, 212, 0.44);
+      --neon-glow-2: rgba(99, 102, 241, 0.36);
+    }
+    body.profile-app[data-rank-tier="5"] {
+      --neon-a: #a855f7;
+      --neon-b: #22d3ee;
+      --neon-c: #f43f5e;
+      --neon-glow: rgba(168, 85, 247, 0.50);
+      --neon-glow-2: rgba(34, 211, 238, 0.42);
+    }
+    body.profile-app[data-rank-tier="6"] {
+      --neon-a: #10b981;
+      --neon-b: #22d3ee;
+      --neon-c: #34d399;
+      --neon-glow: rgba(16, 185, 129, 0.48);
+      --neon-glow-2: rgba(34, 211, 238, 0.38);
+    }
+    body.profile-app[data-rank-tier="7"] {
+      --neon-a: #ec4899;
+      --neon-b: #a855f7;
+      --neon-c: #fb7185;
+      --neon-glow: rgba(236, 72, 153, 0.50);
+      --neon-glow-2: rgba(168, 85, 247, 0.42);
+    }
+    body.profile-app[data-rank-tier="8"] {
+      --neon-a: #facc15;
+      --neon-b: #f472b6;
+      --neon-c: #38bdf8;
+      --neon-glow: rgba(250, 204, 21, 0.54);
+      --neon-glow-2: rgba(56, 189, 248, 0.44);
+    }
+
+    /* Ambient floating neon orbs + subtle architectural grid */
+    .pf-ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .pf-ambient-grid {
+      position: absolute;
+      inset: -40px;
+      background-image:
+        linear-gradient(to right, rgba(99, 102, 241, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.045) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 75% 65% at 50% 18%, #000 0%, transparent 78%);
+      -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 18%, #000 0%, transparent 78%);
+      animation: pfGridDrift 28s linear infinite;
+    }
+    html[data-theme="dark"] .pf-ambient-grid {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.065) 1px, transparent 1px);
+    }
+    .pf-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(78px);
+      opacity: 0.24;
+      will-change: transform;
+    }
+    html[data-theme="dark"] .pf-orb { opacity: 0.34; }
+    .pf-orb--1 {
+      width: 440px;
+      height: 440px;
+      top: -120px;
+      left: -90px;
+      background: radial-gradient(circle, var(--neon-a), transparent 70%);
+      animation: pfOrbA 18s ease-in-out infinite alternate;
+    }
+    .pf-orb--2 {
+      width: 390px;
+      height: 390px;
+      top: 10%;
+      right: -110px;
+      background: radial-gradient(circle, var(--neon-b), transparent 70%);
+      animation: pfOrbB 22s ease-in-out infinite alternate;
+    }
+    .pf-orb--3 {
+      width: 340px;
+      height: 340px;
+      bottom: -80px;
+      left: 34%;
+      background: radial-gradient(circle, var(--neon-c), transparent 70%);
+      opacity: 0.16;
+      animation: pfOrbC 26s ease-in-out infinite alternate;
+    }
+    html[data-theme="dark"] .pf-orb--3 { opacity: 0.22; }
+
+    @keyframes pfGridDrift {
+      from { transform: translate(0, 0); }
+      to   { transform: translate(56px, 56px); }
+    }
+    @keyframes pfOrbA {
+      0%   { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(75px, 60px) scale(1.16); }
+    }
+    @keyframes pfOrbB {
+      0%   { transform: translate(0, 0) scale(1.06); }
+      100% { transform: translate(-80px, 70px) scale(0.92); }
+    }
+    @keyframes pfOrbC {
+      0%   { transform: translate(0, 0) scale(0.95); }
+      100% { transform: translate(-60px, -55px) scale(1.15); }
+    }
+    @keyframes pfSpinAngle {
+      to { --pf-angle: 360deg; }
+    }
+    @keyframes pfBarShimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+    @keyframes pfPanelEnter {
+      from { opacity: 0; transform: translateY(14px) scale(0.992); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pfBeamSlide {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes pfAvatarOrbit {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes pfHeroFloat {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-2.5px); }
+    }
+    @keyframes pfCardRise {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pfNeonBreath {
+      0%, 100% { box-shadow: 0 0 0 1px var(--pf-rim) inset, 0 0 28px -8px var(--neon-glow), 0 0 48px -18px var(--neon-glow-2), 0 16px 38px -14px rgba(15, 23, 42, 0.2); }
+      50%      { box-shadow: 0 0 0 1px var(--pf-rim) inset, 0 0 42px -6px var(--neon-glow), 0 0 64px -14px var(--neon-glow-2), 0 18px 42px -12px rgba(15, 23, 42, 0.26); }
+    }
+
+    /* Animated traveling neon energy rail beneath topbar */
+    .pf-topbar {
+      border-bottom: 1px solid transparent;
+      background-image: linear-gradient(var(--pf-topbar-fill, rgba(255,255,255,0.84)), var(--pf-topbar-fill, rgba(255,255,255,0.84))),
+                        linear-gradient(90deg, var(--neon-a), var(--neon-b), var(--neon-c), var(--neon-a));
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+      background-size: 100% 100%, 260% 100%;
+      animation: pfBeamSlide 9s ease infinite;
+    }
+    html[data-theme="dark"] .pf-topbar {
+      --pf-topbar-fill: rgba(9, 14, 28, 0.82);
+    }
+
+    /* Rotating conic-gradient neon outline on Hero card */
+    .pf-hero {
+      border: 1.5px solid transparent;
+      background:
+        radial-gradient(460px circle at var(--mx, 50%) var(--my, 0%), rgba(56, 189, 248, 0.085), transparent 62%) padding-box,
+        linear-gradient(var(--pf-hero-bg, #ffffff), var(--pf-hero-bg, #ffffff)) padding-box,
+        conic-gradient(from var(--pf-angle), var(--neon-a), var(--neon-b), rgba(148, 163, 184, 0.22) 38%, var(--neon-c) 62%, rgba(148, 163, 184, 0.18) 82%, var(--neon-a)) border-box;
+      animation: pfSpinAngle 7s linear infinite, pfNeonBreath 4.6s ease-in-out infinite;
+    }
+    html[data-theme="dark"] .pf-hero {
+      --pf-hero-bg: #0f172a;
+      background:
+        radial-gradient(500px circle at var(--mx, 50%) var(--my, 0%), rgba(56, 189, 248, 0.13), transparent 60%) padding-box,
+        linear-gradient(165deg, rgba(19, 29, 53, 0.96) 0%, rgba(11, 17, 34, 0.98) 100%) padding-box,
+        conic-gradient(from var(--pf-angle), var(--neon-a), var(--neon-b), rgba(255, 255, 255, 0.08) 38%, var(--neon-c) 62%, rgba(255, 255, 255, 0.08) 82%, var(--neon-a)) border-box;
+    }
+    .pf-hero::before {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-a), var(--neon-b), var(--neon-c), transparent);
+      background-size: 200% 100%;
+      animation: pfBeamSlide 6s ease infinite;
+    }
+    /* High-level prestige frame (Ranks 4–8) */
+    body[data-rank-tier="4"] .pf-hero,
+    body[data-rank-tier="5"] .pf-hero,
+    body[data-rank-tier="6"] .pf-hero,
+    body[data-rank-tier="7"] .pf-hero,
+    body[data-rank-tier="8"] .pf-hero {
+      border-width: 2px;
+      animation: pfSpinAngle 4.6s linear infinite, pfNeonBreath 3.6s ease-in-out infinite;
+    }
+
+    /* Animated glowing orbital ring around avatar */
+    .pf-avatar-wrap {
+      padding: 3.5px;
+      background: conic-gradient(from var(--pf-angle), var(--neon-a), var(--neon-b), var(--neon-c), var(--neon-a));
+      box-shadow: 0 0 26px var(--neon-glow), 0 0 12px var(--neon-glow-2);
+      animation: pfSpinAngle 4.8s linear infinite, pfHeroFloat 4.2s ease-in-out infinite;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .pf-avatar-wrap:hover {
+      transform: scale(1.06);
+    }
+    body[data-rank-tier="4"] .pf-avatar-wrap::before,
+    body[data-rank-tier="5"] .pf-avatar-wrap::before,
+    body[data-rank-tier="6"] .pf-avatar-wrap::before,
+    body[data-rank-tier="7"] .pf-avatar-wrap::before,
+    body[data-rank-tier="8"] .pf-avatar-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -7px;
+      border-radius: 24px;
+      border: 1.5px dashed var(--neon-b);
+      opacity: 0.72;
+      pointer-events: none;
+      animation: pfAvatarOrbit 14s linear infinite;
+    }
+    body[data-rank-tier="6"] .pf-avatar-wrap::after,
+    body[data-rank-tier="7"] .pf-avatar-wrap::after,
+    body[data-rank-tier="8"] .pf-avatar-wrap::after {
+      content: "";
+      position: absolute;
+      inset: -12px;
+      border-radius: 28px;
+      border: 1px solid var(--neon-a);
+      opacity: 0.44;
+      pointer-events: none;
+      animation: pfAvatarOrbit 22s linear reverse infinite;
+    }
+
+    /* Prestige subtle halo on Rank tag */
+    .pf-rank-tag {
+      border-color: var(--neon-a);
+      box-shadow: 0 0 14px -4px var(--neon-glow);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .pf-title-tag {
+      border-color: var(--neon-b);
+      box-shadow: 0 0 16px -4px var(--neon-glow-2);
+    }
+    body[data-rank-tier="6"] .pf-rank-tag,
+    body[data-rank-tier="7"] .pf-rank-tag,
+    body[data-rank-tier="8"] .pf-rank-tag {
+      background: linear-gradient(120deg, color-mix(in srgb, var(--neon-a) 18%, transparent), color-mix(in srgb, var(--neon-b) 18%, transparent), color-mix(in srgb, var(--neon-c) 16%, transparent));
+      background-size: 200% 100%;
+      animation: pfBeamSlide 5s ease infinite;
+    }
+
+    /* Rotating neon border on Overview Rank Card */
+    .rank-overview-card {
+      border: 1.5px solid transparent;
+      background:
+        linear-gradient(var(--pf-hero-bg, #ffffff), var(--pf-hero-bg, #ffffff)) padding-box,
+        conic-gradient(from var(--pf-angle), var(--neon-a), rgba(148,163,184,0.16) 28%, var(--neon-b) 55%, rgba(148,163,184,0.16) 82%, var(--neon-a)) border-box;
+      animation: pfSpinAngle 9.5s linear infinite;
+    }
+    html[data-theme="dark"] .rank-overview-card {
+      background:
+        linear-gradient(180deg, rgba(20, 30, 52, 0.94) 0%, rgba(13, 20, 38, 0.97) 100%) padding-box,
+        conic-gradient(from var(--pf-angle), var(--neon-a), rgba(255,255,255,0.08) 28%, var(--neon-b) 55%, rgba(255,255,255,0.08) 82%, var(--neon-a)) border-box;
+    }
+
+    /* Smooth neon sheen sweep on KPI, Rank, Badge & Quick Launch cards */
+    .pf-kpi, .rank-tier-card, .badge-card, .quick-item, .ach-tile {
+      overflow: hidden;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .pf-kpi::after, .rank-tier-card.is-current::after, .badge-card:not(.is-locked)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%);
+      transform: translateX(-160%);
+      pointer-events: none;
+    }
+    .pf-kpi:hover::after, .badge-card:not(.is-locked):hover::after {
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateX(300%);
+    }
+    .rank-tier-card.is-current::after {
+      animation: lbSweep 5.8s ease-in-out infinite;
+    }
+    .pf-kpi:hover {
+      border-color: var(--neon-b);
+      box-shadow: 0 0 24px -4px var(--neon-glow), inset 0 1px 0 var(--pf-rim);
+      transform: translateY(-3px);
+    }
+
+    /* Staggered entry animation for KPIs when loaded */
+    .pf-kpis .pf-kpi {
+      animation: pfCardRise 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .pf-kpis .pf-kpi:nth-child(1) { animation-delay: 40ms; }
+    .pf-kpis .pf-kpi:nth-child(2) { animation-delay: 95ms; }
+    .pf-kpis .pf-kpi:nth-child(3) { animation-delay: 150ms; }
+    .pf-kpis .pf-kpi:nth-child(4) { animation-delay: 205ms; }
+    .pf-kpis .pf-kpi:nth-child(5) { animation-delay: 260ms; }
+
+    /* Silky panel switch animation */
+    .pf-panel.is-on {
+      animation: pfPanelEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .pf-panel.is-on .pf-section {
+      animation: pfCardRise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .pf-panel.is-on .pf-section:nth-child(2) { animation-delay: 60ms; }
+    .pf-panel.is-on .pf-section:nth-child(3) { animation-delay: 120ms; }
+
+    /* Glowing animated active tab */
+    .pf-tabs {
+      border-color: var(--pf-border);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pf-tabs:hover {
+      border-color: var(--pf-accent-border);
+      box-shadow: 0 0 26px -10px var(--neon-glow), inset 0 1px 0 var(--pf-rim);
+    }
+    .pf-tab.is-on {
+      border-color: var(--neon-a);
+      box-shadow: 0 0 18px -2px var(--neon-glow), inset 0 1px 0 var(--pf-rim);
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(6, 182, 212, 0.12));
+    }
+    .pf-tab {
+      transition: background 0.2s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+    .pf-tab:hover:not(.is-on) {
+      transform: translateY(-1px);
+    }
+
+    /* Animated liquid neon progress bars */
+    .skill-bar {
+      position: relative;
+      overflow: hidden;
+    }
+    .skill-bar > i {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(90deg, var(--neon-a) 0%, var(--neon-c) 50%, var(--neon-b) 100%);
+      background-size: 200% 100%;
+      box-shadow: 0 0 14px var(--neon-glow);
+      transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: pfBeamSlide 4.5s ease infinite;
+    }
+    .skill-bar > i::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 38%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      animation: pfBarShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    /* Enhanced Rank Tier cards with individual neon outlines & high-tier flair */
+    .rank-tier-card.is-current {
+      border-width: 2px;
+      transform: translateY(-3px);
+      animation: pfCardRise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .rank-tier-card:hover {
+      opacity: 1;
+      border-color: var(--rank-outline, var(--neon-b));
+      box-shadow: 0 0 28px -5px var(--rank-glow, var(--neon-glow)), inset 0 1px 0 var(--pf-rim);
+      transform: translateY(-3px);
+    }
+    .rank-tier-card[data-rank="4"].is-unlocked,
+    .rank-tier-card[data-rank="5"].is-unlocked,
+    .rank-tier-card[data-rank="6"].is-unlocked,
+    .rank-tier-card[data-rank="7"].is-unlocked,
+    .rank-tier-card[data-rank="8"].is-unlocked {
+      border-color: var(--rank-outline);
+      box-shadow: 0 0 24px -6px var(--rank-glow), inset 0 1px 0 var(--pf-rim);
+    }
+
+    /* Crisp neon hover glow on buttons & quick launch */
+    .pf-btn--primary {
+      background: linear-gradient(135deg, var(--neon-a) 0%, var(--neon-c) 52%, var(--neon-b) 100%);
+      background-size: 200% 100%;
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow: 0 0 22px -2px var(--neon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      animation: pfBeamSlide 6.5s ease infinite;
+    }
+    .pf-btn--primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px var(--neon-glow), 0 0 18px var(--neon-glow-2), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    .quick-item:hover, a.ach-tile:hover, .badge-card:not(.is-locked):hover {
+      border-color: var(--neon-b);
+      box-shadow: 0 0 24px -5px var(--neon-glow), 0 0 12px -4px var(--neon-glow-2), inset 0 1px 0 var(--pf-rim);
+      transform: translateY(-2.5px);
+    }
+
+    /* Subtle mobile touch target guarantee */
+    @media (max-width: 640px) {
+      .pf-btn, .pf-tab { min-height: 44px; }
+      .pf-hero { padding: 16px; }
+      .pf-section { padding: 16px; }
+      .pf-orb { filter: blur(60px); opacity: 0.2; }
+    }
+
+    /* Avatar Settings Row & Picker Modal */
+    .pf-avatar-settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      border-radius: 14px;
+      background: var(--pf-surface-2, rgba(99, 102, 241, 0.06));
+      border: 1px solid var(--pf-line);
+      flex-wrap: wrap;
+    }
+    .pf-avatar-settings-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .pf-avatar-mini {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+    .pf-avatar-mini.is-preset {
+      font-size: 1.5rem;
+    }
+    .pf-avatar-settings-text strong {
+      display: block;
+      font-size: 0.92rem;
+      color: var(--pf-ink);
+    }
+    .pf-avatar-settings-text span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--pf-muted);
+    }
+
+    .av-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      animation: avFadeIn 0.18s ease;
+    }
+    .av-modal[hidden] { display: none !important; }
+    @keyframes avFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes avPopIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .av-dialog {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      background: var(--pf-surface);
+      border: 1.5px solid var(--pf-outline-glow, var(--pf-line));
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35), 0 0 36px -8px var(--neon-glow, var(--pf-glow-strong));
+      padding: 20px;
+      color: var(--pf-ink);
+      animation: avPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .av-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .av-head h2 {
+      margin: 0;
+      font-family: "Fredoka", sans-serif;
+      font-size: 1.3rem;
+      line-height: 1.2;
+    }
+    .av-head p {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--pf-muted);
+    }
+    .av-close-btn {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      border: 1px solid var(--pf-line);
+      background: var(--pf-surface-2, transparent);
+      color: var(--pf-ink);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .av-close-btn:hover {
+      border-color: var(--neon-a, var(--pf-accent));
+    }
+    .av-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--pf-surface-2, rgba(99, 102, 241, 0.06));
+      border: 1px solid var(--pf-line);
+      margin-bottom: 14px;
+    }
+    .av-preview-ring {
+      padding: 3px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, var(--neon-a, var(--pf-accent)), var(--neon-b, var(--pf-accent-3)));
+      box-shadow: 0 0 18px -4px var(--neon-glow, var(--pf-glow-strong));
+      flex-shrink: 0;
+    }
+    .av-preview-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 19px;
+      font-size: 1.75rem;
+    }
+    .av-preview-avatar.is-preset {
+      font-size: 2.2rem;
+    }
+    .av-preview-meta strong {
+      display: block;
+      font-size: 0.96rem;
+      font-family: "Fredoka", sans-serif;
+    }
+    .av-preview-meta span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--pf-muted);
+      margin-top: 2px;
+    }
+    .av-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--pf-surface-2, rgba(15, 23, 42, 0.06));
+      border: 1px solid var(--pf-line);
+      margin-bottom: 14px;
+    }
+    .av-tab {
+      min-height: 44px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--pf-muted);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .av-tab.is-on {
+      background: var(--pf-surface);
+      color: var(--pf-ink);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--neon-a, var(--pf-accent));
+    }
+    .av-panel[hidden] { display: none !important; }
+    .av-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .av-preset-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 6px;
+      min-height: 78px;
+      border-radius: 16px;
+      border: 1.5px solid var(--pf-line);
+      background: var(--pf-surface-2, rgba(99, 102, 241, 0.04));
+      color: var(--pf-ink);
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .av-preset-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--neon-a, var(--pf-accent));
+    }
+    .av-preset-btn.is-selected {
+      border-color: var(--neon-a, var(--pf-accent));
+      box-shadow: 0 0 0 2px var(--neon-glow, var(--pf-glow-strong));
+      background: var(--pf-surface);
+    }
+    .av-preset-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.55rem;
+      line-height: 1;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+    .av-preset-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--pf-muted);
+      line-height: 1.1;
+    }
+    .av-preset-btn.is-selected .av-preset-name {
+      color: var(--pf-ink);
+    }
+    .av-dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      padding: 20px 16px;
+      border-radius: 16px;
+      border: 2px dashed var(--pf-outline-glow, var(--pf-line));
+      background: var(--pf-surface-2, rgba(99, 102, 241, 0.04));
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .av-dropzone:hover,
+    .av-dropzone.is-drag {
+      border-color: var(--neon-a, var(--pf-accent));
+      background: rgba(99, 102, 241, 0.09);
+    }
+    .av-dropzone-icon {
+      font-size: 1.9rem;
+      line-height: 1;
+    }
+    .av-dropzone strong {
+      font-size: 0.92rem;
+    }
+    .av-dropzone span {
+      font-size: 0.78rem;
+      color: var(--pf-muted);
+    }
+    .av-crop-wrap {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .av-crop-wrap[hidden] { display: none !important; }
+    .av-crop-stage {
+      width: 240px;
+      height: 240px;
+      border-radius: 22px;
+      overflow: hidden;
+      position: relative;
+      border: 2px solid var(--neon-a, var(--pf-accent));
+      box-shadow: 0 0 24px -6px var(--neon-glow, var(--pf-glow-strong));
+      background: #0f172a;
+      touch-action: none;
+      cursor: grab;
+    }
+    .av-crop-stage:active { cursor: grabbing; }
+    .av-crop-stage canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .av-crop-hint {
+      font-size: 0.76rem;
+      color: var(--pf-muted);
+      margin: 0;
+    }
+    .av-zoom-row {
+      width: 100%;
+      max-width: 260px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--pf-muted);
+    }
+    .av-zoom-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--neon-a, var(--pf-accent));
+      cursor: pointer;
+    }
+    .av-crop-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .av-guest-box {
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--pf-line);
+      background: var(--pf-surface-2, rgba(99, 102, 241, 0.05));
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--pf-muted);
+    }
+    .av-feedback {
+      min-height: 20px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .av-feedback.is-ok { color: #16a34a; }
+    .av-feedback.is-err { color: #ef4444; }
+    html[data-theme="dark"] .av-feedback.is-ok { color: #4ade80; }
+    html[data-theme="dark"] .av-feedback.is-err { color: #f87171; }
+    .av-foot {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--pf-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .av-foot-right {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .av-foot .pf-btn {
+      min-height: 44px;
+    }
+    @media (max-width: 460px) {
+      .av-dialog { padding: 16px; }
+      .av-preset-grid { gap: 8px; }
+      .av-preset-btn { min-height: 70px; padding: 8px 4px; }
+      .av-preset-circle { width: 42px; height: 42px; font-size: 1.4rem; }
+      .av-crop-stage { width: 210px; height: 210px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pf-ambient, .pf-ambient-grid, .pf-orb, .pf-topbar, .pf-hero, .pf-hero::before,
+      .pf-avatar-wrap, .pf-avatar-wrap::before, .pf-avatar-wrap::after, .rank-overview-card,
+      .pf-panel.is-on, .pf-panel.is-on .pf-section, .pf-kpis .pf-kpi, .skill-bar > i,
+      .skill-bar > i::after, .rank-tier-card.is-current::after, .pf-btn--primary, .pf-rank-tag,
+      .av-modal, .av-dialog {
+        animation: none !important;
+      }
+      .pf-ambient { display: none !important; }
+      .pf-avatar-edit-badge, .av-preset-btn, .av-tab { transition: none !important; }
     }
   </style>
   <script>
@@ -1819,7 +2709,13 @@
   </script>
   <link rel="stylesheet" href="../classroom.css" />
 </head>
-<body class="profile-app">
+<body class="profile-app" data-rank-tier="1">
+  <div class="pf-ambient" aria-hidden="true">
+    <div class="pf-ambient-grid"></div>
+    <div class="pf-orb pf-orb--1"></div>
+    <div class="pf-orb pf-orb--2"></div>
+    <div class="pf-orb pf-orb--3"></div>
+  </div>
   <header class="pf-topbar">
     <div class="pf-topbar-inner">
       <div class="pf-brand-group">
@@ -1900,10 +2796,11 @@
     <section class="pf-hero" aria-label="Student summary">
       <div class="pf-hero-top">
         <div class="pf-identity">
-          <div class="pf-avatar-wrap">
+          <button type="button" class="pf-avatar-wrap" id="pfAvatarBtn" aria-label="Change profile picture" title="Click to change profile picture">
             <div class="pf-avatar rank-1" id="pfAvatar">?</div>
+            <span class="pf-avatar-edit-badge" aria-hidden="true">📷</span>
             <span class="pf-rank-pip" id="pfRankPip" title="Current Rank">🥉</span>
-          </div>
+          </button>
           <div class="pf-identity-meta">
             <div class="pf-name-row">
               <h1 id="pfDisplayName">Student</h1>
@@ -2124,7 +3021,17 @@
         <div class="pf-section">
           <div class="pf-section-head">
             <h2>Profile Information</h2>
-            <span class="pf-section-meta">Name, birthday, role &amp; book</span>
+            <span class="pf-section-meta">Avatar, name, birthday, role &amp; book</span>
+          </div>
+          <div class="pf-avatar-settings-row">
+            <div class="pf-avatar-settings-info">
+              <div class="pf-avatar pf-avatar-mini rank-1" id="pfSettingsAvatar">?</div>
+              <div class="pf-avatar-settings-text">
+                <strong>Profile Picture</strong>
+                <span id="pfSettingsAvatarDesc">Choose a built-in avatar or upload a photo</span>
+              </div>
+            </div>
+            <button type="button" class="pf-btn" id="openAvatarModalBtn">Change Avatar</button>
           </div>
           <form class="pf-form" id="profileForm">
             <div class="pf-grid-inputs">
@@ -2241,6 +3148,78 @@
       <div id="classroomMount"></div>
     </section>
   </main>
+
+  <!-- AVATAR PICKER & PHOTO UPLOAD MODAL -->
+  <div class="av-modal" id="avatarModal" hidden>
+    <div class="av-dialog" role="dialog" aria-modal="true" aria-labelledby="avatarModalTitle">
+      <div class="av-head">
+        <div>
+          <h2 id="avatarModalTitle">Profile Picture</h2>
+          <p>Pick a built-in avatar or upload and crop your own photo.</p>
+        </div>
+        <button type="button" class="av-close-btn" id="avCloseBtn" aria-label="Close">×</button>
+      </div>
+
+      <div class="av-preview-row">
+        <div class="av-preview-ring">
+          <div class="pf-avatar av-preview-avatar rank-1" id="avPreviewEl">?</div>
+        </div>
+        <div class="av-preview-meta">
+          <strong id="avPreviewTitle">Default Initial</strong>
+          <span id="avPreviewSub">Your glowing rank initial is currently shown.</span>
+        </div>
+      </div>
+
+      <div class="av-tabs" role="tablist" aria-label="Avatar mode">
+        <button type="button" class="av-tab is-on" id="avTabPresets" role="tab" aria-selected="true" data-av-tab="presets">Preset Avatars</button>
+        <button type="button" class="av-tab" id="avTabUpload" role="tab" aria-selected="false" data-av-tab="upload">Upload Photo</button>
+      </div>
+
+      <div class="av-panel" id="avPanelPresets" role="tabpanel" aria-labelledby="avTabPresets">
+        <div class="av-preset-grid" id="avPresetGrid"></div>
+      </div>
+
+      <div class="av-panel" id="avPanelUpload" role="tabpanel" aria-labelledby="avTabUpload" hidden>
+        <div class="av-guest-box" id="avUploadGuest" hidden>
+          <p style="margin:0 0 12px;">Sign in with your student account to upload a custom profile photo. Preset avatars work even in guest mode!</p>
+          <a href="../auth-system/login.html?redirect=/learningarcade/profile/" class="pf-btn pf-btn--primary">Sign in to Account</a>
+        </div>
+        <div id="avUploadAuthArea">
+          <input type="file" id="avFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+          <label class="av-dropzone" id="avDropzone" for="avFileInput">
+            <span class="av-dropzone-icon" aria-hidden="true">🖼️</span>
+            <strong>Click to choose a photo or drop it here</strong>
+            <span>JPG, PNG, or WebP · Max 5 MB · Automatically cropped &amp; resized</span>
+          </label>
+          <div class="av-crop-wrap" id="avCropWrap" hidden>
+            <div class="av-crop-stage" id="avCropStage" title="Drag to reposition">
+              <canvas id="avCropCanvas" width="256" height="256"></canvas>
+            </div>
+            <p class="av-crop-hint">Drag the photo to frame it nicely, then adjust zoom.</p>
+            <label class="av-zoom-row">
+              <span>Zoom</span>
+              <input type="range" id="avZoomRange" min="1" max="3" step="0.02" value="1" />
+              <span id="avZoomVal" class="tabular">1.0×</span>
+            </label>
+            <div class="av-crop-actions">
+              <button type="button" class="pf-btn" id="avResetCropBtn">Reset Crop</button>
+              <button type="button" class="pf-btn" id="avChooseOtherBtn">Choose Another</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="av-feedback" id="avFeedback" role="status" aria-live="polite"></div>
+
+      <div class="av-foot">
+        <button type="button" class="pf-btn" id="avRemoveBtn">Use Initial</button>
+        <div class="av-foot-right">
+          <button type="button" class="pf-btn" id="avCancelBtn">Cancel</button>
+          <button type="button" class="pf-btn pf-btn--primary" id="avSaveBtn">Save Avatar</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="/learningarcade/vendor/supabase.min.js"></script>
   <script src="../firebase-scores.js"></script>
@@ -2482,10 +3461,29 @@
         t.setAttribute("aria-selected", on ? "true" : "false");
       });
       Object.keys(panels).forEach(function (k) {
-        if (panels[k]) panels[k].classList.toggle("is-on", k === id);
+        var el = panels[k];
+        if (!el) return;
+        if (k === id) {
+          el.classList.remove("is-on");
+          void el.offsetWidth;
+          el.classList.add("is-on");
+        } else {
+          el.classList.remove("is-on");
+        }
       });
       if (id === "leaderboard") loadLeaderboard();
     }
+
+    // Subtle pointer-follow spotlight on hero card (GPU-friendly CSS vars)
+    (function bindHeroSpotlight() {
+      var hero = document.querySelector(".pf-hero");
+      if (!hero || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+      hero.addEventListener("pointermove", function (ev) {
+        var rect = hero.getBoundingClientRect();
+        hero.style.setProperty("--mx", Math.round(ev.clientX - rect.left) + "px");
+        hero.style.setProperty("--my", Math.round(ev.clientY - rect.top) + "px");
+      }, { passive: true });
+    })();
 
     tabs.forEach(function (tab) {
       tab.addEventListener("click", function () {
@@ -2927,9 +3925,39 @@
       var rank = prog.currentRank;
 
       document.getElementById("pfDisplayName").textContent = showingName;
+      document.body.setAttribute("data-rank-tier", String(rank.tier));
+      var avState = getCurrentAvatarState();
       var avEl = document.getElementById("pfAvatar");
-      avEl.textContent = showingName.charAt(0).toUpperCase();
-      avEl.className = "pf-avatar rank-" + rank.tier;
+      applyAvatarToElement(avEl, {
+        extraClass: "",
+        tier: rank.tier,
+        initial: showingName.charAt(0).toUpperCase() || "?",
+        avatarUrl: avState.avatarUrl,
+        avatarPreset: avState.avatarPreset,
+        alt: showingName + " profile picture"
+      });
+      var settingsAvEl = document.getElementById("pfSettingsAvatar");
+      if (settingsAvEl) {
+        applyAvatarToElement(settingsAvEl, {
+          extraClass: "pf-avatar-mini",
+          tier: rank.tier,
+          initial: showingName.charAt(0).toUpperCase() || "?",
+          avatarUrl: avState.avatarUrl,
+          avatarPreset: avState.avatarPreset,
+          alt: showingName + " profile picture"
+        });
+      }
+      var settingsAvDesc = document.getElementById("pfSettingsAvatarDesc");
+      if (settingsAvDesc) {
+        if (avState.avatarUrl) {
+          settingsAvDesc.textContent = "Custom photo active";
+        } else if (avState.avatarPreset) {
+          var pInfo = getAvatarPreset(avState.avatarPreset);
+          settingsAvDesc.textContent = pInfo ? ("Preset: " + pInfo.label) : "Preset avatar active";
+        } else {
+          settingsAvDesc.textContent = "Choose a built-in avatar or upload a photo";
+        }
+      }
       var pipEl = document.getElementById("pfRankPip");
       if (pipEl) {
         pipEl.textContent = rank.icon;
@@ -3641,7 +4669,54 @@
       if (top3[0]) visual.push({ row: top3[0], rank: 1, delay: 0 });
       if (top3[2]) visual.push({ row: top3[2], rank: 3, delay: 140 });
 
-      lbPodium.innerHTML = visual.map(function (item) {
+      function fillLeaderboardAvatar(el, row, isMe) {
+        if (!el || !row) return;
+        var initial = (row.name || "P").charAt(0).toUpperCase() || "P";
+        var url = safeAvatarUrl(row.avatarUrl || "");
+        var presetId = String(row.avatarPreset || "");
+        if (isMe && !url && !presetId) {
+          var mine = getCurrentAvatarState();
+          url = safeAvatarUrl(mine.avatarUrl || "");
+          presetId = mine.avatarPreset || "";
+        }
+        var preset = getAvatarPreset(presetId);
+
+        el.style.background = "";
+        el.classList.remove("is-photo", "is-preset");
+        el.textContent = "";
+        while (el.firstChild) el.removeChild(el.firstChild);
+
+        if (url) {
+          el.classList.add("is-photo");
+          var img = document.createElement("img");
+          img.alt = (row.name || "Player") + " avatar";
+          img.loading = "lazy";
+          img.referrerPolicy = "no-referrer";
+          img.addEventListener("error", function () {
+            el.style.background = "";
+            el.classList.remove("is-photo");
+            if (preset) {
+              el.classList.add("is-preset");
+              el.style.background = preset.bg;
+              el.textContent = preset.emoji;
+            } else {
+              el.textContent = initial;
+            }
+          });
+          img.src = url;
+          el.appendChild(img);
+          return;
+        }
+        if (preset) {
+          el.classList.add("is-preset");
+          el.style.background = preset.bg;
+          el.textContent = preset.emoji;
+          return;
+        }
+        el.textContent = initial;
+      }
+
+      lbPodium.innerHTML = visual.map(function (item, vIdx) {
         var r = item.row;
         var me = isMeRow(r);
         var tierLine = filter === "overall"
@@ -3658,7 +4733,7 @@
         return (
           '<div class="lb-pod r' + item.rank + (me ? " is-me" : "") + '" style="--pod-delay:' + item.delay + 'ms">' +
             '<div class="lb-pod-medal">' + crownOrMedal + "</div>" +
-            '<div class="lb-pod-av">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + "</div>" +
+            '<div class="lb-pod-av" data-pod-av="' + vIdx + '">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + "</div>" +
             '<div class="lb-pod-name">' + escapeHtml(r.name) + (me ? " (you)" : "") + "</div>" +
             tierLine +
             '<div class="lb-pod-score tabular">' + escapeHtml(primaryVal) + "</div>" +
@@ -3666,6 +4741,9 @@
           "</div>"
         );
       }).join("");
+      visual.forEach(function (item, vIdx) {
+        fillLeaderboardAvatar(lbPodium.querySelector('[data-pod-av="' + vIdx + '"]'), item.row, isMeRow(item.row));
+      });
 
       var maxMetric = 1;
       rows.forEach(function (rowItem) {
@@ -3673,7 +4751,8 @@
         if (mv > maxMetric) maxMetric = mv;
       });
 
-      lbList.innerHTML = rows.slice(3, 25).map(function (p, i) {
+      var listSlice = rows.slice(3, 25);
+      lbList.innerHTML = listSlice.map(function (p, i) {
         var rank = i + 4;
         var me = isMeRow(p);
         var subText = filter === "overall"
@@ -3693,7 +4772,7 @@
           '<div class="lb-row' + (me ? " is-me" : "") + '" style="--row-delay:' + delay + 'ms">' +
             '<div class="lb-row-left">' +
               '<span class="lb-row-rank tabular">#' + rank + "</span>" +
-              '<span class="lb-row-av">' + escapeHtml((p.name || "P").charAt(0).toUpperCase()) + "</span>" +
+              '<span class="lb-row-av" data-row-av="' + i + '">' + escapeHtml((p.name || "P").charAt(0).toUpperCase()) + "</span>" +
               '<div class="lb-row-name-wrap">' +
                 '<span class="lb-row-name">' + escapeHtml(p.name) + (p.classCode ? ' <small style="opacity:.7">(' + escapeHtml(p.classCode) + ")</small>" : "") + (me ? " (you)" : "") + "</span>" +
                 '<span class="lb-row-sub">' + escapeHtml(subText) + "</span>" +
@@ -3709,6 +4788,9 @@
           "</div>"
         );
       }).join("");
+      listSlice.forEach(function (p, i) {
+        fillLeaderboardAvatar(lbList.querySelector('[data-row-av="' + i + '"]'), p, isMeRow(p));
+      });
 
       if (lbFooterLink) lbFooterLink.hidden = rows.length <= 25;
     }
@@ -4112,6 +5194,659 @@
         }).catch(function () {});
       }
     }
+
+    /* ===== Avatar Picker (Presets + Cropped Photo Upload) ===== */
+    var GUEST_AVATAR_KEY = "laGuestAvatarPreset";
+    var MAX_RAW_PHOTO_BYTES = 5 * 1024 * 1024;
+    var ALLOWED_RAW_TYPES = {
+      "image/jpeg": true,
+      "image/png": true,
+      "image/webp": true
+    };
+    var FALLBACK_AVATAR_PRESETS = [
+      { id: "fox", label: "Fox", emoji: "🦊", bg: "linear-gradient(135deg, #f97316, #dc2626)" },
+      { id: "cat", label: "Cat", emoji: "🐱", bg: "linear-gradient(135deg, #ec4899, #8b5cf6)" },
+      { id: "panda", label: "Panda", emoji: "🐼", bg: "linear-gradient(135deg, #334155, #64748b)" },
+      { id: "owl", label: "Owl", emoji: "🦉", bg: "linear-gradient(135deg, #92400e, #d97706)" },
+      { id: "tiger", label: "Tiger", emoji: "🐯", bg: "linear-gradient(135deg, #f59e0b, #ea580c)" },
+      { id: "penguin", label: "Penguin", emoji: "🐧", bg: "linear-gradient(135deg, #0ea5e9, #1e40af)" },
+      { id: "astronaut", label: "Astronaut", emoji: "🧑‍🚀", bg: "linear-gradient(135deg, #4f46e5, #0f172a)" },
+      { id: "robot", label: "Robot", emoji: "🤖", bg: "linear-gradient(135deg, #06b6d4, #6366f1)" },
+      { id: "rocket", label: "Rocket", emoji: "🚀", bg: "linear-gradient(135deg, #2563eb, #7c3aed)" },
+      { id: "star", label: "Star", emoji: "⭐", bg: "linear-gradient(135deg, #eab308, #f97316)" },
+      { id: "lightning", label: "Lightning", emoji: "⚡", bg: "linear-gradient(135deg, #facc15, #2563eb)" },
+      { id: "controller", label: "Gamer", emoji: "🎮", bg: "linear-gradient(135deg, #7c3aed, #db2777)" },
+      { id: "headphones", label: "Music", emoji: "🎧", bg: "linear-gradient(135deg, #14b8a6, #4f46e5)" },
+      { id: "books", label: "Scholar", emoji: "📚", bg: "linear-gradient(135deg, #059669, #0284c7)" },
+      { id: "globe", label: "Explorer", emoji: "🌍", bg: "linear-gradient(135deg, #10b981, #2563eb)" },
+      { id: "fire", label: "Streak", emoji: "🔥", bg: "linear-gradient(135deg, #ef4444, #f59e0b)" }
+    ];
+
+    function getAvatarPresetsList() {
+      return (window.LAAuth && Array.isArray(LAAuth.AVATAR_PRESETS) && LAAuth.AVATAR_PRESETS.length)
+        ? LAAuth.AVATAR_PRESETS
+        : FALLBACK_AVATAR_PRESETS;
+    }
+
+    function getAvatarPreset(id) {
+      var v = String(id || "").trim().toLowerCase();
+      if (!v) return null;
+      var list = getAvatarPresetsList();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === v) return list[i];
+      }
+      return null;
+    }
+
+    function safeAvatarUrl(raw) {
+      if (window.LAAuth && typeof LAAuth.sanitizeAvatarUrl === "function") {
+        return LAAuth.sanitizeAvatarUrl(raw);
+      }
+      var s = String(raw || "").trim();
+      if (!s || s.length > 512 || /[\s"'<>\\]/.test(s)) return "";
+      try {
+        var u = new URL(s);
+        if (u.protocol === "https:") return u.href;
+        if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return u.href;
+      } catch (e) {}
+      return "";
+    }
+
+    function readGuestPreset() {
+      try {
+        var info = getAvatarPreset(localStorage.getItem(GUEST_AVATAR_KEY) || "");
+        return info ? info.id : "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function writeGuestPreset(id) {
+      try {
+        if (id) localStorage.setItem(GUEST_AVATAR_KEY, id);
+        else localStorage.removeItem(GUEST_AVATAR_KEY);
+      } catch (e) {}
+    }
+
+    function getCurrentAvatarState() {
+      var s = state.session;
+      var loggedIn = !!(s && (s.id || s.username));
+      if (loggedIn) {
+        var url = safeAvatarUrl((s && s.avatarUrl) || (state.account && state.account.avatarUrl) || "");
+        var presetRaw = (s && s.avatarPreset) || (state.account && state.account.avatarPreset) || "";
+        var p = getAvatarPreset(presetRaw);
+        return {
+          loggedIn: true,
+          avatarUrl: url,
+          avatarPreset: p ? p.id : ""
+        };
+      }
+      return {
+        loggedIn: false,
+        avatarUrl: "",
+        avatarPreset: readGuestPreset()
+      };
+    }
+
+    function applyAvatarToElement(el, opts) {
+      if (!el) return;
+      var tier = opts.tier || 1;
+      var extra = opts.extraClass ? (" " + opts.extraClass) : "";
+      var initial = String(opts.initial || "?").charAt(0).toUpperCase() || "?";
+      var cleanUrl = safeAvatarUrl(opts.avatarUrl || "");
+      var preset = getAvatarPreset(opts.avatarPreset || "");
+
+      el.style.background = "";
+      el.textContent = "";
+      while (el.firstChild) el.removeChild(el.firstChild);
+
+      if (cleanUrl) {
+        el.className = "pf-avatar" + extra + " rank-" + tier + " is-photo";
+        var img = document.createElement("img");
+        img.alt = opts.alt || "Profile picture";
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", function () {
+          applyAvatarToElement(el, {
+            extraClass: opts.extraClass,
+            tier: tier,
+            initial: initial,
+            avatarUrl: "",
+            avatarPreset: preset ? preset.id : "",
+            alt: opts.alt
+          });
+        });
+        img.src = cleanUrl;
+        el.appendChild(img);
+        return;
+      }
+
+      if (preset) {
+        el.className = "pf-avatar" + extra + " rank-" + tier + " is-preset";
+        el.style.background = preset.bg;
+        el.textContent = preset.emoji;
+        el.setAttribute("aria-label", preset.label + " avatar");
+        return;
+      }
+
+      el.className = "pf-avatar" + extra + " rank-" + tier;
+      el.textContent = initial;
+      el.removeAttribute("aria-label");
+    }
+
+    (function initAvatarModal() {
+      var modal = document.getElementById("avatarModal");
+      if (!modal) return;
+
+      var openBtnHero = document.getElementById("pfAvatarBtn");
+      var openBtnSettings = document.getElementById("openAvatarModalBtn");
+      var closeBtn = document.getElementById("avCloseBtn");
+      var cancelBtn = document.getElementById("avCancelBtn");
+      var saveBtn = document.getElementById("avSaveBtn");
+      var removeBtn = document.getElementById("avRemoveBtn");
+
+      var previewEl = document.getElementById("avPreviewEl");
+      var previewTitle = document.getElementById("avPreviewTitle");
+      var previewSub = document.getElementById("avPreviewSub");
+
+      var tabPresets = document.getElementById("avTabPresets");
+      var tabUpload = document.getElementById("avTabUpload");
+      var panelPresets = document.getElementById("avPanelPresets");
+      var panelUpload = document.getElementById("avPanelUpload");
+      var presetGrid = document.getElementById("avPresetGrid");
+
+      var uploadGuestBox = document.getElementById("avUploadGuest");
+      var uploadAuthArea = document.getElementById("avUploadAuthArea");
+      var fileInput = document.getElementById("avFileInput");
+      var dropzone = document.getElementById("avDropzone");
+      var cropWrap = document.getElementById("avCropWrap");
+      var cropStage = document.getElementById("avCropStage");
+      var cropCanvas = document.getElementById("avCropCanvas");
+      var cropCtx = cropCanvas.getContext("2d");
+      var zoomRange = document.getElementById("avZoomRange");
+      var zoomVal = document.getElementById("avZoomVal");
+      var resetCropBtn = document.getElementById("avResetCropBtn");
+      var chooseOtherBtn = document.getElementById("avChooseOtherBtn");
+      var feedback = document.getElementById("avFeedback");
+
+      var avModalState = {
+        tab: "presets",
+        selectedPreset: "",
+        loadedImg: null,
+        baseScale: 1,
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragOriginX: 0,
+        dragOriginY: 0,
+        lastFocus: null,
+        busy: false
+      };
+
+      function setFeedback(msg, kind) {
+        feedback.textContent = msg || "";
+        feedback.className = "av-feedback" + (kind ? (" is-" + kind) : "");
+      }
+
+      function getCurrentDisplayInfo() {
+        var s = state.session;
+        var localName = window.LAScores ? (LAScores.getPlayerName() || "") : "";
+        var name = (s && (s.displayName || s.username)) || localName || "Student";
+        var tier = getLatestStatsAndProg().prog.currentRank.tier || 1;
+        return { name: name, initial: name.charAt(0).toUpperCase() || "?", tier: tier };
+      }
+
+      function clampCropOffsets() {
+        if (!avModalState.loadedImg) return;
+        var size = cropCanvas.width;
+        var img = avModalState.loadedImg;
+        var scale = avModalState.baseScale * avModalState.zoom;
+        var drawW = img.naturalWidth * scale;
+        var drawH = img.naturalHeight * scale;
+        var maxX = Math.max(0, (drawW - size) / 2);
+        var maxY = Math.max(0, (drawH - size) / 2);
+        avModalState.offsetX = Math.max(-maxX, Math.min(maxX, avModalState.offsetX));
+        avModalState.offsetY = Math.max(-maxY, Math.min(maxY, avModalState.offsetY));
+      }
+
+      function drawCropCanvas() {
+        var size = cropCanvas.width;
+        cropCtx.clearRect(0, 0, size, size);
+        if (!avModalState.loadedImg) return;
+        clampCropOffsets();
+        var img = avModalState.loadedImg;
+        var scale = avModalState.baseScale * avModalState.zoom;
+        var drawW = img.naturalWidth * scale;
+        var drawH = img.naturalHeight * scale;
+        var dx = (size - drawW) / 2 + avModalState.offsetX;
+        var dy = (size - drawH) / 2 + avModalState.offsetY;
+        cropCtx.fillStyle = "#0f172a";
+        cropCtx.fillRect(0, 0, size, size);
+        cropCtx.drawImage(img, dx, dy, drawW, drawH);
+      }
+
+      function updatePreview() {
+        var info = getCurrentDisplayInfo();
+        var cur = getCurrentAvatarState();
+
+        if (avModalState.tab === "upload" && avModalState.loadedImg) {
+          drawCropCanvas();
+          previewEl.style.background = "";
+          previewEl.textContent = "";
+          while (previewEl.firstChild) previewEl.removeChild(previewEl.firstChild);
+          previewEl.className = "pf-avatar av-preview-avatar rank-" + info.tier + " is-photo";
+          var pImg = document.createElement("img");
+          pImg.alt = "Cropped avatar preview";
+          pImg.src = cropCanvas.toDataURL("image/jpeg", 0.72);
+          previewEl.appendChild(pImg);
+          previewTitle.textContent = "New Photo Preview";
+          previewSub.textContent = "Click Upload & Save to update your profile picture.";
+          saveBtn.textContent = "Upload & Save";
+          saveBtn.disabled = avModalState.busy || !cur.loggedIn;
+          return;
+        }
+
+        if (avModalState.tab === "presets" && avModalState.selectedPreset) {
+          var pInfo = getAvatarPreset(avModalState.selectedPreset);
+          applyAvatarToElement(previewEl, {
+            extraClass: "av-preview-avatar",
+            tier: info.tier,
+            initial: info.initial,
+            avatarUrl: "",
+            avatarPreset: avModalState.selectedPreset
+          });
+          previewTitle.textContent = pInfo ? (pInfo.label + " Avatar") : "Preset Avatar";
+          previewSub.textContent = cur.loggedIn
+            ? "Synced with your student account."
+            : "Saved on this browser (sign in to sync across devices).";
+          saveBtn.textContent = "Save Avatar";
+          saveBtn.disabled = avModalState.busy;
+          return;
+        }
+
+        applyAvatarToElement(previewEl, {
+          extraClass: "av-preview-avatar",
+          tier: info.tier,
+          initial: info.initial,
+          avatarUrl: cur.avatarUrl,
+          avatarPreset: cur.avatarPreset
+        });
+        if (cur.avatarUrl) {
+          previewTitle.textContent = "Current Photo";
+          previewSub.textContent = avModalState.tab === "upload"
+            ? "Choose a new image below to replace it."
+            : "Pick any preset below to switch.";
+        } else if (cur.avatarPreset) {
+          var activeP = getAvatarPreset(cur.avatarPreset);
+          previewTitle.textContent = activeP ? (activeP.label + " Avatar") : "Preset Avatar";
+          previewSub.textContent = "Currently active on your profile.";
+        } else {
+          previewTitle.textContent = "Default Initial";
+          previewSub.textContent = "Your glowing rank initial is currently shown.";
+        }
+        saveBtn.textContent = avModalState.tab === "upload" ? "Upload & Save" : "Save Avatar";
+        saveBtn.disabled = avModalState.busy || (avModalState.tab === "upload" && !avModalState.loadedImg);
+      }
+
+      function renderPresetGrid() {
+        while (presetGrid.firstChild) presetGrid.removeChild(presetGrid.firstChild);
+        var list = getAvatarPresetsList();
+        list.forEach(function (item) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "av-preset-btn" + (avModalState.selectedPreset === item.id ? " is-selected" : "");
+          btn.setAttribute("data-preset", item.id);
+          btn.setAttribute("aria-pressed", avModalState.selectedPreset === item.id ? "true" : "false");
+
+          var circle = document.createElement("span");
+          circle.className = "av-preset-circle";
+          circle.style.background = item.bg;
+          circle.textContent = item.emoji;
+
+          var label = document.createElement("span");
+          label.className = "av-preset-name";
+          label.textContent = item.label;
+
+          btn.appendChild(circle);
+          btn.appendChild(label);
+          btn.addEventListener("click", function () {
+            if (avModalState.busy) return;
+            avModalState.selectedPreset = item.id;
+            setFeedback("");
+            presetGrid.querySelectorAll(".av-preset-btn").forEach(function (el) {
+              var on = el.getAttribute("data-preset") === item.id;
+              el.classList.toggle("is-selected", on);
+              el.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            updatePreview();
+          });
+          presetGrid.appendChild(btn);
+        });
+      }
+
+      function setTab(tab) {
+        avModalState.tab = tab === "upload" ? "upload" : "presets";
+        var isUpload = avModalState.tab === "upload";
+        tabPresets.classList.toggle("is-on", !isUpload);
+        tabPresets.setAttribute("aria-selected", !isUpload ? "true" : "false");
+        tabUpload.classList.toggle("is-on", isUpload);
+        tabUpload.setAttribute("aria-selected", isUpload ? "true" : "false");
+        panelPresets.hidden = isUpload;
+        panelUpload.hidden = !isUpload;
+
+        var cur = getCurrentAvatarState();
+        uploadGuestBox.hidden = cur.loggedIn;
+        uploadAuthArea.hidden = !cur.loggedIn;
+
+        setFeedback("");
+        updatePreview();
+      }
+
+      function resetLoadedImage() {
+        avModalState.loadedImg = null;
+        avModalState.zoom = 1;
+        avModalState.offsetX = 0;
+        avModalState.offsetY = 0;
+        zoomRange.value = "1";
+        zoomVal.textContent = "1.0×";
+        cropWrap.hidden = true;
+        dropzone.hidden = false;
+        fileInput.value = "";
+      }
+
+      function loadPhotoFile(file) {
+        if (!file) return;
+        setFeedback("");
+        if (!ALLOWED_RAW_TYPES[String(file.type || "").toLowerCase()]) {
+          setFeedback("Please choose a JPG, PNG, or WebP image (SVG and other files are not supported).", "err");
+          return;
+        }
+        if (file.size > MAX_RAW_PHOTO_BYTES) {
+          setFeedback("That image is larger than 5 MB. Please choose a smaller photo.", "err");
+          return;
+        }
+        var objectUrl = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(objectUrl);
+          if (!(img.naturalWidth > 0 && img.naturalHeight > 0)) {
+            setFeedback("Could not read that image. Try another photo.", "err");
+            return;
+          }
+          var size = cropCanvas.width;
+          avModalState.loadedImg = img;
+          avModalState.baseScale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+          avModalState.zoom = 1;
+          avModalState.offsetX = 0;
+          avModalState.offsetY = 0;
+          zoomRange.value = "1";
+          zoomVal.textContent = "1.0×";
+          dropzone.hidden = true;
+          cropWrap.hidden = false;
+          drawCropCanvas();
+          updatePreview();
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(objectUrl);
+          setFeedback("Could not decode that image file. Try a standard JPG or PNG photo.", "err");
+        };
+        img.src = objectUrl;
+      }
+
+      function encodeCroppedBlob() {
+        return new Promise(function (resolve) {
+          drawCropCanvas();
+          var tryJpeg = function () {
+            cropCanvas.toBlob(function (jpegBlob) {
+              resolve(jpegBlob ? { blob: jpegBlob, mime: "image/jpeg" } : null);
+            }, "image/jpeg", 0.88);
+          };
+          try {
+            cropCanvas.toBlob(function (webpBlob) {
+              if (webpBlob && webpBlob.type === "image/webp" && webpBlob.size <= 512 * 1024) {
+                resolve({ blob: webpBlob, mime: "image/webp" });
+              } else {
+                tryJpeg();
+              }
+            }, "image/webp", 0.86);
+          } catch (e) {
+            tryJpeg();
+          }
+        });
+      }
+
+      function setBusy(on, label) {
+        avModalState.busy = on;
+        closeBtn.disabled = on;
+        cancelBtn.disabled = on;
+        removeBtn.disabled = on;
+        tabPresets.disabled = on;
+        tabUpload.disabled = on;
+        saveBtn.disabled = on;
+        if (on && label) saveBtn.textContent = label;
+      }
+
+      function openModal(initialTab) {
+        avModalState.lastFocus = document.activeElement;
+        var cur = getCurrentAvatarState();
+        avModalState.selectedPreset = cur.avatarPreset || "";
+        resetLoadedImage();
+        renderPresetGrid();
+        setTab(initialTab || "presets");
+        modal.hidden = false;
+        document.body.style.overflow = "hidden";
+        setTimeout(function () {
+          try { closeBtn.focus(); } catch (e) {}
+        }, 20);
+      }
+
+      function closeModal() {
+        if (avModalState.busy) return;
+        modal.hidden = true;
+        document.body.style.overflow = "";
+        resetLoadedImage();
+        if (avModalState.lastFocus && typeof avModalState.lastFocus.focus === "function") {
+          try { avModalState.lastFocus.focus(); } catch (e) {}
+        }
+      }
+
+      if (openBtnHero) openBtnHero.addEventListener("click", function () { openModal("presets"); });
+      if (openBtnSettings) openBtnSettings.addEventListener("click", function () { openModal("presets"); });
+      closeBtn.addEventListener("click", closeModal);
+      cancelBtn.addEventListener("click", closeModal);
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !modal.hidden) closeModal();
+      });
+
+      tabPresets.addEventListener("click", function () { if (!avModalState.busy) setTab("presets"); });
+      tabUpload.addEventListener("click", function () { if (!avModalState.busy) setTab("upload"); });
+
+      fileInput.addEventListener("change", function () {
+        if (fileInput.files && fileInput.files[0]) loadPhotoFile(fileInput.files[0]);
+      });
+      chooseOtherBtn.addEventListener("click", function () {
+        fileInput.value = "";
+        fileInput.click();
+      });
+      resetCropBtn.addEventListener("click", function () {
+        if (!avModalState.loadedImg) return;
+        avModalState.zoom = 1;
+        avModalState.offsetX = 0;
+        avModalState.offsetY = 0;
+        zoomRange.value = "1";
+        zoomVal.textContent = "1.0×";
+        drawCropCanvas();
+        updatePreview();
+      });
+      zoomRange.addEventListener("input", function () {
+        avModalState.zoom = Number(zoomRange.value) || 1;
+        zoomVal.textContent = avModalState.zoom.toFixed(1) + "×";
+        drawCropCanvas();
+        updatePreview();
+      });
+
+      ["dragenter", "dragover"].forEach(function (evName) {
+        dropzone.addEventListener(evName, function (e) {
+          e.preventDefault();
+          dropzone.classList.add("is-drag");
+        });
+      });
+      ["dragleave", "drop"].forEach(function (evName) {
+        dropzone.addEventListener(evName, function (e) {
+          e.preventDefault();
+          dropzone.classList.remove("is-drag");
+        });
+      });
+      dropzone.addEventListener("drop", function (e) {
+        var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) loadPhotoFile(f);
+      });
+
+      cropStage.addEventListener("pointerdown", function (e) {
+        if (!avModalState.loadedImg) return;
+        avModalState.dragging = true;
+        avModalState.dragStartX = e.clientX;
+        avModalState.dragStartY = e.clientY;
+        avModalState.dragOriginX = avModalState.offsetX;
+        avModalState.dragOriginY = avModalState.offsetY;
+        try { cropStage.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      cropStage.addEventListener("pointermove", function (e) {
+        if (!avModalState.dragging || !avModalState.loadedImg) return;
+        var rect = cropStage.getBoundingClientRect();
+        var ratio = rect.width > 0 ? (cropCanvas.width / rect.width) : 1;
+        avModalState.offsetX = avModalState.dragOriginX + (e.clientX - avModalState.dragStartX) * ratio;
+        avModalState.offsetY = avModalState.dragOriginY + (e.clientY - avModalState.dragStartY) * ratio;
+        drawCropCanvas();
+      });
+      function stopDrag() {
+        if (!avModalState.dragging) return;
+        avModalState.dragging = false;
+        updatePreview();
+      }
+      cropStage.addEventListener("pointerup", stopDrag);
+      cropStage.addEventListener("pointercancel", stopDrag);
+
+      saveBtn.addEventListener("click", async function () {
+        if (avModalState.busy) return;
+        var cur = getCurrentAvatarState();
+
+        if (avModalState.tab === "upload") {
+          if (!cur.loggedIn || !window.LAAuth || !LAAuth.uploadAvatar) {
+            setFeedback("Please sign in to upload a profile photo.", "err");
+            return;
+          }
+          if (!avModalState.loadedImg) {
+            setFeedback("Choose a photo first.", "err");
+            return;
+          }
+          setFeedback("Preparing and uploading your photo…");
+          setBusy(true, "Uploading…");
+          try {
+            var encoded = await encodeCroppedBlob();
+            if (!encoded || !encoded.blob) {
+              setFeedback("Could not process that image. Please try another photo.", "err");
+              return;
+            }
+            var upRes = await LAAuth.uploadAvatar(encoded.blob, encoded.mime);
+            if (!upRes || !upRes.ok) {
+              setFeedback((upRes && upRes.error) || "Could not upload profile photo.", "err");
+              return;
+            }
+            state.session = upRes.player || LAAuth.getSession();
+            if (state.account) {
+              state.account.avatarUrl = (state.session && state.session.avatarUrl) || "";
+              state.account.avatarPreset = "";
+            }
+            renderIdentity();
+            if (lbCache && lbCache.loaded) { lbCache.loaded = false; loadLeaderboard(true); }
+            setBusy(false);
+            closeModal();
+            return;
+          } finally {
+            if (avModalState.busy) {
+              setBusy(false);
+              updatePreview();
+            }
+          }
+        }
+
+        // Preset save
+        if (!avModalState.selectedPreset) {
+          setFeedback("Tap one of the avatars above first, or click Use Initial.", "err");
+          return;
+        }
+        setFeedback("");
+        setBusy(true, "Saving…");
+        try {
+          if (cur.loggedIn && window.LAAuth && LAAuth.updateProfile) {
+            var res = await LAAuth.updateProfile({
+              avatarPreset: avModalState.selectedPreset,
+              avatarUrl: ""
+            });
+            if (!res || !res.ok) {
+              setFeedback((res && res.error) || "Could not save avatar.", "err");
+              return;
+            }
+            state.session = res.player || LAAuth.getSession();
+            if (state.account) {
+              state.account.avatarUrl = "";
+              state.account.avatarPreset = avModalState.selectedPreset;
+            }
+          } else {
+            writeGuestPreset(avModalState.selectedPreset);
+          }
+          renderIdentity();
+          if (lbCache && lbCache.loaded) { lbCache.loaded = false; loadLeaderboard(true); }
+          setBusy(false);
+          closeModal();
+        } finally {
+          if (avModalState.busy) {
+            setBusy(false);
+            updatePreview();
+          }
+        }
+      });
+
+      removeBtn.addEventListener("click", async function () {
+        if (avModalState.busy) return;
+        var cur = getCurrentAvatarState();
+        setFeedback("");
+        setBusy(true, "Resetting…");
+        try {
+          if (cur.loggedIn && window.LAAuth && LAAuth.removeAvatar) {
+            var res = await LAAuth.removeAvatar();
+            if (!res || !res.ok) {
+              setFeedback((res && res.error) || "Could not reset avatar.", "err");
+              return;
+            }
+            state.session = res.player || LAAuth.getSession();
+            if (state.account) {
+              state.account.avatarUrl = "";
+              state.account.avatarPreset = "";
+            }
+          } else {
+            writeGuestPreset("");
+          }
+          avModalState.selectedPreset = "";
+          renderIdentity();
+          if (lbCache && lbCache.loaded) { lbCache.loaded = false; loadLeaderboard(true); }
+          setBusy(false);
+          closeModal();
+        } finally {
+          if (avModalState.busy) {
+            setBusy(false);
+            updatePreview();
+          }
+        }
+      });
+    })();
 
     refreshDashboard();
   })();

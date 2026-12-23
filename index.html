@@ -94,15 +94,30 @@
       <div class="hub-hero-visual">
         <div class="character-frame" id="characterFrame">
           <img
+            id="hubCharacterImg"
             src="https://cdn.imgurl.ir/uploads/t3450_MS3.png"
+            data-default-src="https://cdn.imgurl.ir/uploads/t3450_MS3.png"
+            data-christmas-src="https://cdn.imgurl.ir/uploads/p98788_.png"
             alt="Mr. Sheyhaki mascot character"
             class="hub-character-img"
             width="220"
             height="220"
             loading="eager"
             referrerpolicy="no-referrer"
-            onerror="document.getElementById('characterFrame').classList.add('is-fallback')"
+            onerror="(function(img){var def=img.getAttribute('data-default-src');if(img.getAttribute('data-seasonal-active')==='1'&&def&&img.getAttribute('src')!==def){img.setAttribute('data-seasonal-failed',img.getAttribute('src'));img.removeAttribute('data-seasonal-active');img.src=def;}else{document.getElementById('characterFrame').classList.add('is-fallback');}})(this)"
           />
+          <script>
+            (function () {
+              if (document.documentElement.getAttribute("data-season") === "christmas") {
+                var img = document.getElementById("hubCharacterImg");
+                var xmas = img && img.getAttribute("data-christmas-src");
+                if (img && xmas) {
+                  img.setAttribute("data-seasonal-active", "1");
+                  img.src = xmas;
+                }
+              }
+            })();
+          </script>
           <div class="character-fallback" aria-hidden="true">
             <span class="character-monogram">MS</span>
             <span class="character-caption">English Teacher</span>

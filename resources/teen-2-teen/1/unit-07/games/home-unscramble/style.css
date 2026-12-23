@@ -1,0 +1,412 @@
+/* Teen2Teen 1 · Unit 7 — Unscramble: Home
+ * One word at a time, crisp single-viewport fit, generous sizing on desktop, touch-friendly on mobile. */
+
+.u7-app.hu-app {
+  max-width: 1080px;
+}
+
+.hu-wrap {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.8dvh, 18px);
+}
+
+.hu-card {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: var(--u7-card);
+  border: 1.5px solid var(--u7-line);
+  border-radius: clamp(20px, 2.8vw, 28px);
+  box-shadow: var(--u7-shadow);
+  padding: clamp(16px, 3dvh, 34px) clamp(14px, 3.2vw, 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.8dvh, 28px);
+  text-align: center;
+  overflow: hidden;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.hu-card.is-good {
+  border-color: var(--u7-good);
+  box-shadow: 0 18px 44px rgba(22, 163, 74, 0.16);
+}
+
+.hu-card.is-bad {
+  border-color: var(--u7-bad);
+  box-shadow: 0 16px 36px rgba(220, 38, 38, 0.14);
+}
+
+.hu-card.is-enter {
+  animation: huEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes huEnter {
+  from { opacity: 0; transform: translateX(30px) scale(0.985); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+/* Header inside card: clean unboxed metadata */
+.hu-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 0.9dvh, 8px);
+  max-width: 720px;
+}
+
+.hu-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: clamp(0.76rem, 1.8vw, 0.88rem);
+  font-weight: 700;
+  color: var(--u7-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hu-meta-sep {
+  opacity: 0.5;
+}
+
+.hu-prompt {
+  margin: 0;
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.18rem, 3.3vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--u7-text);
+  text-wrap: balance;
+}
+
+.hu-clue {
+  margin: 0;
+  min-height: 1.35em;
+  font-size: clamp(0.84rem, 2vw, 1.05rem);
+  font-weight: 600;
+  color: var(--u7-accent);
+  transition: opacity 0.2s ease;
+}
+
+.hu-clue.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Compact visual reveal slot (shows after solving or when Clue is active) */
+.hu-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  animation: huPop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hu-visual-box {
+  width: clamp(68px, 12.5dvh, 118px);
+  height: clamp(68px, 12.5dvh, 118px);
+  border-radius: 18px;
+  background: var(--u7-card-2);
+  border: 1.5px solid var(--u7-line);
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hu-visual-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.hu-visual-box .u7-emoji {
+  font-size: clamp(2.1rem, 6dvh, 3.4rem);
+}
+
+.hu-visual-listen {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 13px;
+  border: 1.5px solid var(--u7-line);
+  background: var(--u7-card-2);
+  color: var(--u7-text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.hu-visual-listen:hover {
+  border-color: var(--u7-accent);
+  transform: translateY(-1px);
+}
+
+/* Answer slots row */
+.hu-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: clamp(5px, 1.1vw, 14px);
+}
+
+.hu-slots {
+  flex-wrap: nowrap;
+  max-width: 920px;
+}
+
+.hu-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: clamp(46px, 8.6vw, 88px);
+  height: clamp(48px, 10.5dvh, 92px);
+  border: 0;
+  border-bottom: 4px solid var(--u7-line);
+  border-radius: 10px 10px 4px 4px;
+  background: rgba(2, 132, 199, 0.04);
+  color: var(--u7-text);
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.35rem, 5.2dvh, 2.95rem);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  padding: 0;
+  cursor: default;
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+html[data-theme="dark"] .hu-slot {
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.hu-slot.is-filled {
+  cursor: pointer;
+  border-bottom-color: var(--u7-accent);
+  background: rgba(2, 132, 199, 0.1);
+  animation: huPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="dark"] .hu-slot.is-filled {
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.hu-slot.is-filled:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-bottom-color: var(--u7-accent-2);
+}
+
+.hu-slot.is-next {
+  border-bottom-color: rgba(2, 132, 199, 0.55);
+}
+
+.hu-card.is-good .hu-slot {
+  color: var(--u7-good);
+  border-bottom-color: var(--u7-good);
+  background: rgba(22, 163, 74, 0.11);
+}
+
+.hu-card.is-good .hu-slots {
+  animation: huPulse 0.42s ease;
+}
+
+.hu-card.is-bad .hu-slot {
+  color: var(--u7-bad);
+  border-bottom-color: var(--u7-bad);
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.hu-card.is-bad .hu-slots {
+  animation: u7Shake 0.38s ease;
+}
+
+/* Scrambled letter tiles */
+.hu-tiles {
+  flex-wrap: wrap;
+  max-width: 920px;
+  gap: clamp(7px, 1.3vw, 15px);
+}
+
+.hu-tile {
+  position: relative;
+  width: clamp(46px, 9.6dvh, 86px);
+  height: clamp(50px, 10.6dvh, 92px);
+  border-radius: clamp(12px, 1.6vw, 18px);
+  border: 2px solid var(--u7-line);
+  border-bottom-width: 5px;
+  background: var(--u7-card-2);
+  color: var(--u7-text);
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.35rem, 5.1dvh, 2.85rem);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(15, 23, 42, 0.08);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease, opacity 0.18s ease, box-shadow 0.16s ease;
+}
+
+html[data-theme="dark"] .hu-tile {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+}
+
+.hu-tile:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: var(--u7-accent);
+  background: var(--u7-card);
+  box-shadow: 0 10px 20px rgba(2, 132, 199, 0.18);
+}
+
+.hu-tile:active:not(:disabled) {
+  transform: translateY(2px) scale(0.96);
+  border-bottom-width: 2px;
+}
+
+.hu-tile:disabled {
+  opacity: 0.16;
+  cursor: default;
+  transform: scale(0.94);
+  box-shadow: none;
+}
+
+.hu-card.is-enter .hu-tile {
+  animation: huTileRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes huTileRise {
+  from { opacity: 0; transform: translateY(14px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes huPop {
+  0% { transform: scale(0.78); }
+  65% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes huPulse {
+  50% { transform: scale(1.035); }
+}
+
+/* Status feedback line */
+.hu-msg {
+  margin: 0;
+  min-height: 1.45em;
+  font-size: clamp(0.92rem, 2.5dvh, 1.24rem);
+  font-weight: 800;
+  color: var(--u7-muted);
+}
+
+.hu-card.is-good .hu-msg {
+  color: var(--u7-good);
+}
+
+.hu-card.is-bad .hu-msg {
+  color: var(--u7-bad);
+}
+
+/* Actions bar below card */
+.hu-actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.2vw, 12px);
+  width: 100%;
+}
+
+.hu-actions.is-done {
+  grid-template-columns: 1fr;
+}
+
+.hu-actions .u7-btn {
+  min-height: clamp(46px, 7.2dvh, 58px);
+  font-size: clamp(0.88rem, 2vw, 1.04rem);
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.hu-actions .u7-btn.is-primary-lg {
+  font-size: clamp(1rem, 2.4vw, 1.18rem);
+}
+
+.hu-slot:focus-visible,
+.hu-tile:focus-visible,
+.hu-visual-listen:focus-visible,
+.u7-btn:focus-visible,
+.u7-back:focus-visible,
+.u7-icon-btn:focus-visible {
+  outline: 3px solid var(--u7-accent);
+  outline-offset: 2px;
+}
+
+/* Tablet & mobile tweaks */
+@media (max-width: 680px) {
+  .hu-card {
+    padding: clamp(14px, 2.4dvh, 22px) 12px;
+    gap: clamp(12px, 2.4dvh, 20px);
+  }
+  .hu-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hu-tile {
+    width: clamp(44px, 12vw, 62px);
+    height: clamp(48px, 12.6vw, 66px);
+    font-size: clamp(1.3rem, 5.4vw, 1.9rem);
+  }
+  .hu-slot {
+    height: clamp(46px, 11.4vw, 62px);
+    font-size: clamp(1.25rem, 5.4vw, 1.9rem);
+  }
+  .hu-visual-box {
+    width: clamp(60px, 16vw, 84px);
+    height: clamp(60px, 16vw, 84px);
+  }
+}
+
+/* Generous, bold classroom-ready scale on desktop */
+@media (min-width: 960px) and (min-height: 620px) {
+  .hu-card {
+    gap: clamp(18px, 3.2dvh, 32px);
+  }
+  .hu-prompt {
+    font-size: clamp(1.65rem, 2.4vw, 2.15rem);
+  }
+  .hu-slot {
+    max-width: 92px;
+    height: clamp(72px, 11.2dvh, 96px);
+    font-size: clamp(2.1rem, 5.2dvh, 3.1rem);
+    border-bottom-width: 5px;
+  }
+  .hu-tile {
+    width: clamp(70px, 9.6dvh, 90px);
+    height: clamp(76px, 10.6dvh, 96px);
+    font-size: clamp(2.1rem, 5.2dvh, 3rem);
+    border-bottom-width: 6px;
+  }
+  .hu-visual-box {
+    width: clamp(92px, 14dvh, 128px);
+    height: clamp(92px, 14dvh, 128px);
+  }
+  .hu-actions .u7-btn {
+    min-height: 58px;
+    font-size: 1.05rem;
+  }
+}

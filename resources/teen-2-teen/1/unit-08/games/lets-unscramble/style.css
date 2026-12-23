@@ -1,0 +1,678 @@
+/* Teen2Teen 1 · Unit 8 — Let's Unscramble (Grammar)
+ * Clean violet/sky editorial card · One sentence at a time
+ * Light & dark mode compliant · Desktop & mobile friendly · Reduced-motion safe. */
+
+:root {
+  --lu-bg-a: #f4f3fe;
+  --lu-bg-b: #e8e9fc;
+  --lu-glow-1: rgba(124, 58, 237, 0.13);
+  --lu-glow-2: rgba(2, 132, 199, 0.12);
+  --lu-surface: #ffffff;
+  --lu-surface-2: #f5f4fb;
+  --lu-ink: #0f172a;
+  --lu-muted: #475569;
+  --lu-line: rgba(15, 23, 42, 0.11);
+  --lu-accent: #6d28d9;
+  --lu-accent-soft: rgba(109, 40, 217, 0.11);
+  --lu-good: #15803d;
+  --lu-good-bg: rgba(22, 163, 74, 0.12);
+  --lu-bad: #dc2626;
+  --lu-bad-bg: rgba(220, 38, 38, 0.11);
+  --lu-shadow: 0 20px 46px rgba(15, 23, 42, 0.08);
+  --lu-shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="dark"] {
+  --lu-bg-a: #0a0b1a;
+  --lu-bg-b: #13152e;
+  --lu-glow-1: rgba(167, 139, 250, 0.14);
+  --lu-glow-2: rgba(56, 189, 248, 0.11);
+  --lu-surface: #171a33;
+  --lu-surface-2: #1f2344;
+  --lu-ink: #f8fafc;
+  --lu-muted: #9aa3bd;
+  --lu-line: rgba(248, 250, 252, 0.12);
+  --lu-accent: #a78bfa;
+  --lu-accent-soft: rgba(167, 139, 250, 0.16);
+  --lu-good: #4ade80;
+  --lu-good-bg: rgba(74, 222, 128, 0.15);
+  --lu-bad: #f87171;
+  --lu-bad-bg: rgba(248, 113, 113, 0.14);
+  --lu-shadow: 0 24px 52px rgba(0, 0, 0, 0.5);
+  --lu-shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+body.lu-body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  color: var(--lu-ink);
+  background:
+    radial-gradient(760px 440px at 8% -4%, var(--lu-glow-1), transparent 62%),
+    radial-gradient(740px 460px at 96% 102%, var(--lu-glow-2), transparent 62%),
+    linear-gradient(165deg, var(--lu-bg-a), var(--lu-bg-b));
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.lu-app {
+  width: 100%;
+  max-width: 820px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- Header ---------- */
+.lu-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.lu-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--lu-ink);
+  background: var(--lu-surface);
+  border: 1px solid var(--lu-line);
+  box-shadow: var(--lu-shadow-sm);
+  white-space: nowrap;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.lu-back:hover {
+  border-color: var(--lu-accent);
+  transform: translateY(-1px);
+}
+
+.lu-heading {
+  min-width: 0;
+  text-align: center;
+}
+
+.lu-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lu-accent);
+}
+
+.lu-title {
+  margin: 1px 0 0;
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.18rem, 3vw, 1.62rem);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lu-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lu-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--lu-line);
+  background: var(--lu-surface);
+  color: var(--lu-ink);
+  box-shadow: var(--lu-shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.lu-icon-btn:hover {
+  border-color: var(--lu-accent);
+  transform: translateY(-1px);
+}
+
+.lu-icon-btn .lu-ico-off { display: none; }
+.lu-icon-btn[aria-pressed="true"] { color: var(--lu-muted); }
+.lu-icon-btn[aria-pressed="true"] .lu-ico-on { display: none; }
+.lu-icon-btn[aria-pressed="true"] .lu-ico-off { display: block; }
+
+.lu-back:focus-visible,
+.lu-icon-btn:focus-visible,
+.lu-chip:focus-visible,
+.lu-btn:focus-visible,
+.lu-say-btn:focus-visible {
+  outline: 3px solid var(--lu-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Status & Progress ---------- */
+.lu-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lu-meta {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--lu-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lu-meta strong {
+  color: var(--lu-ink);
+  font-weight: 800;
+}
+
+.lu-progress {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .lu-progress {
+  background: rgba(248, 250, 252, 0.1);
+}
+
+.lu-progress > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c3aed, #2563eb, #0d9488);
+  transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Main Card ---------- */
+.lu-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lu-card {
+  width: 100%;
+  background: var(--lu-surface);
+  border: 1px solid var(--lu-line);
+  border-radius: 26px;
+  box-shadow: var(--lu-shadow);
+  padding: clamp(20px, 3.6vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lu-card.is-enter {
+  animation: luEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes luEnter {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.lu-card.is-shake {
+  animation: luShake 0.36s ease;
+}
+
+@keyframes luShake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-7px); }
+  46% { transform: translateX(7px); }
+  72% { transform: translateX(-4px); }
+}
+
+.lu-card-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lu-art {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 17px;
+  background: var(--lu-accent-soft);
+  color: var(--lu-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lu-art svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+.lu-prompt-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.lu-instruction {
+  margin: 0;
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.08rem, 2.8vw, 1.32rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lu-pattern {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lu-muted);
+}
+
+.lu-say-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--lu-line);
+  background: var(--lu-surface-2);
+  color: var(--lu-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.lu-say-btn[hidden] { display: none !important; }
+.lu-say-btn:hover { border-color: var(--lu-accent); transform: translateY(-1px); }
+
+/* ---------- Answer Sentence Tray ---------- */
+.lu-answer-box {
+  position: relative;
+  min-height: 92px;
+  padding: 16px 34px 16px 16px;
+  border-radius: 18px;
+  background: var(--lu-surface-2);
+  border: 2px dashed rgba(109, 40, 217, 0.34);
+  display: flex;
+  align-items: center;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+html[data-theme="dark"] .lu-answer-box {
+  border-color: rgba(167, 139, 250, 0.36);
+}
+
+.lu-answer-box.has-words {
+  border-style: solid;
+  border-color: var(--lu-line);
+}
+
+.lu-answer-box.is-correct {
+  border-style: solid;
+  border-color: var(--lu-good);
+  background: var(--lu-good-bg);
+}
+
+.lu-answer-box.is-wrong {
+  border-style: solid;
+  border-color: var(--lu-bad);
+}
+
+.lu-answer {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.lu-answer-empty {
+  color: var(--lu-muted);
+  font-size: 0.94rem;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.lu-period {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  font-family: "Fredoka", sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lu-muted);
+  opacity: 0.65;
+}
+
+.lu-answer-box.is-correct .lu-period {
+  color: var(--lu-good);
+  opacity: 1;
+}
+
+/* ---------- Word Bank ---------- */
+.lu-bank-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lu-bank-label {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lu-muted);
+}
+
+.lu-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 54px;
+}
+
+.lu-chip {
+  appearance: none;
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--lu-line);
+  background: var(--lu-surface);
+  color: var(--lu-ink);
+  font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1rem, 2.5vw, 1.22rem);
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.08);
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, opacity 0.16s ease;
+}
+
+html[data-theme="dark"] .lu-chip {
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.lu-chip:hover:not(:disabled) {
+  border-color: var(--lu-accent);
+  transform: translateY(-2px);
+}
+
+.lu-chip:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.lu-chip.is-placed {
+  background: var(--lu-accent-soft);
+  border-color: var(--lu-accent);
+  color: var(--lu-accent);
+  animation: luPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lu-chip.is-pos-ok {
+  background: var(--lu-good-bg);
+  border-color: var(--lu-good);
+  color: var(--lu-good);
+}
+
+.lu-chip.is-pos-bad {
+  background: var(--lu-bad-bg);
+  border-color: var(--lu-bad);
+  color: var(--lu-bad);
+}
+
+.lu-chip.is-used {
+  opacity: 0.22;
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+  transform: none;
+}
+
+.lu-chip:disabled {
+  cursor: default;
+}
+
+@keyframes luPop {
+  0% { transform: scale(0.88); }
+  65% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.lu-feedback {
+  margin: -6px 0 -4px;
+  min-height: 22px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--lu-muted);
+}
+
+.lu-feedback.is-ok { color: var(--lu-good); }
+.lu-feedback.is-no { color: var(--lu-bad); }
+
+/* ---------- Action Buttons ---------- */
+.lu-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--lu-line);
+}
+
+.lu-left-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.lu-btn {
+  appearance: none;
+  min-height: 46px;
+  padding: 10px 20px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.lu-btn[hidden] { display: none !important; }
+.lu-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+.lu-btn:active:not(:disabled) { transform: translateY(1px); }
+.lu-btn:disabled { opacity: 0.45; cursor: default; }
+
+.lu-btn--ghost {
+  background: var(--lu-surface-2);
+  color: var(--lu-ink);
+  border-color: var(--lu-line);
+}
+
+.lu-btn--ghost:hover:not(:disabled) {
+  border-color: var(--lu-accent);
+}
+
+.lu-btn--primary {
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  box-shadow: 0 8px 20px rgba(109, 40, 217, 0.28);
+}
+
+.lu-btn--success {
+  color: #fff;
+  background: linear-gradient(135deg, #16a34a, #0d9488);
+  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.26);
+}
+
+.lu-example {
+  margin: -4px 0 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--lu-muted);
+  text-align: center;
+}
+
+.lu-example strong {
+  color: var(--lu-accent);
+  font-weight: 800;
+}
+
+/* ---------- Keyboard hint bar ---------- */
+.lu-kbd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lu-muted);
+}
+
+.lu-kbd > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lu-kbd kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--lu-surface);
+  border: 1px solid var(--lu-line);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--lu-ink);
+}
+
+/* ---------- Confetti ---------- */
+.lu-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9000;
+}
+
+.lu-confetti i {
+  position: absolute;
+  top: -14px;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  animation: luFall linear forwards;
+}
+
+@keyframes luFall {
+  to {
+    transform: translateY(106vh) rotate(560deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Responsive: Mobile & Touch ---------- */
+@media (hover: none) and (pointer: coarse) {
+  .lu-kbd { display: none; }
+}
+
+@media (max-width: 560px) {
+  .lu-app {
+    padding: 10px 12px 16px;
+    gap: 10px;
+  }
+
+  .lu-back span { display: none; }
+  .lu-back { padding: 0 11px; }
+
+  .lu-card {
+    padding: 18px 14px;
+    border-radius: 22px;
+    gap: 15px;
+  }
+
+  .lu-art {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+
+  .lu-art svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .lu-answer-box {
+    min-height: 82px;
+    padding: 12px 28px 12px 12px;
+  }
+
+  .lu-chip {
+    min-height: 46px;
+    padding: 9px 14px;
+    font-size: 1rem;
+  }
+
+  .lu-actions-bar {
+    gap: 8px;
+  }
+
+  .lu-btn {
+    padding: 10px 15px;
+    font-size: 0.88rem;
+  }
+
+  .lu-kbd { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

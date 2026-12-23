@@ -852,20 +852,65 @@ async function fetchSupabaseActivityData() {
   if (!sb) {
     warnings.push("Supabase is not configured.");
   } else {
-    const [pRes, gRes, sRes] = await Promise.all([
-      sb
-        .from("profiles")
-        .select("id,username,display_name,created_at")
-        .order("created_at", { ascending: false })
-        .limit(500)
-        .then((r) => {
-          if (r.error) warnings.push("profiles: " + r.error.message);
-          return r.data || [];
-        })
-        .catch(() => {
-          warnings.push("Could not query profiles.");
+    const ALLOWED_PRESET_IDS = new Set([
+      "fox", "cat", "panda", "owl", "tiger", "penguin", "astronaut", "robot",
+      "rocket", "star", "lightning", "controller", "headphones", "books", "globe", "fire",
+    ]);
+    const cleanAvatarPreset = (raw) => {
+      const v = String(raw || "").trim().toLowerCase();
+      return ALLOWED_PRESET_IDS.has(v) ? v : "";
+    };
+    const cleanAvatarUrl = (raw) => {
+      const s = String(raw || "").trim();
+      if (!s || s.length > 512 || /[\s"'<>\\]/.test(s)) return "";
+      try {
+        const u = new URL(s);
+        if (u.protocol === "https:") return u.href;
+        if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return u.href;
+      } catch {}
+      return "";
+    };
+
+    const fetchProfiles = async () => {
+      try {
+        const r = await sb
+          .from("profiles")
+          .select("id,username,display_name,avatar_url,avatar_preset,created_at")
+          .order("created_at", { ascending: false })
+          .limit(500);
+        if (r && r.error) {
+          const msg = String(r.error.message || "").toLowerCase();
+          if (msg.includes("column") || msg.includes("schema cache") || r.error.code === "PGRST204" || r.error.code === "42703") {
+            const rBase = await sb
+              .from("profiles")
+              .select("id,username,display_name,created_at")
+              .order("created_at", { ascending: false })
+              .limit(500);
+            if (rBase && rBase.error) warnings.push("profiles: " + rBase.error.message);
+            return (rBase && rBase.data) || [];
+          }
+          warnings.push("profiles: " + r.error.message);
           return [];
-        }),
+        }
+        return (r && r.data) || [];
+      } catch {
+        warnings.push("Could not query profiles.");
+        return [];
+      }
+    };
+
+    const [pRes, gRes, sRes] = await Promise.all([
+      fetchProfiles().then((rows) =>
+        rows.map((row) =>
+          row
+            ? {
+                ...row,
+                avatar_url: cleanAvatarUrl(row.avatar_url),
+                avatar_preset: cleanAvatarPreset(row.avatar_preset),
+              }
+            : row
+        )
+      ),
       sb
         .from("game_progress")
         .select("*")
@@ -907,6 +952,8 @@ async function fetchSupabaseActivityData() {
         displayName: defaults.displayName || defaults.username || "Student",
         username: defaults.username || "",
         classCode: defaults.classCode || "",
+        avatarUrl: defaults.avatarUrl || "",
+        avatarPreset: defaults.avatarPreset || "",
         registered: Boolean(defaults.registered),
         joinedAt: defaults.joinedAt || 0,
         lastActiveAt: 0,
@@ -914,8 +961,11 @@ async function fetchSupabaseActivityData() {
         recentScores: [],
         activityDates: [],
       });
-    } else if (defaults.classCode && !studentMap.get(key).classCode) {
-      studentMap.get(key).classCode = defaults.classCode;
+    } else {
+      const existing = studentMap.get(key);
+      if (defaults.classCode && !existing.classCode) existing.classCode = defaults.classCode;
+      if (defaults.avatarUrl && !existing.avatarUrl) existing.avatarUrl = defaults.avatarUrl;
+      if (defaults.avatarPreset && !existing.avatarPreset) existing.avatarPreset = defaults.avatarPreset;
     }
     return studentMap.get(key);
   }
@@ -952,6 +1002,8 @@ async function fetchSupabaseActivityData() {
       displayName: parsed.name || p.username || "Student",
       username: p.username || "",
       classCode: parsed.classCode,
+      avatarUrl: p.avatar_url || "",
+      avatarPreset: p.avatar_preset || "",
       registered: true,
       joinedAt: parseMs(p.created_at),
     });
@@ -1127,6 +1179,8 @@ async function fetchSupabaseActivityData() {
         name: st.displayName,
         username: st.username,
         classCode: st.classCode,
+        avatarUrl: st.avatarUrl || "",
+        avatarPreset: st.avatarPreset || "",
         registered: st.registered,
         score: g.bestScore > 0 ? g.bestScore : effectivePoints,
         rawScore: g.bestScore,
@@ -1211,9 +1265,12 @@ async function fetchSupabaseActivityData() {
 
     students.push({
       key: st.key,
+      userId: st.userId || null,
       displayName: st.displayName,
       username: st.username,
       classCode: st.classCode,
+      avatarUrl: st.avatarUrl || "",
+      avatarPreset: st.avatarPreset || "",
       registered: st.registered,
       active24h,
       active7d,
@@ -1241,6 +1298,8 @@ async function fetchSupabaseActivityData() {
         name: st.displayName,
         username: st.username,
         classCode: st.classCode,
+        avatarUrl: st.avatarUrl || "",
+        avatarPreset: st.avatarPreset || "",
         registered: st.registered,
         xp,
         rankTier: rank.tier,
@@ -1549,6 +1608,79 @@ app.post("/api/admin/rooms/:code/close", requireAdmin, (req, res) => {
   io.to(`room:${result.code}`).emit("room:error", { error: "Room closed by teacher." });
   io.in(`room:${result.code}`).socketsLeave(`room:${result.code}`);
   return res.json({ ok: true, rooms: roomManager.listRooms() });
+});
+
+app.post("/api/admin/students/:userId/remove-avatar", requireAdmin, async (req, res) => {
+  const userId = String(req.params.userId || "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    return res.status(400).json({ ok: false, error: "Invalid student ID." });
+  }
+  if (!supabaseAdminClient) {
+    return res.status(503).json({
+      ok: false,
+      error: "Admin removal requires SUPABASE_SERVICE_ROLE_KEY on the server.",
+    });
+  }
+  const removePreset = Boolean(req.body && req.body.removePreset);
+  const warnings = [];
+  try {
+    // 1. Delete uploaded avatar files from Supabase Storage (best-effort)
+    try {
+      const storage = supabaseAdminClient.storage.from("avatars");
+      const rmRes = await storage.remove([
+        `${userId}/avatar.webp`,
+        `${userId}/avatar.jpg`,
+        `${userId}/avatar.png`,
+      ]);
+      if (rmRes && rmRes.error) {
+        const msg = String(rmRes.error.message || "").toLowerCase();
+        if (!msg.includes("not found") && !msg.includes("bucket")) {
+          warnings.push("storage: " + rmRes.error.message);
+        }
+      }
+    } catch (eSt) {
+      warnings.push("storage cleanup skipped");
+    }
+
+    // 2. Clear avatar_url (and optionally avatar_preset) in Supabase Auth user_metadata
+    try {
+      const uRes = await supabaseAdminClient.auth.admin.getUserById(userId);
+      if (uRes && uRes.data && uRes.data.user) {
+        const nextMeta = { ...(uRes.data.user.user_metadata || {}), avatar_url: "" };
+        if (removePreset) nextMeta.avatar_preset = "";
+        const updRes = await supabaseAdminClient.auth.admin.updateUserById(userId, {
+          user_metadata: nextMeta,
+        });
+        if (updRes && updRes.error) {
+          warnings.push("auth: " + updRes.error.message);
+        }
+      }
+    } catch (eAu) {
+      warnings.push("auth metadata cleanup skipped");
+    }
+
+    // 3. Clear avatar_url (and optionally avatar_preset) in public.profiles if columns exist
+    try {
+      const patch = { avatar_url: null };
+      if (removePreset) patch.avatar_preset = null;
+      const pRes = await supabaseAdminClient.from("profiles").update(patch).eq("id", userId);
+      if (pRes && pRes.error) {
+        const msg = String(pRes.error.message || "").toLowerCase();
+        if (!msg.includes("column") && !msg.includes("schema cache") && pRes.error.code !== "PGRST204" && pRes.error.code !== "42703") {
+          warnings.push("profiles: " + pRes.error.message);
+        }
+      }
+    } catch (ePr) {
+      warnings.push("profiles cleanup skipped");
+    }
+
+    // 4. Bust cached leaderboard so the removed photo disappears immediately
+    lbCache = { at: 0, data: null };
+    return res.json({ ok: true, userId, removePreset, warnings });
+  } catch (err) {
+    console.error("[admin/remove-avatar] Error:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not remove profile picture." });
+  }
 });
 
 app.post("/api/admin/cache/clear", requireAdmin, (_req, res) => {

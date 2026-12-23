@@ -125,6 +125,17 @@
     "t2t1-u07-design-room": { label: "Reading", title: "Design the Room", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/design-room/" },
     "t2t1-u07-whats-missing": { label: "Vocabulary", title: "What's Missing?", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/whats-missing/" },
     "t2t1-u07-home-spelling": { label: "Vocabulary", title: "Home Spelling", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/home-spelling/" },
+    "t2t1-u07-home-unscramble": { label: "Vocabulary", title: "Unscramble: Home", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/home-unscramble/" },
+    "t2t1-u07-room-furniture-swipe": { label: "Vocabulary", title: "Rooms or Furniture?", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/room-furniture-swipe/" },
+    "t2t1-u07-prepositions-statements": { label: "Grammar", title: "Prepositions: Statements", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/prepositions-statements/" },
+    "t2t1-u07-kitchen-statements": { label: "Writing", title: "Look & Write: Kitchen", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/kitchen-statements/" },
+    "t2t1-u07-imperatives-lab": { label: "Grammar", title: "Imperatives Lab", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/imperatives-lab/" },
+    "t2t1-u07-reading-my-bedroom": { label: "Reading", title: "My Bedroom", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/reading-my-bedroom/" },
+
+    "t2t1-u08-weather-word-search": { label: "Vocabulary", title: "Weather Word Search", course: "Teen2Teen 1 · Unit 8", url: "/resources/teen-2-teen/1/unit-08/games/weather-word-search/" },
+    "t2t1-u08-activity-verbs": { label: "Vocabulary", title: "Activity Verbs", course: "Teen2Teen 1 · Unit 8", url: "/resources/teen-2-teen/1/unit-08/games/activity-verbs/" },
+    "t2t1-u08-lets-unscramble": { label: "Grammar", title: "Let's Unscramble", course: "Teen2Teen 1 · Unit 8", url: "/resources/teen-2-teen/1/unit-08/games/lets-unscramble/" },
+    "t2t1-u08-reading-weekend-posts": { label: "Reading", title: "Weekend Posts", course: "Teen2Teen 1 · Unit 8", url: "/resources/teen-2-teen/1/unit-08/games/reading-weekend-posts/" },
 
     "t2t1-u10-clothes-flashcards": { label: "Vocabulary", title: "Clothes Flashcards", course: "Teen2Teen 1 · Unit 10", url: "/resources/teen-2-teen/1/unit-10/games/clothes-flashcards/" },
     "t2t1-u10-color-flashcards": { label: "Vocabulary", title: "Color Flashcards", course: "Teen2Teen 1 · Unit 10", url: "/resources/teen-2-teen/1/unit-10/games/color-flashcards/" },

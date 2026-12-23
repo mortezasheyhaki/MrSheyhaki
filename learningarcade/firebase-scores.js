@@ -325,9 +325,44 @@
       });
     }
 
+    var ALLOWED_AVATAR_PRESETS = {
+      fox: true, cat: true, panda: true, owl: true, tiger: true, penguin: true,
+      astronaut: true, robot: true, rocket: true, star: true, lightning: true,
+      controller: true, headphones: true, books: true, globe: true, fire: true,
+    };
+    function cleanAvatarPreset(raw) {
+      var v = String(raw || "").trim().toLowerCase();
+      return ALLOWED_AVATAR_PRESETS[v] ? v : "";
+    }
+    function cleanAvatarUrl(raw) {
+      var s = String(raw || "").trim();
+      if (!s || s.length > 512 || /[\s"'<>\\]/.test(s)) return "";
+      try {
+        var u = new URL(s);
+        if (u.protocol === "https:") return u.href;
+        if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return u.href;
+      } catch (e) {}
+      return "";
+    }
+    function fetchProfilesSafe() {
+      return sb.from("profiles").select("id,username,display_name,avatar_url,avatar_preset,created_at").limit(1000)
+        .then(function (r) {
+          if (r && !r.error) return r.data || [];
+          var msg = String((r && r.error && r.error.message) || "").toLowerCase();
+          var code = r && r.error && r.error.code;
+          if (msg.indexOf("column") !== -1 || msg.indexOf("schema cache") !== -1 || code === "PGRST204" || code === "42703") {
+            return sb.from("profiles").select("id,username,display_name,created_at").limit(1000)
+              .then(function (r2) { return r2 && !r2.error ? (r2.data || []) : []; })
+              .catch(function () { return []; });
+          }
+          return [];
+        })
+        .catch(function () { return []; });
+    }
+
     return withTimeout(
       Promise.all([
-        sb.from("profiles").select("id,username,display_name,created_at").limit(1000).then(function (r) { return r && !r.error ? (r.data || []) : []; }).catch(function () { return []; }),
+        fetchProfilesSafe(),
         sb.from("game_progress").select("user_id,game_id,game_name,category,stars,plays,best_score,max_score,best_accuracy,completed,last_at").limit(3000).then(function (r) { return r && !r.error ? (r.data || []) : []; }).catch(function () { return []; }),
         sb.from("scores").select("id,name,score,max_score,game_id,game_name,user_id,time_ms,at,created_at").order("at", { ascending: false }).limit(1500).then(function (r) { return r && !r.error ? (r.data || []) : []; }).catch(function () { return []; }),
       ]),
@@ -345,6 +380,8 @@
           id: p.id,
           username: String(p.username || "").trim(),
           displayName: String(p.display_name || p.username || "Player").trim(),
+          avatarUrl: cleanAvatarUrl(p.avatar_url),
+          avatarPreset: cleanAvatarPreset(p.avatar_preset),
         };
       });
 
@@ -359,6 +396,8 @@
             name: info.name || "Player",
             username: info.username || "",
             classCode: info.classCode || "",
+            avatarUrl: cleanAvatarUrl(info.avatarUrl),
+            avatarPreset: cleanAvatarPreset(info.avatarPreset),
             registered: Boolean(info.registered),
             games: {},
             dates: [],
@@ -369,6 +408,8 @@
           if (info.name && (pl.name === "Player" || pl.name.indexOf("Student ") === 0)) pl.name = info.name;
           if (info.username && !pl.username) pl.username = info.username;
           if (info.classCode && !pl.classCode) pl.classCode = info.classCode;
+          if (info.avatarUrl && !pl.avatarUrl) pl.avatarUrl = cleanAvatarUrl(info.avatarUrl);
+          if (info.avatarPreset && !pl.avatarPreset) pl.avatarPreset = cleanAvatarPreset(info.avatarPreset);
           if (info.registered) pl.registered = true;
         }
         return players[key];
@@ -411,6 +452,8 @@
           userId: r.user_id,
           name: prof ? prof.displayName : ("Student " + String(r.user_id).slice(0, 6)),
           username: prof ? prof.username : "",
+          avatarUrl: prof ? prof.avatarUrl : "",
+          avatarPreset: prof ? prof.avatarPreset : "",
           registered: true,
         });
         var gid = String(r.game_id).trim();
@@ -443,6 +486,8 @@
           name: (prof && prof.displayName) || parsed.name || "Player",
           username: (prof && prof.username) || "",
           classCode: parsed.classCode,
+          avatarUrl: prof ? prof.avatarUrl : "",
+          avatarPreset: prof ? prof.avatarPreset : "",
           registered: Boolean(s.user_id),
         });
         ensureGameCatalog(gid, s.game_name, null);
@@ -509,6 +554,8 @@
             name: pl.name,
             username: pl.username,
             classCode: pl.classCode,
+            avatarUrl: pl.avatarUrl || "",
+            avatarPreset: pl.avatarPreset || "",
             registered: pl.registered,
             score: g.bestScore > 0 ? g.bestScore : effectivePoints,
             rawScore: g.bestScore,
@@ -540,6 +587,8 @@
           name: pl.name,
           username: pl.username,
           classCode: pl.classCode,
+          avatarUrl: pl.avatarUrl || "",
+          avatarPreset: pl.avatarPreset || "",
           registered: pl.registered,
           xp: xp,
           rankTier: rank.tier,
