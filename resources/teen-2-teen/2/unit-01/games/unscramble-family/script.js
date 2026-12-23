@@ -8,7 +8,7 @@
     ["matameet", "teammate"], ["friedbony", "boyfriend"], ["thgudare", "daughter"]
   ];
   var app = document.getElementById("game-app");
-  var index, score, picked, tries, done;
+  var index, score, picked, tries, done, fresh;
 
   function sfx(name) { try { if (window.LASfx && LASfx[name]) LASfx[name](); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
@@ -18,7 +18,7 @@
     try { if (window.LAFinish) LAFinish.startTimer(); } catch (e) {}
     newWord();
   }
-  function newWord() { picked = []; tries = 0; done = false; render(); }
+  function newWord() { picked = []; tries = 0; done = false; fresh = true; render(); }
 
   function render(state, message) {
     var scram = WORDS[index][0], answer = WORDS[index][1];
@@ -33,13 +33,14 @@
       '<header class="top"><a class="back" href="../" aria-label="Back to games">←</a>' +
       '<div class="bar"><i style="width:' + (index + (done ? 1 : 0)) * 100 / WORDS.length + '%"></i></div>' +
       '<span class="count">' + (index + 1) + " / " + WORDS.length + "</span></header>" +
-      '<section class="card ' + (state || "") + '"><h1>Unscramble the family or relationship word</h1>' +
+      '<section class="card ' + (state || "") + (fresh ? " in" : "") + '"><h1>Unscramble the family or relationship word</h1>' +
       '<div class="row answer">' + slots + '</div><div class="row tiles">' + tiles + "</div>" +
       '<p class="msg" aria-live="polite">' + (message || "Tap the letters or type the word.") + "</p></section>" +
       '<div class="actions">' + (done
         ? '<button type="button" class="btn primary" id="next">' + (index === WORDS.length - 1 ? "Finish" : "Next word") + "</button>"
         : '<button type="button" class="btn" id="clear">Clear</button><button type="button" class="btn" id="hint">' +
           (tries >= 2 ? "Show answer" : "Hint") + "</button>") + "</div>";
+    fresh = false;
     if (done) $("next").focus();
   }
 

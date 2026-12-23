@@ -1,0 +1,47 @@
+.arcade-header-bar,.arcade-nav,.nav-profile,.profile-fab,[data-theme-toggle],.theme-toggle,body>header,.site-footer{display:none!important}
+:root{--bg:#f4f6fb;--card:#fff;--text:#1e1b4b;--muted:#64748b;--line:#c7d2fe;--main:#1d4ed8;--good:#15803d;--bad:#dc2626}
+html[data-theme="dark"]{--bg:#0f1220;--card:#1a1f35;--text:#f1f5f9;--muted:#94a3b8;--line:#3b4470;--main:#3b82f6;--good:#22c55e;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0!important;padding:0!important;height:100%;overflow:hidden;background:var(--bg)!important;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wo-game{height:100vh;height:100dvh;max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:clamp(6px,1.6vh,14px);
+  padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+.top{display:flex;align-items:center;gap:12px}
+.back{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:1.2rem}
+.bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--main);transition:width .3s}
+.count{font-weight:800;color:var(--muted)}
+.card{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3.5vh,34px);background:var(--card);border-radius:24px;padding:12px;text-align:center}
+h1{margin:0;font-size:clamp(1rem,3.4vh,1.7rem)}
+.msg{margin:0;min-height:1.5em;font-weight:700;font-size:clamp(.95rem,2.6vh,1.25rem);color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.btn{flex:1;min-height:clamp(44px,7.5vh,60px);border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--text);font:800 clamp(.95rem,2.4vh,1.15rem) system-ui,sans-serif;cursor:pointer}
+.btn.primary{background:var(--main);border-color:var(--main);color:#fff}
+button:focus-visible,a:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+
+.big{margin:0;font-size:clamp(1.4rem,min(6.5vw,5.5vh),2.6rem);font-weight:800;line-height:1.35}
+.line,.bank{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:100%}
+.line{min-height:clamp(60px,13vh,120px);border-bottom:4px solid var(--line)}
+.chip{min-height:clamp(46px,8vh,66px);padding:0 18px;border-radius:14px;border:2px solid var(--line);border-bottom-width:5px;background:var(--bg);color:var(--text);font:800 clamp(1.05rem,3vh,1.5rem) system-ui,sans-serif;cursor:pointer}
+.line .chip{animation:pop .25s ease-out}
+.chip:disabled{opacity:.2;cursor:default}
+input{width:100%;max-width:640px;min-height:clamp(52px,9vh,76px);padding:0 16px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--text);font:700 clamp(1.05rem,3vh,1.6rem) system-ui,sans-serif;text-align:center}
+input:focus{outline:none;border-color:var(--main)}
+.actions{display:flex;gap:10px}
+.good .line,.good input{border-color:var(--good);color:var(--good);animation:pulse .45s}
+.good .line .chip{border-color:var(--good);color:var(--good);opacity:1}
+.good .msg{color:var(--good)}.bad .msg{color:var(--bad)}
+.bad .line,.bad input{border-color:var(--bad);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (min-width:900px) and (min-height:560px){main{max-width:1040px!important}.big{font-size:clamp(2.2rem,6vh,3.2rem)}.chip{min-height:78px;padding:0 28px;font-size:1.8rem}input{max-width:760px;min-height:84px;font-size:1.8rem}.msg{font-size:1.35rem}.btn{min-height:66px;font-size:1.3rem}}
+@media (max-width:600px){.typing{justify-content:flex-start;padding-top:4vh}}
+@media (max-height:450px){h1{display:none}}
+
+/* transitions */
+@keyframes enter{from{opacity:0;transform:translateX(40px) scale(.97)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+@keyframes pulse{50%{transform:scale(1.04)}}
+button{transition:transform .12s,background-color .2s,border-color .2s,color .2s,opacity .2s}
+button:active:not(:disabled){transform:scale(.95)}
+.card.in{animation:enter .35s ease-out}
+.card.in .chip,.card.in .tile{animation:rise .35s ease-out backwards}
+.card.in :nth-child(2){animation-delay:.07s}.card.in :nth-child(3){animation-delay:.14s}
