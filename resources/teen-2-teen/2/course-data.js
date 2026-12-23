@@ -509,6 +509,7 @@ COURSE_DATA["teen2teen"].levels["2"].units[1].games = [
   { title: "Picture Sentences", url: "games/picture-sentences/", label: "Grammar" },
   { title: "Write the Sentences", url: "games/write-sentences/", label: "Grammar" },
   { title: "Speak the Sentences", url: "games/voice-sentences/", label: "Grammar" },
+  { title: "Read the blogs", url: "games/read-blogs/", label: "Reading" },
 ];
 
 // T2T2 Unit 5 – Quantities games
