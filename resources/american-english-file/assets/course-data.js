@@ -744,6 +744,12 @@ COURSE_DATA["american-english-file"].levels.starter.units[10].lessons.a.games = 
   { title: "Writing: Hotel Review", url: "writing-hotel-review/", label: "Writing" }
 ];
 
+COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.a.games = [
+  { title: "Dominic’s move abroad", url: "dominic-listening/", label: "Listening" },
+  { title: "Simple past writing", url: "simple-past-writing/", label: "Writing" },
+  { title: "Simple past conversations", url: "simple-past-conversations/", label: "Grammar" }
+];
+
 COURSE_DATA["american-english-file"].levels.starter.units[11].name = "Life in the US & daily life";
 COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.a.name = "A new life in the US";
 COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.b.name = "How was your day?";

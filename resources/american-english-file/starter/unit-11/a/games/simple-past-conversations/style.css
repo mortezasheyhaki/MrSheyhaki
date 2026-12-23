@@ -1,0 +1,123 @@
+/* Simple past writing · AEF Starter Unit 11A · one sentence at a time · phone and desktop */
+:root {
+  --sp-bg1: #f6f2ff; --sp-bg2: #fff3f8; --sp-card: #ffffff; --sp-ink: #2a1a4a; --sp-muted: #6d5d8e;
+  --sp-line: #e6dcf7; --sp-accent: #7c3aed; --sp-accent-2: #ec4899; --sp-accent-soft: #f1e9ff;
+  --sp-ok: #059669; --sp-ok-soft: #d1fae5; --sp-bad: #e11d48; --sp-bad-soft: #ffe4e6;
+}
+html[data-theme="dark"] {
+  --sp-bg1: #171130; --sp-bg2: #2a1430; --sp-card: #221a3d; --sp-ink: #f5f0ff; --sp-muted: #b8a9d9;
+  --sp-line: #3a2d5e; --sp-accent: #b89cff; --sp-accent-2: #f9a8d4; --sp-accent-soft: #2e2350;
+  --sp-ok: #34d399; --sp-ok-soft: #123d30; --sp-bad: #fb7185; --sp-bad-soft: #43172a;
+}
+html, body {
+  margin: 0; height: 100%; height: 100dvh; overflow: hidden !important;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--sp-ink) !important;
+  background: linear-gradient(160deg, var(--sp-bg1), var(--sp-bg2)) !important;
+}
+.arcade-header-bar, .site-topbar, .site-footer, body > header, .profile-fab, [data-theme-toggle], .theme-toggle { display: none !important; }
+
+.sp-game {
+  height: 100%; height: 100dvh; max-width: 640px; margin: 0 auto; box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: clamp(10px, 2vh, 16px); overflow: hidden;
+}
+.sp-top { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
+.sp-back {
+  width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-size: 18px; font-weight: 800;
+  background: var(--sp-card); border: 1.5px solid var(--sp-line); color: var(--sp-accent); text-decoration: none;
+}
+.sp-title { flex: 1 1 auto; min-width: 0; text-align: center; }
+.sp-title span { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sp-accent-2); }
+.sp-title strong { display: block; font-family: "Fredoka", system-ui, sans-serif; font-size: 17px; font-weight: 600; }
+.sp-count { min-width: 52px; text-align: right; font-size: 14px; font-weight: 800; color: var(--sp-muted); }
+.sp-progress { flex: 0 0 auto; height: 8px; border-radius: 8px; background: var(--sp-line); overflow: hidden; }
+.sp-progress span { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--sp-accent), var(--sp-accent-2)); transition: width 0.45s ease; }
+
+.sp-card {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(12px, 2.6vh, 20px); padding: clamp(18px, 4vh, 32px) clamp(16px, 4vw, 28px);
+  border-radius: 24px; background: var(--sp-card); border: 1px solid var(--sp-line);
+  box-shadow: 0 18px 44px rgba(60, 30, 110, 0.12); text-align: center;
+}
+.sp-kicker { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sp-accent-2); }
+.sp-instruction { margin: 0; font-family: "Fredoka", system-ui, sans-serif; font-size: clamp(24px, 4.4vw, 30px); font-weight: 600; line-height: 1.25; }
+.sp-help { margin: 0; font-size: 15px; font-weight: 600; color: var(--sp-muted); max-width: 440px; }
+.sp-example {
+  width: 100%; max-width: 480px; padding: 14px 16px; border-radius: 16px; background: var(--sp-accent-soft); border: 1.5px dashed var(--sp-accent);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.sp-ex-label { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sp-accent); }
+.sp-ex-from { margin: 0; font-size: clamp(17px, 2.6vw, 20px); color: var(--sp-muted); }
+.sp-ex-to { margin: 0; font-family: "Fredoka", system-ui, sans-serif; font-size: clamp(19px, 2.8vw, 22px); font-weight: 600; color: var(--sp-ok); }
+
+.sp-from {
+  margin: 0; font-family: "Fredoka", system-ui, sans-serif; font-size: clamp(24px, 4.6vw, 32px); font-weight: 600; line-height: 1.3;
+}
+.sp-form { width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sp-input {
+  width: 100%; min-height: 56px; padding: 10px 18px; border-radius: 16px; box-sizing: border-box;
+  border: 2px solid var(--sp-accent); background: var(--sp-card); color: var(--sp-ink);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: clamp(17px, 2.8vw, 20px); font-weight: 700; text-align: center; outline: none;
+}
+.sp-input:focus { box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.2); }
+.sp-input.is-right { border-color: var(--sp-ok); background: var(--sp-ok-soft); color: var(--sp-ok); }
+.sp-input.is-wrong { border-color: var(--sp-bad); background: var(--sp-bad-soft); color: var(--sp-bad); animation: sp-shake 0.36s ease; }
+.sp-input:disabled { opacity: 1; }
+@keyframes sp-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+.sp-btn {
+  appearance: none; border: none; border-radius: 16px; min-height: 50px; padding: 0 28px; cursor: pointer;
+  font-family: inherit; font-size: 17px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, var(--sp-accent), var(--sp-accent-2)); box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+}
+.sp-btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.sp-check { min-width: 180px; }
+.sp-feedback { margin: 0; min-height: 26px; font-size: 16px; font-weight: 700; color: var(--sp-muted); }
+.sp-feedback.is-ok { color: var(--sp-ok); }
+.sp-feedback.is-bad { color: var(--sp-bad); }
+
+/* transitions between sentences */
+.sp-stage.is-leaving { opacity: 0; transform: translateX(-36px); transition: opacity 0.26s ease, transform 0.26s ease; }
+.sp-stage.is-entering { animation: sp-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sp-in { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 900px) {
+  .sp-game { max-width: 700px; }
+  .sp-card { padding: 28px 36px; }
+}
+@media (max-width: 480px) {
+  .sp-check { min-width: 150px; }
+}
+@media (max-height: 640px) {
+  .sp-card { gap: 10px; padding: 14px 16px; }
+  .sp-input { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-stage.is-entering, .sp-input.is-wrong { animation: none; }
+  .sp-stage.is-leaving { transition: none; }
+}
+
+/* conversation lines and part symbols */
+.sp-sym { margin: 0; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--sp-accent), var(--sp-accent-2)); box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3); }
+.sp-ex-line { margin: 0; font-size: clamp(16px, 2.4vw, 18px); color: var(--sp-ink); text-align: left; }
+.sp-help { margin: 0; font-size: 15px; font-weight: 600; color: var(--sp-muted); max-width: 460px; }
+.sc-verb { margin: 0; font-family: "Fredoka", system-ui, sans-serif; font-size: 18px; font-weight: 600; color: var(--sp-accent); }
+.sc-convo { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.sc-line { margin: 0; font-size: clamp(17px, 2.6vw, 20px); line-height: 1.8; }
+.sc-who { font-weight: 800; color: var(--sp-accent-2); }
+.sp-blank-input {
+  display: inline-block; width: 8.5em; min-height: 40px; margin: 0 4px; padding: 4px 10px; box-sizing: border-box;
+  border: none; border-bottom: 3px dashed var(--sp-accent); border-radius: 10px 10px 0 0; background: var(--sp-accent-soft);
+  color: var(--sp-ink); font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: 0.95em; font-weight: 800; text-align: center; outline: none;
+}
+.sp-blank-input:focus { border-bottom-style: solid; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15); }
+.sp-blank-input.is-right { border-bottom: 3px solid var(--sp-ok); background: var(--sp-ok-soft); color: var(--sp-ok); }
+.sp-blank-input.is-wrong { border-bottom: 3px solid var(--sp-bad); background: var(--sp-bad-soft); color: var(--sp-bad); animation: sp-shake 0.36s ease; }
+.sp-blank-input:disabled { opacity: 1; }
+.sp-form { width: 100%; display: flex; justify-content: center; }
+@media (max-width: 480px) {
+  .sp-blank-input { width: 7em; }
+  .sc-line { font-size: 16px; line-height: 1.7; }
+}
