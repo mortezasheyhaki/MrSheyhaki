@@ -1854,3 +1854,35 @@ html, body {
     transition: none !important;
   }
 }
+
+/* ── Phone only (≤ 600px): everything fits the screen width and height, no sideways scrolling ── */
+@media (max-width: 600px) {
+  .sc-shell, .sc-shell * { min-width: 0; box-sizing: border-box; }
+  .sc-grid, .sc-grid > *, .sc-panel, .sc-stage-panel, .sc-intro, .sc-intro-top, .sc-intro-hero-row, .sc-steps, .sc-preview, .sc-preview-line {
+    width: 100% !important; max-width: 100% !important;
+  }
+  /* the top bar: title on one line, score counter hidden to make room */
+  .sc-topbar { gap: 8px; }
+  .sc-metrics { display: none !important; }
+  .sc-title, .sc-kicker { white-space: normal; overflow-wrap: anywhere; }
+  .sc-title { font-size: 17px; line-height: 1.2; }
+  /* steps and previews stack in one column */
+  .sc-steps { display: flex !important; flex-direction: column !important; gap: 6px !important; }
+  .sc-step { width: 100% !important; min-width: 0 !important; }
+  .sc-step-title, .sc-step-num { white-space: normal; }
+  /* chips and button rows wrap instead of running off the screen */
+  .sc-toolbar, .sc-intro-actions, .sc-control-group, .sc-chip-row, .sc-suggestions { flex-wrap: wrap !important; }
+  .sc-mode-bar { grid-template-columns: 1fr 1fr !important; }
+}
+@media (max-width: 600px) {
+  .sc-starters { flex-wrap: wrap !important; overflow: visible !important; }
+  .sc-starter-btn { flex: 1 1 auto !important; white-space: normal !important; text-align: center; }
+}
+@media (max-width: 600px) {
+  .sc-intro-hero-row { display: none !important; }
+}
+@media (max-width: 600px) {
+  /* the guide blocks at the top of the stage are hidden on phones so the answer area fits */
+  .sc-intro-top, .sc-steps, .sc-preview { display: none !important; }
+  .sc-intro { padding: 10px 12px; gap: 8px; }
+}
