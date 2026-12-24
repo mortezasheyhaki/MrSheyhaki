@@ -320,10 +320,11 @@ function handleAiError(res, err, fallbackMsg) {
   return res.status(500).json({ ok: false, error: fallbackMsg || "AI request failed." });
 }
 
-export function createExamLabRouter({ getAi }) {
+export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
   const router = express.Router();
   const limitAi = makeRateLimiter(30);
   const limitExport = makeRateLimiter(20);
+  const authGuard = typeof requireAdmin === "function" ? requireAdmin : (_req, _res, next) => next();
 
   // Status endpoint (never exposes secrets)
   router.get("/api/examlab/status", (_req, res) => {
@@ -331,14 +332,15 @@ export function createExamLabRouter({ getAi }) {
     res.json({
       ok: true,
       aiConfigured: Boolean(ai),
+      dbConfigured: Boolean(getSupabaseAdmin?.()),
       model: EXAMLAB_MODEL,
-      storageMode: "local-browser-indexeddb",
+      storageMode: "supabase",
       maxPages: MAX_PAGES,
     });
   });
 
   // ── Phase 2: Multi-page OCR & Handwriting Extraction ────────────────────────
-  router.post("/api/examlab/extract", express.json({ limit: "16mb" }), async (req, res) => {
+  router.post("/api/examlab/extract", authGuard, express.json({ limit: "16mb" }), async (req, res) => {
     if (!limitAi(getClientIp(req))) {
       return res.status(429).json({ ok: false, error: "Too many extraction requests. Please wait a minute." });
     }
@@ -454,7 +456,7 @@ export function createExamLabRouter({ getAi }) {
   });
 
   // ── Phase 3A: Deterministic Objective Grading (No AI) ───────────────────────
-  router.post("/api/examlab/grade-objective", (req, res) => {
+  router.post("/api/examlab/grade-objective", authGuard, (req, res) => {
     const question = req.body?.question;
     const studentText = req.body?.studentText;
     if (!question || typeof question !== "object") {
@@ -465,7 +467,7 @@ export function createExamLabRouter({ getAi }) {
   });
 
   // ── Phase 3B: AI Open-Ended Grading ─────────────────────────────────────────
-  router.post("/api/examlab/grade-open", async (req, res) => {
+  router.post("/api/examlab/grade-open", authGuard, async (req, res) => {
     if (!limitAi(getClientIp(req))) {
       return res.status(429).json({ ok: false, error: "Too many grading requests. Please wait a minute." });
     }
@@ -549,7 +551,7 @@ export function createExamLabRouter({ getAi }) {
   });
 
   // ── Phase 3C: AI Rubric Writing Evaluation ──────────────────────────────────
-  router.post("/api/examlab/grade-writing", async (req, res) => {
+  router.post("/api/examlab/grade-writing", authGuard, async (req, res) => {
     if (!limitAi(getClientIp(req))) {
       return res.status(429).json({ ok: false, error: "Too many grading requests. Please wait a minute." });
     }
@@ -672,7 +674,7 @@ export function createExamLabRouter({ getAi }) {
   });
 
   // ── Phase 4: Real Excel (.xlsx) Report Export ───────────────────────────────
-  router.post("/api/examlab/export-xlsx", express.json({ limit: "4mb" }), async (req, res) => {
+  router.post("/api/examlab/export-xlsx", authGuard, express.json({ limit: "4mb" }), async (req, res) => {
     if (!limitExport(getClientIp(req))) {
       return res.status(429).json({ ok: false, error: "Too many export requests." });
     }

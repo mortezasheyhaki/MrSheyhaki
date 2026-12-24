@@ -4,12 +4,12 @@
  * Side-by-Side Review & Approval, Roster, Reports & Excel/CSV/PDF Export.
  */
 import {
-  initFirebase,
-  testConnection,
-  subscribeAuth,
+  setUnauthorizedHandler,
+  getAuthHeaders,
+  getAdminStatus,
+  setupTeacherPassword,
   signInTeacher,
   signOutTeacher,
-  checkTeacherAccess,
   logEvent,
   listEvents,
   listClasses,
@@ -31,7 +31,7 @@ import {
   listResults,
   saveResult,
   unlockResult,
-} from "./firebase.js";
+} from "./api.js";
 import { savePaperPages, loadPaperPages, deletePaperPages } from "./idb.js";
 
 // ── State ────────────────────────────────────────────────────────────────────
@@ -77,8 +77,14 @@ function round2(n) {
 
 function formatDate(ts) {
   if (!ts) return "—";
-  const ms = typeof ts.toMillis === "function" ? ts.toMillis() : Number(ts) || 0;
-  if (!ms) return "—";
+  const ms = typeof ts === "string"
+    ? Date.parse(ts)
+    : typeof ts.toMillis === "function"
+      ? ts.toMillis()
+      : ts instanceof Date
+        ? ts.getTime()
+        : Number(ts) || 0;
+  if (!ms || Number.isNaN(ms)) return "—";
   return new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
@@ -115,7 +121,7 @@ function openModal(title, bodyHtml, onMount) {
 async function apiJson(url, options = {}) {
   const res = await fetch(url, {
     ...options,
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    headers: getAuthHeaders({ "Content-Type": "application/json", ...(options.headers || {}) }),
   });
   const data = await res.json().catch(() => ({ ok: false, error: `Request failed (${res.status})` }));
   if (!res.ok || data.ok === false) {
@@ -1864,7 +1870,7 @@ function renderReports(root) {
       );
       const res = await fetch("/api/examlab/export-xlsx", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ exam, questions: state.questions, submissions: enriched }),
       });
       if (!res.ok) throw new Error("Export failed.");
@@ -1895,67 +1901,89 @@ function bindShell() {
     $("sidebar").classList.remove("is-open");
     $("sidebarBackdrop").classList.remove("is-open");
   };
-  $("googleSignInBtn").onclick = async () => {
-    $("authError").hidden = true;
+  $("teacherLoginForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const pw = $("teacherPasswordInput").value;
+    const btn = $("teacherSignInBtn");
+    const errEl = $("authError");
+    errEl.hidden = true;
+    btn.disabled = true;
     try {
-      await signInTeacher();
+      if (state.needsSetup) {
+        await setupTeacherPassword(pw);
+        state.needsSetup = false;
+      } else {
+        await signInTeacher(pw);
+      }
+      $("teacherPasswordInput").value = "";
+      await enterWorkspace();
     } catch (err) {
-      $("authError").textContent = err?.message || "Sign-in was cancelled or blocked.";
-      $("authError").hidden = false;
+      errEl.textContent = err?.message || "Sign-in failed.";
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
     }
   };
-  $("signOutBtn").onclick = () => signOutTeacher();
-  $("gateSignOutBtn").onclick = () => signOutTeacher();
+  $("signOutBtn").onclick = async () => {
+    await signOutTeacher();
+    showAuthGate();
+  };
+}
+
+function showAuthGate(message = "") {
+  state.user = null;
+  state.role = "";
+  $("loadingGate").hidden = true;
+  $("appShell").hidden = true;
+  $("authGate").hidden = false;
+  const errEl = $("authError");
+  if (message) {
+    errEl.textContent = message;
+    errEl.hidden = false;
+  } else {
+    errEl.hidden = true;
+  }
+  if (state.needsSetup) {
+    $("authSubtitle").textContent = "First-time setup: create a Teacher Admin password (at least 8 characters) to lock ExamLab and Teacher Admin.";
+    $("teacherPasswordLabel").textContent = "New Teacher Admin password";
+    $("teacherPasswordInput").minLength = 8;
+    $("teacherSignInBtn").textContent = "Save password & enter ExamLab";
+  } else {
+    $("authSubtitle").textContent = "Sign in with your Teacher Admin password to access exams, answer keys, rubrics, grading, and reports.";
+    $("teacherPasswordLabel").textContent = "Teacher Admin password";
+    $("teacherPasswordInput").minLength = 1;
+    $("teacherSignInBtn").textContent = "Sign in to ExamLab";
+  }
+}
+
+async function enterWorkspace() {
+  state.user = { name: "Teacher Admin" };
+  state.role = "owner";
+  $("userEmail").textContent = "Teacher Admin · Supabase";
+  $("loadingGate").hidden = true;
+  $("authGate").hidden = true;
+  $("appShell").hidden = false;
+  try {
+    await loadCoreData();
+    render();
+  } catch (err) {
+    toast(err?.message || "Could not load Supabase data. Check SUPABASE_SERVICE_ROLE_KEY and examlab.sql.", true);
+    render();
+  }
 }
 
 async function boot() {
   initTheme();
   bindShell();
+  setUnauthorizedHandler(() => showAuthGate("Your session expired. Please sign in again."));
   refreshAiStatus();
 
   try {
-    await initFirebase();
-    await subscribeAuth(async (user) => {
-      $("loadingGate").hidden = true;
-      if (!user) {
-        state.user = null;
-        $("appShell").hidden = true;
-        $("authGate").hidden = false;
-        $("authError").hidden = true;
-        $("authSignOutWrap").hidden = true;
-        return;
-      }
-
-      const access = await checkTeacherAccess(user);
-      if (!access.allowed) {
-        state.user = null;
-        $("appShell").hidden = true;
-        $("authGate").hidden = false;
-        $("authError").textContent = access.reason;
-        $("authError").hidden = false;
-        $("authSignOutWrap").hidden = false;
-        return;
-      }
-
-      state.user = user;
-      state.role = access.role;
-      $("userEmail").textContent = user.email || "";
-      $("authGate").hidden = true;
-      $("appShell").hidden = false;
-      testConnection();
-      try {
-        await loadCoreData();
-        render();
-      } catch (err) {
-        toast("Could not load Firestore data. Ensure security rules are deployed.", true);
-        render();
-      }
-    });
+    const status = await getAdminStatus();
+    state.needsSetup = Boolean(status?.needsSetup);
+    showAuthGate();
   } catch (err) {
-    $("loadingGate").hidden = true;
-    $("authGate").hidden = false;
-    $("authError").textContent = err?.message || "Could not initialize ExamLab.";
-    $("authError").hidden = false;
+    showAuthGate(err?.message || "Could not reach ExamLab server.");
   }
 }
 
