@@ -242,6 +242,46 @@ export function gradeObjectiveDeterministic(question, studentText) {
 }
 
 // ── JSON Extraction Schemas ──────────────────────────────────────────────────
+const IMPORT_PAPER_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string" },
+    level: { type: "string" },
+    instructions: { type: "string" },
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          section: { type: "string" },
+          type: {
+            type: "string",
+            enum: ["mcq", "true_false", "fill_blank", "short_answer", "open_ended", "writing"],
+          },
+          prompt: { type: "string" },
+          maxPoints: { type: "number" },
+          correctAnswer: { type: "string" },
+          acceptedAnswers: { type: "array", items: { type: "string" } },
+          rubric: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                maxPoints: { type: "number" },
+                descriptor: { type: "string" },
+              },
+              required: ["name", "maxPoints", "descriptor"],
+            },
+          },
+        },
+        required: ["section", "type", "prompt", "maxPoints", "correctAnswer", "acceptedAnswers", "rubric"],
+      },
+    },
+  },
+  required: ["title", "level", "instructions", "questions"],
+};
+
 const EXTRACT_SCHEMA = {
   type: "object",
   properties: {
@@ -337,6 +377,120 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
       storageMode: "supabase",
       maxPages: MAX_PAGES,
     });
+  });
+
+  // ── Phase 1B: Import Master Exam Paper (PDF/Photo -> Questions + Keys) ──────
+  router.post("/api/examlab/import-paper", authGuard, express.json({ limit: "16mb" }), async (req, res) => {
+    if (!limitAi(getClientIp(req))) {
+      return res.status(429).json({ ok: false, error: "Too many import requests. Please wait a minute." });
+    }
+    const ai = getAi?.();
+    if (!ai) {
+      return res.status(503).json({
+        ok: false,
+        error: "AI paper import is disconnected because GEMINI_API_KEY is not configured on the server.",
+      });
+    }
+
+    const pages = Array.isArray(req.body?.pages) ? req.body.pages.slice(0, MAX_PAGES) : [];
+    if (!pages.length) {
+      return res.status(400).json({ ok: false, error: "Upload at least one image or PDF page of your exam paper." });
+    }
+
+    const contentBlocks = [];
+    for (let i = 0; i < pages.length; i++) {
+      const p = pages[i];
+      const rawMime = String(p?.mimeType || "").toLowerCase().trim();
+      const mime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
+      if (!ALLOWED_PAGE_MIMES.has(mime)) {
+        return res.status(400).json({ ok: false, error: `Unsupported file type on page ${i + 1}: ${rawMime || "unknown"}.` });
+      }
+      const b64 = String(p?.data || "").replace(/^data:[^;]+;base64,/, "").trim();
+      if (!b64) {
+        return res.status(400).json({ ok: false, error: `Page ${i + 1} is empty.` });
+      }
+      const approxBytes = Math.floor((b64.length * 3) / 4);
+      if (approxBytes > MAX_PAGE_BYTES) {
+        return res.status(413).json({ ok: false, error: `Page ${i + 1} exceeds the 5 MB limit.` });
+      }
+      contentBlocks.push({
+        type: mime === "application/pdf" ? "document" : "image",
+        mime_type: mime,
+        data: b64,
+      });
+    }
+
+    contentBlocks.push({
+      type: "text",
+      text:
+        "Examine every attached exam paper page (Pages 1 to " + pages.length + ").\n" +
+        "Extract the exam title (if shown), level (if shown), general instructions (if shown), and EVERY question in order.\n" +
+        "Rules:\n" +
+        "- Keep MCQ options inside the prompt text so the teacher can read them clearly.\n" +
+        "- Choose the best type: mcq, true_false, fill_blank, short_answer, open_ended, or writing.\n" +
+        "- Use the point value written on the exam paper when present; otherwise pick a sensible default (1 for objective, 3-5 for open_ended, 10-20 for writing).\n" +
+        "- If an answer key / circled / marked answer is visible on the paper, put it in correctAnswer; otherwise leave correctAnswer empty for the teacher to fill or verify.\n" +
+        "- For writing prompts without a printed rubric, propose 2-4 concise default rubric criteria whose maxPoints sum to the question's maxPoints.\n" +
+        "- For non-writing questions, return rubric as an empty array [].\n" +
+        "- Never invent questions that are not on the paper.",
+    });
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: EXAMLAB_MODEL,
+        store: false,
+        system_instruction:
+          "You are an expert English assessment assistant helping a teacher digitize their exam paper into structured questions, answer keys, and writing rubrics. Be faithful to the printed paper and never fabricate missing questions.",
+        generation_config: { thinking_level: "low" },
+        input: contentBlocks,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: IMPORT_PAPER_SCHEMA,
+        },
+      });
+
+      const parsed = parseInteractionJson(interaction);
+      const validTypes = new Set(["mcq", "true_false", "fill_blank", "short_answer", "open_ended", "writing"]);
+      const questions = (Array.isArray(parsed.questions) ? parsed.questions : [])
+        .slice(0, 60)
+        .map((q) => {
+          const type = validTypes.has(q?.type) ? q.type : "short_answer";
+          const rubric = Array.isArray(q?.rubric)
+            ? q.rubric.slice(0, 10).map((r) => ({
+                name: String(r?.name || "").trim().slice(0, 80),
+                maxPoints: roundScore(clamp(r?.maxPoints ?? 1, 0.5, 100)),
+                descriptor: String(r?.descriptor || "").trim().slice(0, 400),
+              })).filter((r) => r.name)
+            : [];
+          const rawMax = clamp(q?.maxPoints ?? (type === "writing" ? 10 : 1), 0.25, 500);
+          const maxPoints = type === "writing" && rubric.length
+            ? roundScore(rubric.reduce((s, r) => s + r.maxPoints, 0))
+            : roundScore(rawMax);
+          return {
+            section: String(q?.section || "General").trim().slice(0, 80) || "General",
+            type,
+            prompt: String(q?.prompt || "").trim().slice(0, 1500),
+            maxPoints,
+            correctAnswer: String(q?.correctAnswer || "").trim().slice(0, 1000),
+            acceptedAnswers: Array.isArray(q?.acceptedAnswers)
+              ? q.acceptedAnswers.map((a) => String(a || "").trim().slice(0, 200)).filter(Boolean).slice(0, 8)
+              : [],
+            rubric: type === "writing" ? rubric : [],
+          };
+        })
+        .filter((q) => q.prompt);
+
+      return res.json({
+        ok: true,
+        title: String(parsed.title || "").trim().slice(0, 160),
+        level: String(parsed.level || "").trim().slice(0, 60),
+        instructions: String(parsed.instructions || "").trim().slice(0, 1500),
+        questions,
+      });
+    } catch (err) {
+      return handleAiError(res, err, "Could not read questions from the uploaded exam paper.");
+    }
   });
 
   // ── Phase 2: Multi-page OCR & Handwriting Extraction ────────────────────────

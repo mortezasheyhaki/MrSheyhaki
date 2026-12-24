@@ -476,6 +476,7 @@ function renderExams(root) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${active ? `<button type="button" class="el-btn el-btn-sm" id="editExamBtn">Edit Details</button>` : ""}
           ${active ? `<button type="button" class="el-btn el-btn-sm el-btn-danger" id="deleteExamBtn">Delete Exam</button>` : ""}
+          <button type="button" class="el-btn el-btn-sm" id="importPaperTopBtn">Import Exam Paper</button>
           <button type="button" class="el-btn el-btn-primary el-btn-sm" id="newExamBtn">New Exam</button>
         </div>
       </div>
@@ -483,8 +484,11 @@ function renderExams(root) {
 
     ${!active ? `
       <div class="el-panel el-empty">
-        <p>Create an exam to add sections, questions, deterministic answer keys, and writing rubrics.</p>
-        <button type="button" class="el-btn el-btn-primary" id="emptyCreateExam">Create Exam</button>
+        <p>Create an exam manually or upload a photo/PDF of your exam paper so the AI assistant can build the questions for you.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="el-btn" id="emptyImportPaper">Upload Exam Paper (PDF/Photo)</button>
+          <button type="button" class="el-btn el-btn-primary" id="emptyCreateExam">Create Exam</button>
+        </div>
       </div>
     ` : `
       <div class="el-panel">
@@ -494,7 +498,8 @@ function renderExams(root) {
             ${active.instructions ? `<p class="el-subtle" style="margin:4px 0 0;" dir="auto">${esc(active.instructions)}</p>` : ""}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="el-btn el-btn-sm" id="goToUploadBtn">Upload Papers →</button>
+            <button type="button" class="el-btn el-btn-sm" id="importPaperExamBtn">Import Paper</button>
+            <button type="button" class="el-btn el-btn-sm" id="goToUploadBtn">Upload Student Papers →</button>
             <button type="button" class="el-btn el-btn-primary el-btn-sm" id="addQuestionBtn">Add Question</button>
           </div>
         </div>
@@ -532,6 +537,9 @@ function renderExams(root) {
   $("builderExamSelect")?.addEventListener("change", (ev) => goTo("exams", { examId: ev.target.value }));
   $("newExamBtn")?.addEventListener("click", () => openExamModal());
   $("emptyCreateExam")?.addEventListener("click", () => openExamModal());
+  $("importPaperTopBtn")?.addEventListener("click", () => openImportExamPaperModal(null));
+  $("emptyImportPaper")?.addEventListener("click", () => openImportExamPaperModal(null));
+  $("importPaperExamBtn")?.addEventListener("click", () => openImportExamPaperModal(active));
   $("editExamBtn")?.addEventListener("click", () => openExamModal(active));
   $("goToUploadBtn")?.addEventListener("click", () => goTo("upload", { examId: active.id }));
   $("addQuestionBtn")?.addEventListener("click", () => openQuestionModal(active.id));
@@ -917,9 +925,10 @@ function renderUpload(root) {
               </div>
             `).join("")}
           </div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap;">
             <button type="button" class="el-btn" id="clearDraftBtn">Clear</button>
-            <button type="button" class="el-btn el-btn-primary" id="saveSubBtn" ${state.busy ? "disabled" : ""}>Save Submission (${state.draftPages.length} page${state.draftPages.length === 1 ? "" : "s"})</button>
+            <button type="button" class="el-btn" id="saveSubBtn" ${state.busy ? "disabled" : ""}>Save to Queue</button>
+            <button type="button" class="el-btn el-btn-primary" id="saveAndCheckBtn" ${state.busy ? "disabled" : ""}>Save &amp; Check with AI (${state.draftPages.length} page${state.draftPages.length === 1 ? "" : "s"})</button>
           </div>
         ` : ""}
       </div>
@@ -950,6 +959,7 @@ function renderUpload(root) {
                   <td class="num">${s.lowConfidenceCount || 0}</td>
                   <td class="num">${round2(s.totalFinal)} / ${round2(s.maxPoints || exam.totalPoints)}</td>
                   <td style="white-space:nowrap;">
+                    <button type="button" class="el-btn el-btn-sm" data-check-ai="${esc(s.id)}" ${!s.pageCount || state.busy || s.status === "approved" ? "disabled" : ""}>Check with AI</button>
                     <button type="button" class="el-btn el-btn-sm" data-extract="${esc(s.id)}" ${!s.pageCount || state.busy ? "disabled" : ""}>Extract</button>
                     <button type="button" class="el-btn el-btn-sm" data-grade="${esc(s.id)}" ${state.busy || s.status === "approved" ? "disabled" : ""}>Grade</button>
                     <button type="button" class="el-btn el-btn-primary el-btn-sm" data-review="${esc(s.id)}">Review</button>
@@ -1027,6 +1037,38 @@ function renderUpload(root) {
     }
   });
 
+  $("saveAndCheckBtn")?.addEventListener("click", async () => {
+    if (!state.draftPages.length) return;
+    if (!state.questions.length) {
+      return toast("Add or import questions for this exam before checking student papers.", true);
+    }
+    const stuId = $("uploadStudentSel")?.value || "";
+    const stuName = studentNameById(stuId);
+    try {
+      state.busy = true;
+      render();
+      const subId = await createSubmission(exam.id, {
+        studentId: stuId,
+        studentName: stuName,
+        status: "unassigned",
+        pageCount: state.draftPages.length,
+        maxPoints: exam.totalPoints || 0,
+      });
+      await savePaperPages(exam.id, subId, state.draftPages);
+      state.draftPages = [];
+      await loadExamDetails(exam.id);
+      const ok = await runExtraction(exam.id, subId);
+      if (ok) {
+        await runGrading(exam.id, subId);
+        await goTo("review", { examId: exam.id, submissionId: subId });
+      }
+    } catch (err) {
+      state.busy = false;
+      toast(err.message || "Could not upload and check paper.", true);
+      render();
+    }
+  });
+
   $("createManualSubBtn")?.addEventListener("click", async () => {
     try {
       const subId = await createSubmission(exam.id, {
@@ -1043,6 +1085,16 @@ function renderUpload(root) {
     }
   });
 
+  root.querySelectorAll("[data-check-ai]").forEach((b) => {
+    b.onclick = async () => {
+      const sid = b.dataset.checkAi;
+      const ok = await runExtraction(exam.id, sid);
+      if (ok) {
+        await runGrading(exam.id, sid);
+        await goTo("review", { examId: exam.id, submissionId: sid });
+      }
+    };
+  });
   root.querySelectorAll("[data-extract]").forEach((b) => {
     b.onclick = () => runExtraction(exam.id, b.dataset.extract);
   });
@@ -1065,15 +1117,217 @@ function renderUpload(root) {
   });
 }
 
+// ── Teacher Master Exam Paper Importer (PDF / Photos -> Questions + Keys) ───
+function openImportExamPaperModal(existingExam) {
+  let stagedPages = [];
+  let parsedData = null;
+  let selected = new Set();
+
+  openModal(
+    existingExam ? `Import Questions into "${existingExam.title}"` : "Upload Exam Paper (PDF / Photos)",
+    `
+      <div class="el-form">
+        <p class="el-subtle" style="margin:0;">Upload 1–6 pages of your blank or answered exam paper. The AI assistant will read every question, point value, visible answer key, and default writing rubric so you can review before saving.</p>
+        <label class="el-dropzone" id="impDropzone" style="padding:20px;">
+          <input type="file" id="impFilePicker" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden>
+          <strong style="display:block;margin-bottom:4px;">Drop exam paper PDF or photos here, or click to select</strong>
+          <span class="el-subtle">JPG, PNG, WebP, or PDF · up to 6 pages</span>
+        </label>
+        <div id="impPagesPreview" class="el-thumb-grid" style="margin-top:4px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="el-btn el-btn-primary" id="impReadBtn" disabled>Read Exam Paper with AI</button>
+        </div>
+        <div id="impResultsWrap" hidden style="border-top:1px solid var(--el-line);padding-top:14px;display:grid;gap:12px;">
+          ${existingExam ? "" : `
+            <div class="el-grid-2">
+              <div class="el-field">
+                <label for="impExamTitle">Exam title</label>
+                <input id="impExamTitle" class="el-input" maxlength="160" placeholder="Detected exam title">
+              </div>
+              <div class="el-field">
+                <label for="impExamLevel">Level</label>
+                <input id="impExamLevel" class="el-input" maxlength="60" placeholder="e.g. A1 / Pre-Intermediate">
+              </div>
+            </div>
+          `}
+          <div id="impQuestionsList" style="display:grid;gap:10px;max-height:300px;overflow-y:auto;padding-right:4px;"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="el-btn" id="impCancelBtn">Cancel</button>
+            <button type="button" class="el-btn el-btn-primary" id="impSaveBtn">Import Selected Questions</button>
+          </div>
+        </div>
+      </div>
+    `,
+    (close) => {
+      const renderStaged = () => {
+        const box = $("impPagesPreview");
+        box.innerHTML = stagedPages.map((p, i) => `
+          <div class="el-thumb">
+            ${p.mimeType === "application/pdf"
+              ? `<span class="el-subtle" style="padding:8px;text-align:center;">PDF<br>${esc(p.name)}</span>`
+              : `<img src="${p.dataUrl}" alt="Page ${i + 1}">`}
+            <span class="el-thumb-label">Page ${i + 1}</span>
+            <button type="button" class="el-thumb-del" data-imp-rm="${i}" aria-label="Remove page">×</button>
+          </div>
+        `).join("");
+        box.querySelectorAll("[data-imp-rm]").forEach((btn) => {
+          btn.onclick = () => {
+            stagedPages.splice(Number(btn.dataset.impRm), 1);
+            renderStaged();
+          };
+        });
+        $("impReadBtn").disabled = stagedPages.length === 0;
+      };
+
+      const addImpFiles = async (fileList) => {
+        const allowed = Array.from(fileList || []).filter((f) =>
+          ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(f.type)
+        );
+        const room = 6 - stagedPages.length;
+        if (room <= 0) return toast("Maximum 6 pages per exam paper.", true);
+        for (const f of allowed.slice(0, room)) {
+          try {
+            stagedPages.push(await readFileAsResizedPage(f));
+          } catch {
+            toast(`Could not load ${f.name}.`, true);
+          }
+        }
+        renderStaged();
+      };
+
+      $("impFilePicker").onchange = (ev) => addImpFiles(ev.target.files);
+      const dz = $("impDropzone");
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-drag"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("is-drag"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("is-drag");
+        addImpFiles(e.dataTransfer?.files);
+      });
+      $("impCancelBtn").onclick = close;
+
+      $("impReadBtn").onclick = async () => {
+        const btn = $("impReadBtn");
+        btn.disabled = true;
+        btn.textContent = "Reading paper with AI…";
+        try {
+          parsedData = await apiJson("/api/examlab/import-paper", {
+            method: "POST",
+            body: JSON.stringify({
+              pages: stagedPages.map((p) => ({ mimeType: p.mimeType, data: p.dataUrl })),
+            }),
+          });
+          const qs = parsedData.questions || [];
+          selected = new Set(qs.map((_, i) => i));
+          if (!existingExam) {
+            $("impExamTitle").value = parsedData.title || "Imported Exam";
+            $("impExamLevel").value = parsedData.level || "";
+          }
+          const list = $("impQuestionsList");
+          if (!qs.length) {
+            list.innerHTML = `<p class="el-muted" style="margin:8px 0;">No questions were detected on these pages. Try clearer photos or a sharper PDF.</p>`;
+          } else {
+            list.innerHTML = qs.map((q, i) => `
+              <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--el-line);border-radius:10px;background:var(--el-surface-alt);cursor:pointer;">
+                <input type="checkbox" data-imp-chk="${i}" checked style="margin-top:3px;">
+                <div style="min-width:0;flex:1;display:grid;gap:4px;">
+                  <span class="el-subtle"><span class="mono">Q${i + 1}</span> · ${esc(q.section)} · ${esc(questionTypeLabel(q.type))} · <span class="mono">${round2(q.maxPoints)} pts</span></span>
+                  <span style="font-size:13.5px;white-space:pre-wrap;" dir="auto">${esc(q.prompt)}</span>
+                  ${q.correctAnswer ? `<span class="el-subtle" dir="auto">Detected key: ${esc(q.correctAnswer)}</span>` : ""}
+                  ${q.type === "writing" && q.rubric?.length ? `<span class="el-subtle">Rubric: ${q.rubric.map((r) => `${esc(r.name)} (${round2(r.maxPoints)})`).join(", ")}</span>` : ""}
+                </div>
+              </label>
+            `).join("");
+            list.querySelectorAll("[data-imp-chk]").forEach((cb) => {
+              cb.onchange = () => {
+                const idx = Number(cb.dataset.impChk);
+                if (cb.checked) selected.add(idx);
+                else selected.delete(idx);
+              };
+            });
+          }
+          $("impResultsWrap").hidden = false;
+          toast(`Detected ${qs.length} question${qs.length === 1 ? "" : "s"}. Review and import.`);
+        } catch (err) {
+          toast(err?.message || "Could not read exam paper.", true);
+        } finally {
+          btn.disabled = stagedPages.length === 0;
+          btn.textContent = "Read Exam Paper with AI";
+        }
+      };
+
+      $("impSaveBtn").onclick = async () => {
+        if (!parsedData?.questions?.length) return toast("No detected questions to import.", true);
+        const chosen = parsedData.questions.filter((_, i) => selected.has(i));
+        if (!chosen.length) return toast("Select at least one question to import.", true);
+        const btn = $("impSaveBtn");
+        btn.disabled = true;
+        btn.textContent = "Importing…";
+        try {
+          let targetExamId = existingExam?.id || "";
+          if (!targetExamId) {
+            targetExamId = await saveExam({
+              title: $("impExamTitle").value.trim() || "Imported Exam",
+              level: $("impExamLevel").value.trim(),
+              instructions: parsedData.instructions || "",
+              status: "draft",
+              totalPoints: 0,
+              questionCount: 0,
+            });
+          }
+          const startOrder = existingExam ? state.questions.length : 0;
+          for (let i = 0; i < chosen.length; i++) {
+            const q = chosen[i];
+            await saveQuestion(targetExamId, {
+              order: startOrder + i,
+              section: q.section || "General",
+              type: q.type,
+              prompt: q.prompt,
+              maxPoints: q.maxPoints,
+              answerKey: {
+                correctAnswer: q.correctAnswer || "",
+                acceptedAnswers: Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers : [],
+                ignorePunctuation: true,
+                trimCollapseSpaces: true,
+                spellingTolerance: 0,
+                partialCredit: false,
+                caseSensitive: false,
+              },
+              rubric: q.type === "writing" ? (q.rubric || []) : [],
+            });
+          }
+          await loadCoreData();
+          await loadExamDetails(targetExamId);
+          await syncExamTotals(targetExamId);
+          close();
+          toast(`Imported ${chosen.length} question${chosen.length === 1 ? "" : "s"}.`);
+          await goTo("exams", { examId: targetExamId });
+        } catch (err) {
+          toast(err?.message || "Could not import questions.", true);
+          btn.disabled = false;
+          btn.textContent = "Import Selected Questions";
+        }
+      };
+    }
+  );
+}
+
 // ── Extraction & Grading Pipelines ───────────────────────────────────────────
 async function runExtraction(examId, subId) {
-  if (!state.questions.length) return toast("Add questions to this exam first.", true);
+  if (!state.questions.length) {
+    toast("Add questions to this exam first.", true);
+    return false;
+  }
   const pages = await loadPaperPages(examId, subId).catch(() => []);
-  if (!pages.length) return toast("No local paper images found in this browser.", true);
+  if (!pages.length) {
+    toast("No local paper images found in this browser.", true);
+    return false;
+  }
 
   state.busy = true;
   render();
   toast("Extracting answers with Gemini…");
+  let succeeded = false;
   try {
     const data = await apiJson("/api/examlab/extract", {
       method: "POST",
@@ -1134,6 +1388,7 @@ async function runExtraction(examId, subId) {
       summary: `Extracted ${data.answers.length} answers (${lowCount} flagged low-confidence).`,
     });
     toast(`Extraction complete (${lowCount} flagged for review).`);
+    succeeded = true;
   } catch (err) {
     toast(err.message || "Extraction failed.", true);
   } finally {
@@ -1142,6 +1397,7 @@ async function runExtraction(examId, subId) {
     if (state.activeSubmissionId === subId) await loadActiveSubmission(subId);
     render();
   }
+  return succeeded;
 }
 
 async function gradeSingleQuestion(examId, subId, q, existing) {
@@ -1259,6 +1515,7 @@ async function recomputeSubmissionTotals(examId, subId, nextStatus = null) {
   const lowConfidenceCount = results.filter((r) => r.confidence === "low").length;
   const patch = { totalSuggested, totalFinal, maxPoints, lowConfidenceCount };
   if (nextStatus) patch.status = nextStatus;
+  if (nextStatus === "approved") patch.approvedAt = new Date().toISOString();
   await updateSubmission(examId, subId, patch);
 }
 
@@ -1458,107 +1715,127 @@ function renderReview(root) {
   });
 
   $("revApproveBtn")?.addEventListener("click", async () => {
-    // Save current edits and approve all unapproved questions + lock paper
-    for (const q of state.questions) {
-      const r = resMap.get(q.id);
-      if (r?.approved) continue;
-      const ansEl = root.querySelector(`[data-ans="${q.id}"]`);
-      const scoreEl = root.querySelector(`[data-score="${q.id}"]`);
-      const comEl = root.querySelector(`[data-comment="${q.id}"]`);
-      await saveResult(exam.id, sub.id, q.id, {
-        extractedText: ansEl ? ansEl.value : (r?.extractedText || ""),
-        confidence: r?.confidence || "manual",
-        flagReason: r?.flagReason || "",
-        suggestedScore: r?.suggestedScore || 0,
-        finalScore: scoreEl ? Number(scoreEl.value) || 0 : (r?.finalScore || 0),
-        maxPoints: q.maxPoints,
-        gradingSource: r?.gradingSource || "teacher",
-        feedback: r?.feedback || "",
-        teacherComment: comEl ? comEl.value : (r?.teacherComment || ""),
-        criterionScores: r?.criterionScores || [],
-        keySnapshot: r?.keySnapshot || {},
-        approved: true,
-      });
+    try {
+      // Save current edits and approve all unapproved questions + lock paper
+      for (const q of state.questions) {
+        const r = resMap.get(q.id);
+        if (r?.approved) continue;
+        const ansEl = root.querySelector(`[data-ans="${q.id}"]`);
+        const scoreEl = root.querySelector(`[data-score="${q.id}"]`);
+        const comEl = root.querySelector(`[data-comment="${q.id}"]`);
+        await saveResult(exam.id, sub.id, q.id, {
+          extractedText: ansEl ? ansEl.value : (r?.extractedText || ""),
+          confidence: r?.confidence || "manual",
+          flagReason: r?.flagReason || "",
+          suggestedScore: r?.suggestedScore || 0,
+          finalScore: scoreEl ? Number(scoreEl.value) || 0 : (r?.finalScore || 0),
+          maxPoints: q.maxPoints,
+          gradingSource: r?.gradingSource || "teacher",
+          feedback: r?.feedback || "",
+          teacherComment: comEl ? comEl.value : (r?.teacherComment || ""),
+          criterionScores: r?.criterionScores || [],
+          keySnapshot: r?.keySnapshot || {},
+          approved: true,
+        });
+      }
+      await recomputeSubmissionTotals(exam.id, sub.id, "approved");
+      await logEvent({ examId: exam.id, submissionId: sub.id, action: "approved", summary: `Approved paper for ${sub.studentName || sub.detectedStudentName || "Unassigned"}.` });
+      toast("Paper approved and locked.");
+      await loadExamDetails(exam.id);
+      await loadActiveSubmission(sub.id);
+      render();
+    } catch (err) {
+      toast(err?.message || "Could not approve paper.", true);
     }
-    await recomputeSubmissionTotals(exam.id, sub.id, "approved");
-    await updateSubmission(exam.id, sub.id, { approvedAt: new Date() }).catch(() => {});
-    await logEvent({ examId: exam.id, submissionId: sub.id, action: "approved", summary: `Approved paper for ${sub.studentName || sub.detectedStudentName || "Unassigned"}.` });
-    toast("Paper approved and locked.");
-    await loadExamDetails(exam.id);
-    await loadActiveSubmission(sub.id);
-    render();
   });
 
   $("revUnlockBtn")?.addEventListener("click", async () => {
-    await updateSubmission(exam.id, sub.id, { status: "suggested", approvedAt: null });
-    await logEvent({ examId: exam.id, submissionId: sub.id, action: "unlocked", summary: `Unlocked paper for ${sub.studentName || sub.detectedStudentName || "Unassigned"}.` });
-    toast("Paper unlocked for editing.");
-    await loadExamDetails(exam.id);
-    render();
+    try {
+      await updateSubmission(exam.id, sub.id, { status: "suggested", approvedAt: null });
+      await logEvent({ examId: exam.id, submissionId: sub.id, action: "unlocked", summary: `Unlocked paper for ${sub.studentName || sub.detectedStudentName || "Unassigned"}.` });
+      toast("Paper unlocked for editing.");
+      await loadExamDetails(exam.id);
+      await loadActiveSubmission(sub.id);
+      render();
+    } catch (err) {
+      toast(err?.message || "Could not unlock paper.", true);
+    }
   });
 
   root.querySelectorAll("[data-save-q]").forEach((btn) => {
     btn.onclick = async () => {
-      const qid = btn.dataset.saveQ;
-      const q = state.questions.find((x) => x.id === qid);
-      const r = resMap.get(qid);
-      const finalScore = Math.max(0, Math.min(q.maxPoints, Number(root.querySelector(`[data-score="${qid}"]`).value) || 0));
-      await saveResult(exam.id, sub.id, qid, {
-        extractedText: root.querySelector(`[data-ans="${qid}"]`).value,
-        confidence: r?.confidence || "manual",
-        flagReason: r?.flagReason || "",
-        suggestedScore: r?.suggestedScore || 0,
-        finalScore,
-        maxPoints: q.maxPoints,
-        gradingSource: finalScore !== (r?.suggestedScore || 0) ? "teacher" : (r?.gradingSource || "teacher"),
-        feedback: r?.feedback || "",
-        teacherComment: root.querySelector(`[data-comment="${qid}"]`).value,
-        criterionScores: r?.criterionScores || [],
-        keySnapshot: r?.keySnapshot || {},
-        approved: false,
-      });
-      await recomputeSubmissionTotals(exam.id, sub.id);
-      await loadExamDetails(exam.id);
-      await loadActiveSubmission(sub.id);
-      toast("Question saved.");
-      render();
+      try {
+        const qid = btn.dataset.saveQ;
+        const q = state.questions.find((x) => x.id === qid);
+        const r = resMap.get(qid);
+        const finalScore = Math.max(0, Math.min(q.maxPoints, Number(root.querySelector(`[data-score="${qid}"]`).value) || 0));
+        await saveResult(exam.id, sub.id, qid, {
+          extractedText: root.querySelector(`[data-ans="${qid}"]`).value,
+          confidence: r?.confidence || "manual",
+          flagReason: r?.flagReason || "",
+          suggestedScore: r?.suggestedScore || 0,
+          finalScore,
+          maxPoints: q.maxPoints,
+          gradingSource: finalScore !== (r?.suggestedScore || 0) ? "teacher" : (r?.gradingSource || "teacher"),
+          feedback: r?.feedback || "",
+          teacherComment: root.querySelector(`[data-comment="${qid}"]`).value,
+          criterionScores: r?.criterionScores || [],
+          keySnapshot: r?.keySnapshot || {},
+          approved: false,
+        });
+        await recomputeSubmissionTotals(exam.id, sub.id);
+        await loadExamDetails(exam.id);
+        await loadActiveSubmission(sub.id);
+        toast("Question saved.");
+        render();
+      } catch (err) {
+        toast(err?.message || "Could not save question.", true);
+      }
     };
   });
 
   root.querySelectorAll("[data-approve-q]").forEach((btn) => {
     btn.onclick = async () => {
-      const qid = btn.dataset.approveQ;
-      const q = state.questions.find((x) => x.id === qid);
-      const r = resMap.get(qid);
-      const finalScore = Math.max(0, Math.min(q.maxPoints, Number(root.querySelector(`[data-score="${qid}"]`).value) || 0));
-      await saveResult(exam.id, sub.id, qid, {
-        extractedText: root.querySelector(`[data-ans="${qid}"]`).value,
-        confidence: r?.confidence || "manual",
-        flagReason: r?.flagReason || "",
-        suggestedScore: r?.suggestedScore || 0,
-        finalScore,
-        maxPoints: q.maxPoints,
-        gradingSource: r?.gradingSource || "teacher",
-        feedback: r?.feedback || "",
-        teacherComment: root.querySelector(`[data-comment="${qid}"]`).value,
-        criterionScores: r?.criterionScores || [],
-        keySnapshot: r?.keySnapshot || {},
-        approved: true,
-      });
-      await recomputeSubmissionTotals(exam.id, sub.id);
-      await loadExamDetails(exam.id);
-      await loadActiveSubmission(sub.id);
-      toast("Question approved.");
-      render();
+      try {
+        const qid = btn.dataset.approveQ;
+        const q = state.questions.find((x) => x.id === qid);
+        const r = resMap.get(qid);
+        const finalScore = Math.max(0, Math.min(q.maxPoints, Number(root.querySelector(`[data-score="${qid}"]`).value) || 0));
+        await saveResult(exam.id, sub.id, qid, {
+          extractedText: root.querySelector(`[data-ans="${qid}"]`).value,
+          confidence: r?.confidence || "manual",
+          flagReason: r?.flagReason || "",
+          suggestedScore: r?.suggestedScore || 0,
+          finalScore,
+          maxPoints: q.maxPoints,
+          gradingSource: r?.gradingSource || "teacher",
+          feedback: r?.feedback || "",
+          teacherComment: root.querySelector(`[data-comment="${qid}"]`).value,
+          criterionScores: r?.criterionScores || [],
+          keySnapshot: r?.keySnapshot || {},
+          approved: true,
+        });
+        await recomputeSubmissionTotals(exam.id, sub.id);
+        await loadExamDetails(exam.id);
+        await loadActiveSubmission(sub.id);
+        toast("Question approved.");
+        render();
+      } catch (err) {
+        toast(err?.message || "Could not approve question.", true);
+      }
     };
   });
 
   root.querySelectorAll("[data-unlock-q]").forEach((btn) => {
     btn.onclick = async () => {
-      await unlockResult(exam.id, sub.id, btn.dataset.unlockQ);
-      await loadActiveSubmission(sub.id);
-      toast("Question unlocked.");
-      render();
+      try {
+        await unlockResult(exam.id, sub.id, btn.dataset.unlockQ);
+        await loadActiveSubmission(sub.id);
+        toast("Question unlocked.");
+        render();
+      } catch (err) {
+        toast(err?.message || "Could not unlock question.", true);
+      }
     };
   });
 

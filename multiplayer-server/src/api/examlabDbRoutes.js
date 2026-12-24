@@ -590,6 +590,13 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
         .eq("id", submissionId)
         .eq("exam_id", examId);
       if (error) return handleDbError(res, error, "Could not update submission.");
+      if (isUnlock) {
+        await db
+          .from("examlab_results")
+          .update({ approved: false, updated_at: patch.updated_at })
+          .eq("exam_id", examId)
+          .eq("submission_id", submissionId);
+      }
       return res.json({ ok: true });
     } catch (err) {
       return handleDbError(res, err, "Could not update submission.");

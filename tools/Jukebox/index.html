@@ -1256,14 +1256,6 @@
           render();
         }
       });
-
-      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      fetch(s.url, ctrl ? { signal: ctrl.signal } : undefined)
-        .then(function (r) {
-          s.cors = r.ok;
-          if (ctrl) ctrl.abort();
-        })
-        .catch(function () {});
     });
 
     function fmt(t) {
