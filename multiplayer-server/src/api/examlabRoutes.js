@@ -13,6 +13,86 @@ const ALLOWED_PAGE_MIMES = new Set([
 const MAX_PAGES = 6;
 const MAX_PAGE_BYTES = 5 * 1024 * 1024; // 5 MB per decoded page
 
+// Official MrSheyhaki 6-point scoring scale: Excellent (6), Good (5), Fair (4), Needs Improvement (1-3)
+export const WRITING_RUBRIC_6 = [
+  {
+    name: "Task response",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Fully addressed task with strong ideas. Good (5): Addresses task with good development. Fair (4): Partially addresses task. Needs Improvement (1-3): Fails to address the task effectively.",
+  },
+  {
+    name: "Coherence & cohesion",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Ideas flow logically, good use of linking. Good (5): Mostly logical with good transitions. Fair (4): Some organization issues. Needs Improvement (1-3): Disorganized, hard to follow.",
+  },
+  {
+    name: "Grammar range & accuracy",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Wide range, mostly accurate. Good (5): Some errors but good variety. Fair (4): Limited range, frequent mistakes. Needs Improvement (1-3): Major grammar issues.",
+  },
+  {
+    name: "Vocabulary",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Precise, varied word choice. Good (5): Adequate variety, mostly correct usage. Fair (4): Basic vocabulary. Needs Improvement (1-3): Repetitive or inaccurate word use.",
+  },
+  {
+    name: "Spelling & mechanics",
+    maxPoints: 6,
+    descriptor: "Excellent (6): No/minimal errors in spelling/punctuation. Good (5): Few minor errors. Fair (4): Some errors, don't interfere much. Needs Improvement (1-3): Frequent or distracting errors.",
+  },
+  {
+    name: "Format & structure",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Well-structured (intro/body/conclusion). Good (5): Mostly well structured. Fair (4): Some structural issues. Needs Improvement (1-3): Lacks clear structure.",
+  },
+];
+
+export const SPEAKING_RUBRIC_6 = [
+  {
+    name: "Fluency & coherence",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Speaks smoothly with minimal hesitation. Good (5): Minor pauses, mostly fluent. Fair (4): Noticeable hesitation, some repetition. Needs Improvement (1-3): Frequent pauses, hard to follow.",
+  },
+  {
+    name: "Pronunciation",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Clear and natural, easily understood. Good (5): Mostly clear with minor errors. Fair (4): Some mispronunciations, affects clarity. Needs Improvement (1-3): Difficult to understand at times.",
+  },
+  {
+    name: "Grammar range & accuracy",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Wide range, mostly error-free. Good (5): Some variety, few errors. Fair (4): Limited range, several errors. Needs Improvement (1-3): Frequent grammar mistakes.",
+  },
+  {
+    name: "Vocabulary",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Varied and precise vocabulary. Good (5): Adequate vocabulary, some repetition. Fair (4): Limited vocabulary. Needs Improvement (1-3): Very basic vocabulary, often inaccurate.",
+  },
+  {
+    name: "Task achievement",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Fully addressed the prompt in detail. Good (5): Mostly addresses prompt with good support. Fair (4): Partially addresses prompt. Needs Improvement (1-3): Off-topic or poorly developed ideas.",
+  },
+];
+
+function getScoreBand(score, maxPoints) {
+  const s = Number(score) || 0;
+  const m = Number(maxPoints) || 6;
+  if (m === 6) {
+    if (s >= 6) return "Excellent (6)";
+    if (s >= 5) return "Good (5)";
+    if (s >= 4) return "Fair (4)";
+    if (s >= 1) return "Needs Improvement (1–3)";
+    return "No attempt (0)";
+  }
+  const pct = m > 0 ? s / m : 0;
+  if (pct >= 0.92) return "Excellent";
+  if (pct >= 0.78) return "Good";
+  if (pct >= 0.62) return "Fair";
+  if (s > 0) return "Needs Improvement";
+  return "No attempt";
+}
+
 // Simple in-memory per-IP rate limiter
 function makeRateLimiter(maxPerMin) {
   const buckets = new Map();
@@ -314,10 +394,11 @@ const OPEN_GRADE_SCHEMA = {
     suggestedScore: { type: "number" },
     contentFeedback: { type: "string" },
     languageFeedback: { type: "string" },
+    howToFixErrors: { type: "string" },
     feedback: { type: "string" },
     confidence: { type: "string", enum: ["high", "medium", "low"] },
   },
-  required: ["suggestedScore", "contentFeedback", "languageFeedback", "feedback", "confidence"],
+  required: ["suggestedScore", "contentFeedback", "languageFeedback", "howToFixErrors", "feedback", "confidence"],
 };
 
 const WRITING_GRADE_SCHEMA = {
@@ -338,8 +419,51 @@ const WRITING_GRADE_SCHEMA = {
     summaryFeedback: { type: "string" },
     strengths: { type: "string" },
     improvements: { type: "string" },
+    howToFixErrors: { type: "string" },
   },
-  required: ["criterionScores", "summaryFeedback", "strengths", "improvements"],
+  required: ["criterionScores", "summaryFeedback", "strengths", "improvements", "howToFixErrors"],
+};
+
+const PAPER_FEEDBACK_SCHEMA = {
+  type: "object",
+  properties: {
+    constructiveFeedback: { type: "string" },
+    strengths: { type: "string" },
+    errorFixes: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          questionLabel: { type: "string" },
+          errorFound: { type: "string" },
+          howToFix: { type: "string" },
+        },
+        required: ["questionLabel", "errorFound", "howToFix"],
+      },
+    },
+    nextSteps: { type: "string" },
+  },
+  required: ["constructiveFeedback", "strengths", "errorFixes", "nextSteps"],
+};
+
+const ANSWER_KEY_IMPORT_SCHEMA = {
+  type: "object",
+  properties: {
+    keys: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          questionId: { type: "string" },
+          correctAnswer: { type: "string" },
+          acceptedAnswers: { type: "array", items: { type: "string" } },
+          gradingNotes: { type: "string" },
+        },
+        required: ["questionId", "correctAnswer", "acceptedAnswers", "gradingNotes"],
+      },
+    },
+  },
+  required: ["keys"],
 };
 
 function parseInteractionJson(interaction) {
@@ -456,14 +580,17 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
         .slice(0, 60)
         .map((q) => {
           const type = validTypes.has(q?.type) ? q.type : "short_answer";
-          const rubric = Array.isArray(q?.rubric)
+          const rawRubric = Array.isArray(q?.rubric)
             ? q.rubric.slice(0, 10).map((r) => ({
                 name: String(r?.name || "").trim().slice(0, 80),
-                maxPoints: roundScore(clamp(r?.maxPoints ?? 1, 0.5, 100)),
+                maxPoints: roundScore(clamp(r?.maxPoints ?? 6, 0.5, 100)),
                 descriptor: String(r?.descriptor || "").trim().slice(0, 400),
               })).filter((r) => r.name)
             : [];
-          const rawMax = clamp(q?.maxPoints ?? (type === "writing" ? 10 : 1), 0.25, 500);
+          const rubric = type === "writing"
+            ? (rawRubric.length ? rawRubric : WRITING_RUBRIC_6.map((c) => ({ ...c })))
+            : [];
+          const rawMax = clamp(q?.maxPoints ?? (type === "writing" ? 36 : 1), 0.25, 500);
           const maxPoints = type === "writing" && rubric.length
             ? roundScore(rubric.reduce((s, r) => s + r.maxPoints, 0))
             : roundScore(rawMax);
@@ -663,11 +790,12 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
         model: EXAMLAB_MODEL,
         store: false,
         system_instruction:
-          "You are an experienced English teacher assistant proposing a FAIR suggested score for an open-ended exam answer.\n" +
+          "You are a warm, experienced English teacher assistant proposing a FAIR suggested score and constructive feedback for an open-ended exam answer.\n" +
           "Rules:\n" +
           "- Never award below 0 or above maxPoints.\n" +
           "- Accept valid paraphrases and alternative correct expressions.\n" +
           "- Clearly distinguish content accuracy vs. language/grammar errors.\n" +
+          "- In howToFixErrors, give concise, actionable corrections showing the mistake and the better version.\n" +
           "- Never invent mistakes or reward copied prompt text or irrelevant filler.\n" +
           "- Remember your output is a SUGGESTION for the teacher to review.",
         generation_config: { thinking_level: "low" },
@@ -686,13 +814,16 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
       const parsed = parseInteractionJson(interaction);
       const score = roundScore(clamp(parsed.suggestedScore, 0, maxPoints));
       const confidence = ["high", "medium", "low"].includes(parsed.confidence) ? parsed.confidence : "medium";
+      const howToFixErrors = String(parsed.howToFixErrors || "").slice(0, 900);
 
       return res.json({
         ok: true,
         suggestedScore: score,
         maxPoints,
+        band: getScoreBand(score, maxPoints),
         contentFeedback: String(parsed.contentFeedback || "").slice(0, 800),
         languageFeedback: String(parsed.languageFeedback || "").slice(0, 800),
+        howToFixErrors,
         feedback: String(parsed.feedback || "").slice(0, 1500),
         confidence,
         isSuggestion: true,
@@ -761,13 +892,16 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
         model: EXAMLAB_MODEL,
         store: false,
         system_instruction:
-          "You are an English writing assessment assistant.\n" +
-          "Evaluate the student's writing STRICTLY using ONLY the teacher's rubric criteria provided.\n" +
+          "You are a warm, supportive English assessment assistant.\n" +
+          "Evaluate the student's work STRICTLY using ONLY the teacher's rubric criteria provided.\n" +
+          "For 6-point criteria use this exact scale: Excellent = 6, Good = 5, Fair = 4, Needs Improvement = 1-3 (0 only if blank/completely irrelevant).\n" +
           "Rules:\n" +
           "- Return one score entry for EVERY criterion using its exact name.\n" +
           "- Never award below 0 or above a criterion's maxPoints.\n" +
           "- Accept valid alternative phrasing.\n" +
           "- Distinguish content/task issues from language/grammar issues.\n" +
+          "- Provide encouraging constructive feedback in summaryFeedback.\n" +
+          "- In howToFixErrors, list specific mistakes from the student's writing and show exactly how to fix them.\n" +
           "- Never reward copied prompt sentences or off-topic filler.\n" +
           "- Your scores are suggestions for teacher review.",
         generation_config: { thinking_level: "medium" },
@@ -787,7 +921,7 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
         aiMap.set(String(item?.name || "").trim().toLowerCase(), item);
       }
 
-      // Clamp every criterion score and sum deterministically in code
+      // Clamp every criterion score, assign band label, and sum deterministically in code
       const criterionScores = rubric.map((c) => {
         const match = aiMap.get(c.name.toLowerCase());
         const score = match ? roundScore(clamp(match.score, 0, c.maxPoints)) : 0;
@@ -795,6 +929,7 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
           name: c.name,
           score,
           maxPoints: c.maxPoints,
+          band: getScoreBand(score, c.maxPoints),
           rationale: String(match?.rationale || "Needs manual review.").slice(0, 600),
         };
       });
@@ -803,9 +938,11 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
       const summary = String(parsed.summaryFeedback || "").slice(0, 1200);
       const strengths = String(parsed.strengths || "").slice(0, 600);
       const improvements = String(parsed.improvements || "").slice(0, 600);
+      const howToFixErrors = String(parsed.howToFixErrors || "").slice(0, 900);
       const combinedFeedback = [
         summary,
         strengths ? `Strengths: ${strengths}` : "",
+        howToFixErrors ? `How to fix errors: ${howToFixErrors}` : "",
         improvements ? `Next step: ${improvements}` : "",
       ].filter(Boolean).join("\n");
 
@@ -817,6 +954,7 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
         summaryFeedback: summary,
         strengths,
         improvements,
+        howToFixErrors,
         feedback: combinedFeedback.slice(0, 2000),
         isSuggestion: true,
         gradingSource: "ai_writing",
@@ -824,6 +962,163 @@ export function createExamLabRouter({ getAi, requireAdmin, getSupabaseAdmin }) {
       });
     } catch (err) {
       return handleAiError(res, err, "Could not evaluate writing against the rubric.");
+    }
+  });
+
+  // ── Whole-Paper AI Constructive Feedback & Error-Fix Suggestions ────────────
+  router.post("/api/examlab/paper-feedback", authGuard, async (req, res) => {
+    if (!limitAi(getClientIp(req))) {
+      return res.status(429).json({ ok: false, error: "Too many feedback requests. Please wait a minute." });
+    }
+    const ai = getAi?.();
+    if (!ai) {
+      return res.status(503).json({
+        ok: false,
+        error: "AI feedback is disconnected because GEMINI_API_KEY is not configured on the server.",
+      });
+    }
+
+    const examTitle = String(req.body?.examTitle || "Exam").slice(0, 160);
+    const studentName = String(req.body?.studentName || "the student").slice(0, 120);
+    const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 60) : [];
+    if (!items.length) {
+      return res.status(400).json({ ok: false, error: "Grade or enter at least one answer before generating feedback." });
+    }
+
+    const summaryText = items
+      .map((it, i) => {
+        const label = `Q${i + 1} (${String(it.section || "General")} · ${String(it.type || "")})`;
+        const score = `${Number(it.finalScore ?? 0)}/${Number(it.maxPoints ?? 0)}`;
+        return (
+          `${label} [${score}]\n` +
+          `Prompt: ${String(it.prompt || "").slice(0, 280)}\n` +
+          (it.correctAnswer ? `Answer key: ${String(it.correctAnswer).slice(0, 200)}\n` : "") +
+          `Student answer: ${String(it.studentAnswer || "(blank)").slice(0, 400)}\n` +
+          (it.note ? `Notes: ${String(it.note).slice(0, 280)}\n` : "")
+        );
+      })
+      .join("\n");
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: EXAMLAB_MODEL,
+        store: false,
+        system_instruction:
+          "You are a warm, encouraging English teacher assistant analyzing a complete graded exam paper.\n" +
+          "1. Start with clear, supportive constructiveFeedback summarizing performance.\n" +
+          "2. Highlight genuine strengths.\n" +
+          "3. In errorFixes, list the most important mistakes actually made on the paper (questionLabel, errorFound, howToFix with a corrected example and short plain-English tip).\n" +
+          "4. End with practical nextSteps for the student to improve before the next test.\n" +
+          "Keep language friendly, respectful, and easy for learners to act on. Never invent mistakes that aren't in the paper.",
+        generation_config: { thinking_level: "low" },
+        input: `Exam: ${examTitle}\nStudent: ${studentName}\n\n${summaryText}`,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: PAPER_FEEDBACK_SCHEMA,
+        },
+      });
+
+      const parsed = parseInteractionJson(interaction);
+      const errorFixes = (Array.isArray(parsed.errorFixes) ? parsed.errorFixes : [])
+        .slice(0, 12)
+        .map((e) => ({
+          questionLabel: String(e?.questionLabel || "").slice(0, 40),
+          errorFound: String(e?.errorFound || "").slice(0, 300),
+          howToFix: String(e?.howToFix || "").slice(0, 400),
+        }))
+        .filter((e) => e.errorFound || e.howToFix);
+
+      return res.json({
+        ok: true,
+        constructiveFeedback: String(parsed.constructiveFeedback || "").slice(0, 1200),
+        strengths: String(parsed.strengths || "").slice(0, 700),
+        errorFixes,
+        nextSteps: String(parsed.nextSteps || "").slice(0, 700),
+      });
+    } catch (err) {
+      return handleAiError(res, err, "Could not generate constructive feedback for this paper.");
+    }
+  });
+
+  // ── Import Answer Key Sheet (PDF/Photo -> Map onto Existing Questions) ──────
+  router.post("/api/examlab/import-answer-key", authGuard, express.json({ limit: "16mb" }), async (req, res) => {
+    if (!limitAi(getClientIp(req))) {
+      return res.status(429).json({ ok: false, error: "Too many import requests. Please wait a minute." });
+    }
+    const ai = getAi?.();
+    if (!ai) {
+      return res.status(503).json({
+        ok: false,
+        error: "AI answer key import is disconnected because GEMINI_API_KEY is not configured on the server.",
+      });
+    }
+
+    const pages = Array.isArray(req.body?.pages) ? req.body.pages.slice(0, MAX_PAGES) : [];
+    const questions = Array.isArray(req.body?.questions) ? req.body.questions.slice(0, 80) : [];
+    if (!pages.length) {
+      return res.status(400).json({ ok: false, error: "Upload at least one image or PDF page of your answer key." });
+    }
+    if (!questions.length) {
+      return res.status(400).json({ ok: false, error: "Add questions to this exam before importing an answer key." });
+    }
+
+    const contentBlocks = [];
+    for (let i = 0; i < pages.length; i++) {
+      const p = pages[i];
+      const rawMime = String(p?.mimeType || "").toLowerCase().trim();
+      const mime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
+      if (!ALLOWED_PAGE_MIMES.has(mime)) {
+        return res.status(400).json({ ok: false, error: `Unsupported file type on page ${i + 1}.` });
+      }
+      const b64 = String(p?.data || "").replace(/^data:[^;]+;base64,/, "").trim();
+      if (!b64) return res.status(400).json({ ok: false, error: `Page ${i + 1} is empty.` });
+      if (Math.floor((b64.length * 3) / 4) > MAX_PAGE_BYTES) {
+        return res.status(413).json({ ok: false, error: `Page ${i + 1} exceeds the 5 MB limit.` });
+      }
+      contentBlocks.push({ type: mime === "application/pdf" ? "document" : "image", mime_type: mime, data: b64 });
+    }
+
+    const qList = questions
+      .map((q, i) => `${i + 1}. [id="${String(q.id)}"] (${String(q.type)}): ${String(q.prompt || "").slice(0, 300)}`)
+      .join("\n");
+
+    contentBlocks.push({
+      type: "text",
+      text:
+        "Match every answer from the uploaded answer key sheet to the exam questions below.\n" +
+        "Return one entry per questionId where an answer key is visible. Include acceptable alternatives if listed.\n\nQUESTIONS:\n" +
+        qList,
+    });
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: EXAMLAB_MODEL,
+        store: false,
+        system_instruction: "You extract official teacher answer keys and match them precisely to existing exam question IDs. Never invent answers not shown on the key sheet.",
+        generation_config: { thinking_level: "low" },
+        input: contentBlocks,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: ANSWER_KEY_IMPORT_SCHEMA,
+        },
+      });
+      const parsed = parseInteractionJson(interaction);
+      const validIds = new Set(questions.map((q) => String(q.id)));
+      const keys = (Array.isArray(parsed.keys) ? parsed.keys : [])
+        .filter((k) => validIds.has(String(k?.questionId || "")))
+        .map((k) => ({
+          questionId: String(k.questionId),
+          correctAnswer: String(k.correctAnswer || "").trim().slice(0, 1000),
+          acceptedAnswers: Array.isArray(k.acceptedAnswers)
+            ? k.acceptedAnswers.map((a) => String(a || "").trim().slice(0, 200)).filter(Boolean).slice(0, 10)
+            : [],
+          gradingNotes: String(k.gradingNotes || "").trim().slice(0, 800),
+        }));
+      return res.json({ ok: true, keys });
+    } catch (err) {
+      return handleAiError(res, err, "Could not read the answer key sheet.");
     }
   });
 

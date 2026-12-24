@@ -56,8 +56,89 @@ const state = {
   paperZoom: 1,
   paperRotate: 0,
   draftPages: [], // staged files before upload
+  paperFeedbackBySub: {}, // submissionId -> { constructiveFeedback, strengths, errorFixes, nextSteps }
   busy: false,
 };
+
+// Official 6-point scoring scale: Excellent (6), Good (5), Fair (4), Needs Improvement (1–3)
+const WRITING_RUBRIC_6 = [
+  {
+    name: "Task response",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Fully addressed task with strong ideas. Good (5): Addresses task with good development. Fair (4): Partially addresses task. Needs Improvement (1-3): Fails to address the task effectively.",
+  },
+  {
+    name: "Coherence & cohesion",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Ideas flow logically, good use of linking. Good (5): Mostly logical with good transitions. Fair (4): Some organization issues. Needs Improvement (1-3): Disorganized, hard to follow.",
+  },
+  {
+    name: "Grammar range & accuracy",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Wide range, mostly accurate. Good (5): Some errors but good variety. Fair (4): Limited range, frequent mistakes. Needs Improvement (1-3): Major grammar issues.",
+  },
+  {
+    name: "Vocabulary",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Precise, varied word choice. Good (5): Adequate variety, mostly correct usage. Fair (4): Basic vocabulary. Needs Improvement (1-3): Repetitive or inaccurate word use.",
+  },
+  {
+    name: "Spelling & mechanics",
+    maxPoints: 6,
+    descriptor: "Excellent (6): No/minimal errors in spelling/punctuation. Good (5): Few minor errors. Fair (4): Some errors, don't interfere much. Needs Improvement (1-3): Frequent or distracting errors.",
+  },
+  {
+    name: "Format & structure",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Well-structured (intro/body/conclusion). Good (5): Mostly well structured. Fair (4): Some structural issues. Needs Improvement (1-3): Lacks clear structure.",
+  },
+];
+
+const SPEAKING_RUBRIC_6 = [
+  {
+    name: "Fluency & coherence",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Speaks smoothly with minimal hesitation. Good (5): Minor pauses, mostly fluent. Fair (4): Noticeable hesitation, some repetition. Needs Improvement (1-3): Frequent pauses, hard to follow.",
+  },
+  {
+    name: "Pronunciation",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Clear and natural, easily understood. Good (5): Mostly clear with minor errors. Fair (4): Some mispronunciations, affects clarity. Needs Improvement (1-3): Difficult to understand at times.",
+  },
+  {
+    name: "Grammar range & accuracy",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Wide range, mostly error-free. Good (5): Some variety, few errors. Fair (4): Limited range, several errors. Needs Improvement (1-3): Frequent grammar mistakes.",
+  },
+  {
+    name: "Vocabulary",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Varied and precise vocabulary. Good (5): Adequate vocabulary, some repetition. Fair (4): Limited vocabulary. Needs Improvement (1-3): Very basic vocabulary, often inaccurate.",
+  },
+  {
+    name: "Task achievement",
+    maxPoints: 6,
+    descriptor: "Excellent (6): Fully addressed the prompt in detail. Good (5): Mostly addresses prompt with good support. Fair (4): Partially addresses prompt. Needs Improvement (1-3): Off-topic or poorly developed ideas.",
+  },
+];
+
+function getScoreBandClient(score, maxPoints) {
+  const s = Number(score) || 0;
+  const m = Number(maxPoints) || 6;
+  if (m === 6) {
+    if (s >= 6) return "Excellent (6)";
+    if (s >= 5) return "Good (5)";
+    if (s >= 4) return "Fair (4)";
+    if (s >= 1) return "Needs Improvement (1–3)";
+    return "No attempt (0)";
+  }
+  const pct = m > 0 ? s / m : 0;
+  if (pct >= 0.92) return "Excellent";
+  if (pct >= 0.78) return "Good";
+  if (pct >= 0.62) return "Fair";
+  if (s > 0) return "Needs Improvement";
+  return "No attempt";
+}
 
 // ── DOM & Safety Helpers ─────────────────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
@@ -498,6 +579,7 @@ function renderExams(root) {
             ${active.instructions ? `<p class="el-subtle" style="margin:4px 0 0;" dir="auto">${esc(active.instructions)}</p>` : ""}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${state.questions.length ? `<button type="button" class="el-btn el-btn-sm" id="answerKeysBtn">Answer Keys</button>` : ""}
             <button type="button" class="el-btn el-btn-sm" id="importPaperExamBtn">Import Paper</button>
             <button type="button" class="el-btn el-btn-sm" id="goToUploadBtn">Upload Student Papers →</button>
             <button type="button" class="el-btn el-btn-primary el-btn-sm" id="addQuestionBtn">Add Question</button>
@@ -540,6 +622,7 @@ function renderExams(root) {
   $("importPaperTopBtn")?.addEventListener("click", () => openImportExamPaperModal(null));
   $("emptyImportPaper")?.addEventListener("click", () => openImportExamPaperModal(null));
   $("importPaperExamBtn")?.addEventListener("click", () => openImportExamPaperModal(active));
+  $("answerKeysBtn")?.addEventListener("click", () => openAnswerKeyModal(active));
   $("editExamBtn")?.addEventListener("click", () => openExamModal(active));
   $("goToUploadBtn")?.addEventListener("click", () => goTo("upload", { examId: active.id }));
   $("addQuestionBtn")?.addEventListener("click", () => openQuestionModal(active.id));
@@ -646,11 +729,7 @@ function openQuestionModal(examId, existing = null) {
   const initialType = existing?.type || "short_answer";
   const initialRubric = Array.isArray(existing?.rubric) && existing.rubric.length
     ? existing.rubric.map((r) => ({ ...r }))
-    : [
-        { name: "Task completion", maxPoints: 3, descriptor: "Answers the prompt with relevant ideas." },
-        { name: "Grammar & vocabulary", maxPoints: 3, descriptor: "Uses clear target structures accurately." },
-        { name: "Organization & spelling", maxPoints: 2, descriptor: "Readable sentences and correct spelling." },
-      ];
+    : WRITING_RUBRIC_6.map((r) => ({ ...r }));
 
   let draftRubric = initialRubric;
 
@@ -721,9 +800,16 @@ function openQuestionModal(examId, existing = null) {
       </div>
 
       <div id="qWritingWrap" style="display:none;flex-direction:column;gap:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:13.5px;">Writing rubric criteria</strong>
-          <button type="button" class="el-btn el-btn-sm" id="addCritBtn">Add Criterion</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:13.5px;">Scoring rubric criteria</strong>
+            <div class="el-subtle" style="font-size:12px;">Scale: Excellent 6 · Good 5 · Fair 4 · Needs Improvement 1–3</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="el-btn el-btn-sm" id="presetWriting6Btn">Writing Rubric (6×6)</button>
+            <button type="button" class="el-btn el-btn-sm" id="presetSpeaking6Btn">Speaking Rubric (5×6)</button>
+            <button type="button" class="el-btn el-btn-sm" id="addCritBtn">Add Criterion</button>
+          </div>
         </div>
         <div id="critList"></div>
       </div>
@@ -778,9 +864,20 @@ function openQuestionModal(examId, existing = null) {
         }
       }
 
-      $("addCritBtn").onclick = () => {
-        draftRubric.push({ name: "Criterion", maxPoints: 2, descriptor: "" });
+      $("presetWriting6Btn").onclick = () => {
+        draftRubric = WRITING_RUBRIC_6.map((r) => ({ ...r }));
         renderCriteria();
+        $("qPoints").value = 36;
+      };
+      $("presetSpeaking6Btn").onclick = () => {
+        draftRubric = SPEAKING_RUBRIC_6.map((r) => ({ ...r }));
+        renderCriteria();
+        $("qPoints").value = 30;
+      };
+      $("addCritBtn").onclick = () => {
+        draftRubric.push({ name: "Criterion", maxPoints: 6, descriptor: "Excellent (6) · Good (5) · Fair (4) · Needs Improvement (1-3)" });
+        renderCriteria();
+        $("qPoints").value = round2(draftRubric.reduce((s, r) => s + (Number(r.maxPoints) || 0), 0));
       };
       $("qType").onchange = syncTypePanels;
       syncTypePanels();
@@ -1312,6 +1409,151 @@ function openImportExamPaperModal(existingExam) {
   );
 }
 
+// ── Bulk Answer Keys Manager & AI Answer Key Sheet Uploader ─────────────────
+function openAnswerKeyModal(exam) {
+  if (!exam) return;
+  const qs = state.questions.slice();
+  if (!qs.length) return toast("Add questions first before setting answer keys.", true);
+  let keyPages = [];
+
+  openModal(
+    `Answer Keys — ${exam.title}`,
+    `
+      <div style="display:grid;gap:14px;">
+        <div style="padding:12px;border:1px solid var(--el-line);border-radius:10px;background:var(--el-surface-2);display:grid;gap:10px;">
+          <div>
+            <strong style="font-size:13.5px;">Upload an answer key sheet (optional)</strong>
+            <p class="el-subtle" style="margin:2px 0 0;">Upload 1–6 photos or a PDF of your answer key. AI will match answers to the questions below so you can check and save.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label class="el-btn el-btn-sm" style="cursor:pointer;">
+              <input type="file" id="akFilePicker" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden>
+              Choose PDF / Photos
+            </label>
+            <button type="button" class="el-btn el-btn-sm el-btn-primary" id="akReadBtn" disabled>Read Key Sheet with AI</button>
+            <span class="el-subtle" id="akFileStatus">No pages selected</span>
+          </div>
+        </div>
+
+        <form id="akForm" style="display:grid;gap:10px;">
+          <div style="max-height:360px;overflow-y:auto;display:grid;gap:10px;padding-right:4px;">
+            ${qs.map((q, idx) => {
+              const isOpen = q.type === "open_ended" || q.type === "writing";
+              return `<div style="padding:10px 12px;border:1px solid var(--el-line);border-radius:10px;background:var(--el-bg);display:grid;gap:6px;">
+                <span class="el-subtle"><span class="mono">Q${idx + 1}</span> · ${esc(q.section)} · ${esc(questionTypeLabel(q.type))} · <span class="mono">${round2(q.maxPoints)} pts</span></span>
+                <span style="font-size:13px;" dir="auto">${esc(q.prompt.slice(0, 180))}${q.prompt.length > 180 ? "…" : ""}</span>
+                <div class="el-field">
+                  <label style="font-size:12px;">${q.type === "writing" ? "Model notes / key points (optional)" : "Correct / model answer"}</label>
+                  <input class="el-input" style="min-height:36px;" dir="auto" data-ak-correct="${esc(q.id)}" value="${esc(q.answerKey?.correctAnswer || "")}" placeholder="${q.type === "mcq" ? "e.g. B" : q.type === "true_false" ? "True or False" : "Enter answer key…"}">
+                </div>
+                ${isOpen ? `
+                  <div class="el-field">
+                    <label style="font-size:12px;">Grading notes (optional)</label>
+                    <input class="el-input" style="min-height:34px;font-size:12.5px;" dir="auto" data-ak-notes="${esc(q.id)}" value="${esc(q.answerKey?.gradingNotes || "")}" placeholder="Key ideas to look for, common errors…">
+                  </div>
+                ` : `
+                  <div class="el-field">
+                    <label style="font-size:12px;">Accepted alternatives (comma-separated)</label>
+                    <input class="el-input" style="min-height:34px;font-size:12.5px;" dir="auto" data-ak-alt="${esc(q.id)}" value="${esc((q.answerKey?.acceptedAnswers || []).join(", "))}" placeholder="e.g. colour, color">
+                  </div>
+                `}
+              </div>`;
+            }).join("")}
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--el-line);">
+            <button type="button" class="el-btn" id="akCancelBtn">Cancel</button>
+            <button type="submit" class="el-btn el-btn-primary" id="akSaveBtn">Save All Answer Keys</button>
+          </div>
+        </form>
+      </div>
+    `,
+    (close) => {
+      $("akCancelBtn").onclick = close;
+
+      $("akFilePicker").onchange = async (ev) => {
+        const files = Array.from(ev.target.files || []).filter((f) =>
+          ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(f.type)
+        ).slice(0, 6);
+        keyPages = [];
+        for (const f of files) {
+          try {
+            keyPages.push(await readFileAsResizedPage(f));
+          } catch {
+            toast(`Could not load ${f.name}.`, true);
+          }
+        }
+        $("akFileStatus").textContent = keyPages.length ? `${keyPages.length} page${keyPages.length === 1 ? "" : "s"} ready` : "No pages selected";
+        $("akReadBtn").disabled = keyPages.length === 0;
+      };
+
+      $("akReadBtn").onclick = async () => {
+        const btn = $("akReadBtn");
+        btn.disabled = true;
+        btn.textContent = "Reading key sheet…";
+        try {
+          const data = await apiJson("/api/examlab/import-answer-key", {
+            method: "POST",
+            body: JSON.stringify({
+              pages: keyPages.map((p) => ({ mimeType: p.mimeType, data: p.dataUrl })),
+              questions: qs.map((q) => ({ id: q.id, type: q.type, prompt: q.prompt })),
+            }),
+          });
+          let matched = 0;
+          for (const k of data.keys || []) {
+            const cEl = document.querySelector(`[data-ak-correct="${k.questionId}"]`);
+            const aEl = document.querySelector(`[data-ak-alt="${k.questionId}"]`);
+            const nEl = document.querySelector(`[data-ak-notes="${k.questionId}"]`);
+            if (cEl && k.correctAnswer) { cEl.value = k.correctAnswer; matched += 1; }
+            if (aEl && Array.isArray(k.acceptedAnswers) && k.acceptedAnswers.length) aEl.value = k.acceptedAnswers.join(", ");
+            if (nEl && k.gradingNotes) nEl.value = k.gradingNotes;
+          }
+          toast(matched ? `Matched ${matched} answer key${matched === 1 ? "" : "s"}. Click Save to apply.` : "No matching keys found on this sheet.", !matched);
+        } catch (err) {
+          toast(err?.message || "Could not read answer key sheet.", true);
+        } finally {
+          btn.disabled = keyPages.length === 0;
+          btn.textContent = "Read Key Sheet with AI";
+        }
+      };
+
+      $("akForm").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const btn = $("akSaveBtn");
+        btn.disabled = true;
+        btn.textContent = "Saving…";
+        try {
+          for (let i = 0; i < qs.length; i++) {
+            const q = qs[i];
+            const cEl = document.querySelector(`[data-ak-correct="${q.id}"]`);
+            const aEl = document.querySelector(`[data-ak-alt="${q.id}"]`);
+            const nEl = document.querySelector(`[data-ak-notes="${q.id}"]`);
+            const nextKey = {
+              ...(q.answerKey || {}),
+              correctAnswer: cEl ? cEl.value.trim() : (q.answerKey?.correctAnswer || ""),
+            };
+            if (aEl) {
+              nextKey.acceptedAnswers = aEl.value.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 15);
+            }
+            if (nEl) {
+              nextKey.gradingNotes = nEl.value.trim();
+            }
+            await saveQuestion(exam.id, { ...q, order: q.order ?? i, answerKey: nextKey });
+          }
+          await syncExamTotals(exam.id);
+          await logEvent({ examId: exam.id, action: "answer_keys_saved", summary: `Updated answer keys for ${qs.length} questions in "${exam.title}".` });
+          close();
+          toast("Answer keys saved.");
+          render();
+        } catch (err) {
+          toast(err?.message || "Could not save answer keys.", true);
+          btn.disabled = false;
+          btn.textContent = "Save All Answer Keys";
+        }
+      };
+    }
+  );
+}
+
 // ── Extraction & Grading Pipelines ───────────────────────────────────────────
 async function runExtraction(examId, subId) {
   if (!state.questions.length) {
@@ -1434,6 +1676,7 @@ async function gradeSingleQuestion(examId, subId, q, existing) {
       res.feedback,
       res.contentFeedback ? `Content: ${res.contentFeedback}` : "",
       res.languageFeedback ? `Language: ${res.languageFeedback}` : "",
+      res.howToFixErrors ? `How to fix errors: ${res.howToFixErrors}` : "",
     ].filter(Boolean).join("\n");
     await saveResult(examId, subId, q.id, {
       extractedText: text,
@@ -1549,6 +1792,7 @@ function renderReview(root) {
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="el-btn el-btn-sm" id="revExtractBtn" ${!state.paperPages.length || isApproved || state.busy ? "disabled" : ""}>Extract</button>
             <button type="button" class="el-btn el-btn-sm" id="revGradeBtn" ${isApproved || state.busy ? "disabled" : ""}>Run Grading</button>
+            <button type="button" class="el-btn el-btn-sm" id="revPaperFeedbackBtn" ${!state.questions.length || state.busy ? "disabled" : ""}>AI Feedback</button>
             ${isApproved
               ? `<button type="button" class="el-btn el-btn-sm" id="revUnlockBtn">Unlock to Edit</button>`
               : `<button type="button" class="el-btn el-btn-primary el-btn-sm" id="revApproveBtn">Approve Paper</button>`}
@@ -1603,12 +1847,35 @@ function renderReview(root) {
               </div>
             </div>
             <div class="el-field">
-              <label for="revTeacherNote">Overall paper note (optional)</label>
-              <div style="display:flex;gap:8px;">
-                <input id="revTeacherNote" class="el-input" dir="auto" value="${esc(sub.teacherNote || "")}" placeholder="Feedback for the student…" ${isApproved ? "disabled" : ""}>
+              <label for="revTeacherNote">Overall paper note &amp; constructive feedback</label>
+              <div style="display:flex;gap:8px;align-items:flex-start;">
+                <textarea id="revTeacherNote" rows="3" class="el-textarea" style="min-height:72px;" dir="auto" placeholder="Overall feedback and suggestions for the student…" ${isApproved ? "disabled" : ""}>${esc(sub.teacherNote || "")}</textarea>
                 <button type="button" class="el-btn el-btn-sm" id="saveSubNoteBtn" ${isApproved ? "disabled" : ""}>Save</button>
               </div>
             </div>
+            ${(() => {
+              const pf = state.paperFeedbackBySub[sub.id];
+              if (!pf) return "";
+              const fixes = Array.isArray(pf.errorFixes) ? pf.errorFixes : [];
+              return `<div id="paperFeedbackBox" style="margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--el-bg);border:1px solid var(--el-line);display:grid;gap:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:13.5px;">AI Constructive Feedback &amp; Error Fixes</strong>
+                  ${!isApproved ? `<button type="button" class="el-btn el-btn-sm" id="usePaperFeedbackBtn">Use as Paper Note</button>` : ""}
+                </div>
+                ${pf.constructiveFeedback ? `<p style="margin:0;font-size:13.5px;white-space:pre-wrap;" dir="auto">${esc(pf.constructiveFeedback)}</p>` : ""}
+                ${pf.strengths ? `<p class="el-subtle" style="margin:0;white-space:pre-wrap;" dir="auto"><strong>Strengths:</strong> ${esc(pf.strengths)}</p>` : ""}
+                ${fixes.length ? `
+                  <div style="display:grid;gap:6px;">
+                    <strong style="font-size:12.5px;">How to fix the errors:</strong>
+                    ${fixes.map((f) => `<div style="padding:7px 10px;border-radius:8px;background:var(--el-surface-2);font-size:12.5px;" dir="auto">
+                      <strong>${esc(f.questionLabel || "Error")}:</strong> ${esc(f.errorFound)}<br>
+                      <span class="el-subtle"><strong>Fix:</strong> ${esc(f.howToFix)}</span>
+                    </div>`).join("")}
+                  </div>
+                ` : ""}
+                ${pf.nextSteps ? `<p class="el-subtle" style="margin:0;white-space:pre-wrap;" dir="auto"><strong>Next steps:</strong> ${esc(pf.nextSteps)}</p>` : ""}
+              </div>`;
+            })()}
           </div>
 
           ${state.questions.map((q, idx) => {
@@ -1647,15 +1914,21 @@ function renderReview(root) {
 
               ${r.criterionScores && r.criterionScores.length ? `
                 <div style="margin:8px 0;padding:6px 10px;border-radius:9px;background:var(--el-bg);border:1px solid var(--el-line);">
-                  ${r.criterionScores.map((c) => `
+                  ${r.criterionScores.map((c) => {
+                    const band = c.band || getScoreBandClient(c.score, c.maxPoints);
+                    return `
                     <div class="el-crit-row">
                       <div><strong>${esc(c.name)}</strong><br><span class="el-subtle" dir="auto">${esc(c.rationale || "")}</span></div>
-                      <span class="mono" style="text-align:right;font-weight:600;">${round2(c.score)} / ${round2(c.maxPoints)}</span>
-                    </div>`).join("")}
+                      <div style="text-align:right;white-space:nowrap;">
+                        <span class="mono" style="font-weight:600;">${round2(c.score)} / ${round2(c.maxPoints)}</span>
+                        <div class="el-subtle" style="font-size:11.5px;">${esc(band)}</div>
+                      </div>
+                    </div>`;
+                  }).join("")}
                 </div>
               ` : ""}
 
-              ${r.feedback ? `<p class="el-feedback-note" dir="auto"><strong>Suggestion note:</strong> ${esc(r.feedback)}</p>` : ""}
+              ${r.feedback ? `<p class="el-feedback-note" style="white-space:pre-wrap;" dir="auto"><strong>Constructive feedback:</strong> ${esc(r.feedback)}</p>` : ""}
 
               <div style="display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;margin-top:10px;align-items:end;">
                 <div class="el-field">
@@ -1700,6 +1973,71 @@ function renderReview(root) {
   $("revExtractBtn")?.addEventListener("click", () => runExtraction(exam.id, sub.id));
   $("revGradeBtn")?.addEventListener("click", () => runGrading(exam.id, sub.id));
 
+  $("revPaperFeedbackBtn")?.addEventListener("click", async () => {
+    if (!state.questions.length) return;
+    try {
+      state.busy = true;
+      render();
+      toast("Analyzing exam paper for constructive feedback…");
+      const items = state.questions.map((q) => {
+        const r = resMap.get(q.id);
+        const ansEl = root.querySelector(`[data-ans="${q.id}"]`);
+        const scoreEl = root.querySelector(`[data-score="${q.id}"]`);
+        return {
+          section: q.section,
+          type: q.type,
+          prompt: q.prompt,
+          maxPoints: q.maxPoints,
+          correctAnswer: q.answerKey?.correctAnswer || "",
+          studentAnswer: ansEl ? ansEl.value : (r?.extractedText || ""),
+          finalScore: scoreEl ? Number(scoreEl.value) || 0 : (r?.finalScore || 0),
+          note: r?.feedback || r?.teacherComment || "",
+        };
+      });
+      const fb = await apiJson("/api/examlab/paper-feedback", {
+        method: "POST",
+        body: JSON.stringify({
+          examTitle: exam.title,
+          studentName: sub.studentName || sub.detectedStudentName || "the student",
+          items,
+        }),
+      });
+      state.paperFeedbackBySub[sub.id] = {
+        constructiveFeedback: fb.constructiveFeedback || "",
+        strengths: fb.strengths || "",
+        errorFixes: Array.isArray(fb.errorFixes) ? fb.errorFixes : [],
+        nextSteps: fb.nextSteps || "",
+      };
+      toast("Constructive feedback ready.");
+    } catch (err) {
+      toast(err?.message || "Could not generate constructive feedback.", true);
+    } finally {
+      state.busy = false;
+      render();
+    }
+  });
+
+  $("usePaperFeedbackBtn")?.addEventListener("click", async () => {
+    const pf = state.paperFeedbackBySub[sub.id];
+    if (!pf) return;
+    const fixes = (pf.errorFixes || []).map((f) => `- ${f.questionLabel}: ${f.errorFound} -> Fix: ${f.howToFix}`).join("\n");
+    const noteText = [
+      pf.constructiveFeedback,
+      pf.strengths ? `Strengths: ${pf.strengths}` : "",
+      fixes ? `How to fix errors:\n${fixes}` : "",
+      pf.nextSteps ? `Next steps: ${pf.nextSteps}` : "",
+    ].filter(Boolean).join("\n\n").slice(0, 2000);
+    const noteEl = $("revTeacherNote");
+    if (noteEl) noteEl.value = noteText;
+    try {
+      await updateSubmission(exam.id, sub.id, { teacherNote: noteText });
+      await loadExamDetails(exam.id);
+      toast("Feedback saved to overall paper note.");
+    } catch (err) {
+      toast(err?.message || "Could not save paper note.", true);
+    }
+  });
+
   $("revStudentAssign")?.addEventListener("change", async (ev) => {
     const sid = ev.target.value;
     await updateSubmission(exam.id, sub.id, { studentId: sid, studentName: studentNameById(sid) });
@@ -1709,9 +2047,13 @@ function renderReview(root) {
   });
 
   $("saveSubNoteBtn")?.addEventListener("click", async () => {
-    await updateSubmission(exam.id, sub.id, { teacherNote: $("revTeacherNote").value.trim() });
-    await loadExamDetails(exam.id);
-    toast("Paper note saved.");
+    try {
+      await updateSubmission(exam.id, sub.id, { teacherNote: $("revTeacherNote").value.trim() });
+      await loadExamDetails(exam.id);
+      toast("Paper note saved.");
+    } catch (err) {
+      toast(err?.message || "Could not save paper note.", true);
+    }
   });
 
   $("revApproveBtn")?.addEventListener("click", async () => {
