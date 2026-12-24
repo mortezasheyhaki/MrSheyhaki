@@ -180,12 +180,14 @@ function toast(msg, isError = false) {
   _toastTimer = setTimeout(() => el.classList.remove("is-open"), isError ? 4600 : 2800);
 }
 
-function openModal(title, bodyHtml, onMount) {
+let _modalEscHandler = null;
+function openModal(title, bodyHtml, onMount, opts = {}) {
   const root = $("modalRoot");
   root.hidden = false;
+  const wideCls = opts.wide ? " is-wide" : "";
   root.innerHTML = `
     <div class="el-modal-backdrop" id="modalBackdrop">
-      <div class="el-modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="el-modal${wideCls}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
         <div class="el-panel-head" style="margin-bottom:14px;">
           <h2 class="el-panel-title">${esc(title)}</h2>
           <button type="button" class="el-btn el-btn-sm" id="modalCloseBtn">Close</button>
@@ -193,7 +195,17 @@ function openModal(title, bodyHtml, onMount) {
         ${bodyHtml}
       </div>
     </div>`;
-  const close = () => { root.hidden = true; root.innerHTML = ""; };
+  const close = () => {
+    root.hidden = true;
+    root.innerHTML = "";
+    if (_modalEscHandler) {
+      document.removeEventListener("keydown", _modalEscHandler);
+      _modalEscHandler = null;
+    }
+  };
+  if (_modalEscHandler) document.removeEventListener("keydown", _modalEscHandler);
+  _modalEscHandler = (ev) => { if (ev.key === "Escape") close(); };
+  document.addEventListener("keydown", _modalEscHandler);
   $("modalCloseBtn").onclick = close;
   $("modalBackdrop").onclick = (ev) => { if (ev.target.id === "modalBackdrop") close(); };
   if (typeof onMount === "function") onMount(close);
@@ -822,13 +834,13 @@ function openQuestionModal(examId, existing = null) {
       function renderCriteria() {
         const list = $("critList");
         list.innerHTML = draftRubric.map((c, i) => `
-          <div style="display:grid;grid-template-columns:1fr 74px 36px;gap:6px;margin-bottom:8px;align-items:start;">
-            <div>
-              <input class="el-input" style="min-height:36px;margin-bottom:4px;" data-crit-name="${i}" value="${esc(c.name)}" placeholder="Criterion name">
+          <div class="el-crit-edit-row">
+            <div style="display:grid;gap:4px;">
+              <input class="el-input" style="min-height:36px;" data-crit-name="${i}" value="${esc(c.name)}" placeholder="Criterion name">
               <input class="el-input" style="min-height:34px;font-size:12.5px;" data-crit-desc="${i}" value="${esc(c.descriptor || "")}" placeholder="Short descriptor">
             </div>
             <input type="number" step="0.5" min="0.5" max="100" class="el-input mono" style="min-height:36px;" data-crit-max="${i}" value="${esc(c.maxPoints)}">
-            <button type="button" class="el-btn el-btn-sm el-btn-danger" data-crit-del="${i}" style="height:36px;padding:0;">×</button>
+            <button type="button" class="el-btn el-btn-sm el-btn-danger" data-crit-del="${i}" style="height:36px;padding:0;" aria-label="Remove criterion">×</button>
           </div>`).join("");
 
         list.querySelectorAll("[data-crit-name]").forEach((el) => {
@@ -930,7 +942,8 @@ function openQuestionModal(examId, existing = null) {
           toast(err.message || "Could not save question.", true);
         }
       };
-    }
+    },
+    { wide: true }
   );
 }
 
@@ -1045,7 +1058,7 @@ function renderUpload(root) {
                   <th class="num">Pages</th>
                   <th class="num">Flags</th>
                   <th class="num">Score</th>
-                  <th>Actions</th>
+                  <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1055,12 +1068,14 @@ function renderUpload(root) {
                   <td class="num">${s.pageCount || 0}</td>
                   <td class="num">${s.lowConfidenceCount || 0}</td>
                   <td class="num">${round2(s.totalFinal)} / ${round2(s.maxPoints || exam.totalPoints)}</td>
-                  <td style="white-space:nowrap;">
-                    <button type="button" class="el-btn el-btn-sm" data-check-ai="${esc(s.id)}" ${!s.pageCount || state.busy || s.status === "approved" ? "disabled" : ""}>Check with AI</button>
-                    <button type="button" class="el-btn el-btn-sm" data-extract="${esc(s.id)}" ${!s.pageCount || state.busy ? "disabled" : ""}>Extract</button>
-                    <button type="button" class="el-btn el-btn-sm" data-grade="${esc(s.id)}" ${state.busy || s.status === "approved" ? "disabled" : ""}>Grade</button>
-                    <button type="button" class="el-btn el-btn-primary el-btn-sm" data-review="${esc(s.id)}">Review</button>
-                    <button type="button" class="el-btn el-btn-sm el-btn-danger" data-del-sub="${esc(s.id)}">Delete</button>
+                  <td>
+                    <div class="el-row-actions">
+                      <button type="button" class="el-btn el-btn-sm" data-check-ai="${esc(s.id)}" ${!s.pageCount || state.busy || s.status === "approved" ? "disabled" : ""}>Check with AI</button>
+                      <button type="button" class="el-btn el-btn-sm" data-extract="${esc(s.id)}" ${!s.pageCount || state.busy ? "disabled" : ""}>Extract</button>
+                      <button type="button" class="el-btn el-btn-sm" data-grade="${esc(s.id)}" ${state.busy || s.status === "approved" ? "disabled" : ""}>Grade</button>
+                      <button type="button" class="el-btn el-btn-primary el-btn-sm" data-review="${esc(s.id)}">Review</button>
+                      <button type="button" class="el-btn el-btn-sm el-btn-danger" data-del-sub="${esc(s.id)}">Delete</button>
+                    </div>
                   </td>
                 </tr>`).join("")}
               </tbody>
@@ -1234,7 +1249,7 @@ function openImportExamPaperModal(existingExam) {
         <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
           <button type="button" class="el-btn el-btn-primary" id="impReadBtn" disabled>Read Exam Paper with AI</button>
         </div>
-        <div id="impResultsWrap" hidden style="border-top:1px solid var(--el-line);padding-top:14px;display:grid;gap:12px;">
+        <div id="impResultsWrap" class="el-imp-results" hidden>
           ${existingExam ? "" : `
             <div class="el-grid-2">
               <div class="el-field">
@@ -1247,8 +1262,8 @@ function openImportExamPaperModal(existingExam) {
               </div>
             </div>
           `}
-          <div id="impQuestionsList" style="display:grid;gap:10px;max-height:300px;overflow-y:auto;padding-right:4px;"></div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <div id="impQuestionsList" class="el-imp-list"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
             <button type="button" class="el-btn" id="impCancelBtn">Cancel</button>
             <button type="button" class="el-btn el-btn-primary" id="impSaveBtn">Import Selected Questions</button>
           </div>
@@ -1325,11 +1340,11 @@ function openImportExamPaperModal(existingExam) {
             list.innerHTML = `<p class="el-muted" style="margin:8px 0;">No questions were detected on these pages. Try clearer photos or a sharper PDF.</p>`;
           } else {
             list.innerHTML = qs.map((q, i) => `
-              <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--el-line);border-radius:10px;background:var(--el-surface-alt);cursor:pointer;">
-                <input type="checkbox" data-imp-chk="${i}" checked style="margin-top:3px;">
+              <label class="el-imp-item">
+                <input type="checkbox" data-imp-chk="${i}" checked style="margin-top:3px;flex-shrink:0;">
                 <div style="min-width:0;flex:1;display:grid;gap:4px;">
                   <span class="el-subtle"><span class="mono">Q${i + 1}</span> · ${esc(q.section)} · ${esc(questionTypeLabel(q.type))} · <span class="mono">${round2(q.maxPoints)} pts</span></span>
-                  <span style="font-size:13.5px;white-space:pre-wrap;" dir="auto">${esc(q.prompt)}</span>
+                  <span style="font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;" dir="auto">${esc(q.prompt)}</span>
                   ${q.correctAnswer ? `<span class="el-subtle" dir="auto">Detected key: ${esc(q.correctAnswer)}</span>` : ""}
                   ${q.type === "writing" && q.rubric?.length ? `<span class="el-subtle">Rubric: ${q.rubric.map((r) => `${esc(r.name)} (${round2(r.maxPoints)})`).join(", ")}</span>` : ""}
                 </div>
@@ -1405,7 +1420,8 @@ function openImportExamPaperModal(existingExam) {
           btn.textContent = "Import Selected Questions";
         }
       };
-    }
+    },
+    { wide: true }
   );
 }
 
@@ -1419,8 +1435,8 @@ function openAnswerKeyModal(exam) {
   openModal(
     `Answer Keys — ${exam.title}`,
     `
-      <div style="display:grid;gap:14px;">
-        <div style="padding:12px;border:1px solid var(--el-line);border-radius:10px;background:var(--el-surface-2);display:grid;gap:10px;">
+      <div class="el-form">
+        <div class="el-ak-upload">
           <div>
             <strong style="font-size:13.5px;">Upload an answer key sheet (optional)</strong>
             <p class="el-subtle" style="margin:2px 0 0;">Upload 1–6 photos or a PDF of your answer key. AI will match answers to the questions below so you can check and save.</p>
@@ -1435,32 +1451,34 @@ function openAnswerKeyModal(exam) {
           </div>
         </div>
 
-        <form id="akForm" style="display:grid;gap:10px;">
-          <div style="max-height:360px;overflow-y:auto;display:grid;gap:10px;padding-right:4px;">
+        <form id="akForm" class="el-form">
+          <div class="el-ak-list">
             ${qs.map((q, idx) => {
               const isOpen = q.type === "open_ended" || q.type === "writing";
-              return `<div style="padding:10px 12px;border:1px solid var(--el-line);border-radius:10px;background:var(--el-bg);display:grid;gap:6px;">
+              return `<div class="el-ak-row">
                 <span class="el-subtle"><span class="mono">Q${idx + 1}</span> · ${esc(q.section)} · ${esc(questionTypeLabel(q.type))} · <span class="mono">${round2(q.maxPoints)} pts</span></span>
-                <span style="font-size:13px;" dir="auto">${esc(q.prompt.slice(0, 180))}${q.prompt.length > 180 ? "…" : ""}</span>
-                <div class="el-field">
-                  <label style="font-size:12px;">${q.type === "writing" ? "Model notes / key points (optional)" : "Correct / model answer"}</label>
-                  <input class="el-input" style="min-height:36px;" dir="auto" data-ak-correct="${esc(q.id)}" value="${esc(q.answerKey?.correctAnswer || "")}" placeholder="${q.type === "mcq" ? "e.g. B" : q.type === "true_false" ? "True or False" : "Enter answer key…"}">
+                <span style="font-size:13.5px;overflow-wrap:anywhere;" dir="auto">${esc(q.prompt.slice(0, 180))}${q.prompt.length > 180 ? "…" : ""}</span>
+                <div class="el-grid-2">
+                  <div class="el-field">
+                    <label style="font-size:12px;">${q.type === "writing" ? "Model notes / key points (optional)" : "Correct / model answer"}</label>
+                    <input class="el-input" style="min-height:36px;" dir="auto" data-ak-correct="${esc(q.id)}" value="${esc(q.answerKey?.correctAnswer || "")}" placeholder="${q.type === "mcq" ? "e.g. B" : q.type === "true_false" ? "True or False" : "Enter answer key…"}">
+                  </div>
+                  ${isOpen ? `
+                    <div class="el-field">
+                      <label style="font-size:12px;">Grading notes (optional)</label>
+                      <input class="el-input" style="min-height:36px;font-size:13px;" dir="auto" data-ak-notes="${esc(q.id)}" value="${esc(q.answerKey?.gradingNotes || "")}" placeholder="Key ideas, common errors…">
+                    </div>
+                  ` : `
+                    <div class="el-field">
+                      <label style="font-size:12px;">Accepted alternatives (comma-separated)</label>
+                      <input class="el-input" style="min-height:36px;font-size:13px;" dir="auto" data-ak-alt="${esc(q.id)}" value="${esc((q.answerKey?.acceptedAnswers || []).join(", "))}" placeholder="e.g. colour, color">
+                    </div>
+                  `}
                 </div>
-                ${isOpen ? `
-                  <div class="el-field">
-                    <label style="font-size:12px;">Grading notes (optional)</label>
-                    <input class="el-input" style="min-height:34px;font-size:12.5px;" dir="auto" data-ak-notes="${esc(q.id)}" value="${esc(q.answerKey?.gradingNotes || "")}" placeholder="Key ideas to look for, common errors…">
-                  </div>
-                ` : `
-                  <div class="el-field">
-                    <label style="font-size:12px;">Accepted alternatives (comma-separated)</label>
-                    <input class="el-input" style="min-height:34px;font-size:12.5px;" dir="auto" data-ak-alt="${esc(q.id)}" value="${esc((q.answerKey?.acceptedAnswers || []).join(", "))}" placeholder="e.g. colour, color">
-                  </div>
-                `}
               </div>`;
             }).join("")}
           </div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--el-line);">
+          <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
             <button type="button" class="el-btn" id="akCancelBtn">Cancel</button>
             <button type="submit" class="el-btn el-btn-primary" id="akSaveBtn">Save All Answer Keys</button>
           </div>
@@ -1550,7 +1568,8 @@ function openAnswerKeyModal(exam) {
           btn.textContent = "Save All Answer Keys";
         }
       };
-    }
+    },
+    { wide: true }
   );
 }
 
@@ -1857,23 +1876,23 @@ function renderReview(root) {
               const pf = state.paperFeedbackBySub[sub.id];
               if (!pf) return "";
               const fixes = Array.isArray(pf.errorFixes) ? pf.errorFixes : [];
-              return `<div id="paperFeedbackBox" style="margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--el-bg);border:1px solid var(--el-line);display:grid;gap:8px;">
+              return `<div id="paperFeedbackBox" class="el-feedback-box">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <strong style="font-size:13.5px;">AI Constructive Feedback &amp; Error Fixes</strong>
+                  <strong style="font-size:14px;">AI Constructive Feedback &amp; Error Fixes</strong>
                   ${!isApproved ? `<button type="button" class="el-btn el-btn-sm" id="usePaperFeedbackBtn">Use as Paper Note</button>` : ""}
                 </div>
-                ${pf.constructiveFeedback ? `<p style="margin:0;font-size:13.5px;white-space:pre-wrap;" dir="auto">${esc(pf.constructiveFeedback)}</p>` : ""}
-                ${pf.strengths ? `<p class="el-subtle" style="margin:0;white-space:pre-wrap;" dir="auto"><strong>Strengths:</strong> ${esc(pf.strengths)}</p>` : ""}
+                ${pf.constructiveFeedback ? `<p style="margin:0;font-size:13.5px;white-space:pre-wrap;line-height:1.5;" dir="auto">${esc(pf.constructiveFeedback)}</p>` : ""}
+                ${pf.strengths ? `<p class="el-subtle" style="margin:0;white-space:pre-wrap;line-height:1.5;" dir="auto"><strong>Strengths:</strong> ${esc(pf.strengths)}</p>` : ""}
                 ${fixes.length ? `
-                  <div style="display:grid;gap:6px;">
+                  <div class="el-error-fix-list">
                     <strong style="font-size:12.5px;">How to fix the errors:</strong>
-                    ${fixes.map((f) => `<div style="padding:7px 10px;border-radius:8px;background:var(--el-surface-2);font-size:12.5px;" dir="auto">
+                    ${fixes.map((f) => `<div class="el-error-fix-item" dir="auto">
                       <strong>${esc(f.questionLabel || "Error")}:</strong> ${esc(f.errorFound)}<br>
                       <span class="el-subtle"><strong>Fix:</strong> ${esc(f.howToFix)}</span>
                     </div>`).join("")}
                   </div>
                 ` : ""}
-                ${pf.nextSteps ? `<p class="el-subtle" style="margin:0;white-space:pre-wrap;" dir="auto"><strong>Next steps:</strong> ${esc(pf.nextSteps)}</p>` : ""}
+                ${pf.nextSteps ? `<p class="el-subtle" style="margin:0;white-space:pre-wrap;line-height:1.5;" dir="auto"><strong>Next steps:</strong> ${esc(pf.nextSteps)}</p>` : ""}
               </div>`;
             })()}
           </div>
