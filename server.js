@@ -414,7 +414,7 @@ app.use(createIsHeSheRouter());
 app.use(createStarterExamRouter());
 app.use(createUnit1ExamRouter());
 app.use(createQuestionPickupRouter());
-app.use(createSpeakingChatRouter({ generate: (request) => generateWithFallback(getGeminiClient(), request) }));
+app.use(createSpeakingChatRouter({ getAi: getGeminiClient, getAudioAi: () => ttsAi }));
 
 // ── Gemini retry + fallback helpers ─────────────────────────────────────────
 // Models to try in order. The first is the main model; the rest are backups

@@ -4,100 +4,449 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Tools | Mr. Sheyhaki</title>
-  <meta name="description" content="Classroom tools for English teachers and learners — countdown timer, editable picker wheel, and more.">
+  <meta name="description" content="Classroom tools for English teachers and learners — countdown timer, editable picker wheel, and grammar song jukebox.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="/theme.css">
   <style>
-    /* ===== Tools hub (self-contained) ===== */
-    :root {
-      --tl-bg: #f5f8fb;
-      --tl-card: #ffffff;
-      --tl-text: #0f172a;
+    /* ── Classroom Tools Hub ─────────────────────────────────────── */
+    :root,
+    html[data-theme="light"] {
+      --tl-bg: #f6f8fb;
+      --tl-surface: #ffffff;
+      --tl-surface-alt: #eef2f7;
+      --tl-ink: #0f172a;
       --tl-muted: #475569;
-      --tl-line: rgba(15, 23, 42, 0.1);
-      --tl-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      --tl-subtle: #64748b;
+      --tl-line: rgba(15, 23, 42, 0.09);
+      --tl-line-strong: rgba(15, 23, 42, 0.16);
+      --tl-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+      --tl-shadow-hover: 0 20px 44px rgba(15, 23, 42, 0.10);
+      --tl-timer: #0284c7;
+      --tl-wheel: #6d28d9;
+      --tl-music: #be185d;
+      --tl-media-bg: #e2e8f0;
     }
+
     html[data-theme="dark"] {
       --tl-bg: #0b1020;
-      --tl-card: #131b2e;
-      --tl-text: #f1f5f9;
-      --tl-muted: #94a3b8;
-      --tl-line: rgba(241, 245, 249, 0.1);
-      --tl-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+      --tl-surface: #131b2e;
+      --tl-surface-alt: #1a243d;
+      --tl-ink: #f1f5f9;
+      --tl-muted: #a3b1c6;
+      --tl-subtle: #8292ab;
+      --tl-line: rgba(241, 245, 249, 0.10);
+      --tl-line-strong: rgba(241, 245, 249, 0.20);
+      --tl-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      --tl-shadow-hover: 0 22px 48px rgba(0, 0, 0, 0.44);
+      --tl-timer: #38bdf8;
+      --tl-wheel: #a78bfa;
+      --tl-music: #f472b6;
+      --tl-media-bg: #1e293b;
     }
-    body.home-page { background: var(--tl-bg); color: var(--tl-text); }
-    .hub-main { min-height: calc(100vh - 200px); padding: 0 16px 24px; }
 
-    .tools-hero { text-align: center; padding: 28px 12px 26px; }
-    .tools-kicker { margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--tl-muted); }
-    .tools-title { margin: 0; font-size: clamp(30px, 5vw, 44px); font-weight: 900; letter-spacing: -.02em; line-height: 1.1;
-      background: linear-gradient(100deg, #06b6d4 0%, #0891b2 50%, #0e7490 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .tools-tagline { margin: 10px 0 0; font-size: clamp(15px, 2vw, 17px); font-weight: 600; color: var(--tl-muted); }
+    body.home-page {
+      background: var(--tl-bg);
+      color: var(--tl-ink);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
 
-    .tools-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; max-width: 860px; margin: 0 auto; }
-    @media (max-width: 680px) { .tools-cards { grid-template-columns: 1fr; gap: 16px; } }
+    .hub-main {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(28px, 4.5vw, 56px) clamp(16px, 3vw, 28px) clamp(44px, 6vw, 72px);
+    }
 
-    .hub-card { display: flex; flex-direction: column; overflow: hidden; text-decoration: none !important; color: var(--tl-text) !important;
-      background: var(--tl-card); border: 1px solid var(--tl-line); border-radius: 22px; box-shadow: var(--tl-shadow);
-      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-    .hub-card:hover, .hub-card:focus-visible { transform: translateY(-4px); }
-    .hub-card:focus-visible { outline: 3px solid rgba(14, 165, 233, .45); outline-offset: 3px; }
+    /* Editorial Hero */
+    .tools-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 20px 32px;
+      padding-bottom: clamp(24px, 3.5vw, 36px);
+      border-bottom: 1px solid var(--tl-line);
+    }
 
-    .hub-card-icon { height: 210px; display: grid; place-items: center; }
-    .hub-card-icon svg { width: 130px; height: 130px; }
-    .hub-card h2 { margin: 20px 22px 0; font-size: 22px; font-weight: 900; letter-spacing: -.01em; text-transform: uppercase; }
-    .hub-card-rule { display: block; width: 46px; height: 4px; margin: 10px 22px 0; border-radius: 4px; }
-    .hub-card p { margin: 14px 22px 0; font-size: 15px; line-height: 1.55; color: var(--tl-muted); }
-    .hub-card-btn { align-self: flex-start; margin: 20px 22px 24px; display: inline-flex; align-items: center; gap: 6px;
-      min-height: 46px; padding: 0 22px; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, .12); transition: transform .15s ease, filter .15s ease; }
-    .hub-card:hover .hub-card-btn { transform: translateY(-2px); filter: brightness(1.05); }
+    .tools-hero-copy {
+      max-width: 640px;
+    }
 
-    .hub-card--music { border-color: #fbcfe8; }
-    .hub-card--music .hub-card-icon { background: linear-gradient(160deg, #fce7f3, #fdf2f8); color: #db2777; }
-    .hub-card--music .hub-card-rule { background: linear-gradient(90deg, #f472b6, #db2777); }
-    .hub-card--music .hub-card-btn { background: linear-gradient(180deg, #f472b6, #db2777); }
+    .tools-kicker {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--tl-muted);
+      letter-spacing: 0.01em;
+    }
 
-    /* Timer: sky */
-    .hub-card--timer { border-color: #bae6fd; }
-    .hub-card--timer .hub-card-icon { background: linear-gradient(160deg, #e0f2fe, #f0f9ff); color: #0284c7; }
-    .hub-card--timer .hub-card-rule { background: linear-gradient(90deg, #38bdf8, #0284c7); }
-    .hub-card--timer .hub-card-btn { background: linear-gradient(180deg, #38bdf8, #0284c7); box-shadow: 0 4px 0 #0369a1, 0 8px 18px rgba(2, 132, 199, .3); }
-    .hub-card--timer:hover { border-color: #7dd3fc; box-shadow: 0 18px 40px rgba(14, 165, 233, .2); }
+    .tools-title {
+      margin: 0;
+      font-family: "Fredoka", system-ui, sans-serif;
+      font-size: clamp(2.15rem, 4.2vw, 3.35rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.06;
+      color: var(--tl-ink);
+      text-wrap: balance;
+    }
 
-    /* Wheel: violet */
-    .hub-card--wheel { border-color: #ddd6fe; }
-    .hub-card--wheel .hub-card-icon { background: linear-gradient(160deg, #ede9fe, #f5f3ff); color: #7c3aed; }
-    .hub-card--wheel .hub-card-rule { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
-    .hub-card--wheel .hub-card-btn { background: linear-gradient(180deg, #a78bfa, #7c3aed); box-shadow: 0 4px 0 #5b21b6, 0 8px 18px rgba(124, 58, 237, .3); }
-    .hub-card--wheel:hover { border-color: #c4b5fd; box-shadow: 0 18px 40px rgba(139, 92, 246, .2); }
+    .tools-tagline {
+      margin: 12px 0 0;
+      font-size: clamp(15px, 1.8vw, 17px);
+      line-height: 1.6;
+      color: var(--tl-muted);
+      max-width: 54ch;
+    }
 
-    html[data-theme="dark"] .hub-card--timer { border-color: rgba(56, 189, 248, .4); }
-    html[data-theme="dark"] .hub-card--timer .hub-card-icon { background: rgba(14, 165, 233, .14); color: #7dd3fc; }
-    html[data-theme="dark"] .hub-card--wheel { border-color: rgba(167, 139, 250, .4); }
-    html[data-theme="dark"] .hub-card--wheel .hub-card-icon { background: rgba(139, 92, 246, .16); color: #c4b5fd; }
+    .tools-meta {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--tl-subtle);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      padding-bottom: 4px;
+    }
 
-    .hub-journey { margin: 28px 0 0; text-align: center; font-size: 15px; font-weight: 700; color: var(--tl-muted); }
-    .hub-journey span { color: #0891b2; margin: 0 6px; }
+    /* 3-Column Tool Catalog */
+    .tools-cards {
+      margin-top: clamp(24px, 3.5vw, 36px);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
 
-    .hub-footer { margin-top: 36px; border-top: 1px solid var(--tl-line); }
-    .hub-footer .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1100px; margin: 0 auto; padding: 20px 16px; }
-    .hub-copy { margin: 0; font-size: 14px; color: var(--tl-muted); }
-    .hub-ig { display: inline-flex; align-items: center; gap: 8px; color: var(--tl-text) !important; text-decoration: none; font-weight: 700; font-size: 14px; }
-    .hub-ig-icon { color: #db2777; }
-    @media (prefers-reduced-motion: reduce) { .hub-card, .hub-card-btn { transition: none !important; } .hub-card:hover { transform: none; } }
+    .tool-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--tl-surface);
+      border: 1px solid var(--tl-line);
+      border-radius: 20px;
+      overflow: hidden;
+      text-decoration: none !important;
+      color: var(--tl-ink) !important;
+      box-shadow: var(--tl-shadow);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tool-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--tl-shadow-hover);
+      border-color: var(--tl-line-strong);
+    }
+
+    .tool-card:focus-visible {
+      outline: 3px solid var(--card-accent, var(--tl-timer));
+      outline-offset: 3px;
+    }
+
+    .tool-card--timer { --card-accent: var(--tl-timer); }
+    .tool-card--wheel { --card-accent: var(--tl-wheel); }
+    .tool-card--music { --card-accent: var(--tl-music); }
+
+    .tool-media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      background: var(--tl-media-bg);
+      overflow: hidden;
+      border-bottom: 1px solid var(--tl-line);
+    }
+
+    .tool-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tool-card:hover .tool-media img {
+      transform: scale(1.035);
+    }
+
+    .tool-media-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--card-accent);
+      background:
+        radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--card-accent) 18%, transparent), transparent 65%),
+        var(--tl-surface-alt);
+    }
+
+    .tool-media-fallback svg {
+      width: 68px;
+      height: 68px;
+      opacity: 0.9;
+    }
+
+    .tool-media img.is-loaded + .tool-media-fallback {
+      display: none;
+    }
+
+    .tool-body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 22px 22px;
+    }
+
+    .tool-eyebrow {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--tl-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tool-num {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--card-accent);
+    }
+
+    .tool-card h2 {
+      margin: 8px 0 0;
+      font-family: "Fredoka", system-ui, sans-serif;
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: var(--tl-ink);
+    }
+
+    .tool-desc {
+      margin: 9px 0 0;
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: var(--tl-muted);
+      flex: 1 1 auto;
+    }
+
+    .tool-foot {
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid var(--tl-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 36px;
+    }
+
+    .tool-action {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--card-accent);
+      white-space: nowrap;
+    }
+
+    .tool-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--card-accent);
+      background: color-mix(in srgb, var(--card-accent) 10%, transparent);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+                  background-color 200ms ease,
+                  color 200ms ease;
+    }
+
+    .tool-card:hover .tool-arrow {
+      transform: translateX(3px);
+      background: var(--card-accent);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .tool-card:hover .tool-arrow {
+      color: #0b1020;
+    }
+
+    /* Editorial Classroom Strip (no nested boxes) */
+    .tools-guide {
+      margin-top: clamp(36px, 5vw, 56px);
+      padding-top: clamp(24px, 3vw, 34px);
+      border-top: 1px solid var(--tl-line);
+    }
+
+    .tools-guide-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .tools-guide-title {
+      margin: 0;
+      font-family: "Fredoka", system-ui, sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--tl-ink);
+    }
+
+    .tools-guide-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--tl-subtle);
+    }
+
+    .tools-tips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px 32px;
+    }
+
+    .tools-tip {
+      margin: 0;
+    }
+
+    .tools-tip dt {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--tl-ink);
+      margin-bottom: 5px;
+    }
+
+    .tools-tip dd {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--tl-muted);
+    }
+
+    /* Footer */
+    .hub-footer {
+      margin-top: auto;
+      border-top: 1px solid var(--tl-line);
+      background: var(--tl-surface);
+    }
+
+    .hub-footer .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px clamp(16px, 3vw, 28px);
+    }
+
+    .hub-copy {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--tl-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .hub-ig {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--tl-ink) !important;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+
+    .hub-ig:hover {
+      text-decoration: underline;
+    }
+
+    .hub-ig-icon {
+      color: var(--tl-music);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .tools-hero {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .tools-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .tools-tips {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .tools-guide-head {
+        flex-direction: column;
+        gap: 4px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .hub-main {
+        padding: 22px 14px 36px;
+      }
+      .tools-cards {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .tool-body {
+        padding: 18px 18px 20px;
+      }
+      .tools-meta {
+        white-space: normal;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+      }
+      .tool-foot {
+        min-height: 44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tool-card,
+      .tool-media img,
+      .tool-arrow {
+        transition: none !important;
+      }
+      .tool-card:hover,
+      .tool-card:hover .tool-media img,
+      .tool-card:hover .tool-arrow {
+        transform: none !important;
+      }
+    }
   </style>
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Mr. Sheyhaki">
   <meta property="og:title" content="Tools | Mr. Sheyhaki">
-  <meta property="og:description" content="Classroom tools for English teachers and learners — countdown timer, editable picker wheel, and more.">
+  <meta property="og:description" content="Classroom tools for English teachers and learners — countdown timer, editable picker wheel, and grammar song jukebox.">
   <meta property="og:image" content="/pwa-512x512.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Tools | Mr. Sheyhaki">
-  <meta name="twitter:description" content="Classroom tools for English teachers and learners — countdown timer, editable picker wheel, and more.">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Tools | Mr. Sheyhaki", "description": "Classroom tools for English teachers and learners — countdown timer, editable picker wheel, and more.", "isPartOf": {"@type": "WebSite", "name": "Mr. Sheyhaki", "url": "https://mrsheyhaki.ir/"}}</script>
+  <meta name="twitter:description" content="Classroom tools for English teachers and learners — countdown timer, editable picker wheel, and grammar song jukebox.">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Tools | Mr. Sheyhaki", "description": "Classroom tools for English teachers and learners — countdown timer, editable picker wheel, and grammar song jukebox.", "isPartOf": {"@type": "WebSite", "name": "Mr. Sheyhaki", "url": "https://mrsheyhaki.ir/"}}</script>
 </head>
 <body class="home-page">
 
@@ -114,68 +463,149 @@
 
   <main class="hub-main">
 
-    <section class="tools-hero" aria-label="Tools">
-      <p class="tools-kicker">CLASSROOM TOOLS</p>
-      <h1 class="tools-title">Tools</h1>
-      <p class="tools-tagline">Handy tools for lessons, activities &amp; games</p>
+    <section class="tools-hero" aria-label="Classroom Tools">
+      <div class="tools-hero-copy">
+        <p class="tools-kicker">Mr. Sheyhaki Classroom Kit</p>
+        <h1 class="tools-title">Tools for live lessons and practice</h1>
+        <p class="tools-tagline">Simple, distraction-free utilities designed to run smoothly on classroom boards, laptops, and phones.</p>
+      </div>
+      <p class="tools-meta">
+        <span>3 tools</span>
+        <span aria-hidden="true">·</span>
+        <span>No sign-in required</span>
+        <span aria-hidden="true">·</span>
+        <span>Class &amp; home</span>
+      </p>
     </section>
 
     <section class="tools-cards" aria-label="Available tools">
 
-      <a href="Timer/" class="hub-card hub-card--timer">
-        <div class="hub-card-icon" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="22"/><path d="M32 18v16l10 6"/><path d="M32 8v4M32 52v4M8 32h4M52 32h4"/></svg>
+      <a href="Timer/" class="tool-card tool-card--timer">
+        <div class="tool-media">
+          <img
+            src="/src/assets/images/tools_timer_visual_1798102422688.jpg"
+            alt="Minimalist ceramic classroom countdown timer dial"
+            referrerpolicy="no-referrer"
+            loading="eager"
+            onload="this.classList.add('is-loaded')"
+            onerror="this.style.display='none'">
+          <div class="tool-media-fallback" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="34" r="20"/><path d="M32 22v12l8 5"/><path d="M26 8h12M32 8v6"/></svg>
+          </div>
         </div>
-        <h2>COUNTDOWN TIMER</h2>
-        <span class="hub-card-rule" aria-hidden="true"></span>
-        <p>Editable countdown timer with presets. Perfect for speaking tasks, timed exercises and classroom games.</p>
-        <span class="hub-card-btn">OPEN <span>→</span></span>
+        <div class="tool-body">
+          <p class="tool-eyebrow">
+            <span class="tool-num">01</span>
+            <span aria-hidden="true">·</span>
+            <span>Timekeeping</span>
+          </p>
+          <h2>Countdown Timer</h2>
+          <p class="tool-desc">Editable hours, minutes, and seconds with one-tap presets for speaking tasks, quizzes, and pair work.</p>
+          <div class="tool-foot">
+            <span class="tool-action">Open Timer</span>
+            <span class="tool-arrow" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </div>
+        </div>
       </a>
 
-      <a href="PickerWheel/" class="hub-card hub-card--wheel">
-        <div class="hub-card-icon" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="32" cy="32" r="22"/>
-            <path d="M32 10v22l14 8"/>
-            <circle cx="32" cy="32" r="4"/>
-            <path d="M32 10l4 6M48 20l-5 4M54 32h-6M48 44l-5-4M32 54l4-6M16 44l5-4M10 32h6M16 20l5 4"/>
-          </svg>
+      <a href="PickerWheel/" class="tool-card tool-card--wheel">
+        <div class="tool-media">
+          <img
+            src="/src/assets/images/tools_wheel_visual_1798102420455.jpg"
+            alt="Handcrafted classroom spinning picker wheel"
+            referrerpolicy="no-referrer"
+            loading="eager"
+            onload="this.classList.add('is-loaded')"
+            onerror="this.style.display='none'">
+          <div class="tool-media-fallback" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="22"/><path d="M32 10v22l14 8"/><circle cx="32" cy="32" r="4"/><path d="M32 10l4 6M48 20l-5 4M54 32h-6M48 44l-5-4M32 54l4-6M16 44l5-4M10 32h6M16 20l5 4"/></svg>
+          </div>
         </div>
-        <h2>PICKER WHEEL</h2>
-        <span class="hub-card-rule" aria-hidden="true"></span>
-        <p>Editable spinning wheel. Add names, words or anything you like — spin to pick one at random.</p>
-        <span class="hub-card-btn">OPEN <span>→</span></span>
+        <div class="tool-body">
+          <p class="tool-eyebrow">
+            <span class="tool-num">02</span>
+            <span aria-hidden="true">·</span>
+            <span>Selection</span>
+          </p>
+          <h2>Picker Wheel</h2>
+          <p class="tool-desc">Editable random wheel for student names, vocabulary prompts, speaking questions, or team turns.</p>
+          <div class="tool-foot">
+            <span class="tool-action">Open Wheel</span>
+            <span class="tool-arrow" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </div>
+        </div>
       </a>
 
-      <a href="Jukebox/" class="hub-card hub-card--music">
-        <div class="hub-card-icon" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 46V16l26-6v30"/><circle cx="17" cy="46" r="7"/><circle cx="43" cy="40" r="7"/></svg>
+      <a href="Jukebox/" class="tool-card tool-card--music">
+        <div class="tool-media">
+          <img
+            src="/src/assets/images/tools_jukebox_visual_1798102423775.jpg"
+            alt="Modern vinyl record player turntable for grammar songs"
+            referrerpolicy="no-referrer"
+            loading="eager"
+            onload="this.classList.add('is-loaded')"
+            onerror="this.style.display='none'">
+          <div class="tool-media-fallback" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 46V16l26-6v30"/><circle cx="17" cy="46" r="7"/><circle cx="43" cy="40" r="7"/></svg>
+          </div>
         </div>
-        <h2>THE JUKEBOX</h2>
-        <span class="hub-card-rule" aria-hidden="true"></span>
-        <p>Grammar songs to search, play and download. Sing along in class or at home.</p>
-        <span class="hub-card-btn">OPEN <span>→</span></span>
+        <div class="tool-body">
+          <p class="tool-eyebrow">
+            <span class="tool-num">03</span>
+            <span aria-hidden="true">·</span>
+            <span>Audio</span>
+          </p>
+          <h2>The Jukebox</h2>
+          <p class="tool-desc">Grammar songs sorted by topic. Search, stream with a live visualizer, or download MP3s for offline lessons.</p>
+          <div class="tool-foot">
+            <span class="tool-action">Open Jukebox</span>
+            <span class="tool-arrow" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </div>
+        </div>
       </a>
 
     </section>
 
-    <p class="hub-journey">
-      <span aria-hidden="true">✦</span>
-      More tools coming soon
-      <span aria-hidden="true">✦</span>
-    </p>
+    <section class="tools-guide" aria-label="Classroom ideas">
+      <div class="tools-guide-head">
+        <h2 class="tools-guide-title">Quick ways to use them</h2>
+        <p class="tools-guide-sub">Built for fast transitions between activities</p>
+      </div>
+      <dl class="tools-tips">
+        <div class="tools-tip">
+          <dt>Timed speaking rounds</dt>
+          <dd>Set the Countdown Timer to 60 or 90 seconds for pair discussions so every student gets an equal turn to speak.</dd>
+        </div>
+        <div class="tools-tip">
+          <dt>Fair random turns</dt>
+          <dd>Paste your roster or target vocabulary into the Picker Wheel to keep whole-class checks energetic and unpredictable.</dd>
+        </div>
+        <div class="tools-tip">
+          <dt>Memorable grammar reviews</dt>
+          <dd>Play a track in The Jukebox as a lesson warm-up, or download songs to revisit Simple Past and Present Simple anytime.</dd>
+        </div>
+      </dl>
+    </section>
 
   </main>
 
   <footer class="site-footer hub-footer">
     <div class="footer-inner">
       <p class="hub-copy">© <span id="year"></span> Mr. Sheyhaki · English Teacher</p>
-      <a class="hub-ig" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer" aria-label="Instagram — MrSheyhaki.ir" title="Instagram">
-        <svg class="hub-ig-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
-        </svg>
-        <span class="hub-ig-text">MrSheyhaki.ir</span>
-      </a>
+      <div class="footer-links">
+        <a class="hub-ig" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer" aria-label="Instagram — MrSheyhaki.ir" title="Instagram">
+          <svg class="hub-ig-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
+          </svg>
+          <span>MrSheyhaki.ir</span>
+        </a>
+      </div>
     </div>
   </footer>
 
@@ -188,9 +618,12 @@
   <script>
     (function () {
       var y = document.getElementById("year");
-      if (y) y.textContent = new Date().getFullYear();
+      if (y) y.textContent = String(new Date().getFullYear());
+      document.querySelectorAll(".tool-media img").forEach(function (img) {
+        if (img.complete && img.naturalWidth > 0) img.classList.add("is-loaded");
+      });
     })();
   </script>
-<script src="/visit-counter.js" defer></script>
+  <script src="/visit-counter.js" defer></script>
 </body>
 </html>
