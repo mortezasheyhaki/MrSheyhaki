@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -20,20 +20,28 @@
     </div>
   </div>
 
-  <!-- Auth Gate (Teacher Admin session backed by Supabase) -->
+  <!-- Auth Gate (Owner Teacher Admin OR individual Teacher account) -->
   <div id="authGate" class="el-auth-gate" hidden>
     <div class="el-auth-card">
       <p class="el-auth-brand">MrSheyhaki ExamLab</p>
-      <p id="authSubtitle" class="el-auth-sub">Sign in with your Teacher Admin password to access exams, answer keys, rubrics, grading, and reports.</p>
+      <div class="el-auth-tabs" role="tablist" aria-label="Sign in mode">
+        <button type="button" role="tab" id="authTabTeacher" class="el-auth-tab is-active" aria-selected="true">Teacher</button>
+        <button type="button" role="tab" id="authTabOwner" class="el-auth-tab" aria-selected="false">Owner / Admin</button>
+      </div>
+      <p id="authSubtitle" class="el-auth-sub">Sign in with your teacher email and password to manage your own exams, answer keys, AI grading, and reports.</p>
       <form id="teacherLoginForm" autocomplete="off" style="display:grid;gap:12px;">
+        <div id="authEmailWrap">
+          <label for="teacherEmailInput" class="el-label" style="display:block;font-size:12.5px;font-weight:600;color:var(--el-muted);margin-bottom:6px;">Teacher email</label>
+          <input id="teacherEmailInput" type="email" class="el-input" placeholder="teacher@example.com" autocomplete="username">
+        </div>
         <div>
-          <label for="teacherPasswordInput" class="el-label" id="teacherPasswordLabel" style="display:block;font-size:12.5px;font-weight:600;color:var(--el-muted);margin-bottom:6px;">Teacher Admin password</label>
+          <label for="teacherPasswordInput" class="el-label" id="teacherPasswordLabel" style="display:block;font-size:12.5px;font-weight:600;color:var(--el-muted);margin-bottom:6px;">Password</label>
           <input id="teacherPasswordInput" type="password" class="el-input" placeholder="Enter password" required minlength="1" autocomplete="current-password">
         </div>
         <button type="submit" id="teacherSignInBtn" class="el-btn el-btn-primary el-btn-block">Sign in to ExamLab</button>
       </form>
       <p id="authError" class="el-auth-error" hidden></p>
-      <p class="el-auth-meta">Uploaded paper scans stay locally in your browser. Exams, keys, rubrics, grades, and audit logs save privately in your Supabase database through the server.</p>
+      <p class="el-auth-meta" id="authMeta">Need an account? Ask the site owner to create your teacher login from the Teachers tab inside ExamLab. Uploaded scans stay locally in your browser.</p>
     </div>
   </div>
 
@@ -72,10 +80,15 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           <span>Reports &amp; Exports</span>
         </button>
+        <button type="button" class="el-nav-btn" id="navTeachersBtn" data-view="teachers" hidden>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>Teachers</span>
+        </button>
       </nav>
 
       <div class="el-sidebar-foot">
         <p id="userEmail" class="el-user-email"></p>
+        <button type="button" id="changePwBtn" class="el-btn el-btn-sm" hidden>Change password</button>
         <div class="el-sidebar-actions">
           <button type="button" id="themeToggleBtn" class="el-btn el-btn-sm" style="flex:1;">Dark mode</button>
           <button type="button" id="signOutBtn" class="el-btn el-btn-sm">Sign out</button>
@@ -107,6 +120,6 @@
   <!-- Toast notification -->
   <div id="toast" class="el-toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

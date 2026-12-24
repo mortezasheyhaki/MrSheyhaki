@@ -9,7 +9,13 @@ import {
   getAdminStatus,
   setupTeacherPassword,
   signInTeacher,
+  signInExamLabTeacher,
   signOutTeacher,
+  changeTeacherPassword,
+  listTeachers,
+  createTeacher,
+  updateTeacher,
+  deleteTeacher,
   logEvent,
   listEvents,
   listClasses,
@@ -38,6 +44,7 @@ import { savePaperPages, loadPaperPages, deletePaperPages } from "./idb.js";
 const state = {
   user: null,
   role: "",
+  authMode: "teacher", // "teacher" | "owner"
   view: "dashboard",
   aiConfigured: false,
   aiModel: "",
@@ -45,6 +52,8 @@ const state = {
   students: [],
   exams: [],
   events: [],
+  teachers: [],
+  teachersError: "",
   activeExamId: "",
   questions: [],
   submissions: [],
@@ -367,10 +376,26 @@ const VIEW_TITLES = {
   review: "Review & Approve",
   students: "Students & Classes",
   reports: "Reports & Exports",
+  teachers: "Teachers",
 };
 
+async function loadTeachersList() {
+  if (state.role !== "owner") return;
+  try {
+    state.teachersError = "";
+    state.teachers = await listTeachers();
+  } catch (err) {
+    state.teachers = [];
+    state.teachersError = err?.message || "Could not load teachers.";
+  }
+}
+
 async function goTo(view, opts = {}) {
-  state.view = VIEW_TITLES[view] ? view : "dashboard";
+  const next = VIEW_TITLES[view] ? view : "dashboard";
+  if (next === "teachers" && state.role !== "owner") {
+    return goTo("dashboard");
+  }
+  state.view = next;
   document.querySelectorAll(".el-nav-btn").forEach((btn) => {
     btn.classList.toggle("is-active", btn.getAttribute("data-view") === state.view);
   });
@@ -378,7 +403,9 @@ async function goTo(view, opts = {}) {
   $("sidebar")?.classList.remove("is-open");
   $("sidebarBackdrop")?.classList.remove("is-open");
 
-  if (opts.examId) {
+  if (state.view === "teachers") {
+    await loadTeachersList();
+  } else if (opts.examId) {
     await loadExamDetails(opts.examId);
   } else if (["exams", "upload", "review", "reports"].includes(state.view) && state.activeExamId) {
     await loadExamDetails(state.activeExamId);
@@ -442,6 +469,7 @@ function render() {
   if (state.view === "review") return renderReview(root);
   if (state.view === "students") return renderStudents(root);
   if (state.view === "reports") return renderReports(root);
+  if (state.view === "teachers" && state.role === "owner") return renderTeachers(root);
 }
 
 // 1. Dashboard
@@ -2525,12 +2553,276 @@ function renderReports(root) {
   });
 }
 
+// 7. Teachers Management (Owner only)
+function renderTeachers(root) {
+  const activeCount = state.teachers.filter((t) => t.active).length;
+  root.innerHTML = `
+    <div class="el-panel" style="margin-bottom:20px;">
+      <div class="el-panel-head" style="margin-bottom:8px;">
+        <div>
+          <h2 class="el-panel-title">Teacher accounts</h2>
+          <p class="el-subtle" style="margin:4px 0 0;">Each teacher signs in with their own email and password on the <strong>Teacher</strong> tab. Their exams, answer keys, students, and grades stay private to their account, and they never receive site-wide Admin access.</p>
+        </div>
+        <button type="button" class="el-btn el-btn-primary el-btn-sm" id="addTeacherBtn">Add Teacher</button>
+      </div>
+      <div class="el-subtle">${state.teachers.length} total · ${activeCount} active</div>
+    </div>
+
+    ${state.teachersError ? `
+      <div class="el-panel" style="border-color:color-mix(in srgb, var(--el-warn) 45%, transparent);">
+        <p style="margin:0 0 6px;font-weight:600;color:var(--el-warn);">Setup needed</p>
+        <p class="el-muted" style="margin:0;">${esc(state.teachersError)}</p>
+      </div>
+    ` : `
+      <div class="el-panel">
+        ${state.teachers.length ? `
+          <div class="el-table-wrap">
+            <table class="el-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${state.teachers.map((t) => `<tr>
+                  <td dir="auto"><strong>${esc(t.name)}</strong></td>
+                  <td class="mono">${esc(t.email)}</td>
+                  <td><span class="el-state ${t.active ? "is-active" : "is-draft"}">${t.active ? "Active" : "Disabled"}</span></td>
+                  <td class="el-subtle">${esc(formatDate(t.createdAt))}</td>
+                  <td>
+                    <div class="el-row-actions">
+                      <button type="button" class="el-btn el-btn-sm" data-reset-pw="${esc(t.id)}">Reset Password</button>
+                      <button type="button" class="el-btn el-btn-sm" data-toggle-teacher="${esc(t.id)}" data-next-active="${t.active ? "0" : "1"}">${t.active ? "Disable" : "Enable"}</button>
+                      <button type="button" class="el-btn el-btn-sm el-btn-danger" data-del-teacher="${esc(t.id)}">Remove</button>
+                    </div>
+                  </td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="el-empty">
+            <p>No teacher accounts yet. Add colleagues so they can sign in and check their own exam papers with AI.</p>
+            <button type="button" class="el-btn el-btn-primary" id="emptyAddTeacherBtn">Add First Teacher</button>
+          </div>
+        `}
+      </div>
+    `}
+  `;
+
+  const openAddTeacher = () => {
+    openModal(
+      "Add Teacher Account",
+      `<form id="addTeacherForm" class="el-form">
+        <div class="el-field">
+          <label for="tchName">Full name</label>
+          <input id="tchName" class="el-input" required maxlength="120" dir="auto" placeholder="e.g. Sara Ahmadi">
+        </div>
+        <div class="el-field">
+          <label for="tchEmail">Email address</label>
+          <input id="tchEmail" type="email" class="el-input" required maxlength="200" placeholder="sara@example.com">
+        </div>
+        <div class="el-field">
+          <label for="tchPassword">Temporary password (min 8 characters)</label>
+          <input id="tchPassword" type="password" class="el-input" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+        </div>
+        <p class="el-subtle" style="margin:0;">Share this email and password with the teacher. They can sign in under the <strong>Teacher</strong> tab and change their password inside ExamLab.</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="el-btn" id="tchCancelBtn">Cancel</button>
+          <button type="submit" class="el-btn el-btn-primary" id="tchSaveBtn">Create Account</button>
+        </div>
+      </form>`,
+      (close) => {
+        $("tchCancelBtn").onclick = close;
+        $("addTeacherForm").onsubmit = async (ev) => {
+          ev.preventDefault();
+          const btn = $("tchSaveBtn");
+          btn.disabled = true;
+          try {
+            await createTeacher({
+              name: $("tchName").value.trim(),
+              email: $("tchEmail").value.trim(),
+              password: $("tchPassword").value,
+            });
+            close();
+            toast("Teacher account created.");
+            await loadTeachersList();
+            render();
+          } catch (err) {
+            toast(err?.message || "Could not create teacher.", true);
+            btn.disabled = false;
+          }
+        };
+      }
+    );
+  };
+
+  $("addTeacherBtn")?.addEventListener("click", openAddTeacher);
+  $("emptyAddTeacherBtn")?.addEventListener("click", openAddTeacher);
+
+  root.querySelectorAll("[data-reset-pw]").forEach((btn) => {
+    btn.onclick = () => {
+      const t = state.teachers.find((x) => x.id === btn.dataset.resetPw);
+      if (!t) return;
+      openModal(
+        `Reset Password — ${t.name}`,
+        `<form id="resetPwForm" class="el-form">
+          <p class="el-subtle" style="margin:0;">Setting a new password will sign out ${esc(t.name)} on any open devices.</p>
+          <div class="el-field">
+            <label for="newTchPw">New password (min 8 characters)</label>
+            <input id="newTchPw" type="password" class="el-input" required minlength="8" autocomplete="new-password">
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="el-btn" id="rpCancelBtn">Cancel</button>
+            <button type="submit" class="el-btn el-btn-primary">Save Password</button>
+          </div>
+        </form>`,
+        (close) => {
+          $("rpCancelBtn").onclick = close;
+          $("resetPwForm").onsubmit = async (ev) => {
+            ev.preventDefault();
+            try {
+              await updateTeacher(t.id, { password: $("newTchPw").value });
+              close();
+              toast("Password reset.");
+            } catch (err) {
+              toast(err?.message || "Could not reset password.", true);
+            }
+          };
+        }
+      );
+    };
+  });
+
+  root.querySelectorAll("[data-toggle-teacher]").forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.dataset.toggleTeacher;
+      const nextActive = btn.dataset.nextActive === "1";
+      try {
+        await updateTeacher(id, { active: nextActive });
+        toast(nextActive ? "Teacher enabled." : "Teacher disabled and signed out.");
+        await loadTeachersList();
+        render();
+      } catch (err) {
+        toast(err?.message || "Could not update teacher.", true);
+      }
+    };
+  });
+
+  root.querySelectorAll("[data-del-teacher]").forEach((btn) => {
+    btn.onclick = async () => {
+      const t = state.teachers.find((x) => x.id === btn.dataset.delTeacher);
+      if (!t) return;
+      if (!confirm(`Remove teacher account "${t.name}" (${t.email})? They will be signed out immediately.`)) return;
+      try {
+        await deleteTeacher(t.id);
+        toast("Teacher removed.");
+        await loadTeachersList();
+        render();
+      } catch (err) {
+        toast(err?.message || "Could not remove teacher.", true);
+      }
+    };
+  });
+}
+
+function openChangePasswordModal() {
+  openModal(
+    "Change Password",
+    `<form id="cpForm" class="el-form">
+      <div class="el-field">
+        <label for="cpCurrent">Current password</label>
+        <input id="cpCurrent" type="password" class="el-input" required autocomplete="current-password">
+      </div>
+      <div class="el-field">
+        <label for="cpNext">New password (min 8 characters)</label>
+        <input id="cpNext" type="password" class="el-input" required minlength="8" autocomplete="new-password">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="el-btn" id="cpCancelBtn">Cancel</button>
+        <button type="submit" class="el-btn el-btn-primary">Update Password</button>
+      </div>
+    </form>`,
+    (close) => {
+      $("cpCancelBtn").onclick = close;
+      $("cpForm").onsubmit = async (ev) => {
+        ev.preventDefault();
+        try {
+          await changeTeacherPassword($("cpCurrent").value, $("cpNext").value);
+          close();
+          toast("Password updated.");
+        } catch (err) {
+          toast(err?.message || "Could not update password.", true);
+        }
+      };
+    }
+  );
+}
+
 // ── Boot & Auth Gate ─────────────────────────────────────────────────────────
+function resetWorkspaceState() {
+  state.classes = [];
+  state.students = [];
+  state.exams = [];
+  state.events = [];
+  state.teachers = [];
+  state.teachersError = "";
+  state.activeExamId = "";
+  state.questions = [];
+  state.submissions = [];
+  state.allSubCounts = new Map();
+  state.activeSubmissionId = "";
+  state.results = [];
+  state.paperPages = [];
+  state.draftPages = [];
+  state.paperFeedbackBySub = {};
+  state.view = "dashboard";
+}
+
+function syncAuthModeUi() {
+  const isTeacher = state.authMode === "teacher" && !state.needsSetup;
+  state.authMode = isTeacher ? "teacher" : "owner";
+  $("authTabTeacher")?.classList.toggle("is-active", isTeacher);
+  $("authTabTeacher")?.setAttribute("aria-selected", String(isTeacher));
+  $("authTabOwner")?.classList.toggle("is-active", !isTeacher);
+  $("authTabOwner")?.setAttribute("aria-selected", String(!isTeacher));
+
+  const emailWrap = $("authEmailWrap");
+  const emailInput = $("teacherEmailInput");
+  if (emailWrap) emailWrap.hidden = !isTeacher;
+  if (emailInput) emailInput.required = isTeacher;
+
+  if (state.needsSetup && !isTeacher) {
+    $("authSubtitle").textContent = "First-time setup: create a Teacher Admin password (at least 8 characters) to lock ExamLab and Teacher Admin.";
+    $("teacherPasswordLabel").textContent = "New Owner / Admin password";
+    $("teacherPasswordInput").minLength = 8;
+    $("teacherSignInBtn").textContent = "Save password & enter ExamLab";
+    $("authMeta").textContent = "After signing in as Owner, open the Teachers tab to create separate accounts for other teachers.";
+  } else if (isTeacher) {
+    $("authSubtitle").textContent = "Sign in with your teacher email and password to manage your own exams, answer keys, AI grading, and reports.";
+    $("teacherPasswordLabel").textContent = "Password";
+    $("teacherPasswordInput").minLength = 1;
+    $("teacherSignInBtn").textContent = "Sign in as Teacher";
+    $("authMeta").textContent = "Need an account? Ask the site owner to create your login from the Teachers tab inside ExamLab.";
+  } else {
+    $("authSubtitle").textContent = "Sign in with the Teacher Admin password for Owner access and teacher account management.";
+    $("teacherPasswordLabel").textContent = "Owner / Admin password";
+    $("teacherPasswordInput").minLength = 1;
+    $("teacherSignInBtn").textContent = "Sign in as Owner";
+    $("authMeta").textContent = "As Owner you can manage teacher accounts from the Teachers tab and view all ExamLab workspaces.";
+  }
+}
+
 function bindShell() {
   document.querySelectorAll(".el-nav-btn").forEach((btn) => {
     btn.onclick = () => goTo(btn.getAttribute("data-view"));
   });
   $("quickNewExamBtn").onclick = () => openExamModal();
+  $("changePwBtn")?.addEventListener("click", () => openChangePasswordModal());
   $("menuBtn").onclick = () => {
     $("sidebar").classList.toggle("is-open");
     $("sidebarBackdrop").classList.toggle("is-open");
@@ -2539,22 +2831,42 @@ function bindShell() {
     $("sidebar").classList.remove("is-open");
     $("sidebarBackdrop").classList.remove("is-open");
   };
+  $("authTabTeacher")?.addEventListener("click", () => {
+    if (state.needsSetup) {
+      $("authError").textContent = "Complete first-time Owner password setup before teacher accounts can be created.";
+      $("authError").hidden = false;
+      return;
+    }
+    state.authMode = "teacher";
+    $("authError").hidden = true;
+    syncAuthModeUi();
+  });
+  $("authTabOwner")?.addEventListener("click", () => {
+    state.authMode = "owner";
+    $("authError").hidden = true;
+    syncAuthModeUi();
+  });
   $("teacherLoginForm").onsubmit = async (ev) => {
     ev.preventDefault();
+    const email = $("teacherEmailInput").value.trim();
     const pw = $("teacherPasswordInput").value;
     const btn = $("teacherSignInBtn");
     const errEl = $("authError");
     errEl.hidden = true;
     btn.disabled = true;
     try {
-      if (state.needsSetup) {
+      let user = { name: "Teacher Admin", role: "owner", email: "" };
+      if (state.authMode === "teacher" && !state.needsSetup) {
+        const res = await signInExamLabTeacher(email, pw);
+        user = res.user || { name: email, role: "teacher", email };
+      } else if (state.needsSetup) {
         await setupTeacherPassword(pw);
         state.needsSetup = false;
       } else {
         await signInTeacher(pw);
       }
       $("teacherPasswordInput").value = "";
-      await enterWorkspace();
+      await enterWorkspace(user);
     } catch (err) {
       errEl.textContent = err?.message || "Sign-in failed.";
       errEl.hidden = false;
@@ -2563,7 +2875,9 @@ function bindShell() {
     }
   };
   $("signOutBtn").onclick = async () => {
-    await signOutTeacher();
+    const prevRole = state.role || "owner";
+    await signOutTeacher(prevRole);
+    resetWorkspaceState();
     showAuthGate();
   };
 }
@@ -2571,6 +2885,8 @@ function bindShell() {
 function showAuthGate(message = "") {
   state.user = null;
   state.role = "";
+  $("navTeachersBtn").hidden = true;
+  $("changePwBtn").hidden = true;
   $("loadingGate").hidden = true;
   $("appShell").hidden = true;
   $("authGate").hidden = false;
@@ -2581,23 +2897,22 @@ function showAuthGate(message = "") {
   } else {
     errEl.hidden = true;
   }
-  if (state.needsSetup) {
-    $("authSubtitle").textContent = "First-time setup: create a Teacher Admin password (at least 8 characters) to lock ExamLab and Teacher Admin.";
-    $("teacherPasswordLabel").textContent = "New Teacher Admin password";
-    $("teacherPasswordInput").minLength = 8;
-    $("teacherSignInBtn").textContent = "Save password & enter ExamLab";
-  } else {
-    $("authSubtitle").textContent = "Sign in with your Teacher Admin password to access exams, answer keys, rubrics, grading, and reports.";
-    $("teacherPasswordLabel").textContent = "Teacher Admin password";
-    $("teacherPasswordInput").minLength = 1;
-    $("teacherSignInBtn").textContent = "Sign in to ExamLab";
-  }
+  syncAuthModeUi();
 }
 
-async function enterWorkspace() {
-  state.user = { name: "Teacher Admin" };
-  state.role = "owner";
-  $("userEmail").textContent = "Teacher Admin · Supabase";
+async function enterWorkspace(user = { name: "Teacher Admin", role: "owner", email: "" }) {
+  resetWorkspaceState();
+  state.user = user;
+  state.role = user.role === "teacher" ? "teacher" : "owner";
+  $("userEmail").textContent = state.role === "owner"
+    ? "Teacher Admin · Owner"
+    : `${user.name || user.email} · Teacher`;
+  $("navTeachersBtn").hidden = state.role !== "owner";
+  $("changePwBtn").hidden = state.role !== "teacher";
+  document.querySelectorAll(".el-nav-btn").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-view") === "dashboard");
+  });
+  $("pageTitle").textContent = VIEW_TITLES.dashboard;
   $("loadingGate").hidden = true;
   $("authGate").hidden = true;
   $("appShell").hidden = false;
@@ -2613,12 +2928,16 @@ async function enterWorkspace() {
 async function boot() {
   initTheme();
   bindShell();
-  setUnauthorizedHandler(() => showAuthGate("Your session expired. Please sign in again."));
+  setUnauthorizedHandler(() => {
+    resetWorkspaceState();
+    showAuthGate("Your session expired. Please sign in again.");
+  });
   refreshAiStatus();
 
   try {
     const status = await getAdminStatus();
     state.needsSetup = Boolean(status?.needsSetup);
+    state.authMode = state.needsSetup ? "owner" : "teacher";
     showAuthGate();
   } catch (err) {
     showAuthGate(err?.message || "Could not reach ExamLab server.");

@@ -12,7 +12,7 @@ const Q_TYPES = new Set(["mcq", "true_false", "fill_blank", "short_answer", "ope
 const SUB_STATUSES = new Set(["unassigned", "extracted", "suggested", "approved"]);
 const CONFIDENCES = new Set(["high", "medium", "low", "manual"]);
 const GRADING_SOURCES = new Set(["pending", "deterministic", "ai_open", "ai_writing", "teacher"]);
-const EVENT_ACTIONS = new Set(["exam_created", "extracted", "graded", "override", "approved", "unlocked"]);
+const EVENT_ACTIONS = new Set(["exam_created", "extracted", "graded", "override", "approved", "unlocked", "answer_keys_saved"]);
 
 function makeId(prefix = "id") {
   return `${prefix}_${crypto.randomBytes(8).toString("hex")}`;
@@ -78,6 +78,7 @@ function needDb(getSupabaseAdmin, res) {
 // ── Row Mappers (snake_case DB -> camelCase API) ─────────────────────────────
 const mapClass = (r) => ({
   id: r.id,
+  ownerId: r.owner_id || "admin",
   name: r.name,
   level: r.level || "",
   schedule: r.schedule || "",
@@ -87,6 +88,7 @@ const mapClass = (r) => ({
 
 const mapStudent = (r) => ({
   id: r.id,
+  ownerId: r.owner_id || "admin",
   name: r.name,
   studentCode: r.student_code || "",
   classId: r.class_id || "",
@@ -98,6 +100,7 @@ const mapStudent = (r) => ({
 
 const mapExam = (r) => ({
   id: r.id,
+  ownerId: r.owner_id || "admin",
   title: r.title,
   subject: r.subject || "",
   level: r.level || "",
@@ -165,6 +168,7 @@ const mapResult = (r) => ({
 
 const mapEvent = (r) => ({
   id: r.id,
+  ownerId: r.owner_id || "admin",
   examId: r.exam_id || "",
   submissionId: r.submission_id || "",
   action: r.action,
@@ -184,12 +188,13 @@ function sanitizeRubric(raw) {
     .filter((r) => r.name);
 }
 
-async function appendEvent(db, { examId = "", submissionId = "", action, summary }) {
+async function appendEvent(db, { ownerId = "admin", examId = "", submissionId = "", action, summary }) {
   if (!EVENT_ACTIONS.has(action)) return;
   const cleanSummary = str(summary, 400);
   if (!cleanSummary) return;
   await db.from("examlab_events").insert({
     id: makeId("evt"),
+    owner_id: ownerId || "admin",
     exam_id: optFk(examId),
     submission_id: optFk(submissionId),
     action,
@@ -197,21 +202,54 @@ async function appendEvent(db, { examId = "", submissionId = "", action, summary
   });
 }
 
-export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
+function getUser(req) {
+  return req.examlabUser || { id: "admin", role: "owner", name: "Teacher Admin" };
+}
+
+function isOwner(user) {
+  return user?.role === "owner";
+}
+
+async function assertRowAccess(db, table, id, user, res, label = "Record") {
+  const { data, error } = await db
+    .from(table)
+    .select("id, owner_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    handleDbError(res, error, `Could not check ${label.toLowerCase()}.`);
+    return false;
+  }
+  if (!data) {
+    res.status(404).json({ ok: false, error: `${label} not found.` });
+    return false;
+  }
+  if (!isOwner(user) && data.owner_id !== user.id) {
+    res.status(403).json({ ok: false, error: "Forbidden." });
+    return false;
+  }
+  return true;
+}
+
+export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin, requireExamLabUser }) {
   const router = express.Router();
   const base = "/api/examlab";
+  const auth = requireExamLabUser || requireAdmin;
 
   // ── Events ─────────────────────────────────────────────────────────────────
-  router.get(`${base}/events`, requireAdmin, async (req, res) => {
+  router.get(`${base}/events`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const max = Math.round(clamp(req.query.limit ?? 25, 1, 100));
     try {
-      const { data, error } = await db
+      let query = db
         .from("examlab_events")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(max);
+      if (!isOwner(user)) query = query.eq("owner_id", user.id);
+      const { data, error } = await query;
       if (error) return handleDbError(res, error, "Could not load activity log.");
       return res.json({ ok: true, items: (data || []).map(mapEvent) });
     } catch (err) {
@@ -219,9 +257,10 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.post(`${base}/events`, requireAdmin, async (req, res) => {
+  router.post(`${base}/events`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const action = String(req.body?.action || "");
     const summary = str(req.body?.summary, 400);
     if (!EVENT_ACTIONS.has(action) || !summary) {
@@ -229,6 +268,7 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
     try {
       await appendEvent(db, {
+        ownerId: user.id,
         examId: req.body?.examId,
         submissionId: req.body?.submissionId,
         action,
@@ -241,15 +281,18 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
   });
 
   // ── Classes ────────────────────────────────────────────────────────────────
-  router.get(`${base}/classes`, requireAdmin, async (_req, res) => {
+  router.get(`${base}/classes`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     try {
-      const { data, error } = await db
+      let query = db
         .from("examlab_classes")
         .select("*")
         .order("name", { ascending: true })
         .limit(200);
+      if (!isOwner(user)) query = query.eq("owner_id", user.id);
+      const { data, error } = await query;
       if (error) return handleDbError(res, error, "Could not load classes.");
       return res.json({ ok: true, items: (data || []).map(mapClass) });
     } catch (err) {
@@ -257,9 +300,10 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.post(`${base}/classes`, requireAdmin, async (req, res) => {
+  router.post(`${base}/classes`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const name = str(req.body?.name, 120);
     if (!name) return res.status(400).json({ ok: false, error: "Class name is required." });
     const incomingId = validId(req.body?.id);
@@ -271,22 +315,30 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
       updated_at: new Date().toISOString(),
     };
     try {
-      const { error } = incomingId
-        ? await db.from("examlab_classes").update(row).eq("id", id)
-        : await db.from("examlab_classes").insert({ id, ...row });
-      if (error) return handleDbError(res, error, "Could not save class.");
+      if (incomingId) {
+        const ok = await assertRowAccess(db, "examlab_classes", id, user, res, "Class");
+        if (!ok) return;
+        const { error } = await db.from("examlab_classes").update(row).eq("id", id);
+        if (error) return handleDbError(res, error, "Could not save class.");
+      } else {
+        const { error } = await db.from("examlab_classes").insert({ id, owner_id: user.id, ...row });
+        if (error) return handleDbError(res, error, "Could not save class.");
+      }
       return res.json({ ok: true, id });
     } catch (err) {
       return handleDbError(res, err, "Could not save class.");
     }
   });
 
-  router.delete(`${base}/classes/:id`, requireAdmin, async (req, res) => {
+  router.delete(`${base}/classes/:id`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const id = validId(req.params.id);
     if (!id) return res.status(400).json({ ok: false, error: "Invalid class id." });
     try {
+      const ok = await assertRowAccess(db, "examlab_classes", id, user, res, "Class");
+      if (!ok) return;
       const { error } = await db.from("examlab_classes").delete().eq("id", id);
       if (error) return handleDbError(res, error, "Could not delete class.");
       return res.json({ ok: true });
@@ -296,15 +348,18 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
   });
 
   // ── Students ───────────────────────────────────────────────────────────────
-  router.get(`${base}/students`, requireAdmin, async (_req, res) => {
+  router.get(`${base}/students`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     try {
-      const { data, error } = await db
+      let query = db
         .from("examlab_students")
         .select("*")
         .order("name", { ascending: true })
         .limit(1000);
+      if (!isOwner(user)) query = query.eq("owner_id", user.id);
+      const { data, error } = await query;
       if (error) return handleDbError(res, error, "Could not load students.");
       return res.json({ ok: true, items: (data || []).map(mapStudent) });
     } catch (err) {
@@ -312,9 +367,10 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.post(`${base}/students`, requireAdmin, async (req, res) => {
+  router.post(`${base}/students`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const name = str(req.body?.name, 120);
     if (!name) return res.status(400).json({ ok: false, error: "Student name is required." });
     const incomingId = validId(req.body?.id);
@@ -328,22 +384,30 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
       updated_at: new Date().toISOString(),
     };
     try {
-      const { error } = incomingId
-        ? await db.from("examlab_students").update(row).eq("id", id)
-        : await db.from("examlab_students").insert({ id, ...row });
-      if (error) return handleDbError(res, error, "Could not save student.");
+      if (incomingId) {
+        const ok = await assertRowAccess(db, "examlab_students", id, user, res, "Student");
+        if (!ok) return;
+        const { error } = await db.from("examlab_students").update(row).eq("id", id);
+        if (error) return handleDbError(res, error, "Could not save student.");
+      } else {
+        const { error } = await db.from("examlab_students").insert({ id, owner_id: user.id, ...row });
+        if (error) return handleDbError(res, error, "Could not save student.");
+      }
       return res.json({ ok: true, id });
     } catch (err) {
       return handleDbError(res, err, "Could not save student.");
     }
   });
 
-  router.delete(`${base}/students/:id`, requireAdmin, async (req, res) => {
+  router.delete(`${base}/students/:id`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const id = validId(req.params.id);
     if (!id) return res.status(400).json({ ok: false, error: "Invalid student id." });
     try {
+      const ok = await assertRowAccess(db, "examlab_students", id, user, res, "Student");
+      if (!ok) return;
       const { error } = await db.from("examlab_students").delete().eq("id", id);
       if (error) return handleDbError(res, error, "Could not delete student.");
       return res.json({ ok: true });
@@ -353,15 +417,18 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
   });
 
   // ── Exams ──────────────────────────────────────────────────────────────────
-  router.get(`${base}/exams`, requireAdmin, async (_req, res) => {
+  router.get(`${base}/exams`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     try {
-      const { data, error } = await db
+      let query = db
         .from("examlab_exams")
         .select("*")
         .order("updated_at", { ascending: false })
         .limit(200);
+      if (!isOwner(user)) query = query.eq("owner_id", user.id);
+      const { data, error } = await query;
       if (error) return handleDbError(res, error, "Could not load exams.");
       return res.json({ ok: true, items: (data || []).map(mapExam) });
     } catch (err) {
@@ -369,9 +436,10 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.post(`${base}/exams`, requireAdmin, async (req, res) => {
+  router.post(`${base}/exams`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const title = str(req.body?.title, 160);
     if (!title) return res.status(400).json({ ok: false, error: "Exam title is required." });
     const incomingId = validId(req.body?.id);
@@ -389,12 +457,15 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
       updated_at: new Date().toISOString(),
     };
     try {
-      const { error } = incomingId
-        ? await db.from("examlab_exams").update(row).eq("id", id)
-        : await db.from("examlab_exams").insert({ id, ...row });
-      if (error) return handleDbError(res, error, "Could not save exam.");
-      if (!incomingId) {
-        await appendEvent(db, { examId: id, action: "exam_created", summary: `Created exam "${title}".` });
+      if (incomingId) {
+        const ok = await assertRowAccess(db, "examlab_exams", id, user, res, "Exam");
+        if (!ok) return;
+        const { error } = await db.from("examlab_exams").update(row).eq("id", id);
+        if (error) return handleDbError(res, error, "Could not save exam.");
+      } else {
+        const { error } = await db.from("examlab_exams").insert({ id, owner_id: user.id, ...row });
+        if (error) return handleDbError(res, error, "Could not save exam.");
+        await appendEvent(db, { ownerId: user.id, examId: id, action: "exam_created", summary: `Created exam "${title}".` });
       }
       return res.json({ ok: true, id });
     } catch (err) {
@@ -402,12 +473,15 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.delete(`${base}/exams/:id`, requireAdmin, async (req, res) => {
+  router.delete(`${base}/exams/:id`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const id = validId(req.params.id);
     if (!id) return res.status(400).json({ ok: false, error: "Invalid exam id." });
     try {
+      const ok = await assertRowAccess(db, "examlab_exams", id, user, res, "Exam");
+      if (!ok) return;
       const { error } = await db.from("examlab_exams").delete().eq("id", id);
       if (error) return handleDbError(res, error, "Could not delete exam.");
       return res.json({ ok: true });
@@ -417,12 +491,14 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
   });
 
   // ── Questions ──────────────────────────────────────────────────────────────
-  router.get(`${base}/exams/:examId/questions`, requireAdmin, async (req, res) => {
+  router.get(`${base}/exams/:examId/questions`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     if (!examId) return res.status(400).json({ ok: false, error: "Invalid exam id." });
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { data, error } = await db
         .from("examlab_questions")
         .select("*")
@@ -436,9 +512,10 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.post(`${base}/exams/:examId/questions`, requireAdmin, async (req, res) => {
+  router.post(`${base}/exams/:examId/questions`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     if (!examId) return res.status(400).json({ ok: false, error: "Invalid exam id." });
     const prompt = str(req.body?.prompt, 1500);
@@ -457,6 +534,7 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
       updated_at: new Date().toISOString(),
     };
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { error } = incomingId
         ? await db.from("examlab_questions").update(row).eq("id", id).eq("exam_id", examId)
         : await db.from("examlab_questions").insert({ id, ...row });
@@ -467,13 +545,15 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.delete(`${base}/exams/:examId/questions/:questionId`, requireAdmin, async (req, res) => {
+  router.delete(`${base}/exams/:examId/questions/:questionId`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     const questionId = validId(req.params.questionId);
     if (!examId || !questionId) return res.status(400).json({ ok: false, error: "Invalid id." });
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { error } = await db
         .from("examlab_questions")
         .delete()
@@ -487,12 +567,14 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
   });
 
   // ── Submissions ────────────────────────────────────────────────────────────
-  router.get(`${base}/exams/:examId/submissions`, requireAdmin, async (req, res) => {
+  router.get(`${base}/exams/:examId/submissions`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     if (!examId) return res.status(400).json({ ok: false, error: "Invalid exam id." });
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { data, error } = await db
         .from("examlab_submissions")
         .select("*")
@@ -506,15 +588,17 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.post(`${base}/exams/:examId/submissions`, requireAdmin, async (req, res) => {
+  router.post(`${base}/exams/:examId/submissions`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     if (!examId) return res.status(400).json({ ok: false, error: "Invalid exam id." });
     const incomingId = validId(req.body?.id);
     const id = incomingId || makeId("sub");
     const status = SUB_STATUSES.has(req.body?.status) ? req.body.status : "unassigned";
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { error } = await db.from("examlab_submissions").insert({
         id,
         exam_id: examId,
@@ -538,13 +622,15 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.patch(`${base}/exams/:examId/submissions/:submissionId`, requireAdmin, async (req, res) => {
+  router.patch(`${base}/exams/:examId/submissions/:submissionId`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     const submissionId = validId(req.params.submissionId);
     if (!examId || !submissionId) return res.status(400).json({ ok: false, error: "Invalid id." });
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { data: existing, error: readErr } = await db
         .from("examlab_submissions")
         .select("status")
@@ -603,13 +689,15 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.delete(`${base}/exams/:examId/submissions/:submissionId`, requireAdmin, async (req, res) => {
+  router.delete(`${base}/exams/:examId/submissions/:submissionId`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     const submissionId = validId(req.params.submissionId);
     if (!examId || !submissionId) return res.status(400).json({ ok: false, error: "Invalid id." });
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { error } = await db
         .from("examlab_submissions")
         .delete()
@@ -623,13 +711,15 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
   });
 
   // ── Per-Question Grading Results ───────────────────────────────────────────
-  router.get(`${base}/exams/:examId/submissions/:submissionId/results`, requireAdmin, async (req, res) => {
+  router.get(`${base}/exams/:examId/submissions/:submissionId/results`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     const submissionId = validId(req.params.submissionId);
     if (!examId || !submissionId) return res.status(400).json({ ok: false, error: "Invalid id." });
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { data, error } = await db
         .from("examlab_results")
         .select("*")
@@ -643,9 +733,10 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.put(`${base}/exams/:examId/submissions/:submissionId/results/:questionId`, requireAdmin, async (req, res) => {
+  router.put(`${base}/exams/:examId/submissions/:submissionId/results/:questionId`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     const submissionId = validId(req.params.submissionId);
     const questionId = validId(req.params.questionId);
@@ -653,6 +744,7 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
       return res.status(400).json({ ok: false, error: "Invalid id." });
     }
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { data: existing, error: readErr } = await db
         .from("examlab_results")
         .select("approved")
@@ -697,9 +789,10 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
     }
   });
 
-  router.post(`${base}/exams/:examId/submissions/:submissionId/results/:questionId/unlock`, requireAdmin, async (req, res) => {
+  router.post(`${base}/exams/:examId/submissions/:submissionId/results/:questionId/unlock`, auth, async (req, res) => {
     const db = needDb(getSupabaseAdmin, res);
     if (!db) return;
+    const user = getUser(req);
     const examId = validId(req.params.examId);
     const submissionId = validId(req.params.submissionId);
     const questionId = validId(req.params.questionId);
@@ -707,6 +800,7 @@ export function createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }) {
       return res.status(400).json({ ok: false, error: "Invalid id." });
     }
     try {
+      if (!(await assertRowAccess(db, "examlab_exams", examId, user, res, "Exam"))) return;
       const { error } = await db
         .from("examlab_results")
         .update({ approved: false, updated_at: new Date().toISOString() })

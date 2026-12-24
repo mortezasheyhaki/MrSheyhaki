@@ -70,10 +70,20 @@ export async function signInTeacher(password) {
   return data;
 }
 
-export async function signOutTeacher() {
+export async function signInExamLabTeacher(email, password) {
+  const data = await reqJson("/api/examlab/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  _token = data.token || "";
+  return data;
+}
+
+export async function signOutTeacher(role = "owner") {
   try {
     if (_token) {
-      await fetch("/api/admin/logout", {
+      const url = role === "teacher" ? "/api/examlab/auth/logout" : "/api/admin/logout";
+      await fetch(url, {
         method: "POST",
         headers: getAuthHeaders(),
       });
@@ -81,6 +91,37 @@ export async function signOutTeacher() {
   } finally {
     _token = "";
   }
+}
+
+export async function changeTeacherPassword(currentPassword, newPassword) {
+  return reqJson("/api/examlab/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
+// ── Owner-only Teacher Account Management ───────────────────────────────────
+export async function listTeachers() {
+  const data = await reqJson("/api/examlab/teachers");
+  return data.items || [];
+}
+
+export async function createTeacher({ name, email, password }) {
+  return reqJson("/api/examlab/teachers", {
+    method: "POST",
+    body: JSON.stringify({ name, email, password }),
+  });
+}
+
+export async function updateTeacher(id, patch) {
+  return reqJson(`/api/examlab/teachers/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function deleteTeacher(id) {
+  return reqJson(`/api/examlab/teachers/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 // ── Audit Events (append-only) ───────────────────────────────────────────────

@@ -1,19 +1,46 @@
 -- =====================================================================
--- MrSheyhaki ExamLab — Supabase PostgreSQL Schema (server-only access)
+-- MrSheyhaki ExamLab — Supabase PostgreSQL Schema (multi-teacher ready)
 -- Run this entire script in the Supabase SQL Editor. Safe to re-run.
 --
--- Security model (matches teacher-admin.sql):
+-- Security model:
 --   • Every ExamLab table enables Row Level Security (RLS) with ZERO
 --     policies for anon or authenticated roles.
 --   • All privileges are revoked from public, anon, and authenticated.
 --   • Only your Express backend (server.js) using SUPABASE_SERVICE_ROLE_KEY
---     can read or write these tables, strictly behind requireAdmin auth.
+--     can read or write these tables, strictly behind Owner/Teacher auth.
 --   • Never expose SUPABASE_SERVICE_ROLE_KEY to browsers or client JS.
 -- =====================================================================
+
+-- ── 0. Teacher Accounts & Sessions (Owner manages via /examlab/ Teachers tab)
+create table if not exists public.examlab_teachers (
+  id text primary key check (id ~ '^[a-zA-Z0-9_-]{1,128}$'),
+  name text not null check (char_length(name) between 1 and 120),
+  email text not null unique check (char_length(email) between 3 and 200),
+  password_salt text not null,
+  password_hash text not null,
+  role text not null default 'teacher' check (role = 'teacher'),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists examlab_teachers_email_idx
+  on public.examlab_teachers (lower(email));
+
+create table if not exists public.examlab_teacher_sessions (
+  token_hash text primary key,
+  teacher_id text not null references public.examlab_teachers (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+
+create index if not exists examlab_teacher_sessions_teacher_idx
+  on public.examlab_teacher_sessions (teacher_id);
 
 -- ── 1. Classes ───────────────────────────────────────────────────────
 create table if not exists public.examlab_classes (
   id text primary key check (id ~ '^[a-zA-Z0-9_-]{1,128}$'),
+  owner_id text not null default 'admin' check (char_length(owner_id) between 1 and 128),
   name text not null check (char_length(name) between 1 and 120),
   level text not null default '' check (char_length(level) <= 60),
   schedule text not null default '' check (char_length(schedule) <= 120),
@@ -21,9 +48,16 @@ create table if not exists public.examlab_classes (
   updated_at timestamptz not null default now()
 );
 
+alter table public.examlab_classes
+  add column if not exists owner_id text not null default 'admin';
+
+create index if not exists examlab_classes_owner_id_idx
+  on public.examlab_classes (owner_id);
+
 -- ── 2. Students ──────────────────────────────────────────────────────
 create table if not exists public.examlab_students (
   id text primary key check (id ~ '^[a-zA-Z0-9_-]{1,128}$'),
+  owner_id text not null default 'admin' check (char_length(owner_id) between 1 and 128),
   name text not null check (char_length(name) between 1 and 120),
   student_code text not null default '' check (char_length(student_code) <= 40),
   class_id text references public.examlab_classes (id) on delete set null,
@@ -33,12 +67,18 @@ create table if not exists public.examlab_students (
   updated_at timestamptz not null default now()
 );
 
+alter table public.examlab_students
+  add column if not exists owner_id text not null default 'admin';
+
 create index if not exists examlab_students_class_id_idx
   on public.examlab_students (class_id);
+create index if not exists examlab_students_owner_id_idx
+  on public.examlab_students (owner_id);
 
 -- ── 3. Exams ─────────────────────────────────────────────────────────
 create table if not exists public.examlab_exams (
   id text primary key check (id ~ '^[a-zA-Z0-9_-]{1,128}$'),
+  owner_id text not null default 'admin' check (char_length(owner_id) between 1 and 128),
   title text not null check (char_length(title) between 1 and 160),
   subject text not null default '' check (char_length(subject) <= 80),
   level text not null default '' check (char_length(level) <= 60),
@@ -51,8 +91,13 @@ create table if not exists public.examlab_exams (
   updated_at timestamptz not null default now()
 );
 
+alter table public.examlab_exams
+  add column if not exists owner_id text not null default 'admin';
+
 create index if not exists examlab_exams_class_id_idx
   on public.examlab_exams (class_id);
+create index if not exists examlab_exams_owner_id_idx
+  on public.examlab_exams (owner_id);
 create index if not exists examlab_exams_updated_at_idx
   on public.examlab_exams (updated_at desc);
 
@@ -125,17 +170,33 @@ create index if not exists examlab_results_exam_id_idx
 -- ── 7. Append-Only Audit Events ──────────────────────────────────────
 create table if not exists public.examlab_events (
   id text primary key check (id ~ '^[a-zA-Z0-9_-]{1,128}$'),
+  owner_id text not null default 'admin' check (char_length(owner_id) between 1 and 128),
   exam_id text references public.examlab_exams (id) on delete set null,
   submission_id text references public.examlab_submissions (id) on delete set null,
-  action text not null check (action in ('exam_created', 'extracted', 'graded', 'override', 'approved', 'unlocked')),
+  action text not null check (action in ('exam_created', 'extracted', 'graded', 'override', 'approved', 'unlocked', 'answer_keys_saved')),
   summary text not null check (char_length(summary) between 1 and 400),
   created_at timestamptz not null default now()
 );
+
+alter table public.examlab_events
+  add column if not exists owner_id text not null default 'admin';
+
+-- Safe constraint refresh for existing deployments
+alter table public.examlab_events
+  drop constraint if exists examlab_events_action_check;
+alter table public.examlab_events
+  add constraint examlab_events_action_check
+  check (action in ('exam_created', 'extracted', 'graded', 'override', 'approved', 'unlocked', 'answer_keys_saved'));
+
+create index if not exists examlab_events_owner_created_idx
+  on public.examlab_events (owner_id, created_at desc);
 
 create index if not exists examlab_events_created_at_idx
   on public.examlab_events (created_at desc);
 
 -- ── Row Level Security: zero client access, server service_role only ─
+alter table public.examlab_teachers enable row level security;
+alter table public.examlab_teacher_sessions enable row level security;
 alter table public.examlab_classes enable row level security;
 alter table public.examlab_students enable row level security;
 alter table public.examlab_exams enable row level security;
@@ -144,6 +205,8 @@ alter table public.examlab_submissions enable row level security;
 alter table public.examlab_results enable row level security;
 alter table public.examlab_events enable row level security;
 
+revoke all on table public.examlab_teachers from public, anon, authenticated;
+revoke all on table public.examlab_teacher_sessions from public, anon, authenticated;
 revoke all on table public.examlab_classes from public, anon, authenticated;
 revoke all on table public.examlab_students from public, anon, authenticated;
 revoke all on table public.examlab_exams from public, anon, authenticated;
@@ -152,6 +215,8 @@ revoke all on table public.examlab_submissions from public, anon, authenticated;
 revoke all on table public.examlab_results from public, anon, authenticated;
 revoke all on table public.examlab_events from public, anon, authenticated;
 
+grant select, insert, update, delete on table public.examlab_teachers to service_role;
+grant select, insert, update, delete on table public.examlab_teacher_sessions to service_role;
 grant select, insert, update, delete on table public.examlab_classes to service_role;
 grant select, insert, update, delete on table public.examlab_students to service_role;
 grant select, insert, update, delete on table public.examlab_exams to service_role;

@@ -20,6 +20,7 @@ import { createQuestionPickupRouter } from "./multiplayer-server/src/api/questio
 import { createSpeakingChatRouter } from "./multiplayer-server/src/api/speakingChatRoutes.js";
 import { createExamLabRouter } from "./multiplayer-server/src/api/examlabRoutes.js";
 import { createExamLabDbRouter } from "./multiplayer-server/src/api/examlabDbRoutes.js";
+import { createExamLabAuth } from "./multiplayer-server/src/api/examlabAuth.js";
 import {
   generatePuzzle as generateWbPuzzle,
   isRealWord as isWbRealWord,
@@ -417,8 +418,15 @@ app.use(createStarterExamRouter());
 app.use(createUnit1ExamRouter());
 app.use(createQuestionPickupRouter());
 app.use(createSpeakingChatRouter({ getAi: getGeminiClient, getAudioAi: () => ttsAi }));
-app.use(createExamLabRouter({ getAi: getGeminiClient, requireAdmin, getSupabaseAdmin }));
-app.use(createExamLabDbRouter({ getSupabaseAdmin, requireAdmin }));
+const examlabAuth = createExamLabAuth({
+  getSupabaseAdmin,
+  ensureAdminStateLoaded,
+  getAdminSession: getValidSession,
+  requireAdmin,
+});
+app.use(examlabAuth.router);
+app.use(createExamLabRouter({ getAi: getGeminiClient, requireAdmin: examlabAuth.requireExamLabUser, getSupabaseAdmin }));
+app.use(createExamLabDbRouter({ getSupabaseAdmin, requireAdmin, requireExamLabUser: examlabAuth.requireExamLabUser }));
 
 // ── Gemini retry + fallback helpers ─────────────────────────────────────────
 // Models to try in order. The first is the main model; the rest are backups
