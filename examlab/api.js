@@ -23,6 +23,19 @@ function normalizeApiBase(raw) {
   }
 }
 
+// The ExamLab backend is the multiplayer server. When ExamLab is opened from a site that
+// does not run that backend (for example the static site), requests would go to a host with
+// no ExamLab routes and return 404. So by default we use the backend. A saved URL or ?api=
+// still takes priority, and local development keeps using its own server.
+const DEFAULT_EXAMLAB_BACKEND = "https://mrsheyhaki-multiplayer.onrender.com";
+
+function defaultApiBase() {
+  const host = location.hostname;
+  const isLocal = host === "localhost" || host === "127.0.0.1";
+  if (isLocal || location.origin === DEFAULT_EXAMLAB_BACKEND) return "";
+  return DEFAULT_EXAMLAB_BACKEND;
+}
+
 (function initApiBase() {
   try {
     const params = new URLSearchParams(location.search || "");
@@ -38,6 +51,7 @@ function normalizeApiBase(raw) {
     const saved = localStorage.getItem(API_BASE_STORAGE_KEY);
     if (saved) _apiBase = normalizeApiBase(saved);
   } catch {}
+  if (!_apiBase) _apiBase = defaultApiBase();
 })();
 
 export function getApiBase() {
