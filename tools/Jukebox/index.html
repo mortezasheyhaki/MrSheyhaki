@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Jukebox | Mr. Sheyhaki</title>
+<meta name="description" content="Grammar songs for English learners. Search, sort, play and download.">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="/theme.css">
+<style>
+body.jb{margin:0;background:radial-gradient(circle at 20% 0,#3b1d6e,#0b1020 60%) fixed;color:#f8fafc;min-height:100vh}
+.jb-wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+.jb a.jb-back{color:#c4b5fd;font-weight:800;text-decoration:none}
+.jb h1{margin:14px 0 0;text-align:center;font-size:clamp(34px,8vw,56px);font-weight:900;background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.jb-sub{text-align:center;color:#cbd5e1;margin:6px 0 20px}
+.jb-deck{background:#131b2ecc;border:1px solid #ffffff22;border-radius:24px;padding:16px;box-shadow:0 20px 50px #0007}
+.jb canvas{width:100%;height:170px;display:block}
+.jb-now{font-weight:900;text-align:center;margin:8px 0}
+.jb-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.jb button,.jb input,.jb select{font:inherit;border-radius:999px;border:1px solid #ffffff33;background:#1e293b;color:#f8fafc;padding:10px 16px;min-height:44px}
+.jb button{cursor:pointer;font-weight:800}
+.jb button.on,.jb .jb-main{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:transparent}
+.jb-seek{flex:1;min-width:120px;accent-color:#f472b6;padding:0!important}
+.jb-tools{margin:22px 0 12px}.jb-tools input[type=search]{flex:1;min-width:180px}
+.jb ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.jb li{display:flex;gap:12px;align-items:center;background:#131b2e;border:1px solid #ffffff1c;border-radius:18px;padding:12px}
+.jb li.cur{border-color:#f472b6}
+.jb li div{flex:1;min-width:0}.jb li small{display:block;color:#a5b4fc}
+</style>
+</head>
+<body class="jb">
+<main class="jb-wrap">
+  <a class="jb-back" href="../">← Tools</a>
+  <h1>The Jukebox</h1>
+  <p class="jb-sub">Pick a grammar song, press play and sing along.</p>
+  <section class="jb-deck" aria-label="Player">
+    <canvas id="viz" aria-hidden="true"></canvas>
+    <p class="jb-now" id="now" aria-live="polite">Choose a song</p>
+    <div class="jb-row">
+      <button id="prev" type="button" aria-label="Previous song">⏮</button>
+      <button id="toggle" type="button" class="jb-main" aria-label="Play or pause">▶</button>
+      <button id="next" type="button" aria-label="Next song">⏭</button>
+      <input id="seek" class="jb-seek" type="range" min="0" max="1000" value="0" aria-label="Song position">
+      <span id="time">0:00</span>
+    </div>
+  </section>
+  <div class="jb-row jb-tools">
+    <input id="q" type="search" placeholder="Search songs…" aria-label="Search songs">
+    <select id="sort" aria-label="Sort songs"><option value="grammar">Sort by grammar</option><option value="az">Title A–Z</option><option value="za">Title Z–A</option></select>
+  </div>
+  <div class="jb-row" id="chips"></div>
+  <ul id="list"></ul>
+</main>
+<script>
+(function () {
+  "use strict";
+  // Add new songs here. The filter buttons are made from "grammar".
+  var SONGS = [
+    { grammar: "Simple Past", title: "Simple Past · Version 1", url: "https://cdn.imgurl.ir/uploads/u14256_.mp3" },
+    { grammar: "Simple Past", title: "Simple Past · Version 2", url: "https://cdn.imgurl.ir/uploads/x82844_.mp3" },
+    { grammar: "Present Simple", title: "Present Simple · Love, Like, Hate", url: "https://cdn.imgurl.ir/uploads/n63894_.mp3" }
+  ];
+  function $(id) { return document.getElementById(id); }
+  var cur = null, filter = "All", shown = SONGS.slice(), ctx = null, analyser = null, data = null;
+  // "wired" feeds the real visualizer. It only works if the CDN allows cross-site reading (CORS),
+  // so "plain" is used otherwise: the song still plays and the bars are decorative.
+  var wired = new Audio(); wired.crossOrigin = "anonymous";
+  var plain = new Audio(), audio = plain;
+  SONGS.forEach(function (s) {
+    var c = new AbortController();
+    fetch(s.url, { signal: c.signal }).then(function (r) { s.cors = r.ok; c.abort(); }).catch(function () {});
+  });
+  function fmt(t) { t = Math.floor(t || 0); return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); }
+  function quiet() { document.querySelectorAll("audio").forEach(function (a) { a.pause(); }); }
+  function play() {
+    quiet();
+    if (audio === wired) {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        ctx = new AC(); analyser = ctx.createAnalyser(); analyser.fftSize = 128;
+        ctx.createMediaElementSource(wired).connect(analyser); analyser.connect(ctx.destination);
+        data = new Uint8Array(analyser.frequencyBinCount);
+      }
+      ctx.resume();
+    }
+    var p = audio.play(); if (p) p.catch(function () { $("now").textContent = "This song could not play. Check your connection and try again."; });
+  }
+  function load(s) {
+    if (cur === s) { if (audio.paused) play(); else audio.pause(); return; }
+    wired.pause(); plain.pause();
+    cur = s; audio = s.cors && (window.AudioContext || window.webkitAudioContext) ? wired : plain;
+    audio.src = s.url; $("now").textContent = s.title; play(); render();
+  }
+  function step(d) { if (!shown.length) return; var i = shown.indexOf(cur); load(shown[i < 0 ? 0 : (i + d + shown.length) % shown.length]); }
+  function download(s, btn) {
+    btn.disabled = true; btn.textContent = "…";
+    function done() { btn.disabled = false; btn.textContent = "⬇"; }
+    fetch(s.url).then(function (r) { if (!r.ok) throw new Error(); return r.blob(); }).then(function (b) {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = s.title.replace(/[^a-z0-9]+/gi, "-") + ".mp3";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000); done();
+    }).catch(function () { done(); location.href = s.url; });
+  }
+  function button(text, label, fn) { var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-label", label); b.onclick = function () { fn(b); }; return b; }
+  function render() {
+    var q = $("q").value.trim().toLowerCase(), sort = $("sort").value;
+    shown = SONGS.filter(function (s) { return (filter === "All" || s.grammar === filter) && (s.title + " " + s.grammar).toLowerCase().indexOf(q) > -1; });
+    shown.sort(function (a, b) {
+      if (sort === "za") return b.title.localeCompare(a.title);
+      return (sort === "grammar" && a.grammar.localeCompare(b.grammar)) || a.title.localeCompare(b.title);
+    });
+    $("list").textContent = shown.length ? "" : "No songs found.";
+    shown.forEach(function (s) {
+      var li = document.createElement("li"), d = document.createElement("div"), t = document.createElement("strong"), g = document.createElement("small");
+      if (s === cur) li.className = "cur";
+      t.textContent = s.title; g.textContent = s.grammar; d.appendChild(t); d.appendChild(g);
+      li.appendChild(button(s === cur && !audio.paused ? "❚❚" : "▶", "Play or pause " + s.title, function () { load(s); }));
+      li.appendChild(d); li.appendChild(button("⬇", "Download " + s.title, function (b) { download(s, b); }));
+      $("list").appendChild(li);
+    });
+  }
+  ["All"].concat(SONGS.map(function (s) { return s.grammar; }).filter(function (g, i, a) { return a.indexOf(g) === i; })).forEach(function (g) {
+    var b = button(g, "Show " + g, function () { filter = g; [].forEach.call($("chips").children, function (c) { c.classList.toggle("on", c === b); }); render(); });
+    if (g === "All") b.className = "on"; $("chips").appendChild(b);
+  });
+  [wired, plain].forEach(function (a) {
+    a.onplay = a.onpause = function () { $("toggle").textContent = audio.paused ? "▶" : "❚❚"; render(); };
+    a.ontimeupdate = function () { if (a !== audio) return; $("seek").value = a.duration ? a.currentTime / a.duration * 1000 : 0; $("time").textContent = fmt(a.currentTime) + " / " + fmt(a.duration); };
+    a.onended = function () { step(1); };
+  });
+  $("toggle").onclick = function () { if (cur) load(cur); else step(1); };
+  $("prev").onclick = function () { step(-1); }; $("next").onclick = function () { step(1); };
+  $("seek").oninput = function () { if (audio.duration) audio.currentTime = this.value / 1000 * audio.duration; };
+  $("q").oninput = $("sort").onchange = render;
+  var cv = $("viz"), g2 = cv.getContext("2d"), calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function draw(ms) {
+    var w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight, n = 48, bw = w / n, live = audio === wired && analyser && !audio.paused;
+    if (live) analyser.getByteFrequencyData(data);
+    for (var i = 0; i < n; i++) {
+      var v = live ? data[i] / 255 : (!audio.paused && !calm ? 0.25 + 0.2 * Math.sin(ms / 180 + i * 0.5) + 0.15 * Math.sin(ms / 110 + i) : 0.05);
+      var bh = Math.max(4, v * h);
+      g2.fillStyle = "hsl(" + (185 + i * 3.2) + ",90%,62%)";
+      g2.fillRect(i * bw + 1, (h - bh) / 2, bw - 3, bh);
+    }
+    requestAnimationFrame(draw);
+  }
+  render(); requestAnimationFrame(draw);
+})();
+</script>
+<script src="/theme.js"></script>
+<script src="/visit-counter.js" defer></script>
+</body>
+</html>
