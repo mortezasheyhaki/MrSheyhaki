@@ -13,10 +13,13 @@ const DEFAULT_SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV6bGNyeWdpbXZjZXVzbW5vamdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNjU4NjQsImV4cCI6MjEwOTk0MTg2NH0.R3a0dMRDCHaAbDKRGhLssvYfg8HzcEb5ODF5xfUt_Ys";
 
 function validEnv(val) {
-  const s = String(val || "").trim();
+  let s = String(val || "").trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
   if (!s) return "";
   const low = s.toLowerCase();
-  if (low.includes("your_") || low.includes("your-")) return "";
+  if (low.includes("your_") || low.includes("your-") || low.includes("replace_")) return "";
   return s;
 }
 

@@ -67,12 +67,29 @@ function isMissingTable(err) {
   );
 }
 
+function isInvalidApiKey(err) {
+  const code = String(err?.code || "");
+  const msg = String(err?.message || "");
+  return (
+    code === "PGRST301" ||
+    code === "401" ||
+    /invalid api key|invalid jwt|jwt expired|no api key/i.test(msg)
+  );
+}
+
 function handleDbError(res, err, fallback) {
   if (isMissingTable(err)) {
     return res.status(503).json({
       ok: false,
       code: "MISSING_TABLES",
       error: "Multi-teacher tables are missing. Re-run the updated examlab.sql in your Supabase SQL Editor.",
+    });
+  }
+  if (isInvalidApiKey(err)) {
+    return res.status(503).json({
+      ok: false,
+      code: "INVALID_API_KEY",
+      error: "Supabase rejected SUPABASE_SERVICE_ROLE_KEY (Invalid API key). Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Secrets.",
     });
   }
   console.error("[examlab/auth]", err?.code || "", err?.message || err);

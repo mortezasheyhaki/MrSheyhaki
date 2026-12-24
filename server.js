@@ -92,12 +92,61 @@ function getSupabase() {
 // ── Server-Only Supabase Admin Client (Teacher Admin persistence) ───────────
 let supabaseAdminClient = null;
 let supabaseAdminDisabled = false;
+let supabaseAdminIssue = null; // null | "unconfigured" | "invalid_key" | "project_mismatch" | "missing_tables"
+
+function cleanSecret(raw) {
+  let s = String(raw || "").trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  if (/^bearer\s+/i.test(s)) s = s.replace(/^bearer\s+/i, "").trim();
+  return s;
+}
+
+function getSupabaseProjectRef(url) {
+  try {
+    const host = new URL(url).hostname;
+    const m = host.match(/^([a-z0-9-]+)\.supabase\.co$/i);
+    return m ? m[1].toLowerCase() : "";
+  } catch {
+    return "";
+  }
+}
+
+function getJwtPayloadClaim(token, claim) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const json = Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === "object" ? parsed[claim] : null;
+  } catch {
+    return null;
+  }
+}
+
 function getSupabaseAdmin() {
   if (supabaseAdminDisabled) return null;
   if (supabaseAdminClient) return supabaseAdminClient;
-  const url = mpConfig.supabaseUrl;
-  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
-  if (!url || !serviceKey || serviceKey.toLowerCase().includes("your_")) return null;
+  const url = cleanSecret(mpConfig.supabaseUrl).replace(/\/+$/, "");
+  const serviceKey = cleanSecret(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  if (!url || !serviceKey || /your[_-]|replace[_-]/i.test(serviceKey)) {
+    supabaseAdminIssue = "unconfigured";
+    return null;
+  }
+  const urlRef = getSupabaseProjectRef(url);
+  const keyRef = String(getJwtPayloadClaim(serviceKey, "ref") || "").toLowerCase();
+  if (urlRef && keyRef && urlRef !== keyRef) {
+    supabaseAdminDisabled = true;
+    supabaseAdminIssue = "project_mismatch";
+    if (!warnedAdminPersistence) {
+      warnedAdminPersistence = true;
+      console.warn(
+        `[admin] SUPABASE_SERVICE_ROLE_KEY belongs to project "${keyRef}", but SUPABASE_URL points to "${urlRef}". Using memory mode until both match in Secrets.`
+      );
+    }
+    return null;
+  }
   supabaseAdminClient = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -191,6 +240,16 @@ function isMissingTableError(err) {
   return code === "42P01" || code === "PGRST205" || /does not exist|schema cache/i.test(msg);
 }
 
+function isInvalidApiKeyError(err) {
+  const code = String(err?.code || "");
+  const msg = String(err?.message || "");
+  return (
+    code === "PGRST301" ||
+    code === "401" ||
+    /invalid api key|invalid jwt|jwt expired|no api key|unauthorized/i.test(msg)
+  );
+}
+
 async function ensureAdminStateLoaded() {
   if (adminLoadPromise) return adminLoadPromise;
   adminLoadPromise = (async () => {
@@ -241,12 +300,20 @@ async function ensureAdminStateLoaded() {
         await db.from("admin_sessions").delete().in("token_hash", expiredHashes);
       }
       adminPersistenceMode = "supabase";
+      supabaseAdminIssue = null;
       console.log("[admin] Teacher Admin state loaded from Supabase.");
     } catch (err) {
       adminPersistenceMode = "memory";
       if (isMissingTableError(err)) {
         supabaseAdminDisabled = true;
+        supabaseAdminIssue = "missing_tables";
         console.warn("[admin] Run teacher-admin.sql in Supabase SQL Editor to enable persistent Teacher Admin state.");
+      } else if (isInvalidApiKeyError(err)) {
+        supabaseAdminDisabled = true;
+        supabaseAdminIssue = "invalid_key";
+        console.warn(
+          "[admin] Supabase rejected SUPABASE_SERVICE_ROLE_KEY (Invalid API key). Running in memory mode until a valid service_role key matching SUPABASE_URL is set in Secrets."
+        );
       } else {
         console.error("[admin] Failed to load state from Supabase:", err?.message || err);
         adminLoadPromise = null; // allow retry on transient errors

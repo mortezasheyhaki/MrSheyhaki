@@ -3,8 +3,73 @@
  * Session token stays strictly in JavaScript memory (never written to localStorage).
  */
 
+const API_BASE_STORAGE_KEY = "laAdminApiBase";
 let _token = "";
 let _onUnauthorized = null;
+let _apiBase = "";
+
+function normalizeApiBase(raw) {
+  let s = String(raw || "").trim();
+  if (!s) return "";
+  if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+  try {
+    const u = new URL(s);
+    if (u.username || u.password) return "";
+    const isLocal = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+    if (u.protocol !== "https:" && !(u.protocol === "http:" && isLocal)) return "";
+    return u.origin === location.origin ? "" : u.origin;
+  } catch {
+    return "";
+  }
+}
+
+(function initApiBase() {
+  try {
+    const params = new URLSearchParams(location.search || "");
+    const fromQuery = params.get("api");
+    if (fromQuery) {
+      const norm = normalizeApiBase(fromQuery);
+      if (norm) {
+        _apiBase = norm;
+        localStorage.setItem(API_BASE_STORAGE_KEY, norm);
+        return;
+      }
+    }
+    const saved = localStorage.getItem(API_BASE_STORAGE_KEY);
+    if (saved) _apiBase = normalizeApiBase(saved);
+  } catch {}
+})();
+
+export function getApiBase() {
+  return _apiBase;
+}
+
+export function setApiBase(raw) {
+  const s = String(raw || "").trim();
+  if (!s) {
+    _apiBase = "";
+    try { localStorage.removeItem(API_BASE_STORAGE_KEY); } catch {}
+    return "";
+  }
+  const norm = normalizeApiBase(s);
+  let sameOrigin = false;
+  try { sameOrigin = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`).origin === location.origin; } catch {}
+  if (!norm && !sameOrigin) {
+    throw new Error("Enter a valid https:// server URL (e.g. https://mrsheyhaki-multiplayer.onrender.com).");
+  }
+  _apiBase = norm;
+  try {
+    if (norm) localStorage.setItem(API_BASE_STORAGE_KEY, norm);
+    else localStorage.removeItem(API_BASE_STORAGE_KEY);
+  } catch {}
+  return _apiBase;
+}
+
+export function apiUrl(path) {
+  const p = String(path || "");
+  if (/^https?:\/\//i.test(p)) return p;
+  return (_apiBase || "") + p;
+}
 
 export function setUnauthorizedHandler(fn) {
   _onUnauthorized = typeof fn === "function" ? fn : null;
@@ -28,20 +93,53 @@ export function makeId(prefix = "id") {
   return `${prefix}_${rand}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
 }
 
+function buildMissingBackendMsg(path) {
+  if (_apiBase) {
+    return `Server at ${_apiBase} returned 404 for ${path}. Deploy and restart the latest ExamLab backend files on that server.`;
+  }
+  return `ExamLab backend (${path}) is not running on ${location.origin}. Enter your Render / Node server URL below.`;
+}
+
 async function reqJson(url, options = {}) {
-  const res = await fetch(url, {
-    ...options,
-    headers: getAuthHeaders({ "Content-Type": "application/json", ...(options.headers || {}) }),
-  });
-  const data = await res.json().catch(() => ({ ok: false, error: `Request failed (${res.status})` }));
+  const target = apiUrl(url);
+  let res;
+  try {
+    res = await fetch(target, {
+      ...options,
+      headers: getAuthHeaders({ "Content-Type": "application/json", ...(options.headers || {}) }),
+    });
+  } catch (netErr) {
+    const err = new Error(
+      _apiBase
+        ? `Could not reach ${_apiBase}. Check the URL, CORS settings, and that the server is awake.`
+        : `Could not reach ${location.origin}. Check your connection or connect your backend server URL below.`
+    );
+    err.status = 0;
+    err.isUnreachable = true;
+    err.cause = netErr;
+    throw err;
+  }
+  let isJson = false;
+  const data = await res
+    .json()
+    .then((d) => { isJson = true; return d; })
+    .catch(() => ({
+      ok: false,
+      error: res.status === 404 ? buildMissingBackendMsg(url) : `Request failed (${res.status})`,
+    }));
   if (res.status === 401 && _token && typeof _onUnauthorized === "function") {
     _token = "";
     _onUnauthorized();
   }
   if (!res.ok || data.ok === false) {
-    const err = new Error(data.error || `Request failed (${res.status})`);
+    const msg =
+      res.status === 404 && !isJson
+        ? buildMissingBackendMsg(url)
+        : (data.error || `Request failed (${res.status})`);
+    const err = new Error(msg);
     err.status = res.status;
     err.code = data.code || "";
+    err.isUnreachable = res.status === 404 && !isJson;
     throw err;
   }
   return data;
@@ -82,8 +180,8 @@ export async function signInExamLabTeacher(email, password) {
 export async function signOutTeacher(role = "owner") {
   try {
     if (_token) {
-      const url = role === "teacher" ? "/api/examlab/auth/logout" : "/api/admin/logout";
-      await fetch(url, {
+      const path = role === "teacher" ? "/api/examlab/auth/logout" : "/api/admin/logout";
+      await fetch(apiUrl(path), {
         method: "POST",
         headers: getAuthHeaders(),
       });

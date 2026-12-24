@@ -6,6 +6,9 @@
 import {
   setUnauthorizedHandler,
   getAuthHeaders,
+  getApiBase,
+  setApiBase,
+  apiUrl,
   getAdminStatus,
   setupTeacherPassword,
   signInTeacher,
@@ -37,7 +40,7 @@ import {
   listResults,
   saveResult,
   unlockResult,
-} from "./api.js";
+} from "./api.js?v=4";
 import { savePaperPages, loadPaperPages, deletePaperPages } from "./idb.js";
 
 // ── State ────────────────────────────────────────────────────────────────────
@@ -221,13 +224,25 @@ function openModal(title, bodyHtml, onMount, opts = {}) {
 }
 
 async function apiJson(url, options = {}) {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     ...options,
     headers: getAuthHeaders({ "Content-Type": "application/json", ...(options.headers || {}) }),
   });
-  const data = await res.json().catch(() => ({ ok: false, error: `Request failed (${res.status})` }));
+  let isJson = false;
+  const data = await res
+    .json()
+    .then((d) => { isJson = true; return d; })
+    .catch(() => ({ ok: false, error: `Request failed (${res.status})` }));
   if (!res.ok || data.ok === false) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const base = getApiBase();
+    const msg = res.status === 404 && !isJson
+      ? (base
+          ? `Server at ${base} returned 404 for ${url}. Deploy and restart the latest ExamLab backend files.`
+          : `ExamLab backend (${url}) is not running on ${location.origin}. Connect your Render / Node server URL.`)
+      : (data.error || `Request failed (${res.status})`);
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -2534,7 +2549,7 @@ function renderReports(root) {
           results: await listResults(exam.id, s.id),
         }))
       );
-      const res = await fetch("/api/examlab/export-xlsx", {
+      const res = await fetch(apiUrl("/api/examlab/export-xlsx"), {
         method: "POST",
         headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ exam, questions: state.questions, submissions: enriched }),
@@ -2870,10 +2885,36 @@ function bindShell() {
     } catch (err) {
       errEl.textContent = err?.message || "Sign-in failed.";
       errEl.hidden = false;
+      if (err?.isUnreachable || err?.status === 404) {
+        syncHostBarUi(true);
+      }
     } finally {
       btn.disabled = false;
     }
   };
+  $("backendConnectForm")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const raw = $("backendUrlInput").value.trim();
+    const btn = $("backendConnectBtn");
+    const errEl = $("authError");
+    errEl.hidden = true;
+    btn.disabled = true;
+    try {
+      setApiBase(raw);
+      await checkBackendConnection();
+    } catch (err) {
+      errEl.textContent = err?.message || "Could not connect to that server URL.";
+      errEl.hidden = false;
+      syncHostBarUi(true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $("disconnectHostBtn")?.addEventListener("click", async () => {
+    setApiBase("");
+    $("backendUrlInput").value = "";
+    await checkBackendConnection();
+  });
   $("signOutBtn").onclick = async () => {
     const prevRole = state.role || "owner";
     await signOutTeacher(prevRole);
@@ -2882,7 +2923,21 @@ function bindShell() {
   };
 }
 
-function showAuthGate(message = "") {
+function syncHostBarUi(showForm = false) {
+  const base = getApiBase();
+  const bar = $("connectedHostBar");
+  const label = $("connectedHostLabel");
+  const form = $("backendConnectForm");
+  const input = $("backendUrlInput");
+  if (bar && label) {
+    bar.hidden = !base;
+    if (base) label.textContent = `Server: ${base}`;
+  }
+  if (input && base && !input.value) input.value = base;
+  if (form) form.hidden = !showForm;
+}
+
+function showAuthGate(message = "", showBackendForm = false) {
   state.user = null;
   state.role = "";
   $("navTeachersBtn").hidden = true;
@@ -2897,6 +2952,7 @@ function showAuthGate(message = "") {
   } else {
     errEl.hidden = true;
   }
+  syncHostBarUi(showBackendForm);
   syncAuthModeUi();
 }
 
@@ -2925,6 +2981,19 @@ async function enterWorkspace(user = { name: "Teacher Admin", role: "owner", ema
   }
 }
 
+async function checkBackendConnection() {
+  refreshAiStatus();
+  try {
+    const status = await getAdminStatus();
+    state.needsSetup = Boolean(status?.needsSetup);
+    state.authMode = state.needsSetup ? "owner" : "teacher";
+    showAuthGate("", false);
+  } catch (err) {
+    const showForm = Boolean(err?.isUnreachable || err?.status === 404 || err?.status === 0);
+    showAuthGate(err?.message || "Could not reach ExamLab server.", showForm);
+  }
+}
+
 async function boot() {
   initTheme();
   bindShell();
@@ -2932,16 +3001,7 @@ async function boot() {
     resetWorkspaceState();
     showAuthGate("Your session expired. Please sign in again.");
   });
-  refreshAiStatus();
-
-  try {
-    const status = await getAdminStatus();
-    state.needsSetup = Boolean(status?.needsSetup);
-    state.authMode = state.needsSetup ? "owner" : "teacher";
-    showAuthGate();
-  } catch (err) {
-    showAuthGate(err?.message || "Could not reach ExamLab server.");
-  }
+  await checkBackendConnection();
 }
 
 boot();
