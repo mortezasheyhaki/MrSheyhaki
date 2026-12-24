@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "ExamLabTeacher": {
+      "title": "ExamLabTeacher",
+      "description": "Authorized pilot teacher record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "teacher"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "ExamLabClass": {
+      "title": "ExamLabClass",
+      "description": "Teacher-scoped class or cohort in ExamLab.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "level": { "type": "string", "maxLength": 60 },
+        "schedule": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "createdAt", "updatedAt"]
+    },
+    "ExamLabStudent": {
+      "title": "ExamLabStudent",
+      "description": "Teacher-scoped student roster entry (separate from Learning Arcade).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studentCode": { "type": "string", "maxLength": 40 },
+        "classId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "createdAt", "updatedAt"]
+    },
+    "ExamLabExam": {
+      "title": "ExamLabExam",
+      "description": "Exam blueprint with sections metadata and computed point total.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "level": { "type": "string", "maxLength": 60 },
+        "classId": { "type": "string", "maxLength": 128 },
+        "instructions": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["draft", "active", "archived"] },
+        "totalPoints": { "type": "number" },
+        "questionCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "status", "totalPoints", "questionCount", "createdAt", "updatedAt"]
+    },
+    "ExamLabQuestion": {
+      "title": "ExamLabQuestion",
+      "description": "Single exam question with deterministic answer key or writing rubric.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "examId": { "type": "string", "maxLength": 128 },
+        "order": { "type": "number" },
+        "section": { "type": "string", "maxLength": 80 },
+        "type": { "type": "string", "enum": ["mcq", "true_false", "fill_blank", "short_answer", "open_ended", "writing"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "maxPoints": { "type": "number" },
+        "answerKey": { "type": "object" },
+        "rubric": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "examId", "order", "section", "type", "prompt", "maxPoints", "createdAt", "updatedAt"]
+    },
+    "ExamLabSubmission": {
+      "title": "ExamLabSubmission",
+      "description": "Student exam paper submission metadata (raw images stay in local browser IndexedDB).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "examId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "detectedStudentName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["unassigned", "extracted", "suggested", "approved"] },
+        "pageCount": { "type": "number" },
+        "totalSuggested": { "type": "number" },
+        "totalFinal": { "type": "number" },
+        "maxPoints": { "type": "number" },
+        "lowConfidenceCount": { "type": "number" },
+        "teacherNote": { "type": "string", "maxLength": 2000 },
+        "extractionNotes": { "type": "string", "maxLength": 1000 },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "examId", "status", "pageCount", "totalSuggested", "totalFinal", "maxPoints", "createdAt", "updatedAt"]
+    },
+    "ExamLabResult": {
+      "title": "ExamLabResult",
+      "description": "Per-question extracted answer, key/rubric snapshot, AI suggestion, and teacher decision.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "examId": { "type": "string", "maxLength": 128 },
+        "submissionId": { "type": "string", "maxLength": 128 },
+        "questionId": { "type": "string", "maxLength": 128 },
+        "extractedText": { "type": "string", "maxLength": 6000 },
+        "confidence": { "type": "string", "enum": ["high", "medium", "low", "manual"] },
+        "flagReason": { "type": "string", "maxLength": 400 },
+        "suggestedScore": { "type": "number" },
+        "finalScore": { "type": "number" },
+        "maxPoints": { "type": "number" },
+        "gradingSource": { "type": "string", "enum": ["pending", "deterministic", "ai_open", "ai_writing", "teacher"] },
+        "feedback": { "type": "string", "maxLength": 2000 },
+        "teacherComment": { "type": "string", "maxLength": 1500 },
+        "criterionScores": { "type": "array" },
+        "keySnapshot": { "type": "object" },
+        "approved": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "examId", "submissionId", "questionId", "extractedText", "confidence", "suggestedScore", "finalScore", "maxPoints", "gradingSource", "approved", "updatedAt"]
+    },
+    "ExamLabEvent": {
+      "title": "ExamLabEvent",
+      "description": "Immutable grading audit log entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "examId": { "type": "string", "maxLength": 128 },
+        "submissionId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "enum": ["exam_created", "extracted", "graded", "override", "approved", "unlocked"] },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "action", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/examlab_teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/ExamLabTeacher" },
+      "description": "Authorized pilot teachers allowlist."
+    },
+    "/examlab_classes/{classId}": {
+      "schema": { "$ref": "#/entities/ExamLabClass" },
+      "description": "ExamLab class cohorts owned by a teacher."
+    },
+    "/examlab_students/{studentId}": {
+      "schema": { "$ref": "#/entities/ExamLabStudent" },
+      "description": "Separate ExamLab student roster entries owned by a teacher."
+    },
+    "/examlab_exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamLabExam" },
+      "description": "Exams created and managed by a teacher."
+    },
+    "/examlab_exams/{examId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/ExamLabQuestion" },
+      "description": "Questions belonging to an exam."
+    },
+    "/examlab_exams/{examId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ExamLabSubmission" },
+      "description": "Student paper submissions for an exam."
+    },
+    "/examlab_exams/{examId}/submissions/{submissionId}/results/{questionId}": {
+      "schema": { "$ref": "#/entities/ExamLabResult" },
+      "description": "Per-question extraction, AI suggestion, snapshot, and teacher approval."
+    },
+    "/examlab_events/{eventId}": {
+      "schema": { "$ref": "#/entities/ExamLabEvent" },
+      "description": "Immutable grading & approval audit trail."
+    }
+  }
+}

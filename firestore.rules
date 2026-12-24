@@ -1,0 +1,307 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Shared Primitives ─────────────────────────────────────────
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+    function isOwnerEmail() {
+      return isVerified() && request.auth.token.email == 'morteza8986@gmail.com';
+    }
+    function isAuthorizedTeacher() {
+      return isOwnerEmail() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/examlab_teachers/$(request.auth.uid))
+      );
+    }
+    function isDocOwner(data) {
+      return isAuthorizedTeacher() && data.ownerId == request.auth.uid;
+    }
+    function ownsExam(examId) {
+      return isAuthorizedTeacher() &&
+        exists(/databases/$(database)/documents/examlab_exams/$(examId)) &&
+        get(/databases/$(database)/documents/examlab_exams/$(examId)).data.ownerId == request.auth.uid;
+    }
+
+    // ── Connection probe for SDK startup ──────────────────────────
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // ── Validation Blueprints (anti-update-gap) ───────────────────
+    function isValidTeacher(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        data.uid is string && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.role in ['owner', 'teacher'] &&
+        isOptString(data, 'displayName', 120) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidClass(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'level', 'schedule', 'createdAt', 'updatedAt']) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isOptString(data, 'level', 60) &&
+        isOptString(data, 'schedule', 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'studentCode', 'classId', 'email', 'notes', 'createdAt', 'updatedAt']) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isOptString(data, 'studentCode', 40) &&
+        isOptString(data, 'classId', 128) &&
+        isOptString(data, 'email', 200) &&
+        isOptString(data, 'notes', 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExam(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'status', 'totalPoints', 'questionCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'subject', 'level', 'classId', 'instructions', 'status', 'totalPoints', 'questionCount', 'createdAt', 'updatedAt']) &&
+        data.ownerId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        isOptString(data, 'subject', 80) &&
+        isOptString(data, 'level', 60) &&
+        isOptString(data, 'classId', 128) &&
+        isOptString(data, 'instructions', 1500) &&
+        data.status in ['draft', 'active', 'archived'] &&
+        data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 10000 &&
+        data.questionCount is number && data.questionCount >= 0 && data.questionCount <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuestion(data, examId) {
+      return data.keys().hasAll(['ownerId', 'examId', 'order', 'section', 'type', 'prompt', 'maxPoints', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'examId', 'order', 'section', 'type', 'prompt', 'maxPoints', 'answerKey', 'rubric', 'createdAt', 'updatedAt']) &&
+        data.ownerId == request.auth.uid &&
+        data.examId == examId &&
+        data.order is number && data.order >= 0 && data.order <= 500 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 80 &&
+        data.type in ['mcq', 'true_false', 'fill_blank', 'short_answer', 'open_ended', 'writing'] &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 1500 &&
+        data.maxPoints is number && data.maxPoints > 0 && data.maxPoints <= 500 &&
+        (!('answerKey' in data) || data.answerKey is map) &&
+        (!('rubric' in data) || (data.rubric is list && data.rubric.size() <= 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data, examId) {
+      return data.keys().hasAll(['ownerId', 'examId', 'status', 'pageCount', 'totalSuggested', 'totalFinal', 'maxPoints', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'examId', 'studentId', 'studentName', 'detectedStudentName', 'status', 'pageCount', 'totalSuggested', 'totalFinal', 'maxPoints', 'lowConfidenceCount', 'teacherNote', 'extractionNotes', 'approvedAt', 'createdAt', 'updatedAt']) &&
+        data.ownerId == request.auth.uid &&
+        data.examId == examId &&
+        isOptString(data, 'studentId', 128) &&
+        isOptString(data, 'studentName', 120) &&
+        isOptString(data, 'detectedStudentName', 120) &&
+        data.status in ['unassigned', 'extracted', 'suggested', 'approved'] &&
+        data.pageCount is number && data.pageCount >= 0 && data.pageCount <= 20 &&
+        data.totalSuggested is number && data.totalSuggested >= 0 && data.totalSuggested <= 10000 &&
+        data.totalFinal is number && data.totalFinal >= 0 && data.totalFinal <= 10000 &&
+        data.maxPoints is number && data.maxPoints >= 0 && data.maxPoints <= 10000 &&
+        (!('lowConfidenceCount' in data) || (data.lowConfidenceCount is number && data.lowConfidenceCount >= 0 && data.lowConfidenceCount <= 500)) &&
+        isOptString(data, 'teacherNote', 2000) &&
+        isOptString(data, 'extractionNotes', 1000) &&
+        (!('approvedAt' in data) || data.approvedAt is timestamp || data.approvedAt == null) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidResult(data, examId, submissionId, questionId) {
+      return data.keys().hasAll(['ownerId', 'examId', 'submissionId', 'questionId', 'extractedText', 'confidence', 'suggestedScore', 'finalScore', 'maxPoints', 'gradingSource', 'approved', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'examId', 'submissionId', 'questionId', 'extractedText', 'confidence', 'flagReason', 'suggestedScore', 'finalScore', 'maxPoints', 'gradingSource', 'feedback', 'teacherComment', 'criterionScores', 'keySnapshot', 'approved', 'updatedAt']) &&
+        data.ownerId == request.auth.uid &&
+        data.examId == examId &&
+        data.submissionId == submissionId &&
+        data.questionId == questionId &&
+        data.extractedText is string && data.extractedText.size() <= 6000 &&
+        data.confidence in ['high', 'medium', 'low', 'manual'] &&
+        isOptString(data, 'flagReason', 400) &&
+        data.maxPoints is number && data.maxPoints > 0 && data.maxPoints <= 500 &&
+        data.suggestedScore is number && data.suggestedScore >= 0 && data.suggestedScore <= data.maxPoints &&
+        data.finalScore is number && data.finalScore >= 0 && data.finalScore <= data.maxPoints &&
+        data.gradingSource in ['pending', 'deterministic', 'ai_open', 'ai_writing', 'teacher'] &&
+        isOptString(data, 'feedback', 2000) &&
+        isOptString(data, 'teacherComment', 1500) &&
+        (!('criterionScores' in data) || (data.criterionScores is list && data.criterionScores.size() <= 20)) &&
+        (!('keySnapshot' in data) || data.keySnapshot is map) &&
+        data.approved is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['ownerId', 'action', 'summary', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'examId', 'submissionId', 'action', 'summary', 'createdAt']) &&
+        data.ownerId == request.auth.uid &&
+        isOptString(data, 'examId', 128) &&
+        isOptString(data, 'submissionId', 128) &&
+        data.action in ['exam_created', 'extracted', 'graded', 'override', 'approved', 'unlocked'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400 &&
+        data.createdAt is timestamp;
+    }
+
+    // ── Authorized Pilot Teachers Allowlist ───────────────────────
+    match /examlab_teachers/{teacherId} {
+      allow get: if isValidId(teacherId) && (isOwnerEmail() || (isVerified() && request.auth.uid == teacherId));
+      allow list: if isOwnerEmail();
+      allow create: if isValidId(teacherId) && isOwnerEmail() && isValidTeacher(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(teacherId) && isOwnerEmail() && isValidTeacher(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'email']);
+      allow delete: if isValidId(teacherId) && isOwnerEmail();
+    }
+
+    // ── Classes ───────────────────────────────────────────────────
+    match /examlab_classes/{classId} {
+      allow get: if isValidId(classId) && isDocOwner(existing());
+      allow list: if isAuthorizedTeacher() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(classId) && isAuthorizedTeacher() && isValidClass(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(classId) && isDocOwner(existing()) && isValidClass(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'level', 'schedule', 'updatedAt']);
+      allow delete: if isValidId(classId) && isDocOwner(existing());
+    }
+
+    // ── Students (PII isolated to owner teacher) ──────────────────
+    match /examlab_students/{studentId} {
+      allow get: if isValidId(studentId) && isDocOwner(existing());
+      allow list: if isAuthorizedTeacher() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(studentId) && isAuthorizedTeacher() && isValidStudent(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId) && isDocOwner(existing()) && isValidStudent(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'studentCode', 'classId', 'email', 'notes', 'updatedAt']);
+      allow delete: if isValidId(studentId) && isDocOwner(existing());
+    }
+
+    // ── Exams & Subcollections ────────────────────────────────────
+    match /examlab_exams/{examId} {
+      allow get: if isValidId(examId) && isDocOwner(existing());
+      allow list: if isAuthorizedTeacher() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(examId) && isAuthorizedTeacher() && isValidExam(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(examId) && isDocOwner(existing()) && isValidExam(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'level', 'classId', 'instructions', 'status', 'totalPoints', 'questionCount', 'updatedAt']);
+      allow delete: if isValidId(examId) && isDocOwner(existing());
+
+      match /questions/{questionId} {
+        allow get: if isValidId(examId) && isValidId(questionId) && isDocOwner(existing()) && ownsExam(examId);
+        allow list: if isAuthorizedTeacher() && existing().ownerId == request.auth.uid && ownsExam(examId);
+        allow create: if isValidId(examId) && isValidId(questionId) && isAuthorizedTeacher() &&
+          isValidQuestion(incoming(), examId) &&
+          incoming().createdAt == request.time && incoming().updatedAt == request.time &&
+          ownsExam(examId);
+        allow update: if isValidId(examId) && isValidId(questionId) && isDocOwner(existing()) &&
+          isValidQuestion(incoming(), examId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().examId == existing().examId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['order', 'section', 'type', 'prompt', 'maxPoints', 'answerKey', 'rubric', 'updatedAt']) &&
+          ownsExam(examId);
+        allow delete: if isValidId(examId) && isValidId(questionId) && isDocOwner(existing()) && ownsExam(examId);
+      }
+
+      match /submissions/{submissionId} {
+        allow get: if isValidId(examId) && isValidId(submissionId) && isDocOwner(existing()) && ownsExam(examId);
+        allow list: if isAuthorizedTeacher() && existing().ownerId == request.auth.uid && ownsExam(examId);
+        allow create: if isValidId(examId) && isValidId(submissionId) && isAuthorizedTeacher() &&
+          isValidSubmission(incoming(), examId) &&
+          incoming().createdAt == request.time && incoming().updatedAt == request.time &&
+          ownsExam(examId);
+        allow update: if isValidId(examId) && isValidId(submissionId) && isDocOwner(existing()) &&
+          isValidSubmission(incoming(), examId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().examId == existing().examId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            // Terminal lock: approved submissions can only be explicitly unlocked back to 'suggested'
+            (existing().status == 'approved' &&
+              incoming().status == 'suggested' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedAt', 'updatedAt'])) ||
+            // Normal editable transition while not approved
+            (existing().status != 'approved' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['studentId', 'studentName', 'detectedStudentName', 'status', 'pageCount', 'totalSuggested', 'totalFinal', 'maxPoints', 'lowConfidenceCount', 'teacherNote', 'extractionNotes', 'approvedAt', 'updatedAt']))
+          ) &&
+          ownsExam(examId);
+        allow delete: if isValidId(examId) && isValidId(submissionId) && isDocOwner(existing()) && ownsExam(examId);
+
+        match /results/{questionId} {
+          allow get: if isValidId(examId) && isValidId(submissionId) && isValidId(questionId) && isDocOwner(existing()) && ownsExam(examId);
+          allow list: if isAuthorizedTeacher() && existing().ownerId == request.auth.uid && ownsExam(examId);
+          allow create: if isValidId(examId) && isValidId(submissionId) && isValidId(questionId) &&
+            isAuthorizedTeacher() && isValidResult(incoming(), examId, submissionId, questionId) &&
+            incoming().updatedAt == request.time &&
+            ownsExam(examId);
+          allow update: if isValidId(examId) && isValidId(submissionId) && isValidId(questionId) &&
+            isDocOwner(existing()) && isValidResult(incoming(), examId, submissionId, questionId) &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().examId == existing().examId &&
+            incoming().submissionId == existing().submissionId &&
+            incoming().questionId == existing().questionId &&
+            incoming().updatedAt == request.time &&
+            (
+              // Explicit unlock of an approved question result
+              (existing().approved == true &&
+                incoming().approved == false &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['approved', 'updatedAt'])) ||
+              // Edit result while unapproved
+              (existing().approved == false &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['extractedText', 'confidence', 'flagReason', 'suggestedScore', 'finalScore', 'maxPoints', 'gradingSource', 'feedback', 'teacherComment', 'criterionScores', 'keySnapshot', 'approved', 'updatedAt']))
+            ) &&
+            ownsExam(examId);
+          allow delete: if isValidId(examId) && isValidId(submissionId) && isValidId(questionId) && isDocOwner(existing()) && ownsExam(examId);
+        }
+      }
+    }
+
+    // ── Immutable Audit Log ───────────────────────────────────────
+    match /examlab_events/{eventId} {
+      allow get: if isValidId(eventId) && isDocOwner(existing());
+      allow list: if isAuthorizedTeacher() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(eventId) && isAuthorizedTeacher() && isValidEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

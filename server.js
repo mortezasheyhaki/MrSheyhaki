@@ -18,6 +18,7 @@ import { createStarterExamRouter } from "./multiplayer-server/src/api/starterExa
 import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
 import { createQuestionPickupRouter } from "./multiplayer-server/src/api/questionPickupRoutes.js";
 import { createSpeakingChatRouter } from "./multiplayer-server/src/api/speakingChatRoutes.js";
+import { createExamLabRouter } from "./multiplayer-server/src/api/examlabRoutes.js";
 import {
   generatePuzzle as generateWbPuzzle,
   isRealWord as isWbRealWord,
@@ -415,6 +416,7 @@ app.use(createStarterExamRouter());
 app.use(createUnit1ExamRouter());
 app.use(createQuestionPickupRouter());
 app.use(createSpeakingChatRouter({ getAi: getGeminiClient, getAudioAi: () => ttsAi }));
+app.use(createExamLabRouter({ getAi: getGeminiClient }));
 
 // ── Gemini retry + fallback helpers ─────────────────────────────────────────
 // Models to try in order. The first is the main model; the rest are backups

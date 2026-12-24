@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ExamLab | Mr. Sheyhaki</title>
+  <meta name="description" content="MrSheyhaki ExamLab — structured exam builder, multi-page AI extraction, deterministic and rubric grading, and teacher review workspace.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Loading Gate -->
+  <div id="loadingGate" class="el-auth-gate">
+    <div class="el-auth-card" style="text-align:center;">
+      <p class="el-auth-brand">ExamLab</p>
+      <p class="el-muted">Connecting workspace…</p>
+    </div>
+  </div>
+
+  <!-- Auth Gate (Google Sign-In, pilot owner locked) -->
+  <div id="authGate" class="el-auth-gate" hidden>
+    <div class="el-auth-card">
+      <p class="el-auth-brand">MrSheyhaki ExamLab</p>
+      <p class="el-auth-sub">Teacher workspace for exam authoring, multi-page paper extraction, deterministic answer keys, rubric-based writing review, and grade exports.</p>
+      <button type="button" id="googleSignInBtn" class="el-btn el-btn-primary el-btn-block">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
+        <span>Sign in with Google</span>
+      </button>
+      <p id="authError" class="el-auth-error" hidden></p>
+      <div id="authSignOutWrap" style="margin-top:12px;" hidden>
+        <button type="button" id="gateSignOutBtn" class="el-btn el-btn-block">Sign out &amp; switch account</button>
+      </div>
+      <p class="el-auth-meta">Pilot mode is restricted to authorized teacher accounts. Uploaded papers stay in your browser while grades, keys, rubrics, and audit logs sync to Firestore.</p>
+    </div>
+  </div>
+
+  <!-- Authenticated Workspace Shell -->
+  <div id="appShell" class="el-shell" hidden>
+    <div id="sidebarBackdrop" class="el-backdrop"></div>
+
+    <aside id="sidebar" class="el-sidebar" aria-label="ExamLab navigation">
+      <div class="el-brand-row">
+        <a href="/examlab/" class="el-brand">ExamLab</a>
+        <a href="/" class="el-subtle" style="text-decoration:none;" title="Back to main site">Site ↗</a>
+      </div>
+
+      <nav class="el-nav" id="mainNav">
+        <button type="button" class="el-nav-btn is-active" data-view="dashboard">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="el-nav-btn" data-view="exams">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Exams &amp; Builder</span>
+        </button>
+        <button type="button" class="el-nav-btn" data-view="upload">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Upload &amp; Queue</span>
+        </button>
+        <button type="button" class="el-nav-btn" data-view="review">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Review &amp; Approve</span>
+        </button>
+        <button type="button" class="el-nav-btn" data-view="students">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Students &amp; Classes</span>
+        </button>
+        <button type="button" class="el-nav-btn" data-view="reports">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Reports &amp; Exports</span>
+        </button>
+      </nav>
+
+      <div class="el-sidebar-foot">
+        <p id="userEmail" class="el-user-email"></p>
+        <div class="el-sidebar-actions">
+          <button type="button" id="themeToggleBtn" class="el-btn el-btn-sm" style="flex:1;">Dark mode</button>
+          <button type="button" id="signOutBtn" class="el-btn el-btn-sm">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="el-main-wrap">
+      <header class="el-topbar">
+        <div class="el-topbar-left">
+          <button type="button" id="menuBtn" class="el-menu-btn" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <h1 id="pageTitle" class="el-breadcrumb">Dashboard</h1>
+        </div>
+        <div class="el-topbar-right">
+          <span id="aiStatusText" class="el-ai-note">Checking AI…</span>
+          <button type="button" id="quickNewExamBtn" class="el-btn el-btn-primary el-btn-sm el-no-print">New Exam</button>
+        </div>
+      </header>
+
+      <main id="viewRoot" class="el-content"></main>
+    </div>
+  </div>
+
+  <!-- Modal host -->
+  <div id="modalRoot" hidden></div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="el-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
