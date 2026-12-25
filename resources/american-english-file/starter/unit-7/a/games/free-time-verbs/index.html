@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Free-Time Verbs · Unit 7A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Complete each free-time sentence with the right verb chip. American English File Starter Unit 7A.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="7" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 7A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 7A · Vocabulary</span>
+        <h1>Free-Time Verbs</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Start Screen -->
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-badge" aria-hidden="true">V</div>
+        <h2>Free-Time Verbs</h2>
+        <p class="lead">
+          Read one sentence at a time and tap the right <strong>verb chip</strong> to complete the blank.
+        </p>
+        <p class="start-meta">12 sentences · 9 verbs · play ×4</p>
+
+        <div class="mode-toggle" role="radiogroup" aria-label="Question order">
+          <button type="button" class="mode-btn is-active" data-mode="order" role="radio" aria-checked="true">In order (1–12)</button>
+          <button type="button" class="mode-btn" data-mode="shuffle" role="radio" aria-checked="false">Shuffle</button>
+        </div>
+
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <!-- Game Screen -->
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="progress-row">
+          <div class="progress-track" aria-hidden="true">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <span class="stat-inline" id="roundText" aria-live="polite">1 / 12</span>
+          <span class="stat-inline stat-score" id="scoreText">0 pts</span>
+          <span class="stat-inline stat-streak" id="streakText">×0</span>
+        </div>
+
+        <div class="stage-wrap">
+          <article id="sentenceCard" class="sentence-card">
+            <div class="card-top">
+              <span class="item-num" id="itemNum">Sentence 1</span>
+              <span class="verb-tag">VERB</span>
+              <button type="button" class="speak-btn" id="speakBtn" aria-label="Listen to sentence" title="Listen (R)">
+                <span aria-hidden="true">🔊</span>
+                <span class="speak-label">Listen</span>
+              </button>
+            </div>
+            <div id="sentenceBody" class="sentence-body" aria-live="polite"></div>
+            <div id="burstLayer" class="burst-layer" aria-hidden="true"></div>
+          </article>
+        </div>
+
+        <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+
+        <div class="bank-wrap">
+          <div class="bank-head">
+            <span class="bank-label">Verb bank</span>
+            <span class="bank-sub">Tap a chip to fill the blank</span>
+          </div>
+          <div id="verbBank" class="verb-bank" role="group" aria-label="Verb choices"></div>
+        </div>
+
+        <div class="bottom-slot">
+          <button type="button" class="ghost-btn" id="hintBtn">Hint</button>
+          <button type="button" class="ghost-btn show-answer-btn" id="revealBtn" hidden>Show answer</button>
+          <button type="button" class="primary-btn next-btn" id="nextBtn" hidden>Next →</button>
+        </div>
+      </section>
+
+      <!-- End Fallback Screen -->
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-badge" aria-hidden="true">★</div>
+        <h2 id="endTitle">Awesome!</h2>
+        <p id="endSummary" class="lead">You finished all 12 sentences.</p>
+        <div class="end-stats">
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-7a-free-time-verbs" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <a class="ghost-btn link-btn" href="../">Back to Games</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

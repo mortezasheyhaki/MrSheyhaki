@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Write the Questions · Unit 7A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Write the missing questions one conversation part at a time and check your answers. American English File Starter Unit 7A.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=2">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="7" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 7A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 7A · Grammar</span>
+        <h1>Write the Questions</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Start Screen -->
+      <section id="startScreen" class="panel start-panel">
+        <div class="start-collage" aria-hidden="true">
+          <img src="img/restaurant.jpg" alt="">
+          <img src="img/bus.jpg" alt="">
+          <img src="img/park.jpg" alt="">
+        </div>
+        <h2>Write the Questions</h2>
+        <p class="lead">
+          Complete <strong>3 everyday conversations</strong> one part at a time. Type each question from the words in order, then press <strong>Check</strong>.
+        </p>
+        <p class="start-meta">3 parts · 10 questions · Hints &amp; dialogue audio</p>
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start Part 1 ▶</button>
+      </section>
+
+      <!-- Game Screen -->
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="part-stepper" id="partStepper" aria-label="Conversation parts">
+          <div class="step" data-part="0"><span class="step-dot">1</span><span class="step-name">Restaurant</span></div>
+          <div class="step" data-part="1"><span class="step-dot">2</span><span class="step-name">On the bus</span></div>
+          <div class="step" data-part="2"><span class="step-dot">3</span><span class="step-name">At the park</span></div>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+          <span class="stat-inline" id="progText" aria-live="polite">0 / 10</span>
+          <span class="stat-inline stat-score" id="scoreText">0 pts</span>
+        </div>
+
+        <div id="sceneShell" class="scene-shell">
+          <aside class="scene-aside">
+            <div class="scene-media">
+              <img id="sceneImg" class="scene-img" src="img/restaurant.jpg" alt="">
+              <div class="scene-caption">
+                <span class="scene-badge" id="sceneBadge">Part 1 of 3</span>
+                <strong id="sceneTitle">At the Restaurant</strong>
+              </div>
+            </div>
+            <div class="scene-meta-card">
+              <div class="scene-meta-top">
+                <span class="scene-meta-label" id="sceneMetaBadge">Part 1 of 3</span>
+                <span class="scene-meta-count" id="sceneMetaCount">0 / 2 done</span>
+              </div>
+              <h3 class="scene-meta-title" id="sceneMetaTitle">At the Restaurant</h3>
+              <p class="scene-meta-desc" id="sceneMetaDesc">Read each reply to help write the missing question from the words in brackets.</p>
+              <div class="scene-q-dots" id="sceneQDots" aria-hidden="true"></div>
+            </div>
+          </aside>
+
+          <div class="scene-content">
+            <div id="dialogueLog" class="dialogue-log" aria-live="polite"></div>
+
+            <!-- Active prompt + typing form -->
+            <div id="promptBox" class="prompt-box">
+              <div class="prompt-head">
+                <span class="speaker-tag" id="activeSpeaker">Server</span>
+                <span class="q-num" id="activeNum">Question 2</span>
+              </div>
+              <p class="prompt-words" id="promptWords"></p>
+              <p class="prompt-tail" id="promptTail" hidden></p>
+
+              <form id="answerForm" class="answer-form" autocomplete="off">
+                <div class="input-wrap">
+                  <input
+                    id="answerInput"
+                    class="answer-input"
+                    type="text"
+                    placeholder="Type the question…"
+                    autocapitalize="sentences"
+                    autocomplete="off"
+                    spellcheck="false"
+                    enterkeyhint="done"
+                  >
+                  <span class="qmark-suffix" aria-hidden="true">?</span>
+                </div>
+                <button type="submit" id="checkBtn" class="primary-btn check-btn">Check ✓</button>
+              </form>
+
+              <div class="prompt-tools">
+                <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+                <div class="tool-btns">
+                  <button type="button" id="hintBtn" class="mini-btn">Hint</button>
+                  <button type="button" id="revealBtn" class="mini-btn is-reveal" hidden>Show answer</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Part Complete Banner -->
+            <div id="partDoneBox" class="part-done-box" hidden>
+              <div class="part-done-icon" aria-hidden="true">✓</div>
+              <div class="part-done-text">
+                <strong id="partDoneTitle">Part 1 complete!</strong>
+                <span id="partDoneSub">Great job finishing this conversation.</span>
+              </div>
+              <div class="part-done-actions">
+                <button type="button" id="listenPartBtn" class="ghost-btn">🔊 Listen</button>
+                <button type="button" id="nextPartBtn" class="primary-btn">Next part →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- End Fallback Screen -->
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-badge" aria-hidden="true">★</div>
+        <h2 id="endTitle">Awesome!</h2>
+        <p id="endSummary" class="lead">You finished all 3 conversations.</p>
+        <div class="end-stats">
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">First-try</span><strong id="finalFirstTry">0/10</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-7a-write-the-questions" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <a class="ghost-btn link-btn" href="../">Back to Games</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=2"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

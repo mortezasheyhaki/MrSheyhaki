@@ -1,72 +1,12 @@
+/**
+ * Build the Question · AEF Starter Unit 7A
+ * Tap scrambled words in order to build each question.
+ */
 (function () {
   "use strict";
 
-  
-
-/* === Shared UI sound effects (Web Audio) === */
-(function () {
-  if (window.__laUiSfx) return;
-  var ctx = null;
-  function getCtx() {
-    if (!ctx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    if (ctx.state === "suspended") ctx.resume().catch(function () {});
-    return ctx;
-  }
-  function tone(freq, dur, type, vol, when) {
-    var c = getCtx();
-    if (!c) return;
-    var t0 = (when || 0) + c.currentTime;
-    var osc = c.createOscillator();
-    var gain = c.createGain();
-    osc.type = type || "sine";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(vol || 0.12, t0);
-    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(gain);
-    gain.connect(c.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
-  }
-  function sfxTap() { tone(520, 0.06, "triangle", 0.08); }
-  function sfxCorrect() {
-    tone(523, 0.1, "sine", 0.12, 0);
-    tone(659, 0.12, "sine", 0.12, 0.08);
-    tone(784, 0.18, "sine", 0.1, 0.16);
-  }
-  function sfxWrong() {
-    tone(220, 0.14, "sawtooth", 0.07, 0);
-    tone(180, 0.18, "sawtooth", 0.06, 0.1);
-  }
-  function sfxCelebrate() {
-    [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.15, "sine", 0.1, i * 0.07); });
-  }
-  window.__laUiSfx = { tap: sfxTap, correct: sfxCorrect, wrong: sfxWrong, celebrate: sfxCelebrate };
-  window.sfxTap = sfxTap; window.sfxCorrect = sfxCorrect; window.sfxWrong = sfxWrong; window.sfxCelebrate = sfxCelebrate;
-  var lastAt = 0, lastKind = "";
-  function fire(kind, fn) {
-    var now = Date.now();
-    if (kind === lastKind && now - lastAt < 80) return;
-    lastKind = kind; lastAt = now;
-    try { fn(); } catch (e) {}
-  }
-  try {
-    var origAdd = DOMTokenList.prototype.add;
-    DOMTokenList.prototype.add = function () {
-      var tokens = Array.prototype.slice.call(arguments);
-      var r = origAdd.apply(this, tokens);
-      if (tokens.indexOf("correct") >= 0 || tokens.indexOf("is-correct") >= 0 || tokens.indexOf("picked-ok") >= 0) fire("correct", sfxCorrect);
-      else if (tokens.indexOf("wrong") >= 0 || tokens.indexOf("is-wrong") >= 0) fire("wrong", sfxWrong);
-      return r;
-    };
-  } catch (e) {}
-})();
-
-// Contractions kept as single chips for clearer bank + TTS
-  const ITEMS = [
+  // Contractions kept as single chips for clearer bank + TTS
+  var ITEMS = [
     { words: ["What's", "your", "favorite", "part", "of", "the", "weekend", "?"] },
     { words: ["Are", "you", "tired", "on", "Sunday", "evening", "?"] },
     { words: ["What", "do", "you", "usually", "do", "on", "Saturday", "?"] },
@@ -81,25 +21,31 @@
     { words: ["What", "time", "do", "you", "get", "up", "on", "Friday", "?"] },
     { words: ["Where", "do", "you", "have", "lunch", "?"] },
     { words: ["What", "time", "do", "you", "go", "to", "bed", "?"] },
-    { words: ["What", "do", "you", "usually", "do", "in", "the", "evening", "?"] },
+    { words: ["What", "do", "you", "usually", "do", "in", "the", "evening", "?"] }
   ];
 
-  const GAME_ID = "starter-7a-build-the-question";
-  const MAX_WRONG_BEFORE_HINT = 3;
-  const $ = function (id) { return document.getElementById(id); };
+  var GAME_ID = "starter-7a-build-the-question";
+  var MAX_WRONG_BEFORE_HINT = 3;
+  var MUTE_KEY = "laFinishMuted";
+  var THEME_KEY = "mrsheyhaki-theme";
 
-  const startScreen = $("startScreen");
-  const gameScreen = $("gameScreen");
-  const endScreen = $("endScreen");
-  const questionLine = $("questionLine");
-  const wordBank = $("wordBank");
-  const checkQuestionBtn = $("checkQuestionBtn");
-  const questionFeedback = $("questionFeedback");
-  const themeBtn = $("themeBtn");
-  const clearBtn = $("clearBtn");
-  const continueBtn = $("continueBtn");
-  const afterCorrect = $("afterCorrect");
-  const showAnswerBtn = $("showAnswerBtn");
+  var $ = function (id) { return document.getElementById(id); };
+
+  var startScreen = $("startScreen");
+  var gameScreen = $("gameScreen");
+  var endScreen = $("endScreen");
+  var questionLine = $("questionLine");
+  var wordBank = $("wordBank");
+  var checkQuestionBtn = $("checkQuestionBtn");
+  var questionFeedback = $("questionFeedback");
+  var themeBtn = $("themeBtn");
+  var muteBtn = $("muteBtn");
+  var clearBtn = $("clearBtn");
+  var continueBtn = $("continueBtn");
+  var buildActions = $("buildActions");
+  var afterCorrect = $("afterCorrect");
+  var showAnswerBtn = $("showAnswerBtn");
+  var progressFill = $("progressFill");
 
   var order = [];
   var index = 0;
@@ -107,11 +53,50 @@
   var streak = 0;
   var bestStreak = 0;
   var correctCount = 0;
+  var mistakes = [];
+  var roundMistakeLogged = false;
   var selected = [];
   var bankChips = [];
   var locked = false;
   var idSeq = 0;
   var wrongAttempts = 0;
+
+  function isMuted() {
+    try { return localStorage.getItem(MUTE_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function sfx(name) {
+    if (isMuted()) return;
+    try {
+      if (window.LASfx && typeof window.LASfx[name] === "function") {
+        window.LASfx[name]();
+      }
+    } catch (e) {}
+  }
+
+  function paintMute() {
+    if (!muteBtn) return;
+    var m = isMuted();
+    muteBtn.textContent = m ? "🔇" : "🔊";
+    muteBtn.setAttribute("aria-label", m ? "Unmute sound effects" : "Mute sound effects");
+  }
+
+  function toggleMute() {
+    try { localStorage.setItem(MUTE_KEY, isMuted() ? "0" : "1"); } catch (e) {}
+    paintMute();
+    if (!isMuted()) sfx("click");
+  }
+
+  function applyTheme(dark) {
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0c111d" : "#f4f6fb");
+    if (themeBtn) {
+      themeBtn.textContent = dark ? "☀️" : "🌙";
+      themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    }
+    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) {}
+  }
 
   function shuffle(arr) {
     var a = arr.slice();
@@ -136,23 +121,28 @@
   }
 
   function updateStats() {
-    $("roundText").textContent = index + 1 + " / " + order.length;
-    $("scoreText").textContent = String(score);
+    var total = order.length || ITEMS.length;
+    $("roundText").textContent = Math.min(index + 1, total) + " / " + total;
+    $("scoreText").textContent = score + " pts";
     $("streakText").textContent = "×" + streak;
-    var fill = $("progressFill");
-    if (fill && order.length) fill.style.width = (index / order.length) * 100 + "%";
+    if (progressFill) progressFill.style.width = ((index / total) * 100) + "%";
   }
 
-  function hideAfterCorrect() {
+  function showBuildSlot() {
+    if (buildActions) buildActions.hidden = false;
     afterCorrect.hidden = true;
     questionLine.classList.remove("is-correct");
-    if (showAnswerBtn) showAnswerBtn.hidden = true;
+    if (showAnswerBtn) showAnswerBtn.hidden = wrongAttempts < MAX_WRONG_BEFORE_HINT;
   }
 
-  function showAfterCorrect() {
+  function showContinueSlot() {
+    if (buildActions) buildActions.hidden = true;
     afterCorrect.hidden = false;
     questionLine.classList.add("is-correct");
     if (showAnswerBtn) showAnswerBtn.hidden = true;
+    if (progressFill && order.length) {
+      progressFill.style.width = (((index + 1) / order.length) * 100) + "%";
+    }
   }
 
   function firstMismatchIndex(built, target) {
@@ -164,12 +154,28 @@
     return -1;
   }
 
+  function logMistake(targetStr, pickedStr) {
+    if (roundMistakeLogged) return;
+    roundMistakeLogged = true;
+    mistakes.push({
+      prompt: "Build the question",
+      answer: targetStr,
+      picked: pickedStr
+    });
+  }
+
+  function isUsed(chip) {
+    for (var i = 0; i < selected.length; i++) {
+      if (selected[i].id === chip.id) return true;
+    }
+    return false;
+  }
+
   function renderQuestionLine(highlightMismatch) {
     questionLine.innerHTML = "";
     questionLine.classList.toggle("has-words", selected.length > 0);
     if (!selected.length) {
-      questionLine.innerHTML =
-        '<span class="empty-message">Your question appears here</span>';
+      questionLine.innerHTML = '<span class="empty-message">Your question appears here</span>';
       return;
     }
     var mismatchAt = typeof highlightMismatch === "number" ? highlightMismatch : -1;
@@ -187,6 +193,7 @@
       btn.setAttribute("aria-label", "Remove " + chip.word);
       btn.addEventListener("click", function () {
         if (locked) return;
+        sfx("click");
         selected.splice(i, 1);
         renderQuestionLine();
         renderBank();
@@ -195,15 +202,6 @@
       });
       questionLine.appendChild(btn);
     });
-  }
-
-  // The bank keeps every chip in its fixed slot. A picked chip stays in place,
-  // muted and disabled, until it is removed from the sentence.
-  function isUsed(chip) {
-    for (var i = 0; i < selected.length; i++) {
-      if (selected[i].id === chip.id) return true;
-    }
-    return false;
   }
 
   function renderBank() {
@@ -218,6 +216,7 @@
       btn.setAttribute("aria-label", (used ? "Already used " : "Add ") + chip.word);
       btn.addEventListener("click", function () {
         if (locked || used) return;
+        sfx("pop");
         selected.push(chip);
         renderQuestionLine();
         renderBank();
@@ -233,27 +232,23 @@
     idSeq = 0;
     selected = [];
     wrongAttempts = 0;
-    bankChips = shuffle(
-      item.words.map(function (w) {
-        return { word: w, id: idSeq++ };
-      })
-    );
+    roundMistakeLogged = false;
+    bankChips = shuffle(item.words.map(function (w) { return { word: w, id: idSeq++ }; }));
     locked = false;
     checkQuestionBtn.disabled = true;
     clearBtn.disabled = false;
-    hideAfterCorrect();
+    if (showAnswerBtn) showAnswerBtn.hidden = true;
+    showBuildSlot();
     setFeedback("", "");
     questionLine.classList.remove("shake", "is-correct");
     renderQuestionLine();
     renderBank();
     updateStats();
-    try {
-      gameScreen.scrollIntoView({ block: "nearest", behavior: "instant" });
-    } catch (e) {}
   }
 
   function clearSentence() {
     if (locked) return;
+    sfx("click");
     selected = [];
     renderQuestionLine();
     renderBank();
@@ -264,6 +259,9 @@
   function revealAnswer() {
     if (locked) return;
     var item = order[index];
+    var targetStr = item.words.join(" ");
+    var pickedStr = selected.map(function (c) { return c.word; }).join(" ") || "(skipped)";
+    logMistake(targetStr, pickedStr);
     locked = true;
     selected = [];
     item.words.forEach(function (w) {
@@ -275,13 +273,15 @@
       }
     });
     streak = 0;
-    setFeedback("Answer: " + item.words.join(" "), "hint");
+    sfx("wrong");
+    setFeedback("Answer: " + targetStr, "hint");
     checkQuestionBtn.disabled = true;
     clearBtn.disabled = true;
     renderQuestionLine();
     renderBank();
-    showAfterCorrect();
-    updateStats();
+    showContinueSlot();
+    $("scoreText").textContent = score + " pts";
+    $("streakText").textContent = "×" + streak;
   }
 
   function checkQuestion() {
@@ -294,41 +294,46 @@
 
     if (builtStr === targetStr) {
       locked = true;
+      sfx("correct");
       score += 100 + streak * 10;
       streak += 1;
       if (streak > bestStreak) bestStreak = streak;
       correctCount += 1;
-      setFeedback("Correct! Press Continue when you’re ready.", "ok");
+      setFeedback("Correct! Press Continue when you're ready.", "ok");
       checkQuestionBtn.disabled = true;
       clearBtn.disabled = true;
-      updateStats();
-      showAfterCorrect();
+      $("scoreText").textContent = score + " pts";
+      $("streakText").textContent = "×" + streak;
+      renderQuestionLine();
+      renderBank();
+      showContinueSlot();
     } else {
       wrongAttempts += 1;
       streak = 0;
+      sfx("wrong");
+      logMistake(targetStr, builtStr);
       var mismatch = firstMismatchIndex(built, target);
       var prefixOk = mismatch > 0 ? mismatch : 0;
-      var msg;
-      if (prefixOk > 0) {
-        msg = "First " + prefixOk + " word" + (prefixOk === 1 ? "" : "s") + " correct — check the rest.";
-      } else {
-        msg = "Not quite — check the word order.";
-      }
+      var msg = prefixOk > 0
+        ? "First " + prefixOk + " word" + (prefixOk === 1 ? "" : "s") + " correct — check the rest."
+        : "Not quite — check the word order.";
       if (wrongAttempts >= MAX_WRONG_BEFORE_HINT) {
         msg += " You can show the answer.";
         if (showAnswerBtn) showAnswerBtn.hidden = false;
       }
       setFeedback(msg, "bad");
       renderQuestionLine(mismatch >= 0 ? mismatch : undefined);
+      questionLine.classList.remove("shake");
+      void questionLine.offsetWidth;
       questionLine.classList.add("shake");
-      setTimeout(function () {
-        questionLine.classList.remove("shake");
-      }, 400);
-      updateStats();
+      setTimeout(function () { questionLine.classList.remove("shake"); }, 400);
+      $("scoreText").textContent = score + " pts";
+      $("streakText").textContent = "×" + streak;
     }
   }
 
   function goContinue() {
+    sfx("click");
     index += 1;
     if (index >= order.length) {
       finish();
@@ -340,6 +345,15 @@
   function finish() {
     var total = order.length;
     var accuracy = total ? Math.round((correctCount / total) * 100) : 0;
+    var timeMs = 0;
+    try {
+      if (window.LAFinish && typeof window.LAFinish.stopTimer === "function") {
+        timeMs = window.LAFinish.stopTimer() || 0;
+      }
+    } catch (e) {}
+
+    sfx("win");
+
     $("finalScore").textContent = String(score);
     $("finalAccuracy").textContent = accuracy + "%";
     $("finalStreak").textContent = String(bestStreak);
@@ -348,85 +362,87 @@
     $("endSummary").textContent =
       "You built " + correctCount + " of " + total + " questions correctly.";
 
-    try {
-      if (window.LAStars) {
-        LAStars.recordPlay(GAME_ID);
-        LAStars.saveFromAccuracy(GAME_ID, accuracy);
-        LAStars.apply(endScreen);
-      }
-    } catch (err) {}
-
     var stars = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : accuracy >= 40 ? 1 : 0;
     endScreen.querySelectorAll(".end-stars .star").forEach(function (el) {
       var n = Number(el.getAttribute("data-n") || 0);
-      if (n <= stars) {
-        el.classList.add("is-filled");
-        el.textContent = "★";
-      } else {
-        el.classList.remove("is-filled");
-        el.textContent = "☆";
-      }
+      el.classList.toggle("is-filled", n <= stars);
+      el.textContent = n <= stars ? "★" : "☆";
     });
 
-    if (window.LAFinish) {
-      // Shared Learning Arcade results screen; stars were already saved above.
+    if (window.LAFinish && typeof window.LAFinish.show === "function") {
       show("none");
-      LAFinish.show({
+      window.LAFinish.show({
         gameId: GAME_ID,
+        gameName: "Build the Question",
+        category: "Grammar",
+        unit: "AEF Starter · Unit 7A",
         score: correctCount,
         total: total,
-        save: false,
+        accuracy: accuracy,
+        timeMs: timeMs,
+        mistakes: mistakes,
         onAgain: startGame,
-        backHref: "../"
+        backHref: "../",
+        sound: !isMuted()
       });
     } else {
+      try {
+        if (window.LAStars) {
+          window.LAStars.recordPlay(GAME_ID);
+          window.LAStars.saveFromAccuracy(GAME_ID, accuracy);
+          window.LAStars.apply(endScreen);
+        }
+      } catch (err) {}
       show("end");
     }
   }
 
   function startGame() {
+    sfx("click");
     order = shuffle(ITEMS);
     index = 0;
     score = 0;
     streak = 0;
     bestStreak = 0;
     correctCount = 0;
+    mistakes = [];
+    roundMistakeLogged = false;
+    try {
+      if (window.LAFinish && typeof window.LAFinish.startTimer === "function") {
+        window.LAFinish.startTimer();
+      }
+    } catch (e) {}
     show("game");
     setupRoundChips();
   }
 
-  function applyTheme(dark) {
-    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    document.body.classList.toggle("dark-mode", dark);
-    if (themeBtn) themeBtn.textContent = dark ? "☀️" : "🌙";
-    try {
-      localStorage.setItem("btq-theme", dark ? "dark" : "light");
-    } catch (e) {}
-  }
-
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
+      sfx("click");
       applyTheme(document.documentElement.getAttribute("data-theme") !== "dark");
     });
   }
-  try {
-    applyTheme(localStorage.getItem("btq-theme") === "dark");
-  } catch (e) {
-    applyTheme(false);
-  }
+  if (muteBtn) muteBtn.addEventListener("click", toggleMute);
+
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark");
+  paintMute();
 
   $("startBtn").addEventListener("click", startGame);
   $("playAgainBtn").addEventListener("click", startGame);
   checkQuestionBtn.addEventListener("click", checkQuestion);
   if (clearBtn) clearBtn.addEventListener("click", clearSentence);
   if (continueBtn) continueBtn.addEventListener("click", goContinue);
-  if (showAnswerBtn) {
-    showAnswerBtn.addEventListener("click", revealAnswer);
-  }
+  if (showAnswerBtn) showAnswerBtn.addEventListener("click", revealAnswer);
 
-  // Keyboard: 1–9 pick bank chips, Backspace removes last, Enter checks, Escape clears
+  // Keyboard: 1–9 pick bank chips, Backspace removes last, Enter checks/continues, Escape clears
   document.addEventListener("keydown", function (e) {
-    if (gameScreen.hidden || locked) return;
+    if (gameScreen.hidden) return;
+    if (e.key === "Enter" && locked && !afterCorrect.hidden) {
+      e.preventDefault();
+      goContinue();
+      return;
+    }
+    if (locked) return;
     if (e.key === "Enter" && !checkQuestionBtn.disabled) {
       e.preventDefault();
       checkQuestion();
@@ -439,6 +455,7 @@
     }
     if (e.key === "Backspace" && selected.length) {
       e.preventDefault();
+      sfx("click");
       selected.pop();
       renderQuestionLine();
       renderBank();
@@ -447,7 +464,7 @@
       return;
     }
     var n = Number(e.key);
-    if (n >= 1 && n <= 9 && !locked) {
+    if (n >= 1 && n <= 9) {
       var chips = wordBank.querySelectorAll(".word-chip:not(:disabled)");
       if (chips[n - 1]) {
         e.preventDefault();

@@ -7,8 +7,11 @@
   "use strict";
 
   var GAME_ID = "starter-7a-amelias-days";
-  var AUDIO_URL = "https://cdn.imgurl.ir/uploads/x520471_.mp3";
+  var AUDIO_LOCAL = "./audio.mp3";
+  var AUDIO_CDN = "https://cdn.imgurl.ir/uploads/x520471_.mp3";
   var DAYS = ["Friday", "Saturday", "Sunday"];
+  var MUTE_KEY = "laFinishMuted";
+  var THEME_KEY = "mrsheyhaki-theme";
 
   var ITEMS = [
     { text: "She does housework.", answer: "Sunday" },
@@ -26,23 +29,86 @@
   var SCORED = ITEMS.filter(function (it) { return it.answer; }).length;
   var selections = new Array(TOTAL_ITEMS).fill(null);
   var checked = false;
+  var timerStarted = false;
+  var usedFallback = false;
+  var isSlow = false;
 
   var $ = function (id) { return document.getElementById(id); };
   var list = $("sentenceList");
   var playBtn = $("playBtn");
   var playIcon = $("playIcon");
   var replayBtn = $("replayBtn");
+  var speedBtn = $("speedBtn");
   var seekBar = $("seekBar");
   var currentTimeEl = $("currentTime");
   var durationEl = $("duration");
   var progressText = $("progressText");
+  var progressFill = $("progressFill");
   var feedback = $("feedback");
   var checkBtn = $("checkBtn");
   var resetBtn = $("resetBtn");
+  var muteBtn = $("muteBtn");
+  var themeBtn = $("themeBtn");
+
+  function isMuted() {
+    try { return localStorage.getItem(MUTE_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function sfx(name) {
+    if (isMuted()) return;
+    try {
+      if (window.LASfx && typeof window.LASfx[name] === "function") {
+        window.LASfx[name]();
+      }
+    } catch (e) {}
+  }
+
+  function paintMute() {
+    if (!muteBtn) return;
+    var m = isMuted();
+    muteBtn.textContent = m ? "🔇" : "🔊";
+    muteBtn.setAttribute("aria-label", m ? "Unmute sound effects" : "Mute sound effects");
+  }
+
+  function toggleMute() {
+    try { localStorage.setItem(MUTE_KEY, isMuted() ? "0" : "1"); } catch (e) {}
+    paintMute();
+    if (!isMuted()) sfx("click");
+  }
+
+  function applyTheme(dark) {
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0c111d" : "#f4f6fb");
+    if (themeBtn) {
+      themeBtn.textContent = dark ? "☀️" : "🌙";
+      themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    }
+    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) {}
+    paintSeek(Number(seekBar.value) || 0);
+  }
+
+  function ensureTimer() {
+    if (timerStarted) return;
+    timerStarted = true;
+    try {
+      if (window.LAFinish && typeof window.LAFinish.startTimer === "function") {
+        window.LAFinish.startTimer();
+      }
+    } catch (e) {}
+  }
 
   var audio = new Audio();
   audio.preload = "auto";
-  audio.src = AUDIO_URL;
+  audio.src = AUDIO_LOCAL;
+
+  audio.addEventListener("error", function () {
+    if (!usedFallback) {
+      usedFallback = true;
+      audio.src = AUDIO_CDN;
+      audio.load();
+    }
+  });
 
   function fmt(sec) {
     if (!isFinite(sec) || sec < 0) sec = 0;
@@ -50,36 +116,69 @@
     var s = Math.floor(sec % 60);
     return m + ":" + (s < 10 ? "0" : "") + s;
   }
+
   function setPlayIcon(playing) {
     playIcon.textContent = playing ? "❚❚" : "▶";
-    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    playBtn.setAttribute("aria-label", playing ? "Pause audio" : "Play audio");
     playBtn.classList.toggle("is-playing", playing);
   }
+
+  function paintSeek(pct) {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    var track = dark ? "rgba(148,163,184,0.24)" : "#e2e8f0";
+    seekBar.value = String(pct);
+    seekBar.style.background =
+      "linear-gradient(90deg, #7c3aed 0%, #0284c7 " + pct + "%, " + track + " " + pct + "%, " + track + " 100%)";
+  }
+
   playBtn.addEventListener("click", function () {
+    ensureTimer();
     if (audio.paused) {
+      audio.playbackRate = isSlow ? 0.85 : 1;
       audio.play().catch(function () {
-        feedback.textContent = "The audio could not be played. Check your connection and try again.";
-        feedback.className = "feedback is-wrong";
+        if (!usedFallback) {
+          usedFallback = true;
+          audio.src = AUDIO_CDN;
+          audio.playbackRate = isSlow ? 0.85 : 1;
+          audio.play().catch(function () {
+            feedback.textContent = "Could not play audio. Check your connection and try again.";
+            feedback.className = "feedback is-wrong";
+          });
+        } else {
+          feedback.textContent = "Could not play audio. Check your connection and try again.";
+          feedback.className = "feedback is-wrong";
+        }
       });
     } else {
       audio.pause();
     }
   });
+
   replayBtn.addEventListener("click", function () {
+    ensureTimer();
+    sfx("click");
     audio.currentTime = 0;
+    audio.playbackRate = isSlow ? 0.85 : 1;
     audio.play().catch(function () {});
   });
+
+  if (speedBtn) {
+    speedBtn.addEventListener("click", function () {
+      sfx("click");
+      isSlow = !isSlow;
+      audio.playbackRate = isSlow ? 0.85 : 1;
+      speedBtn.textContent = isSlow ? "0.85×" : "1×";
+      speedBtn.classList.toggle("is-slow", isSlow);
+      speedBtn.setAttribute("aria-label", isSlow ? "Speed 0.85x. Tap for normal speed." : "Normal speed. Tap for slower audio.");
+    });
+  }
+
   audio.addEventListener("play", function () { setPlayIcon(true); });
   audio.addEventListener("pause", function () { setPlayIcon(false); });
   audio.addEventListener("ended", function () { setPlayIcon(false); });
   audio.addEventListener("loadedmetadata", function () {
     durationEl.textContent = fmt(audio.duration);
   });
-  function paintSeek(pct) {
-    seekBar.value = String(pct);
-    seekBar.style.background =
-      "linear-gradient(90deg, #a78bfa 0%, #7c3aed " + pct + "%, #e8e4f5 " + pct + "%, #e5e7eb 100%)";
-  }
   audio.addEventListener("timeupdate", function () {
     currentTimeEl.textContent = fmt(audio.currentTime);
     if (audio.duration && isFinite(audio.duration)) {
@@ -93,7 +192,6 @@
       audio.currentTime = (pct / 100) * audio.duration;
     }
   });
-  paintSeek(0);
 
   function buildList() {
     list.innerHTML = "";
@@ -118,6 +216,8 @@
         b.textContent = day;
         b.addEventListener("click", function () {
           if (checked) return;
+          ensureTimer();
+          sfx("click");
           selections[i] = day;
           paint(i);
           updateProgress();
@@ -145,17 +245,18 @@
   }
 
   function answeredCount() {
-    return selections.filter(function (s) { return s; }).length;
+    return selections.filter(function (s) { return Boolean(s); }).length;
   }
 
   function updateProgress() {
     var n = answeredCount();
-    progressText.textContent = n + "/" + TOTAL_ITEMS;
+    progressText.textContent = n + " / " + TOTAL_ITEMS;
+    if (progressFill) progressFill.style.width = ((n / TOTAL_ITEMS) * 100) + "%";
     checkBtn.disabled = checked || n < TOTAL_ITEMS;
     if (!checked) {
       feedback.textContent = n < TOTAL_ITEMS
-        ? "Pick a day for every sentence (" + (TOTAL_ITEMS - n) + " left)."
-        : "All answered. Press Check.";
+        ? "Pick a day for each sentence (" + (TOTAL_ITEMS - n) + " left)."
+        : "All answered! Press Check.";
       feedback.className = "feedback";
     }
   }
@@ -164,6 +265,14 @@
     if (checked || answeredCount() < TOTAL_ITEMS) return;
     checked = true;
     var correct = 0;
+    var mistakes = [];
+    var timeMs = 0;
+    try {
+      if (window.LAFinish && typeof window.LAFinish.stopTimer === "function") {
+        timeMs = window.LAFinish.stopTimer() || 0;
+      }
+    } catch (e) {}
+
     ITEMS.forEach(function (item, i) {
       var li = rowEl(i);
       li.classList.remove("is-right", "is-wrong", "is-nokey");
@@ -173,7 +282,15 @@
         return;
       }
       var ok = selections[i] === item.answer;
-      if (ok) correct++;
+      if (ok) {
+        correct++;
+      } else {
+        mistakes.push({
+          prompt: item.text,
+          answer: item.answer,
+          picked: selections[i]
+        });
+      }
       li.classList.add(ok ? "is-right" : "is-wrong");
       if (!ok) {
         li.querySelectorAll(".day-btn").forEach(function (b) {
@@ -181,34 +298,62 @@
         });
       }
     });
+
+    var accuracy = SCORED > 0 ? Math.round((correct / SCORED) * 100) : 0;
+    sfx(correct === SCORED ? "win" : correct >= Math.ceil(SCORED * 0.6) ? "correct" : "wrong");
+
     checkBtn.disabled = true;
-    resetBtn.textContent = "TRY AGAIN";
-    feedback.textContent = "You got " + correct + " of " + SCORED + " right." +
-      (SCORED < TOTAL_ITEMS ? " Grey rows have no answer key yet." : "");
+    resetBtn.textContent = "Try again";
+    feedback.textContent = "You got " + correct + " of " + SCORED + " right.";
     feedback.className = "feedback " + (correct === SCORED ? "is-right" : "is-partial");
 
-    if (window.LAFinish && SCORED > 0) {
+    if (window.LAFinish && typeof window.LAFinish.show === "function" && SCORED > 0) {
       setTimeout(function () {
-        LAFinish.show({
+        window.LAFinish.show({
           gameId: GAME_ID,
+          gameName: "Amelia's Days",
+          category: "Listening",
+          unit: "AEF Starter · Unit 7A",
           score: correct,
           total: SCORED,
+          accuracy: accuracy,
+          timeMs: timeMs,
+          mistakes: mistakes,
           onAgain: resetAll,
-          backHref: "../"
+          backHref: "../",
+          sound: !isMuted()
         });
       }, correct === SCORED ? 500 : 900);
+    } else if (window.LAStars && SCORED > 0) {
+      try {
+        window.LAStars.recordPlay(GAME_ID);
+        window.LAStars.saveFromAccuracy(GAME_ID, accuracy);
+      } catch (e) {}
     }
   });
 
   function resetAll() {
+    sfx("click");
     checked = false;
+    timerStarted = false;
     for (var i = 0; i < TOTAL_ITEMS; i++) selections[i] = null;
     buildList();
-    resetBtn.textContent = "RESET";
+    resetBtn.textContent = "Reset";
     updateProgress();
   }
+
   resetBtn.addEventListener("click", resetAll);
 
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      sfx("click");
+      applyTheme(document.documentElement.getAttribute("data-theme") !== "dark");
+    });
+  }
+  if (muteBtn) muteBtn.addEventListener("click", toggleMute);
+
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark");
+  paintMute();
   buildList();
   updateProgress();
 })();

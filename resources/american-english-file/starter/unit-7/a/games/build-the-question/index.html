@@ -2,116 +2,112 @@
 <html lang="en">
 <head>
 <script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Build the Question · Unit 7A | Mr. Sheyhaki</title>
-<meta name="description" content="Build questions from scrambled words. Unit 7A.">
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#f4f6fb">
+<title>Build the Question · Unit 7A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Build questions from scrambled words. American English File Starter Unit 7A.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=2">
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="7" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 7A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 7A · Grammar</span>
+        <h1>Build the Question</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
 
-<header class="game-header">
-  <a class="back-button" href="../" aria-label="Back to Unit 7A games">
-    <span aria-hidden="true">←</span> <span class="back-text">Games</span>
-  </a>
-  <div class="header-center">
-    <span class="eyebrow">UNIT 7A</span>
-    <strong>Build the Question</strong>
+    <main class="main">
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-badge" aria-hidden="true">⇄</div>
+        <h2>Build the Question</h2>
+        <p class="lead">
+          Tap the scrambled words in order to build each question. Tap a word in the box to send it back.
+        </p>
+        <p class="start-meta">15 questions · Hints after 3 tries · Keyboard ready</p>
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="progress-row">
+          <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+          <span class="stat-inline" id="roundText" aria-live="polite">1 / 15</span>
+          <span class="stat-inline stat-score" id="scoreText">0 pts</span>
+          <span class="stat-inline stat-streak" id="streakText">×0</span>
+        </div>
+
+        <p class="instruction">Tap words in order. <span class="kbd-hint">Keys: 1–9 add · Backspace remove · Enter check</span></p>
+
+        <div class="zone">
+          <span class="zone-label">Your question</span>
+          <div id="questionLine" class="answer-line" aria-live="polite"></div>
+        </div>
+
+        <div class="zone">
+          <span class="zone-label">Word bank</span>
+          <div id="wordBank" class="word-bank" role="group" aria-label="Word bank"></div>
+        </div>
+
+        <div id="questionFeedback" class="feedback" role="status" aria-live="polite"></div>
+
+        <div class="action-slot">
+          <div id="buildActions" class="actions-row">
+            <button id="clearBtn" class="ghost-btn" type="button">Clear</button>
+            <button id="showAnswerBtn" class="ghost-btn show-answer-btn" type="button" hidden>Show answer</button>
+            <button id="checkQuestionBtn" class="primary-btn" type="button" disabled>Check ✓</button>
+          </div>
+          <div id="afterCorrect" class="after-correct" hidden>
+            <button id="continueBtn" class="primary-btn continue-btn" type="button">Continue →</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-badge" aria-hidden="true">★</div>
+        <h2 id="endTitle">Nice work!</h2>
+        <p id="endSummary" class="lead">You finished all 15 questions.</p>
+        <div class="end-stats">
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-7a-build-the-question" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <a class="ghost-btn link-btn" href="../">Back to Games</a>
+        </div>
+      </section>
+    </main>
   </div>
-  <div class="header-actions">
-    <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle theme">🌙</button>
-  </div>
-</header>
 
-<main class="app">
-
-  <section id="startScreen" class="panel">
-    <div class="hero-icon" aria-hidden="true">❓</div>
-    <h1>Build the Question</h1>
-    <p class="lead">
-      Tap the scrambled words in order. When you’re correct, press
-      <strong>Continue</strong> to move on.
-    </p>
-    <ul class="feature-list">
-      <li>15 questions</li>
-      <li>Answer box grows with your words</li>
-      <li>Progress bar and streak tracking</li>
-      <li>Hints after a few tries</li>
-    </ul>
-    <button id="startBtn" class="primary-btn" type="button">START ▶</button>
-  </section>
-
-  <section id="gameScreen" class="panel panel-game" hidden>
-    <div class="stats-bar">
-      <div class="stat">
-        <span class="stat-label">ROUND</span>
-        <strong id="roundText">1 / 15</strong>
-      </div>
-      <div class="stat stat-score">
-        <span class="stat-label">SCORE</span>
-        <strong id="scoreText">0</strong>
-      </div>
-      <div class="stat">
-        <span class="stat-label">STREAK</span>
-        <strong id="streakText">×0</strong>
-      </div>
-    </div>
-
-    <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
-
-    <p class="instruction">Tap words below → they appear in the box. Tap a chip in the box to remove it. <span class="kbd-hint">Keys: 1–9 add · Backspace remove · Enter check</span></p>
-
-    <!-- Fixed answer / build zone -->
-    <div class="zone-label">Your question</div>
-    <div id="questionLine" class="answer-line" aria-live="polite"></div>
-
-    <!-- Fixed word bank zone -->
-    <div class="zone-label">Word bank</div>
-    <div id="wordBank" class="word-bank" role="group" aria-label="Word bank"></div>
-
-    <div id="questionFeedback" class="feedback" role="status" aria-live="polite"></div>
-
-    <div class="actions-row">
-      <button id="checkQuestionBtn" class="primary-btn" type="button" disabled>CHECK ✓</button>
-      <button id="clearBtn" class="ghost-btn" type="button">Clear</button>
-    </div>
-
-    <button id="showAnswerBtn" class="ghost-btn show-answer-btn" type="button" hidden>Show answer</button>
-
-    <!-- Shown after a correct build -->
-    <div id="afterCorrect" class="after-correct" hidden>
-      <button id="continueBtn" class="primary-btn" type="button">CONTINUE →</button>
-    </div>
-  </section>
-
-  <section id="endScreen" class="panel" hidden>
-    <div class="hero-icon" aria-hidden="true">🏆</div>
-    <h1 id="endTitle">Nice work!</h1>
-    <p id="endSummary" class="lead">You finished all rounds.</p>
-    <div class="end-stats">
-      <div><span class="stat-label">SCORE</span><strong id="finalScore">0</strong></div>
-      <div><span class="stat-label">ACCURACY</span><strong id="finalAccuracy">0%</strong></div>
-      <div><span class="stat-label">BEST STREAK</span><strong id="finalStreak">0</strong></div>
-    </div>
-    <div class="end-stars game-stars" data-game="starter-7a-build-the-question" aria-label="Progress stars">
-      <span class="star" data-n="1">☆</span>
-      <span class="star" data-n="2">☆</span>
-      <span class="star" data-n="3">☆</span>
-    </div>
-    <div class="end-actions">
-      <button id="playAgainBtn" class="primary-btn" type="button">PLAY AGAIN ↻</button>
-      <a class="ghost-btn link-btn" href="../">Back to Unit 7A Games</a>
-    </div>
-  </section>
-
-</main>
-
-<script src="/learningarcade/la-stars.js"></script>
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
   <script src="/learningarcade/la-finish.js"></script>
-<script src="script.js"></script>
-<script src="/theme.js"></script>
-<script src="/visit-counter.js" defer></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=2"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
 </body>
 </html>

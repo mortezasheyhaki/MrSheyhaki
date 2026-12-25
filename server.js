@@ -18,6 +18,7 @@ import { createStarterExamRouter } from "./multiplayer-server/src/api/starterExa
 import { createUnit1ExamRouter } from "./multiplayer-server/src/api/unit1ExamRoutes.js";
 import { createQuestionPickupRouter } from "./multiplayer-server/src/api/questionPickupRoutes.js";
 import { createSpeakingChatRouter } from "./multiplayer-server/src/api/speakingChatRoutes.js";
+import { createUnit7aRouter } from "./multiplayer-server/src/api/unit7aRoutes.js";
 import { createExamLabRouter } from "./multiplayer-server/src/api/examlabRoutes.js";
 import { createExamLabDbRouter } from "./multiplayer-server/src/api/examlabDbRoutes.js";
 import { createExamLabAuth } from "./multiplayer-server/src/api/examlabAuth.js";
@@ -485,6 +486,7 @@ app.use(createStarterExamRouter());
 app.use(createUnit1ExamRouter());
 app.use(createQuestionPickupRouter());
 app.use(createSpeakingChatRouter({ getAi: getGeminiClient, getAudioAi: () => ttsAi }));
+app.use(createUnit7aRouter({ getAi: getGeminiClient, getAudioAi: () => ttsAi }));
 const examlabAuth = createExamLabAuth({
   getSupabaseAdmin,
   ensureAdminStateLoaded,

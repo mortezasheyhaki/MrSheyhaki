@@ -108,10 +108,14 @@
     "starter-4b-adjective-sentences": { label: "Grammar", title: "Adjective Sentences", course: "AEF Starter · Unit 4B" },
     "starter-7a-free-time-flashcards": { label: "Vocabulary", title: "Free-Time Flashcards", course: "AEF Starter · Unit 7A" },
     "starter-7a-free-time-match": { label: "Vocabulary", title: "Free-Time Match", course: "AEF Starter · Unit 7A" },
+    "starter-7a-free-time-verbs": { label: "Vocabulary", title: "Free-Time Verbs", course: "AEF Starter · Unit 7A" },
     "starter-7a-free-time-listen-write": { label: "Listening", title: "Free-Time Listen & Write", course: "AEF Starter · Unit 7A" },
     "starter-7a-question-builder": { label: "Grammar", title: "Question Builder", course: "AEF Starter · Unit 7A" },
     "starter-7a-build-the-question": { label: "Grammar", title: "Build the Question", course: "AEF Starter · Unit 7A" },
-    "starter-7a-amelias-days": { label: "Reading", title: "Amelia's Days", course: "AEF Starter · Unit 7A" },
+    "starter-7a-write-the-questions": { label: "Grammar", title: "Write the Questions", course: "AEF Starter · Unit 7A" },
+    "starter-7a-complete-the-questions": { label: "Grammar", title: "Complete the Questions", course: "AEF Starter · Unit 7A" },
+    "starter-7a-ask-and-answer": { label: "Speaking", title: "Ask & Answer (AI)", course: "AEF Starter · Unit 7A" },
+    "starter-7a-amelias-days": { label: "Listening", title: "Amelia's Days", course: "AEF Starter · Unit 7A" },
     "starter-7b-subject-object-pronouns": { label: "Grammar", title: "Subject vs Object Pronouns", course: "AEF Starter · Unit 7B" },
     "starter-7b-pronouns-sentences": { label: "Grammar", title: "Subject vs Object · Sentences", course: "AEF Starter · Unit 7B" },
     "starter-7b-pronouns-words": { label: "Grammar", title: "Subject vs Object · Words", course: "AEF Starter · Unit 7B" },
@@ -462,8 +466,7 @@
       id.indexOf("-reading") !== -1 ||
       id.indexOf("complete-the-article") !== -1 ||
       id.indexOf("who-said-it") !== -1 ||
-      id.indexOf("his-job-her-job") !== -1 ||
-      id.indexOf("amelias-days") !== -1
+      id.indexOf("his-job-her-job") !== -1
     ) {
       return "Reading";
     }

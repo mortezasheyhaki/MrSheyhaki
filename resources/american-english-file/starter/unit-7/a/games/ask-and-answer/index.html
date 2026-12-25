@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Ask &amp; Answer (AI) · Unit 7A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Answer Student A and Student B questions by speaking or typing. A friendly CEFR A1 AI Assistant checks your answers and gives simple help.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="7" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 7A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 7A · Speaking · AI Coach (A1)</span>
+        <h1>Ask &amp; Answer</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Start Screen -->
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-badge" aria-hidden="true">💬</div>
+        <h2>Ask &amp; Answer (AI)</h2>
+        <p class="lead">
+          Listen or read each question, then <strong>speak</strong> or <strong>type</strong> your own answer. The friendly <strong>A1 AI Assistant</strong> checks it and helps if needed.
+        </p>
+        <p class="start-meta">Student A &amp; B · 16 questions · Natural voice &amp; A1 help</p>
+
+        <div class="option-group">
+          <span class="option-label">Question set</span>
+          <div class="set-toggle" role="radiogroup" aria-label="Choose question set">
+            <button type="button" class="set-btn is-active" data-set="a" role="radio" aria-checked="true">Student A (8)</button>
+            <button type="button" class="set-btn" data-set="b" role="radio" aria-checked="false">Student B (8)</button>
+            <button type="button" class="set-btn" data-set="all" role="radio" aria-checked="false">All (16)</button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <label class="option-label" for="voiceSelect">Teacher voice</label>
+          <select id="voiceSelect" class="voice-select" aria-label="Choose teacher voice">
+            <option value="Puck">Puck · Warm</option>
+            <option value="Kore" selected>Kore · Clear</option>
+            <option value="Zephyr">Zephyr · Bright</option>
+          </select>
+        </div>
+
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <!-- Game Screen -->
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="progress-row">
+          <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+          <span class="stat-inline" id="roundText" aria-live="polite">1 / 8</span>
+          <span class="stat-inline stat-score" id="scoreText">0 pts</span>
+          <span class="stat-inline stat-streak" id="streakText">×0</span>
+        </div>
+
+        <div class="stage" id="stage">
+          <!-- Question Card -->
+          <article id="qCard" class="q-card">
+            <div class="q-head">
+              <span class="set-tag" id="setTag">Student A · Q1</span>
+              <span class="level-tag">CEFR A1</span>
+              <button type="button" class="listen-btn" id="listenBtn" aria-label="Listen to the question">
+                <span aria-hidden="true">🔊</span>
+                <span class="listen-label">Listen</span>
+              </button>
+            </div>
+            <p class="q-text" id="qText">Where do you usually go on vacation?</p>
+            <div class="q-helper-row">
+              <button type="button" class="helper-chip" id="helpBtn">Need help?</button>
+              <span class="helper-hint" id="helperHint" hidden></span>
+            </div>
+          </article>
+
+          <!-- User Answer Bubble (shown while checking / after check) -->
+          <div id="userBubble" class="user-bubble" hidden>
+            <span class="bubble-tag">Your answer</span>
+            <p id="userBubbleText"></p>
+          </div>
+
+          <!-- AI Assistant Feedback Card -->
+          <article id="aiCard" class="ai-card" aria-live="polite" hidden>
+            <div class="ai-head">
+              <div class="ai-avatar" aria-hidden="true">🤖</div>
+              <div class="ai-head-text">
+                <span class="ai-name">AI Assistant · A1</span>
+                <strong class="ai-verdict" id="aiVerdict">Checking…</strong>
+              </div>
+            </div>
+
+            <div id="aiLoading" class="ai-loading" hidden>
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span>Reading your answer…</span>
+            </div>
+
+            <div id="aiBody" class="ai-body" hidden>
+              <p class="ai-reply" id="aiReply"></p>
+
+              <div id="aiCorrectedBox" class="ai-sub-box is-fix" hidden>
+                <div class="ai-sub-head">
+                  <span class="ai-sub-label">Better A1 sentence</span>
+                  <button type="button" class="mini-listen" id="listenFixBtn" aria-label="Hear better sentence">🔊 Hear</button>
+                </div>
+                <p id="aiCorrectedText"></p>
+              </div>
+
+              <div id="aiExampleBox" class="ai-sub-box is-example" hidden>
+                <div class="ai-sub-head">
+                  <span class="ai-sub-label">A1 example</span>
+                  <button type="button" class="mini-listen" id="listenExampleBtn" aria-label="Hear A1 example answer">🔊 Hear</button>
+                </div>
+                <p id="aiExampleText"></p>
+              </div>
+
+              <p id="aiTip" class="ai-tip" hidden></p>
+            </div>
+
+            <p id="aiError" class="ai-error" hidden></p>
+          </article>
+        </div>
+
+        <!-- Composer -->
+        <form id="answerForm" class="composer" autocomplete="off">
+          <div class="input-row">
+            <button type="button" id="micBtn" class="mic-btn" aria-label="Speak your answer" title="Tap to speak">
+              <svg class="mic-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+                <line x1="8" y1="22" x2="16" y2="22"/>
+              </svg>
+            </button>
+            <input
+              id="answerInput"
+              class="answer-input"
+              type="text"
+              placeholder="Say or type your answer…"
+              autocomplete="off"
+              enterkeyhint="send"
+            >
+            <button type="submit" id="checkBtn" class="primary-btn send-btn">Check</button>
+          </div>
+          <p id="micStatus" class="mic-status" aria-live="polite" hidden></p>
+        </form>
+
+        <!-- Bottom Action Bar (after AI response) -->
+        <div id="actionRow" class="bottom-row" hidden>
+          <button type="button" id="retryBtn" class="ghost-btn" hidden>Try again</button>
+          <button type="button" id="nextBtn" class="primary-btn next-btn">Next →</button>
+        </div>
+      </section>
+
+      <!-- End Fallback -->
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-badge" aria-hidden="true">★</div>
+        <h2 id="endTitle">Great speaking!</h2>
+        <p id="endSummary" class="lead">You practiced answering Unit 7A questions in English.</p>
+        <div class="end-stats">
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Good answers</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-7a-ask-and-answer" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <a class="ghost-btn link-btn" href="../complete-the-questions/">← Complete Questions</a>
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

@@ -1,149 +1,104 @@
+/**
+ * Question Builder · AEF Starter Unit 7A
+ * Choose the correct WH word to complete each question.
+ */
 (function () {
   "use strict";
 
-  
-
-/* === Shared UI sound effects (Web Audio) === */
-(function () {
-  if (window.__laUiSfx) return;
-  var ctx = null;
-  function getCtx() {
-    if (!ctx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    if (ctx.state === "suspended") ctx.resume().catch(function () {});
-    return ctx;
-  }
-  function tone(freq, dur, type, vol, when) {
-    var c = getCtx();
-    if (!c) return;
-    var t0 = (when || 0) + c.currentTime;
-    var osc = c.createOscillator();
-    var gain = c.createGain();
-    osc.type = type || "sine";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(vol || 0.12, t0);
-    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(gain);
-    gain.connect(c.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
-  }
-  function sfxTap() { tone(520, 0.06, "triangle", 0.08); }
-  function sfxCorrect() {
-    tone(523, 0.1, "sine", 0.12, 0);
-    tone(659, 0.12, "sine", 0.12, 0.08);
-    tone(784, 0.18, "sine", 0.1, 0.16);
-  }
-  function sfxWrong() {
-    tone(220, 0.14, "sawtooth", 0.07, 0);
-    tone(180, 0.18, "sawtooth", 0.06, 0.1);
-  }
-  function sfxCelebrate() {
-    [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.15, "sine", 0.1, i * 0.07); });
-  }
-  window.__laUiSfx = { tap: sfxTap, correct: sfxCorrect, wrong: sfxWrong, celebrate: sfxCelebrate };
-  window.sfxTap = sfxTap; window.sfxCorrect = sfxCorrect; window.sfxWrong = sfxWrong; window.sfxCelebrate = sfxCelebrate;
-  var lastAt = 0, lastKind = "";
-  function fire(kind, fn) {
-    var now = Date.now();
-    if (kind === lastKind && now - lastAt < 80) return;
-    lastKind = kind; lastAt = now;
-    try { fn(); } catch (e) {}
-  }
-  try {
-    var origAdd = DOMTokenList.prototype.add;
-    DOMTokenList.prototype.add = function () {
-      var tokens = Array.prototype.slice.call(arguments);
-      var r = origAdd.apply(this, tokens);
-      if (tokens.indexOf("correct") >= 0 || tokens.indexOf("is-correct") >= 0 || tokens.indexOf("picked-ok") >= 0) fire("correct", sfxCorrect);
-      else if (tokens.indexOf("wrong") >= 0 || tokens.indexOf("is-wrong") >= 0) fire("wrong", sfxWrong);
-      return r;
-    };
-  } catch (e) {}
-})();
-
-const ITEMS = [
-    {
-      wh: "When",
-      rest: "do you go to bed?",
-      answer: "At about eleven o'clock.",
-    },
-    {
-      wh: "What",
-      rest: "music does she like?",
-      answer: "Jazz and pop.",
-    },
-    {
-      wh: "How",
-      rest: "old is your sister?",
-      answer: "She's 19 years old.",
-    },
-    {
-      wh: "What",
-      rest: "do you want for lunch?",
-      answer: "A sandwich and a coffee, please.",
-    },
-    {
-      wh: "Who",
-      rest: "'s that woman with Rob?",
-      answer: "His sister.",
-    },
-    {
-      wh: "How",
-      rest: "do you spell your last name?",
-      answer: "S-A-N-C-H-E-Z",
-    },
-    {
-      wh: "Where",
-      rest: "does your wife work?",
-      answer: "In an office.",
-    },
-    {
-      wh: "Where",
-      rest: "do you usually go on vacation?",
-      answer: "We usually go to another city.",
-    },
+  var ITEMS = [
+    { wh: "When", rest: "do you go to bed?", answer: "At about eleven o'clock." },
+    { wh: "What", rest: "music does she like?", answer: "Jazz and pop." },
+    { wh: "How", rest: "old is your sister?", answer: "She's 19 years old." },
+    { wh: "What", rest: "do you want for lunch?", answer: "A sandwich and a coffee, please." },
+    { wh: "Who", rest: "'s that woman with Rob?", answer: "His sister." },
+    { wh: "How", rest: "do you spell your last name?", answer: "S-A-N-C-H-E-Z" },
+    { wh: "Where", rest: "does your wife work?", answer: "In an office." },
+    { wh: "Where", rest: "do you usually go on vacation?", answer: "We usually go to another city." }
   ];
 
-  const WH_BANK = ["What", "When", "Where", "Who", "How"];
-  const GAME_ID = "starter-7a-question-builder";
+  var WH_BANK = ["What", "When", "Where", "Who", "How"];
+  var GAME_ID = "starter-7a-question-builder";
+  var MUTE_KEY = "laFinishMuted";
+  var THEME_KEY = "mrsheyhaki-theme";
 
-  const $ = (id) => document.getElementById(id);
+  var $ = function (id) { return document.getElementById(id); };
 
-  const startScreen = $("startScreen");
-  const gameScreen = $("gameScreen");
-  const endScreen = $("endScreen");
-  const startBtn = $("startBtn");
-  const checkBtn = $("checkBtn");
-  const clearBtn = $("clearBtn");
-  const playAgainBtn = $("playAgainBtn");
-  const themeBtn = $("themeBtn");
-  const wordBank = $("wordBank");
-  const slot = $("slot");
-  const restText = $("restText");
-  const answerText = $("answerText");
-  const feedback = $("feedback");
-  const roundText = $("roundText");
-  const scoreText = $("scoreText");
-  const streakText = $("streakText");
+  var startScreen = $("startScreen");
+  var gameScreen = $("gameScreen");
+  var endScreen = $("endScreen");
+  var startBtn = $("startBtn");
+  var checkBtn = $("checkBtn");
+  var clearBtn = $("clearBtn");
+  var playAgainBtn = $("playAgainBtn");
+  var themeBtn = $("themeBtn");
+  var muteBtn = $("muteBtn");
+  var wordBank = $("wordBank");
+  var slot = $("slot");
+  var restText = $("restText");
+  var answerText = $("answerText");
+  var feedback = $("feedback");
+  var roundText = $("roundText");
+  var scoreText = $("scoreText");
+  var streakText = $("streakText");
+  var progressFill = $("progressFill");
 
-  let order = [];
-  let index = 0;
-  let score = 0;
-  let streak = 0;
-  let bestStreak = 0;
-  let correctCount = 0;
-  let selected = null;
-  let locked = false;
+  var order = [];
+  var index = 0;
+  var score = 0;
+  var streak = 0;
+  var bestStreak = 0;
+  var correctCount = 0;
+  var mistakes = [];
+  var selected = null;
+  var locked = false;
+  var advanceTimer = null;
+
+  function isMuted() {
+    try { return localStorage.getItem(MUTE_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function sfx(name) {
+    if (isMuted()) return;
+    try {
+      if (window.LASfx && typeof window.LASfx[name] === "function") {
+        window.LASfx[name]();
+      }
+    } catch (e) {}
+  }
+
+  function paintMute() {
+    if (!muteBtn) return;
+    var m = isMuted();
+    muteBtn.textContent = m ? "🔇" : "🔊";
+    muteBtn.setAttribute("aria-label", m ? "Unmute sound effects" : "Mute sound effects");
+  }
+
+  function toggleMute() {
+    try {
+      localStorage.setItem(MUTE_KEY, isMuted() ? "0" : "1");
+    } catch (e) {}
+    paintMute();
+    if (!isMuted()) sfx("click");
+  }
+
+  function applyTheme(dark) {
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0c111d" : "#f4f6fb");
+    if (themeBtn) {
+      themeBtn.textContent = dark ? "☀️" : "🌙";
+      themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    }
+    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) {}
+  }
 
   function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i];
+      a[i] = a[j];
+      a[j] = t;
     }
     return a;
   }
@@ -155,9 +110,14 @@ const ITEMS = [
   }
 
   function updateStats() {
-    roundText.textContent = index + 1 + " / " + order.length;
-    scoreText.textContent = String(score);
+    var total = order.length || ITEMS.length;
+    var shownRound = Math.min(index + 1, total);
+    roundText.textContent = shownRound + " / " + total;
+    scoreText.textContent = score + " pts";
     streakText.textContent = "×" + streak;
+    if (progressFill) {
+      progressFill.style.width = ((index / total) * 100) + "%";
+    }
   }
 
   function setFeedback(msg, type) {
@@ -167,38 +127,36 @@ const ITEMS = [
 
   function renderBank() {
     wordBank.innerHTML = "";
-    WH_BANK.forEach((word) => {
-      const btn = document.createElement("button");
+    WH_BANK.forEach(function (word) {
+      var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "word-chip";
       btn.textContent = word;
       btn.dataset.word = word;
-      btn.addEventListener("click", () => onPick(word, btn));
+      btn.addEventListener("click", function () { onPick(word, btn); });
       wordBank.appendChild(btn);
     });
   }
 
   function onPick(word, btn) {
     if (locked) return;
-
-    // return previous selection to bank visual
-    wordBank.querySelectorAll(".word-chip").forEach((c) => c.classList.remove("used"));
+    sfx("click");
+    wordBank.querySelectorAll(".word-chip").forEach(function (c) { c.classList.remove("used"); });
     btn.classList.add("used");
-
     selected = word;
     slot.textContent = word;
-    slot.classList.remove("empty", "correct", "wrong");
-    slot.classList.add("filled");
+    slot.className = "slot filled";
     checkBtn.disabled = false;
     setFeedback("", "");
   }
 
   function clearSelection() {
     if (locked) return;
+    sfx("click");
     selected = null;
     slot.textContent = "?";
     slot.className = "slot empty";
-    wordBank.querySelectorAll(".word-chip").forEach((c) => c.classList.remove("used"));
+    wordBank.querySelectorAll(".word-chip").forEach(function (c) { c.classList.remove("used"); });
     checkBtn.disabled = true;
     setFeedback("", "");
   }
@@ -206,7 +164,7 @@ const ITEMS = [
   function renderRound() {
     locked = false;
     selected = null;
-    const item = order[index];
+    var item = order[index];
     answerText.textContent = item.answer;
     restText.textContent = " " + item.rest;
     slot.textContent = "?";
@@ -220,12 +178,11 @@ const ITEMS = [
   function checkAnswer() {
     if (locked || !selected) return;
     locked = true;
+    checkBtn.disabled = true;
 
-    const item = order[index];
-    const ok = selected === item.wh;
-    const chips = wordBank.querySelectorAll(".word-chip");
-
-    chips.forEach((c) => {
+    var item = order[index];
+    var ok = selected === item.wh;
+    wordBank.querySelectorAll(".word-chip").forEach(function (c) {
       if (c.dataset.word === selected) {
         c.classList.add(ok ? "correct-flash" : "wrong-flash");
       }
@@ -234,36 +191,53 @@ const ITEMS = [
       }
     });
 
-    if (ok) { try{sfxCorrect();}catch(e){}
-      slot.classList.remove("filled", "wrong");
-      slot.classList.add("correct");
+    if (ok) {
+      sfx("correct");
+      slot.className = "slot correct";
       score += 100 + streak * 10;
       streak += 1;
       if (streak > bestStreak) bestStreak = streak;
       correctCount += 1;
       setFeedback("Correct! " + item.wh + " " + item.rest, "ok");
     } else {
-      slot.classList.remove("filled", "correct");
-      slot.classList.add("wrong");
+      sfx("wrong");
+      slot.className = "slot wrong";
       streak = 0;
-      setFeedback("Not quite. Answer: " + item.wh + " " + item.rest, "bad");
+      mistakes.push({
+        prompt: "___ " + item.rest + " — " + item.answer,
+        answer: item.wh,
+        picked: selected
+      });
+      setFeedback("Answer: " + item.wh + " " + item.rest, "bad");
     }
 
-    updateStats();
+    if (progressFill) {
+      progressFill.style.width = (((index + 1) / order.length) * 100) + "%";
+    }
+    scoreText.textContent = score + " pts";
+    streakText.textContent = "×" + streak;
 
-    setTimeout(() => {
+    advanceTimer = setTimeout(function () {
       index += 1;
       if (index >= order.length) {
         finish();
       } else {
         renderRound();
       }
-    }, ok ? 900 : 1400);
+    }, ok ? 850 : 1350);
   }
 
   function finish() {
-    const total = order.length;
-    const accuracy = total ? Math.round((correctCount / total) * 100) : 0;
+    var total = order.length;
+    var accuracy = total ? Math.round((correctCount / total) * 100) : 0;
+    var timeMs = 0;
+    try {
+      if (window.LAFinish && typeof window.LAFinish.stopTimer === "function") {
+        timeMs = window.LAFinish.stopTimer() || 0;
+      }
+    } catch (e) {}
+
+    sfx("win");
 
     $("finalScore").textContent = String(score);
     $("finalAccuracy").textContent = accuracy + "%";
@@ -273,82 +247,76 @@ const ITEMS = [
     $("endSummary").textContent =
       "You got " + correctCount + " of " + total + " questions right.";
 
-    try {
-      if (window.LAStars) {
-        LAStars.recordPlay(GAME_ID);
-        LAStars.saveFromAccuracy(GAME_ID, accuracy);
-        LAStars.apply(endScreen);
-      }
-    } catch (e) {}
-
-    // paint end stars immediately
-    const stars = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : accuracy >= 40 ? 1 : 0;
-    endScreen.querySelectorAll(".end-stars .star").forEach((el) => {
-      const n = Number(el.getAttribute("data-n") || 0);
-      if (n <= stars) {
-        el.classList.add("is-filled");
-        el.textContent = "★";
-      } else {
-        el.classList.remove("is-filled");
-        el.textContent = "☆";
-      }
+    var stars = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : accuracy >= 40 ? 1 : 0;
+    endScreen.querySelectorAll(".end-stars .star").forEach(function (el) {
+      var n = Number(el.getAttribute("data-n") || 0);
+      el.classList.toggle("is-filled", n <= stars);
+      el.textContent = n <= stars ? "★" : "☆";
     });
 
-    if (window.LAFinish) {
-      // Shared Learning Arcade results screen; stars were already saved above.
+    if (window.LAFinish && typeof window.LAFinish.show === "function") {
       show("none");
-      LAFinish.show({
+      window.LAFinish.show({
         gameId: GAME_ID,
+        gameName: "Question Builder",
+        category: "Grammar",
+        unit: "AEF Starter · Unit 7A",
         score: correctCount,
         total: total,
-        save: false,
+        accuracy: accuracy,
+        timeMs: timeMs,
+        mistakes: mistakes,
         onAgain: startGame,
-        backHref: "../"
+        backHref: "../",
+        sound: !isMuted()
       });
     } else {
+      try {
+        if (window.LAStars) {
+          window.LAStars.recordPlay(GAME_ID);
+          window.LAStars.saveFromAccuracy(GAME_ID, accuracy);
+          window.LAStars.apply(endScreen);
+        }
+      } catch (e) {}
       show("end");
     }
   }
 
   function startGame() {
+    if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+    sfx("click");
     order = shuffle(ITEMS);
     index = 0;
     score = 0;
     streak = 0;
     bestStreak = 0;
     correctCount = 0;
+    mistakes = [];
+    try {
+      if (window.LAFinish && typeof window.LAFinish.startTimer === "function") {
+        window.LAFinish.startTimer();
+      }
+    } catch (e) {}
     show("game");
     renderRound();
   }
 
-  // Theme
-  function applyTheme(dark) {
-    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    document.body.classList.toggle("dark-mode", dark);
-    if (themeBtn) themeBtn.textContent = dark ? "☀️" : "🌙";
-    try {
-      localStorage.setItem("qb-theme", dark ? "dark" : "light");
-    } catch (e) {}
-  }
-
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
-      const dark = document.documentElement.getAttribute("data-theme") !== "dark";
-      applyTheme(dark);
+      sfx("click");
+      applyTheme(document.documentElement.getAttribute("data-theme") !== "dark");
     });
   }
-  try {
-    applyTheme(localStorage.getItem("qb-theme") === "dark");
-  } catch (e) {
-    applyTheme(false);
-  }
+  if (muteBtn) muteBtn.addEventListener("click", toggleMute);
+
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark");
+  paintMute();
 
   startBtn.addEventListener("click", startGame);
   playAgainBtn.addEventListener("click", startGame);
   checkBtn.addEventListener("click", checkAnswer);
   clearBtn.addEventListener("click", clearSelection);
 
-  // keyboard: 1-5 pick chips, Enter checks
   document.addEventListener("keydown", function (e) {
     if (gameScreen.hidden) return;
     if (e.key === "Enter" && !checkBtn.disabled) {
@@ -356,9 +324,9 @@ const ITEMS = [
       checkAnswer();
       return;
     }
-    const n = Number(e.key);
+    var n = Number(e.key);
     if (n >= 1 && n <= WH_BANK.length && !locked) {
-      const chip = wordBank.querySelectorAll(".word-chip")[n - 1];
+      var chip = wordBank.querySelectorAll(".word-chip")[n - 1];
       if (chip) chip.click();
     }
   });

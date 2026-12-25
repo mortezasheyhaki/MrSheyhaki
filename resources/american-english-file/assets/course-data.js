@@ -353,12 +353,16 @@ COURSE_DATA["american-english-file"].levels.starter.units[6].lessons.a.games = [
 
 // Unit 7A – Games
 COURSE_DATA["american-english-file"].levels.starter.units[7].lessons.a.games = [
-  { title: "Free-Time Flashcards", url: "free-time-flashcards/" },
-  { title: "Free-Time Match", url: "free-time-match/" },
-  { title: "Free-Time Listen & Write", url: "free-time-listen-write/" },
-  { title: "Question Builder", url: "question-builder/" },
-  { title: "Build the Question", url: "build-the-question/" },
-  { title: "Amelia's Days", url: "amelias-days/" }
+  { title: "Free-Time Flashcards", url: "free-time-flashcards/", label: "Vocabulary" },
+  { title: "Free-Time Match", url: "free-time-match/", label: "Vocabulary" },
+  { title: "Free-Time Verbs", url: "free-time-verbs/", label: "Vocabulary" },
+  { title: "Free-Time Listen & Write", url: "free-time-listen-write/", label: "Listening" },
+  { title: "Question Builder", url: "question-builder/", label: "Grammar" },
+  { title: "Build the Question", url: "build-the-question/", label: "Grammar" },
+  { title: "Write the Questions", url: "write-the-questions/", label: "Grammar" },
+  { title: "Complete the Questions", url: "complete-the-questions/", label: "Grammar" },
+  { title: "Ask & Answer (AI)", url: "ask-and-answer/", label: "Speaking" },
+  { title: "Amelia's Days", url: "amelias-days/", label: "Listening" }
 ];
 
 // Unit 7B – Games
