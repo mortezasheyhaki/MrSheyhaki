@@ -263,10 +263,12 @@ function initTheme() {
     if (raw === "dark" || raw === "light") saved = raw;
   } catch {}
   applyTheme(saved);
-  $("themeToggleBtn")?.addEventListener("click", () => {
+  const toggle = () => {
     const cur = document.documentElement.getAttribute("data-theme");
     applyTheme(cur === "dark" ? "light" : "dark");
-  });
+  };
+  $("themeToggleBtn")?.addEventListener("click", toggle);
+  $("authThemeBtn")?.addEventListener("click", toggle);
 }
 
 // ── Data Loading ─────────────────────────────────────────────────────────────
@@ -2811,20 +2813,24 @@ function syncAuthModeUi() {
   if (emailWrap) emailWrap.hidden = !isTeacher;
   if (emailInput) emailInput.required = isTeacher;
 
+  const heading = $("authHeading");
   if (state.needsSetup && !isTeacher) {
-    $("authSubtitle").textContent = "First-time setup: create a Teacher Admin password (at least 8 characters) to lock ExamLab and Teacher Admin.";
+    if (heading) heading.textContent = "First-time setup";
+    $("authSubtitle").textContent = "Create an Owner / Admin password (at least 8 characters) to lock ExamLab and Teacher Admin.";
     $("teacherPasswordLabel").textContent = "New Owner / Admin password";
     $("teacherPasswordInput").minLength = 8;
     $("teacherSignInBtn").textContent = "Save password & enter ExamLab";
     $("authMeta").textContent = "After signing in as Owner, open the Teachers tab to create separate accounts for other teachers.";
   } else if (isTeacher) {
-    $("authSubtitle").textContent = "Sign in with your teacher email and password to manage your own exams, answer keys, AI grading, and reports.";
+    if (heading) heading.textContent = "Welcome back";
+    $("authSubtitle").textContent = "Sign in with your teacher email and password to manage your exams, grading, and reports.";
     $("teacherPasswordLabel").textContent = "Password";
     $("teacherPasswordInput").minLength = 1;
     $("teacherSignInBtn").textContent = "Sign in as Teacher";
     $("authMeta").textContent = "Need an account? Ask the site owner to create your login from the Teachers tab inside ExamLab.";
   } else {
-    $("authSubtitle").textContent = "Sign in with the Teacher Admin password for Owner access and teacher account management.";
+    if (heading) heading.textContent = "Owner sign in";
+    $("authSubtitle").textContent = "Sign in with the Teacher Admin password for Owner access and teacher management.";
     $("teacherPasswordLabel").textContent = "Owner / Admin password";
     $("teacherPasswordInput").minLength = 1;
     $("teacherSignInBtn").textContent = "Sign in as Owner";
@@ -2846,6 +2852,16 @@ function bindShell() {
     $("sidebar").classList.remove("is-open");
     $("sidebarBackdrop").classList.remove("is-open");
   };
+  $("togglePwBtn")?.addEventListener("click", () => {
+    const inp = $("teacherPasswordInput");
+    const btn = $("togglePwBtn");
+    if (!inp || !btn) return;
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    btn.classList.toggle("is-shown", show);
+    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    btn.setAttribute("title", show ? "Hide password" : "Show password");
+  });
   $("authTabTeacher")?.addEventListener("click", () => {
     if (state.needsSetup) {
       $("authError").textContent = "Complete first-time Owner password setup before teacher accounts can be created.";
@@ -2925,14 +2941,8 @@ function bindShell() {
 
 function syncHostBarUi(showForm = false) {
   const base = getApiBase();
-  const bar = $("connectedHostBar");
-  const label = $("connectedHostLabel");
   const form = $("backendConnectForm");
   const input = $("backendUrlInput");
-  if (bar && label) {
-    bar.hidden = !base;
-    if (base) label.textContent = `Server: ${base}`;
-  }
   if (input && base && !input.value) input.value = base;
   if (form) form.hidden = !showForm;
 }

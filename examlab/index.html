@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -22,36 +22,92 @@
 
   <!-- Auth Gate (Owner Teacher Admin OR individual Teacher account) -->
   <div id="authGate" class="el-auth-gate" hidden>
-    <div class="el-auth-card">
-      <p class="el-auth-brand">MrSheyhaki ExamLab</p>
-      <div class="el-auth-tabs" role="tablist" aria-label="Sign in mode">
-        <button type="button" role="tab" id="authTabTeacher" class="el-auth-tab is-active" aria-selected="true">Teacher</button>
-        <button type="button" role="tab" id="authTabOwner" class="el-auth-tab" aria-selected="false">Owner / Admin</button>
-      </div>
-      <p id="authSubtitle" class="el-auth-sub">Sign in with your teacher email and password to manage your own exams, answer keys, AI grading, and reports.</p>
-      <form id="teacherLoginForm" autocomplete="off" style="display:grid;gap:12px;">
-        <div id="authEmailWrap">
-          <label for="teacherEmailInput" class="el-label" style="display:block;font-size:12.5px;font-weight:600;color:var(--el-muted);margin-bottom:6px;">Teacher email</label>
-          <input id="teacherEmailInput" type="email" class="el-input" placeholder="teacher@example.com" autocomplete="username">
+    <div class="el-auth-topbar">
+      <a href="/" class="el-auth-back" aria-label="Back to Mr. Sheyhaki">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        <span>Back</span>
+      </a>
+      <button type="button" id="authThemeBtn" class="el-auth-icon-btn" aria-label="Switch theme" title="Switch theme">
+        <svg class="ico-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="ico-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </div>
+
+    <div class="el-auth-shell">
+      <aside class="el-auth-side" aria-hidden="true">
+        <div class="el-auth-side-brand">
+          <div class="el-auth-logo">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+          </div>
+          <span>ExamLab</span>
         </div>
-        <div>
-          <label for="teacherPasswordInput" class="el-label" id="teacherPasswordLabel" style="display:block;font-size:12.5px;font-weight:600;color:var(--el-muted);margin-bottom:6px;">Password</label>
-          <input id="teacherPasswordInput" type="password" class="el-input" placeholder="Enter password" required minlength="1" autocomplete="current-password">
+
+        <h2 class="el-auth-pitch">Grade papers faster.<br>Review every answer clearly.</h2>
+        <p class="el-auth-pitch-sub">One calm workspace for exams, answer keys, scanned papers, and class reports.</p>
+
+        <ul class="el-auth-points">
+          <li>
+            <span class="el-point-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <span>Build structured exams &amp; answer keys</span>
+          </li>
+          <li>
+            <span class="el-point-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <span>Scan multi-page student sheets</span>
+          </li>
+          <li>
+            <span class="el-point-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <span>AI-assisted grading &amp; Excel exports</span>
+          </li>
+        </ul>
+
+        <p class="el-auth-side-foot">Mr. Sheyhaki · Teacher Workspace</p>
+      </aside>
+
+      <section class="el-auth-card">
+        <div class="el-auth-mobile-brand">
+          <div class="el-auth-logo is-inline">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+          </div>
+          <span>ExamLab</span>
         </div>
-        <button type="submit" id="teacherSignInBtn" class="el-btn el-btn-primary el-btn-block">Sign in to ExamLab</button>
-      </form>
-      <p id="authError" class="el-auth-error" hidden></p>
-      <div id="connectedHostBar" class="el-host-bar" hidden>
-        <span id="connectedHostLabel" class="el-host-label"></span>
-        <button type="button" id="disconnectHostBtn" class="el-btn el-btn-sm">Disconnect</button>
-      </div>
-      <form id="backendConnectForm" class="el-backend-panel" hidden>
-        <label for="backendUrlInput" class="el-label" style="display:block;font-size:12.5px;font-weight:600;color:var(--el-muted);margin-bottom:6px;">Backend server URL</label>
-        <input id="backendUrlInput" type="url" inputmode="url" class="el-input" placeholder="https://mrsheyhaki-multiplayer.onrender.com">
-        <p class="el-backend-hint">On static hosting (like mrsheyhaki.ir), connect ExamLab to your running Node/Render backend. Saved in this browser and shared with Teacher Admin.</p>
-        <button type="submit" id="backendConnectBtn" class="el-btn el-btn-sm">Connect server</button>
-      </form>
-      <p class="el-auth-meta" id="authMeta">Need an account? Ask the site owner to create your teacher login from the Teachers tab inside ExamLab. Uploaded scans stay locally in your browser.</p>
+
+        <h1 class="el-auth-brand" id="authHeading">Sign in</h1>
+        <p id="authSubtitle" class="el-auth-sub">Sign in with your teacher email and password to manage your exams and reports.</p>
+
+        <div class="el-auth-tabs" role="tablist" aria-label="Sign in mode">
+          <button type="button" role="tab" id="authTabTeacher" class="el-auth-tab is-active" aria-selected="true">Teacher</button>
+          <button type="button" role="tab" id="authTabOwner" class="el-auth-tab" aria-selected="false">Owner / Admin</button>
+        </div>
+
+        <form id="teacherLoginForm" class="el-auth-form" autocomplete="off">
+          <div id="authEmailWrap" class="el-field">
+            <label for="teacherEmailInput" class="el-label">Teacher email</label>
+            <input id="teacherEmailInput" type="email" class="el-input" placeholder="teacher@example.com" autocomplete="username">
+          </div>
+          <div class="el-field">
+            <label for="teacherPasswordInput" class="el-label" id="teacherPasswordLabel">Password</label>
+            <div class="el-pw-wrap">
+              <input id="teacherPasswordInput" type="password" class="el-input el-pw-input" placeholder="Enter password" required minlength="1" autocomplete="current-password">
+              <button type="button" id="togglePwBtn" class="el-pw-toggle" aria-label="Show password" title="Show password">
+                <svg class="ico-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="ico-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+          </div>
+          <button type="submit" id="teacherSignInBtn" class="el-btn el-btn-primary el-btn-block el-auth-submit">Sign in as Teacher</button>
+        </form>
+
+        <p id="authError" class="el-auth-error" hidden></p>
+
+        <form id="backendConnectForm" class="el-backend-panel" hidden>
+          <label for="backendUrlInput" class="el-label">Backend server URL</label>
+          <input id="backendUrlInput" type="url" inputmode="url" class="el-input" placeholder="https://mrsheyhaki-multiplayer.onrender.com">
+          <p class="el-backend-hint">Could not reach the default server. Enter your Render server URL to reconnect.</p>
+          <button type="submit" id="backendConnectBtn" class="el-btn el-btn-sm">Reconnect server</button>
+        </form>
+
+        <p class="el-auth-meta" id="authMeta">Need an account? Ask the site owner to create your login from the Teachers tab inside ExamLab.</p>
+      </section>
     </div>
   </div>
 
@@ -130,6 +186,6 @@
   <!-- Toast notification -->
   <div id="toast" class="el-toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>
