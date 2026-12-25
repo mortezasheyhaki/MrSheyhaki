@@ -1,7 +1,7 @@
 import express from "express";
 
 /* Unit 7A Question Practice & A1 AI Coach · American English File Starter */
-const CHAT_MODEL = "gemini-helium";
+const CHAT_MODEL = "gemini-3.5-flash-lite";
 const TTS_MODEL = "gemini-3.8-flash-lite-tts";
 const TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
 
@@ -175,12 +175,17 @@ export function createUnit7aRouter({ getAi, getAudioAi }) {
 
       const raw = String(interaction?.output_text || "").trim();
       const parsed = JSON.parse(raw || "{}");
+      const norm = (s) => String(s || "").toLowerCase().replace(/[\u2018\u2019`]/g, "'").replace(/[.,!?;:]+/g, "").replace(/\s+/g, " ").trim();
+      let corrected = cleanText(parsed.corrected, 200);
+      if (corrected && norm(corrected) === norm(answer)) {
+        corrected = "";
+      }
       return res.json({
         ok: true,
         result: {
           ok: Boolean(parsed.ok),
           reply: cleanText(parsed.reply, 260) || "Good try!",
-          corrected: cleanText(parsed.corrected, 200),
+          corrected,
           suggestedAnswer: cleanText(parsed.suggestedAnswer, 200),
           tip: cleanText(parsed.tip, 140),
         },
