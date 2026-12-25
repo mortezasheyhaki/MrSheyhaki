@@ -11,6 +11,7 @@
   var MUTE_KEY = "laFinishMuted";
   var THEME_KEY = "mrsheyhaki-theme";
   var VOICE_KEY = "unit7a-coach-voice";
+  var AUTO_SPEAK_KEY = "unit7a-auto-speak";
 
   var host = location.hostname.toLowerCase();
   var savedApi = "";
@@ -49,6 +50,7 @@
   var muteBtn = $("muteBtn");
   var themeBtn = $("themeBtn");
   var voiceSelect = $("voiceSelect");
+  var autoSpeakToggle = $("autoSpeakToggle");
   var progressFill = $("progressFill");
   var roundText = $("roundText");
   var scoreText = $("scoreText");
@@ -63,7 +65,10 @@
   var userBubble = $("userBubble");
   var userBubbleText = $("userBubbleText");
   var aiCard = $("aiCard");
+  var aiAvatar = $("aiAvatar");
   var aiVerdict = $("aiVerdict");
+  var listenReplyBtn = $("listenReplyBtn");
+  var listenReplyLabel = $("listenReplyLabel");
   var aiLoading = $("aiLoading");
   var aiBody = $("aiBody");
   var aiReply = $("aiReply");
@@ -86,6 +91,8 @@
 
   var selectedSet = "a";
   var selectedVoice = "Kore";
+  var autoSpeakReplies = true;
+  var currentReplySpoken = "";
   var deck = [];
   var index = 0;
   var score = 0;
@@ -105,6 +112,7 @@
   ttsAudio.preload = "none";
   var ttsCache = {};
   var activeAudioBtn = null;
+  var ttsToken = 0;
 
   // Voice recognition state
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -120,6 +128,11 @@
     if (savedVoice && ["Puck", "Kore", "Zephyr"].indexOf(savedVoice) !== -1) {
       selectedVoice = savedVoice;
       if (voiceSelect) voiceSelect.value = savedVoice;
+    }
+    var savedAutoSpeak = localStorage.getItem(AUTO_SPEAK_KEY);
+    if (savedAutoSpeak === "0") {
+      autoSpeakReplies = false;
+      if (autoSpeakToggle) autoSpeakToggle.checked = false;
     }
   } catch (e) {}
 
@@ -150,9 +163,11 @@
     muteBtn.setAttribute("aria-label", m ? "Unmute sound effects" : "Mute sound effects");
   }
   function toggleMute() {
-    try { localStorage.setItem(MUTE_KEY, isMuted() ? "0" : "1"); } catch (e) {}
+    var nextMuted = !isMuted();
+    try { localStorage.setItem(MUTE_KEY, nextMuted ? "1" : "0"); } catch (e) {}
+    if (nextMuted) stopTts();
     paintMute();
-    if (!isMuted()) sfx("click");
+    if (!nextMuted) sfx("click");
   }
   function applyTheme(dark) {
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
@@ -177,29 +192,73 @@
     });
   }
 
-  function clearAudioButton() {
-    if (activeAudioBtn) {
-      activeAudioBtn.classList.remove("is-playing");
-      activeAudioBtn = null;
+  function setReplyBtnState(mode) {
+    if (!listenReplyBtn) return;
+    var ico = listenReplyBtn.querySelector(".reply-btn-ico");
+    if (mode === "loading") {
+      if (ico) ico.textContent = "⏳";
+      if (listenReplyLabel) listenReplyLabel.textContent = "Voice…";
+      listenReplyBtn.classList.add("is-playing");
+      listenReplyBtn.setAttribute("aria-label", "Loading her voice");
+    } else if (mode === "playing") {
+      if (ico) ico.textContent = "⏹";
+      if (listenReplyLabel) listenReplyLabel.textContent = "Stop";
+      listenReplyBtn.classList.add("is-playing");
+      listenReplyBtn.setAttribute("aria-label", "Stop her voice");
+      if (aiAvatar) aiAvatar.classList.add("is-speaking");
+    } else {
+      if (ico) ico.textContent = "🔊";
+      if (listenReplyLabel) listenReplyLabel.textContent = "Listen";
+      listenReplyBtn.classList.remove("is-playing");
+      listenReplyBtn.setAttribute("aria-label", "Hear her reply");
+      if (aiAvatar) aiAvatar.classList.remove("is-speaking");
     }
   }
 
-  function playNaturalTts(text, btn) {
+  function clearAudioButton() {
+    if (activeAudioBtn) {
+      activeAudioBtn.classList.remove("is-playing");
+      if (activeAudioBtn === listenReplyBtn) setReplyBtnState("idle");
+      activeAudioBtn = null;
+    }
+    if (aiAvatar) aiAvatar.classList.remove("is-speaking");
+  }
+
+  function stopTts() {
+    ttsToken += 1;
+    try { ttsAudio.pause(); } catch (e) {}
+    clearAudioButton();
+  }
+
+  function playNaturalTts(text, btn, opts) {
     if (!text) return;
     if (activeAudioBtn === btn && !ttsAudio.paused) {
-      ttsAudio.pause();
-      clearAudioButton();
+      stopTts();
       return;
     }
-    ttsAudio.pause();
-    clearAudioButton();
+    stopTts();
+    var myToken = ttsToken;
+    var isTeacherReply = !!(opts && opts.isTeacherReply);
     activeAudioBtn = btn || null;
     if (activeAudioBtn) activeAudioBtn.classList.add("is-playing");
+    if (isTeacherReply) setReplyBtnState("loading");
+
+    var startPlay = function (src) {
+      if (myToken !== ttsToken) return;
+      ttsAudio.src = src;
+      ttsAudio.play()
+        .then(function () {
+          if (myToken !== ttsToken) return;
+          if (isTeacherReply) setReplyBtnState("playing");
+        })
+        .catch(function () {
+          if (myToken === ttsToken) clearAudioButton();
+        });
+    };
 
     var key = selectedVoice + "|" + text;
     if (ttsCache[key]) {
-      ttsAudio.src = ttsCache[key];
-      ttsAudio.play().catch(clearAudioButton);
+      startPlay(ttsCache[key]);
       return;
     }
 
@@ -210,18 +269,23 @@
     })
       .then(function (r) { return r.json(); })
       .then(function (data) {
+        if (myToken !== ttsToken) return;
         if (data && data.ok && data.audio) {
           var src = "data:" + (data.mime || "audio/wav") + ";base64," + data.audio;
           ttsCache[key] = src;
-          ttsAudio.src = src;
-          return ttsAudio.play();
+          startPlay(src);
+          return;
         }
         clearAudioButton();
       })
-      .catch(clearAudioButton);
+      .catch(function () {
+        if (myToken === ttsToken) clearAudioButton();
+      });
   }
   ttsAudio.addEventListener("ended", clearAudioButton);
-  ttsAudio.addEventListener("pause", clearAudioButton);
+  ttsAudio.addEventListener("pause", function () {
+    if (ttsAudio.ended || !activeAudioBtn) clearAudioButton();
+  });
 
   function setMicStatus(msg, isRec) {
     micStatus.textContent = msg || "";
@@ -378,13 +442,13 @@
 
   function renderRound(withSlide) {
     stopVoice();
-    ttsAudio.pause();
-    clearAudioButton();
+    stopTts();
     var item = deck[index];
 
     triesOnCurrent = 0;
     roundScored = false;
     currentOk = false;
+    currentReplySpoken = "";
     mistakeLogged = false;
     busy = false;
 
@@ -402,6 +466,8 @@
     aiLoading.hidden = true;
     aiBody.hidden = true;
     aiError.hidden = true;
+    if (listenReplyBtn) listenReplyBtn.hidden = true;
+    setReplyBtnState("idle");
 
     answerForm.hidden = false;
     actionRow.hidden = true;
@@ -481,7 +547,8 @@
         var result = res.data.result;
         currentOk = !!result.ok;
 
-        aiReply.textContent = result.reply || (currentOk ? "Great job!" : "Good try! Let's make it better.");
+        var replyText = result.reply || (currentOk ? "Great job!" : "Good try! Let's make it better.");
+        aiReply.textContent = replyText;
 
         if (result.corrected) {
           aiCorrectedText.textContent = result.corrected;
@@ -504,6 +571,15 @@
           aiTip.hidden = false;
         } else {
           aiTip.hidden = true;
+        }
+
+        currentReplySpoken = replyText;
+        if (!currentOk && result.corrected) {
+          currentReplySpoken += " You can say: " + result.corrected;
+        }
+        if (listenReplyBtn) {
+          listenReplyBtn.hidden = !currentReplySpoken;
+          setReplyBtnState("idle");
         }
 
         aiBody.hidden = false;
@@ -542,6 +618,10 @@
 
         updateStats();
         scrollStageBottom();
+
+        if (autoSpeakReplies && !isMuted() && currentReplySpoken) {
+          playNaturalTts(currentReplySpoken, listenReplyBtn, { isTeacherReply: true });
+        }
       })
       .catch(function () {
         busy = false;
@@ -560,6 +640,7 @@
 
   function tryAgain() {
     if (busy || transitioning) return;
+    stopTts();
     sfx("click");
     answerForm.hidden = false;
     actionRow.hidden = true;
@@ -573,8 +654,7 @@
   function goNext() {
     if (busy || transitioning) return;
     stopVoice();
-    ttsAudio.pause();
-    clearAudioButton();
+    stopTts();
     if (index + 1 >= deck.length) {
       finish();
       return;
@@ -644,8 +724,7 @@
 
   function startGame() {
     stopVoice();
-    ttsAudio.pause();
-    clearAudioButton();
+    stopTts();
     sfx("click");
     deck = selectedSet === "a" ? SET_A.slice() : selectedSet === "b" ? SET_B.slice() : SET_A.concat(SET_B);
     index = 0;
@@ -684,6 +763,13 @@
       try { localStorage.setItem(VOICE_KEY, selectedVoice); } catch (e) {}
     });
   }
+  if (autoSpeakToggle) {
+    autoSpeakToggle.addEventListener("change", function () {
+      autoSpeakReplies = !!autoSpeakToggle.checked;
+      try { localStorage.setItem(AUTO_SPEAK_KEY, autoSpeakReplies ? "1" : "0"); } catch (e) {}
+      if (!autoSpeakReplies) stopTts();
+    });
+  }
 
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
@@ -697,6 +783,11 @@
     var item = deck[index];
     if (item) playNaturalTts(item.q, listenBtn);
   });
+  if (listenReplyBtn) {
+    listenReplyBtn.addEventListener("click", function () {
+      if (currentReplySpoken) playNaturalTts(currentReplySpoken, listenReplyBtn, { isTeacherReply: true });
+    });
+  }
   listenFixBtn.addEventListener("click", function () {
     var t = aiCorrectedText.textContent.trim();
     if (t) playNaturalTts(t, listenFixBtn);
