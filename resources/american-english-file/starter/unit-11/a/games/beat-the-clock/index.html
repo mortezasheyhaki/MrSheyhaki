@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Beat the Clock · Unit 11A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Fast past-tense typing challenge over all 51 regular verbs. Choose 60s Sprint or 12-Verb Race.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="11" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 11A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 11A · Grammar</span>
+        <h1>Beat the Clock</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="musicBtn" aria-label="Toggle music" title="Background music">🎵</button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Start Screen -->
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-badge" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <h2>Type the Past Form Fast</h2>
+        <p class="lead">
+          See the base verb and type its regular past form. It checks automatically the moment your spelling is right.
+        </p>
+
+        <div class="mode-grid" role="radiogroup" aria-label="Choose mode">
+          <button type="button" class="mode-card is-active" data-mode="sprint" role="radio" aria-checked="true">
+            <strong>⚡ 60s Sprint</strong>
+            <span>Score as many verbs as you can in 60 seconds</span>
+            <em id="bestSprintLabel">Best: —</em>
+          </button>
+          <button type="button" class="mode-card" data-mode="race" role="radio" aria-checked="false">
+            <strong>🏁 12-Verb Race</strong>
+            <span>Finish 12 regular verbs as fast as possible</span>
+            <em id="bestRaceLabel">Best: —</em>
+          </button>
+        </div>
+
+        <button id="startBtn" class="primary-btn" type="button">Start clock ▶</button>
+      </section>
+
+      <!-- Game Screen -->
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="stats-bar">
+          <div class="stat-tile is-timer">
+            <span class="stat-k" id="timerLabel">Time</span>
+            <strong id="timerValue">60.0s</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-k">Solved</span>
+            <strong id="solvedValue">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-k">Streak</span>
+            <strong id="streakValue">×0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-k">WPM</span>
+            <strong id="wpmValue">0</strong>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+
+        <div class="prompt-stage" id="promptStage">
+          <span class="prompt-kicker">Base verb</span>
+          <div class="base-word" id="baseWord">answer</div>
+          <p class="prompt-rule" id="promptRule">Type the simple past form below</p>
+        </div>
+
+        <form id="answerForm" class="answer-form" autocomplete="off">
+          <input
+            type="text"
+            id="answerInput"
+            class="answer-input"
+            placeholder="Type past form…"
+            autocomplete="off"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            inputmode="text"
+            aria-label="Past form of the verb"
+          >
+          <div class="form-actions">
+            <button type="submit" class="action-btn is-check" id="checkBtn">Check</button>
+            <button type="button" class="action-btn is-skip" id="skipBtn">Skip →</button>
+          </div>
+        </form>
+
+        <p class="feedback" id="feedback" role="status" aria-live="polite">Matches auto-advance! Press Enter to check or Skip to move on.</p>
+      </section>
+
+      <!-- End Fallback -->
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-badge" aria-hidden="true">★</div>
+        <h2 id="endTitle">Time's up!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label" id="endStat1Label">Solved</span><strong id="finalSolved">0</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+          <div><span class="stat-label">WPM</span><strong id="finalWpm">0</strong></div>
+        </div>
+        <p class="best-banner" id="bestBanner" hidden>🏆 New personal best!</p>
+        <div class="end-stars game-stars" data-game="starter-11a-beat-the-clock" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+      </section>
+    </main>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Regular Past Verbs · Unit 11A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Practice 51 common regular past verbs with Normal mode (10 random verbs, no timer) and Speed mode (2 timed rounds with exciting music).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="11" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 11A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 11A · Grammar · 51 Verbs</span>
+        <h1>Regular Past Verbs</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="musicBtn" aria-label="Toggle music" title="Music" hidden>🎵</button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Start Screen -->
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-badge" aria-hidden="true">-ed</div>
+        <h2>Regular Past Verbs</h2>
+        <p class="lead">
+          See the base verb and tap the right past form from <strong>51 common regular verbs</strong>.
+        </p>
+
+        <div class="mode-grid" role="radiogroup" aria-label="Choose game mode">
+          <button type="button" class="mode-card is-active" data-mode="normal" role="radio" aria-checked="true">
+            <span class="mode-ico" aria-hidden="true">🎯</span>
+            <strong>Normal Mode</strong>
+            <span class="mode-desc">10 random verbs · 3 chips · No timer</span>
+          </button>
+          <button type="button" class="mode-card is-speed" data-mode="speed" role="radio" aria-checked="false">
+            <span class="mode-ico" aria-hidden="true">⚡</span>
+            <strong>Speed Challenge</strong>
+            <span class="mode-desc">Round 1: 2 chips → Round 2: 3 chips · Timer &amp; music</span>
+          </button>
+        </div>
+
+        <p class="best-line" id="bestLine" hidden></p>
+
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <!-- Round Transition Overlay (Speed Mode Round 1 -> Round 2) -->
+      <section id="intermissionScreen" class="panel intermission-panel" hidden>
+        <div class="levelup-badge" aria-hidden="true">⚡</div>
+        <span class="inter-kicker">Round 1 cleared!</span>
+        <h2>Round 2: Harder!</h2>
+        <p class="lead">Now pick from <strong>3 chips</strong> with faster music. Ready?</p>
+        <div class="inter-bonus" id="interBonus">+0 time bonus</div>
+        <button type="button" id="startRound2Btn" class="primary-btn start-btn">Go! Round 2 ▶</button>
+      </section>
+
+      <!-- Game Screen -->
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <span class="mode-tag" id="modeTag">Normal · 10 Verbs</span>
+          <div class="hud-stats">
+            <span class="stat-inline" id="progressText" aria-live="polite">1 / 10</span>
+            <span class="stat-inline stat-score" id="scoreText">0 pts</span>
+            <span class="stat-inline stat-streak" id="streakText">×0</span>
+          </div>
+        </div>
+
+        <!-- Timer bar (Speed mode only) -->
+        <div class="timer-wrap" id="timerWrap" hidden>
+          <div class="timer-track" aria-hidden="true">
+            <div class="timer-fill" id="timerFill"></div>
+          </div>
+          <span class="timer-num" id="timerNum" aria-live="off">35s</span>
+        </div>
+
+        <!-- Progress bar (Normal mode only) -->
+        <div class="progress-track" id="normalTrack" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <article class="verb-stage" id="verbStage">
+          <span class="stage-label" id="stageLabel">Base form</span>
+          <div class="verb-word" id="verbWord">study</div>
+          <span class="rule-tip" id="ruleTip" hidden></span>
+        </article>
+
+        <div class="chips-wrap" id="chipsWrap" role="group" aria-label="Choose the correct past form"></div>
+
+        <div class="feedback-bar" id="feedbackBar" role="status" aria-live="polite"></div>
+
+        <div class="bottom-row" id="bottomRow">
+          <button type="button" id="nextBtn" class="primary-btn next-btn" hidden>Next →</button>
+          <button type="button" id="quitBtn" class="ghost-btn quit-btn">Modes</button>
+        </div>
+      </section>
+
+      <!-- End Fallback Screen -->
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-badge" id="endBadge" aria-hidden="true">★</div>
+        <h2 id="endTitle">Great job!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-11a-regular-past-verbs" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <button id="changeModeBtn" class="ghost-btn" type="button">Change mode</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

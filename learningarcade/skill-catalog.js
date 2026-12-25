@@ -120,6 +120,12 @@
     "starter-7b-pronouns-sentences": { label: "Grammar", title: "Subject vs Object · Sentences", course: "AEF Starter · Unit 7B" },
     "starter-7b-pronouns-words": { label: "Grammar", title: "Subject vs Object · Words", course: "AEF Starter · Unit 7B" },
     "starter-9a-listen-and-write": { label: "Listening", title: "Listen & Write", course: "AEF Starter · Unit 9A" },
+    "starter-11a-regular-past-verbs": { label: "Grammar", title: "Regular Past Verbs", course: "AEF Starter · Unit 11A" },
+    "starter-11a-ending-sound-sorter": { label: "Pronunciation", title: "Ending Sound Sorter", course: "AEF Starter · Unit 11A" },
+    "starter-11a-yesterdays-timeline": { label: "Grammar", title: "Yesterday's Timeline", course: "AEF Starter · Unit 11A" },
+    "starter-11a-beat-the-clock": { label: "Grammar", title: "Beat the Clock", course: "AEF Starter · Unit 11A" },
+    "starter-11a-story-chain": { label: "Speaking", title: "Story Chain (AI)", course: "AEF Starter · Unit 11A" },
+    "starter-11a-listening-dictation": { label: "Listening", title: "Listening Dictation", course: "AEF Starter · Unit 11A" },
 
     // Teen 2 Teen 1
     "t2t1-u07-home-flashcards": { label: "Vocabulary", title: "Home Flashcards", course: "Teen2Teen 1 · Unit 7", url: "/resources/teen-2-teen/1/unit-07/games/home-flashcards/" },

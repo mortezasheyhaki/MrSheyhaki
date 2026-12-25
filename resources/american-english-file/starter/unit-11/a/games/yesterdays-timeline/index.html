@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Yesterday's Timeline · Unit 11A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Complete four real-life adult stories step by step by choosing the correct regular past verb form.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="11" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 11A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 11A · Grammar</span>
+        <h1>Yesterday's Timeline</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Start Screen -->
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-badge" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        </div>
+        <h2>Build the Story Timeline</h2>
+        <p class="lead">
+          Choose an everyday scenario and complete each moment from morning to night using the right regular past verb.
+        </p>
+
+        <div class="story-grid" id="storyGrid" role="radiogroup" aria-label="Choose a story">
+          <button type="button" class="story-card is-active" data-story="0" role="radio" aria-checked="true">
+            <span class="story-icon" aria-hidden="true">✈️</span>
+            <strong>A Weekend Trip</strong>
+            <span class="story-meta">6 verbs · Travel</span>
+          </button>
+          <button type="button" class="story-card" data-story="1" role="radio" aria-checked="false">
+            <span class="story-icon" aria-hidden="true">💼</span>
+            <strong>A Busy Monday</strong>
+            <span class="story-meta">6 verbs · Work</span>
+          </button>
+          <button type="button" class="story-card" data-story="2" role="radio" aria-checked="false">
+            <span class="story-icon" aria-hidden="true">📦</span>
+            <strong>Moving Apartments</strong>
+            <span class="story-meta">6 verbs · Home</span>
+          </button>
+          <button type="button" class="story-card" data-story="3" role="radio" aria-checked="false">
+            <span class="story-icon" aria-hidden="true">🌧️</span>
+            <strong>A Rainy Evening</strong>
+            <span class="story-meta">6 verbs · Relaxing</span>
+          </button>
+        </div>
+
+        <label class="all-toggle">
+          <input type="checkbox" id="allStoriesCheck">
+          <span>Play all 4 stories in one session (24 verbs)</span>
+        </label>
+
+        <button id="startBtn" class="primary-btn" type="button">Start timeline ▶</button>
+      </section>
+
+      <!-- Game Screen -->
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <div class="story-pill" id="storyPill">A Weekend Trip</div>
+          <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+          <span class="stat-inline" id="stepText">1 / 6</span>
+          <span class="stat-inline stat-score" id="scoreText">0 pts</span>
+        </div>
+
+        <!-- Scrollable completed timeline beats -->
+        <div class="timeline-feed" id="timelineFeed" aria-live="polite">
+          <div class="timeline-empty" id="timelineEmpty">Your story unfolds here as you fill each beat.</div>
+        </div>
+
+        <!-- Active beat card -->
+        <div class="active-card" id="activeCard">
+          <div class="active-head">
+            <span class="time-badge" id="timeBadge">09:00 AM</span>
+            <span class="base-hint">Verb: <strong id="baseVerb">book</strong></span>
+          </div>
+          <p class="beat-sentence" id="beatSentence">
+            First, I <span class="blank-slot" id="blankSlot">______</span> a quiet hotel near the train station.
+          </p>
+          <div class="chips-row" id="chipsRow" role="group" aria-label="Choose the correct past verb"></div>
+          <div class="card-footer">
+            <p class="feedback" id="feedback" role="status" aria-live="polite">Pick the correct past form</p>
+            <button type="button" class="mini-btn" id="nextStoryBtn" hidden>Next story →</button>
+            <button type="button" class="mini-btn is-listen" id="hearStoryBtn" hidden>🔊 Hear story</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- End Fallback -->
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-badge" aria-hidden="true">★</div>
+        <h2 id="endTitle">Timeline complete!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">First try</span><strong id="finalFirst">0/0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-11a-yesterdays-timeline" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

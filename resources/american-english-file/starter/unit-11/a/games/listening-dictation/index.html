@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Listening Dictation · Unit 11A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Listen to twelve natural everyday sentences and type the missing regular past verb.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="11" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 11A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 11A · Listening</span>
+        <h1>Listening Dictation</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Start Screen -->
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-badge" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        </div>
+        <h2>Hear It, Type the Verb</h2>
+        <p class="lead">
+          Listen to natural American English sentences about travel, work, and daily life. Type the regular past verb you hear in the blank.
+        </p>
+
+        <div class="set-toggle" role="radiogroup" aria-label="Choose session length">
+          <button type="button" class="set-btn is-active" data-count="12" role="radio" aria-checked="true">All 12 sentences</button>
+          <button type="button" class="set-btn" data-count="6" role="radio" aria-checked="false">Quick (6)</button>
+        </div>
+
+        <button id="startBtn" class="primary-btn" type="button">Start listening ▶</button>
+      </section>
+
+      <!-- Game Screen -->
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+          <span class="stat-inline" id="roundText">1 / 12</span>
+          <span class="stat-inline stat-score" id="scoreText">0 pts</span>
+        </div>
+
+        <!-- Natural Audio Player -->
+        <div class="player-box">
+          <button type="button" class="play-big-btn" id="playBtn" aria-label="Play sentence audio">
+            <span class="play-icon" id="playIcon" aria-hidden="true">▶</span>
+          </button>
+          <div class="player-meta">
+            <span class="player-title" id="playerTitle">Tap to listen</span>
+            <div class="speed-toggle" role="group" aria-label="Playback speed">
+              <button type="button" class="speed-btn is-active" data-rate="1">1× Normal</button>
+              <button type="button" class="speed-btn" data-rate="0.78">0.78× Slow</button>
+            </div>
+          </div>
+          <div class="wave-bars" id="waveBars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <!-- Sentence with inline blank -->
+        <form id="dictForm" class="sentence-card" autocomplete="off">
+          <p class="sentence-text" id="sentenceText"></p>
+          <div class="hint-chip-line" id="hintLine" hidden></div>
+
+          <div class="action-row">
+            <button type="submit" class="primary-btn is-compact" id="checkBtn">Check</button>
+            <button type="button" class="secondary-btn" id="hintBtn">Hint</button>
+            <button type="button" class="secondary-btn" id="revealBtn" hidden>Show answer</button>
+            <button type="button" class="primary-btn is-compact is-next" id="nextBtn" hidden>Next →</button>
+          </div>
+        </form>
+
+        <p class="feedback" id="feedback" role="status" aria-live="polite">Listen carefully and type the past-tense verb.</p>
+      </section>
+
+      <!-- End Fallback -->
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-badge" aria-hidden="true">★</div>
+        <h2 id="endTitle">Great listening!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">First try</span><strong id="finalFirst">0/0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-11a-listening-dictation" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+      </section>
+    </main>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

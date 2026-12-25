@@ -752,6 +752,12 @@ COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.a.games = 
   { title: "Dominic’s move abroad", url: "dominic-listening/", label: "Listening" },
   { title: "Simple past writing", url: "simple-past-writing/", label: "Writing" },
   { title: "Simple past dialogues", url: "simple-past-dialogues/", label: "Grammar" },
+  { title: "Regular Past Verbs", url: "regular-past-verbs/", label: "Grammar" },
+  { title: "Ending Sound Sorter", url: "ending-sound-sorter/", label: "Pronunciation" },
+  { title: "Yesterday's Timeline", url: "yesterdays-timeline/", label: "Grammar" },
+  { title: "Beat the Clock", url: "beat-the-clock/", label: "Grammar" },
+  { title: "Story Chain (AI)", url: "story-chain/", label: "Speaking" },
+  { title: "Listening Dictation", url: "listening-dictation/", label: "Listening" },
   { title: "Listen and complete", url: "listen-and-complete/", label: "Listening" },
   { title: "Reading and listening", url: "reading-listening/", label: "Reading" },
   { title: "Speak with Sam", url: "speaking-chat/", label: "Speaking" }

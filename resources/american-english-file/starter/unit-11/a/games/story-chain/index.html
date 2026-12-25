@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Story Chain (AI) · Unit 11A | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Connect three regular past verbs into a short story by speaking or typing, with warm CEFR A1 teacher feedback and voice replies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="11" data-lesson="a">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 11A games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 11A · Speaking</span>
+        <h1>Story Chain</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="voiceAutoBtn" aria-label="Toggle spoken replies" title="Play her replies aloud">🗣️</button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Start Screen -->
+      <section id="startScreen" class="panel start-panel">
+        <div class="teacher-hero">
+          <img src="img/teacher.jpg" alt="Your English teacher" class="teacher-photo" width="84" height="84">
+        </div>
+        <h2>Tell a 3-Verb Story</h2>
+        <p class="lead">
+          Connect three regular past verbs into a short story about real life. Speak or type — your teacher will check it and reply out loud at an easy A1 level.
+        </p>
+
+        <div class="mode-row" role="radiogroup" aria-label="Choose verb source">
+          <button type="button" class="mode-btn is-active" data-mode="curated" role="radio" aria-checked="true">Everyday themes (8)</button>
+          <button type="button" class="mode-btn" data-mode="random" role="radio" aria-checked="false">Random 3 verbs</button>
+        </div>
+
+        <label class="pref-toggle">
+          <input type="checkbox" id="autoSpeakStart" checked>
+          <span>Play her replies aloud</span>
+        </label>
+
+        <button id="startBtn" class="primary-btn" type="button">Start speaking ▶</button>
+      </section>
+
+      <!-- Game Screen -->
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <span class="theme-chip" id="themeChip">Travel</span>
+          <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+          <span class="stat-inline" id="roundText">Chain 1 / 3</span>
+        </div>
+
+        <!-- Scrollable workspace inside fixed viewport -->
+        <div class="workspace">
+          <!-- 3 Connected Verb Cards -->
+          <div class="chain-head">
+            <span class="chain-label">Use all 3 verbs in the past tense:</span>
+            <label class="hint-toggle">
+              <input type="checkbox" id="showPastCheck">
+              <span>Show past forms</span>
+            </label>
+          </div>
+          <div class="verb-chain" id="verbChain"></div>
+
+          <!-- Input area -->
+          <div class="composer">
+            <textarea
+              id="storyInput"
+              class="story-input"
+              rows="3"
+              maxlength="480"
+              placeholder="Example: Yesterday I packed my bag. I arrived at the hotel at six. Then I relaxed in my room."
+              aria-label="Your short story"
+            ></textarea>
+            <div class="composer-actions">
+              <button type="button" class="mic-btn" id="micBtn" aria-label="Speak your story">
+                <span class="mic-dot" aria-hidden="true"></span>
+                <span id="micLabel">Speak</span>
+              </button>
+              <button type="button" class="check-btn" id="checkBtn">Check story →</button>
+            </div>
+            <p class="status-line" id="statusLine" role="status" aria-live="polite"></p>
+          </div>
+
+          <!-- Teacher Feedback Card -->
+          <div class="coach-card" id="coachCard" hidden>
+            <div class="coach-top">
+              <div class="coach-avatar-wrap" id="coachAvatarWrap">
+                <img src="img/teacher.jpg" alt="English teacher" class="coach-avatar" width="48" height="48">
+              </div>
+              <div class="coach-meta">
+                <div class="coach-name-row">
+                  <strong>Sarah · A1 Coach</strong>
+                  <span class="verdict-badge" id="verdictBadge">Great!</span>
+                </div>
+                <p class="coach-reply" id="coachReply"></p>
+              </div>
+              <button type="button" class="listen-btn" id="listenReplyBtn" aria-label="Listen to teacher reply">🔊 Listen</button>
+            </div>
+
+            <div class="coach-box is-corrected" id="correctedBox" hidden>
+              <span class="box-k">Natural version</span>
+              <p id="correctedText"></p>
+            </div>
+
+            <div class="coach-box is-sample" id="sampleBox" hidden>
+              <div class="box-head">
+                <span class="box-k">Example story</span>
+                <button type="button" class="sample-hear-btn" id="hearSampleBtn">🔊 Hear</button>
+              </div>
+              <p id="sampleText"></p>
+            </div>
+
+            <p class="coach-tip" id="coachTip" hidden></p>
+          </div>
+        </div>
+
+        <div class="bottom-bar">
+          <button type="button" class="secondary-btn" id="skipBtn">New verbs</button>
+          <button type="button" class="primary-btn is-compact" id="nextBtn" hidden>Next chain →</button>
+          <button type="button" class="finish-link" id="finishEarlyBtn" hidden>Finish & save</button>
+        </div>
+      </section>
+
+      <!-- End Fallback -->
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="teacher-hero">
+          <img src="img/teacher.jpg" alt="Your English teacher" class="teacher-photo" width="76" height="76">
+        </div>
+        <h2 id="endTitle">Great storytelling!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">Stories</span><strong id="finalDone">0</strong></div>
+          <div><span class="stat-label">Passed</span><strong id="finalPassed">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-11a-story-chain" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+      </section>
+    </main>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>
