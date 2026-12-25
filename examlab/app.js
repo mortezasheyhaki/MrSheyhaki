@@ -40,7 +40,7 @@ import {
   listResults,
   saveResult,
   unlockResult,
-} from "./api.js?v=4";
+} from "./api.js?v=5";
 import { savePaperPages, loadPaperPages, deletePaperPages } from "./idb.js";
 
 // ── State ────────────────────────────────────────────────────────────────────
