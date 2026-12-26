@@ -6,6 +6,7 @@ import { config } from "./config.js";
 import { attachSocket } from "./socket.js";
 import { roomManager } from "./rooms/roomManager.js";
 import { createCustomSetsRouter } from "./api/customSetsRoutes.js";
+import { createVisitorsRouter } from "./api/visitorsRoutes.js";
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use(
 );
 
 app.use(createCustomSetsRouter());
+app.use(createVisitorsRouter());
 
 app.get("/health", (_req, res) => {
   res.json({

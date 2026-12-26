@@ -1,4 +1,4 @@
--- Wordwall-style custom word lists and question sets for Multiplayer Games
+-- Custom word lists and question sets for Multiplayer Games
 -- Run once in the Supabase SQL Editor (Project -> SQL Editor -> New Query).
 
 create extension if not exists pgcrypto;

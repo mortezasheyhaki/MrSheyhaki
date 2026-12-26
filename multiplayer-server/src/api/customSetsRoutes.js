@@ -285,7 +285,7 @@ export function createCustomSetsRouter() {
     }
   });
 
-  // Lookup by share code (Wordwall-style share link ?set=CODE)
+  // Lookup by share code (?set=CODE)
   router.get("/api/custom-sets/by-code/:code", async (req, res) => {
     if (!limitRead(req.ip)) {
       return res.status(429).json({ ok: false, error: "Too many requests." });

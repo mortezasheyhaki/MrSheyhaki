@@ -788,6 +788,67 @@
       .adm-two-col, .adm-two-col--even { grid-template-columns: minmax(0, 1fr); }
     }
 
+    /* Unique Website Visitors strip (flat grid with hairline dividers) */
+    .uv-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-top: 1px solid var(--adm-border);
+      border-bottom: 1px solid var(--adm-border);
+    }
+    .uv-stat {
+      padding: 14px 16px;
+      min-width: 0;
+    }
+    .uv-stat + .uv-stat {
+      border-left: 1px solid var(--adm-border);
+    }
+    .uv-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--adm-muted);
+    }
+    .uv-val {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--adm-font-display);
+      font-size: clamp(1.22rem, 1.6vw, 1.48rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .uv-sub {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.74rem;
+      color: var(--adm-muted);
+    }
+    .uv-note {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--adm-surface-alt);
+      border: 1px solid var(--adm-border);
+      font-size: 0.83rem;
+      line-height: 1.5;
+      color: var(--adm-text);
+    }
+    .uv-bars {
+      height: 128px;
+      padding-top: 12px;
+    }
+    @media (max-width: 900px) {
+      .uv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .uv-stat:nth-child(4) { border-left: 0; border-top: 1px solid var(--adm-border); }
+      .uv-stat:nth-child(5) { border-top: 1px solid var(--adm-border); }
+    }
+    @media (max-width: 560px) {
+      .uv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .uv-stat + .uv-stat { border-left: 0; }
+      .uv-stat:nth-child(even) { border-left: 1px solid var(--adm-border); }
+      .uv-stat:nth-child(n+3) { border-top: 1px solid var(--adm-border); }
+    }
+
     /* 7-Day Activity Pulse Chart */
     .pulse-bars {
       display: grid;
@@ -1691,6 +1752,47 @@
             <span class="adm-kpi-label">Live Multiplayer</span>
             <strong class="adm-kpi-val" id="kpiRooms">0</strong>
             <span class="adm-kpi-sub" id="kpiRoomPlayers">0 players online</span>
+          </div>
+        </div>
+
+        <div class="adm-panel" id="visitorsPanel" aria-label="Unique website visitors">
+          <div class="adm-panel-head">
+            <div>
+              <h2>Unique Website Visitors</h2>
+              <p class="adm-panel-meta">Distinct browsers counted once per day — anonymous hashed IDs only, no raw IPs</p>
+            </div>
+            <span class="adm-panel-meta tabular" id="uvStatusLabel">Loading…</span>
+          </div>
+          <div class="uv-note" id="uvNote" hidden></div>
+          <div id="uvContent" hidden>
+            <div class="uv-grid">
+              <div class="uv-stat">
+                <span class="uv-label">Total Unique People</span>
+                <strong class="uv-val" id="uvTotal">0</strong>
+                <span class="uv-sub">All time</span>
+              </div>
+              <div class="uv-stat">
+                <span class="uv-label">Active Today</span>
+                <strong class="uv-val" id="uvToday">0</strong>
+                <span class="uv-sub">UTC calendar day</span>
+              </div>
+              <div class="uv-stat">
+                <span class="uv-label">Last 7 Days</span>
+                <strong class="uv-val" id="uv7d">0</strong>
+                <span class="uv-sub">Distinct visitors</span>
+              </div>
+              <div class="uv-stat">
+                <span class="uv-label">Last 30 Days</span>
+                <strong class="uv-val" id="uv30d">0</strong>
+                <span class="uv-sub">Distinct visitors</span>
+              </div>
+              <div class="uv-stat">
+                <span class="uv-label">Returning</span>
+                <strong class="uv-val" id="uvReturning">0</strong>
+                <span class="uv-sub">Visited 2+ days</span>
+              </div>
+            </div>
+            <div class="pulse-bars uv-bars" id="uvChart" aria-label="Daily unique visitors over the last 7 days"></div>
           </div>
         </div>
 
@@ -3172,6 +3274,83 @@
       };
     }
 
+    function setVisitorsMessage(msg, label) {
+      var content = document.getElementById("uvContent");
+      var note = document.getElementById("uvNote");
+      var lbl = document.getElementById("uvStatusLabel");
+      if (lbl) lbl.textContent = label || "";
+      if (content) content.hidden = true;
+      if (note) {
+        note.hidden = !msg;
+        note.textContent = msg || "";
+      }
+    }
+
+    function renderVisitors(stats) {
+      var content = document.getElementById("uvContent");
+      var note = document.getElementById("uvNote");
+      var lbl = document.getElementById("uvStatusLabel");
+      if (!content || !note) return;
+      note.hidden = true;
+      content.hidden = false;
+      var s = stats || {};
+      document.getElementById("uvTotal").textContent = String(s.totalUnique || 0);
+      document.getElementById("uvToday").textContent = String(s.today || 0);
+      document.getElementById("uv7d").textContent = String(s.last7d || 0);
+      document.getElementById("uv30d").textContent = String(s.last30d || 0);
+      document.getElementById("uvReturning").textContent = String(s.returningVisitors || 0);
+      if (lbl) lbl.textContent = (s.last7d || 0) + " unique (7d)";
+
+      var daily = Array.isArray(s.daily) ? s.daily : [];
+      var maxCount = Math.max(1, daily.reduce(function (m, d) { return Math.max(m, Number(d.count) || 0); }, 0));
+      var chart = document.getElementById("uvChart");
+      if (chart) {
+        chart.innerHTML = daily.map(function (d) {
+          var c = Number(d.count) || 0;
+          var pct = Math.max(4, Math.round((c / maxCount) * 100));
+          return (
+            '<div class="pulse-col" title="' + escapeHtml((d.day || "") + ": " + c + " unique visitors") + '">' +
+              '<span class="pulse-count">' + c + '</span>' +
+              '<div class="pulse-track"><div class="pulse-fill" style="height:' + (c ? pct : 4) + '%;opacity:' + (c ? "1" : "0.22") + ';"></div></div>' +
+              '<span class="pulse-day">' + escapeHtml(d.label || "") + '</span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+    }
+
+    async function loadVisitors() {
+      var lbl = document.getElementById("uvStatusLabel");
+      if (backendMode === "supabase") {
+        setVisitorsMessage("Connect the site backend (Node / Render) with SUPABASE_SERVICE_ROLE_KEY to view private unique visitor analytics.", "Backend required");
+        return;
+      }
+      if (!adminToken) return;
+      if (lbl) lbl.textContent = "Loading…";
+      try {
+        var res = await adminFetch("/api/admin/visitors", { headers: { Authorization: "Bearer " + adminToken } });
+        if (!res.ok) {
+          setVisitorsMessage(res.error || "Could not reach the visitor analytics endpoint.", "Unavailable");
+          return;
+        }
+        if (res.data && res.data.ok && res.data.stats) {
+          renderVisitors(res.data.stats);
+          return;
+        }
+        if (res.data && res.data.setupNeeded) {
+          setVisitorsMessage("One-time setup needed: run unique-visitors.sql in your Supabase SQL Editor to start tracking distinct visitors.", "Setup needed");
+          return;
+        }
+        if (res.data && res.data.needsServiceKey) {
+          setVisitorsMessage("Add SUPABASE_SERVICE_ROLE_KEY to your server environment so Admin can privately read unique visitor counts.", "Key required");
+          return;
+        }
+        setVisitorsMessage((res.data && res.data.error) || "Visitor stats are not available right now.", "Unavailable");
+      } catch (e) {
+        setVisitorsMessage("Could not load unique visitor counts.", "Unavailable");
+      }
+    }
+
     async function loadActivity() {
       if (!adminToken) { checkAdminStatus(); return; }
       var statusLine = document.getElementById("statusLine");
@@ -3184,8 +3363,10 @@
         if (backendMode === "supabase") {
           dashboardData = await buildDirectSupabaseActivity();
           renderAll();
+          loadVisitors();
           return;
         }
+        var visitorsPromise = loadVisitors();
         var [actRes, statusRes] = await Promise.all([
           adminFetch("/api/admin/activity", { headers: { Authorization: "Bearer " + adminToken } }),
           adminFetch("/api/admin/status", { headers: { Authorization: "Bearer " + adminToken } })
@@ -3213,6 +3394,7 @@
         }
         dashboardData = actRes.data;
         renderAll();
+        await visitorsPromise;
       } finally {
         refreshBtn.disabled = false;
       }

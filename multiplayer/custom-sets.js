@@ -1,11 +1,11 @@
 /**
- * CustomSets — Wordwall-style Custom Word Lists & Question Sets Manager
+ * CustomSets Studio — Custom Word Lists & Question Sets Manager
  * Works across Hangman, A or An Swipe, Question Pickup, Snakes & Ladders, and Penalty Shootout.
  *
  * - Signed-in users save to Supabase (via /api/custom-sets, RLS owner-enforced).
  * - Guests (or when custom-sets.sql hasn't been run yet) save cleanly to localStorage.
  * - Anyone joining a host's room plays with the host's custom set automatically.
- * - Public sets get a share code and Wordwall-style ?set=CODE URL.
+ * - Public sets get a share code and direct ?set=CODE URL.
  */
 (function () {
   "use strict";
@@ -124,7 +124,6 @@
     var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
     var items = [];
     if (gameType === "hangman") {
-      // Supports "word - hint", "word | hint", or comma-separated words
       lines.forEach(function (line) {
         if (line.indexOf("|") !== -1 || line.indexOf(" - ") !== -1) {
           var parts = line.split(/\s*(?:\||\s-\s)\s*/);
@@ -155,7 +154,6 @@
         if (clean.length >= 3) items.push({ text: clean.slice(0, 220) });
       });
     } else if (gameType === "penalty-shootout") {
-      // Format: Question | right answer | wrong1, wrong2
       lines.forEach(function (line) {
         var parts = line.split(/\s*\|\s*/);
         if (parts.length >= 3) {
@@ -166,7 +164,6 @@
         }
       });
     } else if (gameType === "snakes-ladders") {
-      // Format: Question | choiceA* | choiceB | choiceC (* marks correct answer)
       lines.forEach(function (line) {
         var parts = line.split(/\s*\|\s*/);
         if (parts.length >= 3) {
@@ -186,9 +183,9 @@
   }
 
   function bulkPlaceholder(gameType) {
-    if (gameType === "hangman") return "Paste one word per line (optional hint after - ):\nairport - where planes land\npassport - travel document\nsuitcase - for your clothes";
+    if (gameType === "hangman") return "One word per line (optional clue after - ):\nairport - where planes land\npassport - travel document\nsuitcase - for your clothes";
     if (gameType === "a-an-swipe") return "Format: word | a or an\numbrella | an\nuniversity | a\nelephant | an";
-    if (gameType === "question-pickup") return "Paste one speaking question per line:\nWhat did you do yesterday?\nWhere do you like to travel?\nWhat is your favorite food?";
+    if (gameType === "question-pickup") return "One speaking question per line:\nWhat did you do yesterday?\nWhere do you like to travel?\nWhat is your favorite food?";
     if (gameType === "penalty-shootout") return "Format: Question | right answer | wrong1, wrong2\nShe ___ to work. | goes | go, going\nWe ___ pasta yesterday. | cooked | cook, cooks";
     if (gameType === "snakes-ladders") return "Format: Question | choice1* | choice2 | choice3 (* = right)\nHe ___ coffee every day. | drinks* | drink | drinking\nThey ___ at home last night. | stayed* | stay | staying";
     return "";
@@ -237,15 +234,20 @@
   }
 
   function renderEditorRow(gameType, item, idx, rows, rerender) {
+    var numBadge = el("span", { class: "cs-row-num", text: String(idx + 1) });
     var delBtn = el("button", {
-      type: "button", class: "cs-del-row", title: "Remove row", text: "✕",
+      type: "button", class: "cs-del-row", title: "Remove row", "aria-label": "Remove row " + (idx + 1), text: "✕",
       on: { click: function () { rows.splice(idx, 1); rerender(); } },
     });
 
     if (gameType === "hangman") {
       var wIn = el("input", { type: "text", class: "cs-input", placeholder: "Word (A–Z, e.g. passport)", value: item.word || "", on: { input: function () { item.word = wIn.value; } } });
-      var hIn = el("input", { type: "text", class: "cs-input", placeholder: "Optional clue / hint", value: item.hint || "", on: { input: function () { item.hint = hIn.value; } } });
-      return el("div", { class: "cs-row-card" }, [el("div", { class: "cs-row-line" }, [wIn, hIn, delBtn])]);
+      var hIn = el("input", { type: "text", class: "cs-input", placeholder: "Optional clue", value: item.hint || "", on: { input: function () { item.hint = hIn.value; } } });
+      return el("div", { class: "cs-row-card" }, [
+        numBadge,
+        el("div", { class: "cs-row-fields" }, [el("div", { class: "cs-row-line" }, [wIn, hIn])]),
+        delBtn,
+      ]);
     }
 
     if (gameType === "a-an-swipe") {
@@ -255,12 +257,20 @@
         el("option", { value: "an", text: "an" }),
       ]);
       artSel.value = item.article === "an" ? "an" : "a";
-      return el("div", { class: "cs-row-card" }, [el("div", { class: "cs-row-line" }, [artSel, wordIn, delBtn])]);
+      return el("div", { class: "cs-row-card" }, [
+        numBadge,
+        el("div", { class: "cs-row-fields" }, [el("div", { class: "cs-row-line" }, [artSel, wordIn])]),
+        delBtn,
+      ]);
     }
 
     if (gameType === "question-pickup") {
       var qIn = el("input", { type: "text", class: "cs-input", placeholder: "Speaking question (e.g. What did you eat yesterday?)", value: item.text || "", on: { input: function () { item.text = qIn.value; } } });
-      return el("div", { class: "cs-row-card" }, [el("div", { class: "cs-row-line" }, [qIn, delBtn])]);
+      return el("div", { class: "cs-row-card" }, [
+        numBadge,
+        el("div", { class: "cs-row-fields" }, [el("div", { class: "cs-row-line" }, [qIn])]),
+        delBtn,
+      ]);
     }
 
     if (gameType === "penalty-shootout") {
@@ -270,8 +280,12 @@
       var pw1 = el("input", { type: "text", class: "cs-input", placeholder: "Wrong choice 1", value: item.wrong[0] || "", on: { input: function () { item.wrong[0] = pw1.value; } } });
       var pw2 = el("input", { type: "text", class: "cs-input", placeholder: "Wrong choice 2 (optional)", value: item.wrong[1] || "", on: { input: function () { item.wrong[1] = pw2.value; } } });
       return el("div", { class: "cs-row-card" }, [
-        el("div", { class: "cs-row-line" }, [pq, delBtn]),
-        el("div", { class: "cs-row-line" }, [pa, pw1, pw2]),
+        numBadge,
+        el("div", { class: "cs-row-fields" }, [
+          el("div", { class: "cs-row-line" }, [pq]),
+          el("div", { class: "cs-row-line" }, [pa, pw1, pw2]),
+        ]),
+        delBtn,
       ]);
     }
 
@@ -288,9 +302,20 @@
     ]);
     rightSel.value = String(item.answer || 0);
     return el("div", { class: "cs-row-card" }, [
-      el("div", { class: "cs-row-line" }, [sq, delBtn]),
-      el("div", { class: "cs-row-line" }, [c1, c2, c3, rightSel]),
+      numBadge,
+      el("div", { class: "cs-row-fields" }, [
+        el("div", { class: "cs-row-line" }, [sq]),
+        el("div", { class: "cs-row-line" }, [c1, c2, c3, rightSel]),
+      ]),
+      delBtn,
     ]);
+  }
+
+  function appendMetaItem(parent, node, hasPrev) {
+    if (!node) return hasPrev;
+    if (hasPrev) parent.appendChild(el("span", { class: "cs-meta-sep", "aria-hidden": "true", text: "·" }));
+    parent.appendChild(node);
+    return true;
   }
 
   function createModalController() {
@@ -373,18 +398,30 @@
     function renderSetCard(s, isCommunity) {
       var meta = GAME_META[s.gameType || state.gameType] || { itemLabel: "items" };
       var count = Array.isArray(s.items) ? s.items.length : (s.itemCount || 0);
-      var badges = [
-        el("span", { class: "cs-badge", text: count + " " + meta.itemLabel }),
+
+      var metaLine = el("div", { class: "cs-meta-line" });
+      var has = false;
+      has = appendMetaItem(metaLine, el("span", { text: count + " " + meta.itemLabel }), has);
+      has = appendMetaItem(
+        metaLine,
         s.isLocal
-          ? el("span", { class: "cs-badge is-local", text: "This device" })
-          : el("span", { class: "cs-badge " + (s.isPublic ? "is-public" : ""), text: s.isPublic ? "Public" : "Private" }),
-        !s.isLocal && s.shareCode ? el("span", { class: "cs-badge is-code", text: s.shareCode }) : null,
-        isCommunity && s.ownerName ? el("span", { class: "cs-badge", text: "by " + s.ownerName }) : null,
-      ];
+          ? el("span", { class: "cs-meta-local", text: "Saved on this device" })
+          : el("span", { class: s.isPublic ? "cs-meta-public" : "", text: s.isPublic ? "Public" : "Private" }),
+        has
+      );
+      if (!s.isLocal && s.shareCode) {
+        has = appendMetaItem(metaLine, el("span", { class: "cs-meta-code", text: s.shareCode }), has);
+      }
+      if (isCommunity && s.ownerName) {
+        has = appendMetaItem(metaLine, el("span", { text: "by " + s.ownerName }), has);
+      }
+      if (s.plays > 0) {
+        has = appendMetaItem(metaLine, el("span", { text: s.plays + " plays" }), has);
+      }
 
       var actions = [
         el("button", {
-          type: "button", class: "cs-btn is-primary", text: "▶ Use in game",
+          type: "button", class: "cs-btn is-primary", text: "Use in game",
           on: {
             click: function () {
               if (!s.isLocal && s.id) {
@@ -399,12 +436,12 @@
 
       if (!s.isLocal && s.shareCode && (s.isPublic || s.isOwner)) {
         actions.push(el("button", {
-          type: "button", class: "cs-btn", text: "🔗 Copy link",
+          type: "button", class: "cs-btn", text: "Copy link",
           on: {
             click: async function (ev) {
               var ok = await copyText(buildShareUrl(s.gameType || state.gameType, s.shareCode));
-              ev.currentTarget.textContent = ok ? "✓ Copied!" : "Link ready";
-              setTimeout(function () { if (ev.currentTarget) ev.currentTarget.textContent = "🔗 Copy link"; }, 1800);
+              ev.currentTarget.textContent = ok ? "Copied" : "Link ready";
+              setTimeout(function () { if (ev.currentTarget) ev.currentTarget.textContent = "Copy link"; }, 1800);
             },
           },
         }));
@@ -453,11 +490,9 @@
 
       return el("div", { class: "cs-card" }, [
         el("div", { class: "cs-card-top" }, [
-          el("div", null, [
-            el("h4", { class: "cs-card-title", text: s.title }),
-            s.description ? el("p", { class: "cs-card-desc", text: s.description }) : null,
-          ]),
-          el("div", { class: "cs-badges" }, badges),
+          metaLine,
+          el("h4", { class: "cs-card-title", text: s.title }),
+          s.description ? el("p", { class: "cs-card-desc", text: s.description }) : null,
         ]),
         el("div", { class: "cs-actions" }, actions),
       ]);
@@ -482,7 +517,6 @@
         return;
       }
 
-      // Save to Supabase if signed in and table exists (unless explicitly editing a local set)
       if (state.signedIn && state.cloudReady && !state.editingLocal) {
         var payload = {
           gameType: state.gameType,
@@ -496,7 +530,7 @@
           : await apiFetch("/api/custom-sets", { method: "POST", body: JSON.stringify(payload) });
 
         if (res.ok && res.data && res.data.ok && res.data.set) {
-          state.notice = state.editingId ? "Changes saved to your account!" : "Saved to your account!";
+          state.notice = state.editingId ? "Changes saved to your account." : "Saved to your account.";
           state.noticeKind = "ok";
           state.tab = "mine";
           state.editingId = null;
@@ -513,7 +547,6 @@
         }
       }
 
-      // Local fallback (guest or before SQL migration)
       var all = loadLocalSets();
       if (state.editingId && state.editingLocal) {
         all = all.map(function (x) {
@@ -539,7 +572,7 @@
       saveLocalSets(all);
       state.notice = state.signedIn
         ? "Saved on this device (run custom-sets.sql in Supabase for cloud sync)."
-        : "Saved on this device! Sign in to sync sets across devices and share links.";
+        : "Saved on this device. Sign in to sync sets across devices and share links.";
       state.noticeKind = "ok";
       state.tab = "mine";
       state.editingId = null;
@@ -552,16 +585,17 @@
 
       var head = el("div", { class: "cs-head" }, [
         el("div", null, [
-          el("h3", { class: "cs-head-title", text: meta.label + " · Custom Sets" }),
-          el("p", { class: "cs-head-sub", text: "Create your own " + meta.itemLabel + " — anyone joining your room plays with them automatically." }),
+          el("p", { class: "cs-head-kicker", text: "Custom Sets Studio" }),
+          el("h3", { class: "cs-head-title", text: meta.label }),
+          el("p", { class: "cs-head-sub", text: "Build your own " + meta.itemLabel + " — anyone who joins your room plays with them automatically." }),
         ]),
         el("button", { type: "button", class: "cs-close", "aria-label": "Close", text: "✕", on: { click: close } }),
       ]);
 
-      var tabs = el("div", { class: "cs-tabs" }, [
-        el("button", { type: "button", class: "cs-tab" + (state.tab === "mine" ? " is-active" : ""), text: "My Sets (" + state.mySets.length + ")", on: { click: function () { state.tab = "mine"; state.notice = ""; render(); } } }),
-        el("button", { type: "button", class: "cs-tab" + (state.tab === "public" ? " is-active" : ""), text: "Community (" + state.publicSets.length + ")", on: { click: function () { state.tab = "public"; state.notice = ""; render(); } } }),
-        el("button", { type: "button", class: "cs-tab" + (state.tab === "create" ? " is-active" : ""), text: state.editingId ? "Edit Set" : "+ Create New", on: { click: function () { openCreate(null); } } }),
+      var tabs = el("div", { class: "cs-tabs", role: "tablist" }, [
+        el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === "mine"), class: "cs-tab" + (state.tab === "mine" ? " is-active" : ""), text: "My Sets (" + state.mySets.length + ")", on: { click: function () { state.tab = "mine"; state.notice = ""; render(); } } }),
+        el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === "public"), class: "cs-tab" + (state.tab === "public" ? " is-active" : ""), text: "Community (" + state.publicSets.length + ")", on: { click: function () { state.tab = "public"; state.notice = ""; render(); } } }),
+        el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === "create"), class: "cs-tab" + (state.tab === "create" ? " is-active" : ""), text: state.editingId ? "Edit Set" : "Create New", on: { click: function () { openCreate(null); } } }),
       ]);
 
       var body = el("div", { class: "cs-body" });
@@ -571,7 +605,7 @@
       }
 
       if (!state.signedIn) {
-        body.appendChild(el("div", { class: "cs-notice is-warn", text: "You are not signed in — sets save to this device only. Sign in to keep sets in your account and share Wordwall-style links." }));
+        body.appendChild(el("div", { class: "cs-notice is-warn", text: "Not signed in — sets save to this device only. Sign in to sync sets to your account and create shareable links." }));
       } else if (!state.cloudReady) {
         body.appendChild(el("div", { class: "cs-notice is-warn", text: "Cloud saving needs one quick step: run custom-sets.sql in Supabase SQL Editor. Until then, sets save safely on this device." }));
       }
@@ -579,8 +613,8 @@
       if (state.tab === "mine") {
         if (!state.mySets.length) {
           body.appendChild(el("div", { class: "cs-empty" }, [
-            "No custom " + meta.label + " sets yet. ",
-            el("button", { type: "button", class: "cs-btn is-primary", text: "+ Create your first set", on: { click: function () { openCreate(null); } } }),
+            el("span", { text: "No custom " + meta.label + " sets yet." }),
+            el("button", { type: "button", class: "cs-btn is-primary", text: "Create your first set", on: { click: function () { openCreate(null); } } }),
           ]));
         } else {
           var list = el("div", { class: "cs-list" });
@@ -589,17 +623,16 @@
         }
       } else if (state.tab === "public") {
         if (!state.publicSets.length) {
-          body.appendChild(el("div", { class: "cs-empty", text: "No public community sets for " + meta.label + " yet. Create one and turn on Public!" }));
+          body.appendChild(el("div", { class: "cs-empty", text: "No public community sets for " + meta.label + " yet. Create one and enable Public sharing." }));
         } else {
           var pubList = el("div", { class: "cs-list" });
           state.publicSets.forEach(function (s) { pubList.appendChild(renderSetCard(s, true)); });
           body.appendChild(pubList);
         }
       } else {
-        // Create / Edit tab
         var titleIn = el("input", {
           type: "text", class: "cs-input", maxlength: "80",
-          placeholder: "Set title (e.g. Unit 11 Travel Verbs)",
+          placeholder: "e.g. Unit 11 Travel Verbs",
           value: state.draft.title,
           on: { input: function () { state.draft.title = titleIn.value; } },
         });
@@ -620,8 +653,10 @@
         });
 
         var rowsWrap = el("div", { class: "cs-rows" });
+        var rowCountLabel = el("span", { class: "cs-label-hint", text: state.draft.rows.length + " rows" });
         function rerenderRows() {
           rowsWrap.innerHTML = "";
+          rowCountLabel.textContent = state.draft.rows.length + " rows";
           state.draft.rows.forEach(function (item, idx) {
             rowsWrap.appendChild(renderEditorRow(state.gameType, item, idx, state.draft.rows, rerenderRows));
           });
@@ -629,14 +664,19 @@
         rerenderRows();
 
         var form = el("div", { class: "cs-form" }, [
-          el("div", { class: "cs-field" }, [el("label", { class: "cs-label", text: "Title" }), titleIn]),
-          el("div", { class: "cs-field" }, [el("label", { class: "cs-label", text: "Description (optional)" }), descIn]),
+          el("div", { class: "cs-form-grid" }, [
+            el("div", { class: "cs-field" }, [el("label", { class: "cs-label", text: "Set title" }), titleIn]),
+            el("div", { class: "cs-field" }, [el("label", { class: "cs-label", text: "Description" }), descIn]),
+          ]),
           el("div", { class: "cs-bulk-box" }, [
-            el("span", { class: "cs-label", text: "Quick paste (Wordwall style)" }),
+            el("div", { class: "cs-field-head" }, [
+              el("span", { class: "cs-label", text: "Quick paste" }),
+              el("span", { class: "cs-label-hint", text: "Paste multiple lines at once" }),
+            ]),
             bulkArea,
             el("div", { class: "cs-actions" }, [
               el("button", {
-                type: "button", class: "cs-btn", text: "Import pasted lines",
+                type: "button", class: "cs-btn", text: "Import lines",
                 on: {
                   click: function () {
                     var parsed = parseBulkText(state.gameType, bulkArea.value);
@@ -647,7 +687,7 @@
                       return;
                     }
                     state.draft.rows = parsed;
-                    state.notice = "Imported " + parsed.length + " " + meta.itemLabel + "!";
+                    state.notice = "Imported " + parsed.length + " " + meta.itemLabel + ".";
                     state.noticeKind = "ok";
                     render();
                   },
@@ -656,11 +696,14 @@
             ]),
           ]),
           el("div", { class: "cs-field" }, [
-            el("span", { class: "cs-label", text: "Items (" + state.draft.rows.length + ")" }),
+            el("div", { class: "cs-field-head" }, [
+              el("span", { class: "cs-label", text: "Items" }),
+              rowCountLabel,
+            ]),
             rowsWrap,
             el("div", { class: "cs-actions" }, [
               el("button", {
-                type: "button", class: "cs-btn", text: "+ Add row",
+                type: "button", class: "cs-btn", text: "Add row",
                 on: { click: function () { state.draft.rows.push(blankItem(state.gameType)); rerenderRows(); } },
               }),
             ]),
