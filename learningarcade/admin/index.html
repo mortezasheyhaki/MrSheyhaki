@@ -1128,6 +1128,65 @@
       border: 1px solid var(--adm-border-subtle);
       flex-wrap: wrap;
     }
+    .detail-pw-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--adm-radius-sm);
+      background: var(--adm-surface-alt);
+      border: 1px solid var(--adm-border-subtle);
+    }
+    .detail-pw-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .detail-pw-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .detail-pw-meta strong {
+      font-size: 0.84rem;
+      color: var(--adm-text);
+    }
+    .detail-pw-meta span {
+      font-size: 0.76rem;
+      color: var(--adm-muted);
+    }
+    .detail-pw-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--adm-border-subtle);
+    }
+    .detail-pw-form[hidden] { display: none !important; }
+    .detail-pw-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .detail-pw-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .detail-pw-msg {
+      font-size: 0.78rem;
+      font-weight: 600;
+      min-height: 1.1em;
+    }
+    .detail-pw-msg.is-err { color: var(--adm-err); }
+    .detail-pw-msg.is-ok { color: var(--adm-ok); }
+    @media (max-width: 600px) {
+      .detail-pw-inputs { grid-template-columns: 1fr; }
+    }
     .detail-avatar-preview {
       width: 48px;
       height: 48px;
@@ -3782,6 +3841,33 @@
               '</div>'
             : '';
 
+          var canResetPw = Boolean(s.registered && s.userId);
+          var passwordModHtml = canResetPw
+            ? '<div class="detail-pw-box" data-pw-box="' + escapeHtml(s.key) + '">' +
+                '<div class="detail-pw-top">' +
+                  '<div class="detail-pw-meta">' +
+                    '<strong>Student Password</strong>' +
+                    '<span>Set a new login password for ' + escapeHtml(s.username ? "@" + s.username : s.displayName) + '</span>' +
+                  '</div>' +
+                  '<button type="button" class="adm-btn adm-btn--sm" data-pw-toggle="' + escapeHtml(s.key) + '">Change Password</button>' +
+                '</div>' +
+                '<form class="detail-pw-form" data-pw-form="' + escapeHtml(s.key) + '" hidden autocomplete="off">' +
+                  '<div class="detail-pw-inputs">' +
+                    '<input type="password" class="adm-input" name="newPassword" placeholder="New password (min 8 characters)" minlength="8" maxlength="128" autocomplete="new-password" required />' +
+                    '<input type="password" class="adm-input" name="confirmPassword" placeholder="Confirm new password" minlength="8" maxlength="128" autocomplete="new-password" required />' +
+                  '</div>' +
+                  '<div class="detail-pw-actions">' +
+                    '<button type="submit" class="adm-btn adm-btn--sm adm-btn--primary">Update Password</button>' +
+                    '<button type="button" class="adm-btn adm-btn--sm" data-pw-show="1">Show</button>' +
+                    '<button type="button" class="adm-btn adm-btn--sm" data-pw-gen="1">Generate</button>' +
+                    '<button type="button" class="adm-btn adm-btn--sm" data-pw-copy="1">Copy</button>' +
+                    '<button type="button" class="adm-btn adm-btn--sm" data-pw-cancel="1">Cancel</button>' +
+                  '</div>' +
+                  '<div class="detail-pw-msg" aria-live="polite"></div>' +
+                '</form>' +
+              '</div>'
+            : '';
+
           var gamesTableHtml = (!s.games || !s.games.length)
             ? '<div class="detail-summary">No game activity recorded yet for this account.</div>'
             : '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
@@ -3838,6 +3924,7 @@
                   '</div>' +
                 '</div>' +
                 avatarModHtml +
+                passwordModHtml +
                 mobileStatsHtml +
                 hwChecklistHtml +
                 gamesTableHtml +
@@ -3927,6 +4014,103 @@
         return;
       }
 
+      var pwToggleBtn = e.target.closest("[data-pw-toggle]");
+      if (pwToggleBtn) {
+        var box = pwToggleBtn.closest(".detail-pw-box");
+        var form = box && box.querySelector(".detail-pw-form");
+        if (!form) return;
+        var opening = form.hidden;
+        form.hidden = !opening;
+        pwToggleBtn.textContent = opening ? "Hide Form" : "Change Password";
+        var msgEl = form.querySelector(".detail-pw-msg");
+        if (msgEl) { msgEl.textContent = ""; msgEl.className = "detail-pw-msg"; }
+        if (opening) {
+          var firstIn = form.querySelector('input[name="newPassword"]');
+          if (firstIn) firstIn.focus();
+        } else {
+          form.reset();
+          form.querySelectorAll("input").forEach(function (inp) { inp.type = "password"; });
+          var tShow = form.querySelector("[data-pw-show]");
+          if (tShow) tShow.textContent = "Show";
+        }
+        return;
+      }
+
+      var pwCancelBtn = e.target.closest("[data-pw-cancel]");
+      if (pwCancelBtn) {
+        var cBox = pwCancelBtn.closest(".detail-pw-box");
+        var cForm = cBox && cBox.querySelector(".detail-pw-form");
+        var cToggle = cBox && cBox.querySelector("[data-pw-toggle]");
+        if (cForm) {
+          cForm.reset();
+          cForm.hidden = true;
+          var cInputs = cForm.querySelectorAll("input");
+          cInputs.forEach(function (inp) { inp.type = "password"; });
+          var cShow = cForm.querySelector("[data-pw-show]");
+          if (cShow) cShow.textContent = "Show";
+          var cMsg = cForm.querySelector(".detail-pw-msg");
+          if (cMsg) { cMsg.textContent = ""; cMsg.className = "detail-pw-msg"; }
+        }
+        if (cToggle) cToggle.textContent = "Change Password";
+        return;
+      }
+
+      var pwShowBtn = e.target.closest("[data-pw-show]");
+      if (pwShowBtn) {
+        var sForm = pwShowBtn.closest(".detail-pw-form");
+        if (!sForm) return;
+        var inputs = sForm.querySelectorAll("input");
+        var reveal = inputs[0] && inputs[0].type === "password";
+        inputs.forEach(function (inp) { inp.type = reveal ? "text" : "password"; });
+        pwShowBtn.textContent = reveal ? "Hide" : "Show";
+        return;
+      }
+
+      var pwGenBtn = e.target.closest("[data-pw-gen]");
+      if (pwGenBtn) {
+        var gForm = pwGenBtn.closest(".detail-pw-form");
+        if (!gForm) return;
+        var alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        var bytes = new Uint8Array(12);
+        (window.crypto || window.msCrypto).getRandomValues(bytes);
+        var generated = "";
+        for (var gi = 0; gi < bytes.length; gi++) {
+          generated += alphabet[bytes[gi] % alphabet.length];
+        }
+        var nIn = gForm.querySelector('input[name="newPassword"]');
+        var cfIn = gForm.querySelector('input[name="confirmPassword"]');
+        if (nIn) { nIn.value = generated; nIn.type = "text"; }
+        if (cfIn) { cfIn.value = generated; cfIn.type = "text"; }
+        var gShow = gForm.querySelector("[data-pw-show]");
+        if (gShow) gShow.textContent = "Hide";
+        var gMsg = gForm.querySelector(".detail-pw-msg");
+        if (gMsg) { gMsg.textContent = "Generated a strong password — copy it before saving."; gMsg.className = "detail-pw-msg"; }
+        return;
+      }
+
+      var pwCopyBtn = e.target.closest("[data-pw-copy]");
+      if (pwCopyBtn) {
+        var cpForm = pwCopyBtn.closest(".detail-pw-form");
+        var cpIn = cpForm && cpForm.querySelector('input[name="newPassword"]');
+        if (!cpIn || !cpIn.value) {
+          showToast("Enter or generate a password first.", true);
+          return;
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(cpIn.value);
+            pwCopyBtn.textContent = "Copied";
+            showToast("Copied password to clipboard.");
+            setTimeout(function () { if (pwCopyBtn && pwCopyBtn.isConnected) pwCopyBtn.textContent = "Copy"; }, 1600);
+          }
+        } catch (err) {
+          showToast("Could not copy password to clipboard.", true);
+        }
+        return;
+      }
+
+      if (e.target.closest(".detail-pw-box")) return;
+
       var rowBtn = e.target.closest(".roster-row");
       if (!rowBtn) return;
       var item = rowBtn.closest(".roster-item");
@@ -3937,6 +4121,73 @@
       rowBtn.setAttribute("aria-expanded", next ? "true" : "false");
       if (next) openKeys[k] = true;
       else delete openKeys[k];
+    });
+
+    document.getElementById("rosterContainer").addEventListener("submit", async function (e) {
+      var form = e.target.closest(".detail-pw-form");
+      if (!form) return;
+      e.preventDefault();
+      var key = form.getAttribute("data-pw-form");
+      var targetSt = (dashboardData.students || []).find(function (x) { return x.key === key; });
+      if (!targetSt || !targetSt.userId) return;
+
+      var msgEl = form.querySelector(".detail-pw-msg");
+      var submitBtn = form.querySelector('button[type="submit"]');
+      var newIn = form.querySelector('input[name="newPassword"]');
+      var confIn = form.querySelector('input[name="confirmPassword"]');
+      var newPw = newIn ? newIn.value : "";
+      var confPw = confIn ? confIn.value : "";
+
+      if (msgEl) { msgEl.textContent = ""; msgEl.className = "detail-pw-msg"; }
+      if (!adminToken || backendMode !== "server") {
+        if (msgEl) { msgEl.textContent = "Changing student passwords requires the Teacher Admin server connection."; msgEl.className = "detail-pw-msg is-err"; }
+        return;
+      }
+      if (newPw.length < 8) {
+        if (msgEl) { msgEl.textContent = "Password must be at least 8 characters."; msgEl.className = "detail-pw-msg is-err"; }
+        return;
+      }
+      if (newPw.length > 128) {
+        if (msgEl) { msgEl.textContent = "Password must be 128 characters or fewer."; msgEl.className = "detail-pw-msg is-err"; }
+        return;
+      }
+      if (newPw !== confPw) {
+        if (msgEl) { msgEl.textContent = "Passwords do not match."; msgEl.className = "detail-pw-msg is-err"; }
+        return;
+      }
+
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Updating…"; }
+      try {
+        var res = await adminFetch("/api/admin/students/" + encodeURIComponent(targetSt.userId) + "/set-password", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + adminToken
+          },
+          body: JSON.stringify({ newPassword: newPw })
+        });
+        if (!res.ok || !res.data || !res.data.ok) {
+          var errMsg = (res.data && res.data.error) || res.error || "Could not update student password.";
+          if (msgEl) { msgEl.textContent = errMsg; msgEl.className = "detail-pw-msg is-err"; }
+          showToast(errMsg, true);
+          return;
+        }
+        form.reset();
+        var box = form.closest(".detail-pw-box");
+        var toggleBtn = box && box.querySelector("[data-pw-toggle]");
+        if (toggleBtn) toggleBtn.textContent = "Change Password";
+        var pwInputs = form.querySelectorAll("input");
+        pwInputs.forEach(function (inp) { inp.type = "password"; });
+        var sBtn = form.querySelector("[data-pw-show]");
+        if (sBtn) sBtn.textContent = "Show";
+        form.hidden = true;
+        showToast("Updated password for " + targetSt.displayName);
+      } catch (err) {
+        if (msgEl) { msgEl.textContent = "Could not reach the server to update password."; msgEl.className = "detail-pw-msg is-err"; }
+        showToast("Could not update student password.", true);
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Update Password"; }
+      }
     });
 
     document.getElementById("studentSearch").addEventListener("input", function (e) {

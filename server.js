@@ -1772,6 +1772,68 @@ app.post("/api/admin/students/:userId/remove-avatar", requireAdmin, async (req, 
   }
 });
 
+const studentPwHits = new Map();
+function allowStudentPwReset(sessionKey) {
+  const now = Date.now();
+  const key = String(sessionKey || "admin");
+  const rec = studentPwHits.get(key);
+  if (!rec || now - rec.start > 60 * 1000) {
+    studentPwHits.set(key, { start: now, count: 1 });
+    return true;
+  }
+  rec.count += 1;
+  return rec.count <= 20;
+}
+
+app.post("/api/admin/students/:userId/set-password", requireAdmin, async (req, res) => {
+  if (!allowStudentPwReset(req.adminSession?.tokenHash)) {
+    return res.status(429).json({ ok: false, error: "Too many password resets. Please wait a minute." });
+  }
+  const userId = String(req.params.userId || "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    return res.status(400).json({ ok: false, error: "Invalid student ID." });
+  }
+  const rawPw = req.body && typeof req.body.newPassword === "string" ? req.body.newPassword : "";
+  if (rawPw.length < 8) {
+    return res.status(400).json({ ok: false, error: "New password must be at least 8 characters." });
+  }
+  if (rawPw.length > 128) {
+    return res.status(400).json({ ok: false, error: "New password must be 128 characters or fewer." });
+  }
+
+  const adminDb = getSupabaseAdmin();
+  if (!adminDb) {
+    return res.status(503).json({
+      ok: false,
+      needsServiceKey: true,
+      error: "Changing student passwords requires SUPABASE_SERVICE_ROLE_KEY on the server.",
+    });
+  }
+
+  try {
+    const uRes = await adminDb.auth.admin.getUserById(userId);
+    const targetUser = uRes && uRes.data && uRes.data.user;
+    if (!targetUser || uRes.error) {
+      return res.status(404).json({ ok: false, error: "Student account not found." });
+    }
+    const targetRole = String(targetUser.app_metadata?.role || "").toLowerCase();
+    if (targetRole === "admin" || targetRole === "owner" || targetRole === "super_admin") {
+      return res.status(403).json({ ok: false, error: "Admin accounts cannot be reset from the student roster." });
+    }
+
+    const updRes = await adminDb.auth.admin.updateUserById(userId, { password: rawPw });
+    if (updRes && updRes.error) {
+      console.error("[admin/set-password] Update failed:", updRes.error.message || updRes.error);
+      return res.status(400).json({ ok: false, error: updRes.error.message || "Could not update student password." });
+    }
+
+    return res.json({ ok: true, userId });
+  } catch (err) {
+    console.error("[admin/set-password] Error:", err?.message || err);
+    return res.status(500).json({ ok: false, error: "Could not update student password." });
+  }
+});
+
 app.post("/api/admin/cache/clear", requireAdmin, (_req, res) => {
   lbCache = { at: 0, data: null };
   res.json({ ok: true });
