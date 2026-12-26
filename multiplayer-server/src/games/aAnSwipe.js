@@ -2,6 +2,7 @@
  * A or An Swipe — multiplayer game logic
  * Same word list as the single-player game on the website.
  */
+import { sanitizeCustomSetItems } from "../api/customSetsRoutes.js";
 
 const WORDS = [
   { word: "apple", article: "an" },
@@ -50,11 +51,21 @@ export const DEFAULT_SETTINGS = {
  */
 export function createGameState(settings = {}) {
   const cfg = { ...DEFAULT_SETTINGS, ...settings };
-  const deck = shuffle(WORDS).slice(0, cfg.questionCount);
+  let pool = WORDS;
+  let topicTitle = "Default";
+  if (settings.customSet && Array.isArray(settings.customSet.items)) {
+    const clean = sanitizeCustomSetItems("a-an-swipe", settings.customSet.items);
+    if (clean.ok) {
+      pool = clean.items;
+      topicTitle = String(settings.customSet.title || "Custom Words").replace(/\s+/g, " ").trim().slice(0, 80) || "Custom Words";
+    }
+  }
+  const deck = shuffle(pool).slice(0, Math.min(cfg.questionCount, pool.length));
 
   return {
     type: "a-an-swipe",
     status: "playing", // playing | finished
+    topicTitle,
     settings: cfg,
     questions: deck,
     index: 0, // current question index

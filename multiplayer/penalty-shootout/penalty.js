@@ -379,9 +379,56 @@
     clearTimers(); $("winModal").hidden = true; showScreen("screenSetup");
   });
 
+  /* ---------- custom sets ---------- */
+  function addCustomSubject(cs) {
+    if (!cs || !Array.isArray(cs.items) || !cs.items.length) return;
+    var qs = cs.items.map(function (it) {
+      return {
+        q: String(it.q || ""),
+        answer: String(it.answer || ""),
+        wrong: Array.isArray(it.wrong) ? it.wrong.map(String).filter(Boolean) : [],
+      };
+    }).filter(function (q) { return q.q && q.answer && q.wrong.length >= 1; });
+    if (!qs.length) return;
+    var sid = "custom-" + (cs.id || "set");
+    var existingIdx = SUBJECTS.findIndex(function (x) { return x.id === sid; });
+    var subjObj = {
+      id: sid,
+      title: cs.title || "Custom Set",
+      tag: "Custom · " + qs.length + " questions",
+      emoji: "✏️",
+      prompt: "Choose the correct answer.",
+      chips: Math.min(3, Math.max(2, Math.min.apply(null, qs.map(function (q) { return 1 + q.wrong.length; })))),
+      questions: qs,
+    };
+    if (existingIdx >= 0) SUBJECTS[existingIdx] = subjObj;
+    else SUBJECTS.unshift(subjObj);
+    S.subject = subjObj;
+    $("btnStart").disabled = false;
+    renderSubjects();
+  }
+  function openCustomPkModal() {
+    if (!window.CustomSets) return;
+    window.CustomSets.openModal({
+      gameType: "penalty-shootout",
+      onSelect: function (cs) { addCustomSubject(cs); },
+    });
+  }
+  if ($("btnPkCustom")) {
+    $("btnPkCustom").addEventListener("click", function () { ac(); sfx("tap"); openCustomPkModal(); });
+  }
+
   /* ---------- go ---------- */
   var yr = $("year"); if (yr) yr.textContent = new Date().getFullYear();
   renderSubjects();
   showScreen("screenSetup");
+  (async function loadCustomFromQuery() {
+    var qp = new URLSearchParams(location.search);
+    if (window.CustomSets && window.CustomSets.loadFromUrl) {
+      var shared = await window.CustomSets.loadFromUrl("penalty-shootout");
+      if (shared) { addCustomSubject(shared); return; }
+    }
+    if (qp.get("custom") === "1") openCustomPkModal();
+  })();
   window.__pk = { S: S, E: E };   // for testing
 })();

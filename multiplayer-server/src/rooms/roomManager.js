@@ -565,7 +565,7 @@ export const roomManager = {
       const ids = room.players.slice(0, 4).map((p) => p.id);
       const topic = normalizeTopicId(settings.topic || room.slTopic);
       room.slTopic = topic;
-      const game = createSnakesLaddersState(ids, settings.level, topic);
+      const game = createSnakesLaddersState(ids, settings.level, topic, settings.customSet || null);
       room.game = game;
       room.gameType = "snakes-ladders";
       room.maxPlayers = 4;
@@ -930,7 +930,7 @@ export const roomManager = {
     if (room.players.length > QP_MAX_PLAYERS) return { ok: false, error: "Question Pickup allows up to 4 players." };
     const topic = normalizeQpTopicId(settings.topic || room.qpTopic);
     room.qpTopic = topic;
-    room.game = createQuestionPickupState(room.players.map((p) => p.id), topic);
+    room.game = createQuestionPickupState(room.players.map((p) => p.id), topic, settings.customSet || null);
     room.gameType = "question-pickup";
     room.maxPlayers = QP_MAX_PLAYERS;
     room.status = "playing";

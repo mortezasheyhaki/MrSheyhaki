@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>My Custom Sets · Multiplayer | Mr. Sheyhaki</title>
+  <meta name="description" content="Create, save, share, and launch custom word lists and question sets across Hangman, Question Pickup, Snakes & Ladders, A or An Swipe, and Penalty Shootout." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/multiplayer/lobby.css" />
+  <link rel="stylesheet" href="/multiplayer/custom-sets.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    .sets-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .sets-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .sets-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .sets-chip {
+      border: 1px solid var(--site-border);
+      background: var(--site-surface);
+      color: var(--site-muted);
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .sets-chip:hover {
+      border-color: var(--mp-accent);
+      color: var(--site-text);
+    }
+    .sets-chip.is-active {
+      background: var(--mp-accent);
+      border-color: var(--mp-accent);
+      color: #ffffff;
+    }
+    .sets-scope {
+      display: inline-flex;
+      padding: 0.25rem;
+      border-radius: 12px;
+      background: var(--site-surface-2);
+      border: 1px solid var(--site-border);
+      gap: 0.2rem;
+    }
+    .sets-scope button {
+      border: 0;
+      background: transparent;
+      color: var(--site-muted);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .sets-scope button.is-active {
+      background: var(--site-surface);
+      color: var(--site-text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .sets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1rem;
+    }
+    .sets-card {
+      background: var(--site-surface);
+      border: 1px solid var(--site-border);
+      border-radius: 18px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow: var(--mp-card-shadow);
+    }
+    .sets-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+    .sets-game-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--mp-accent);
+      background: var(--mp-accent-soft);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+    }
+    .sets-card-title {
+      margin: 0.25rem 0 0;
+      font-family: "Fredoka", "Plus Jakarta Sans", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--site-text);
+    }
+    .sets-card-desc {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--site-muted);
+      line-height: 1.45;
+    }
+    .sets-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: auto;
+    }
+    .sets-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--site-border);
+    }
+    .sets-create-menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+    }
+    .sets-create-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      text-align: left;
+      padding: 0.9rem 1rem;
+      border-radius: 16px;
+      border: 1.5px dashed var(--site-border);
+      background: var(--site-surface);
+      color: var(--site-text);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s, background 0.15s;
+    }
+    .sets-create-tile:hover {
+      border-color: var(--mp-accent);
+      border-style: solid;
+      background: var(--site-surface-2);
+      transform: translateY(-2px);
+    }
+    .sets-create-tile strong {
+      font-size: 0.94rem;
+      font-weight: 800;
+    }
+    .sets-create-tile span {
+      font-size: 0.78rem;
+      color: var(--site-muted);
+      font-weight: 600;
+    }
+    .sets-notice {
+      padding: 0.8rem 1rem;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      border: 1px solid var(--site-border);
+      background: var(--site-surface-2);
+      color: var(--site-text);
+    }
+    .sets-notice.is-warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .sets-notice.is-ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .sets-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 2.5rem 1.25rem;
+      border: 1px dashed var(--site-border);
+      border-radius: 18px;
+      background: var(--site-surface);
+      color: var(--site-muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="mp-lobby-body has-site-topbar">
+
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand-mark">Mr. Sheyhaki</a>
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a href="/" class="topbar-link">Home</a>
+        <a href="/learningarcade/" class="topbar-link">Arcade</a>
+        <a href="/multiplayer/" class="topbar-link active" aria-current="page">Multiplayer</a>
+        <a href="/tools/" class="topbar-link">Tools</a>
+        <a href="/resources/" class="topbar-link">Resources</a>
+        <a href="/dashboard/" class="topbar-link">Progress</a>
+        <a href="/about/" class="topbar-link">About</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="mobile-nav-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="/learningarcade/profile/" class="topbar-cta" id="headerAccountCta">My Profile</a>
+      </div>
+    </div>
+    <nav class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/learningarcade/">Arcade</a>
+      <a href="/multiplayer/" class="active" aria-current="page">Multiplayer</a>
+      <a href="/tools/">Tools</a>
+      <a href="/resources/">Resources</a>
+      <a href="/dashboard/">Progress</a>
+      <a href="/about/">About</a>
+    </nav>
+  </header>
+
+  <main class="mp-shell">
+    <div class="sets-hero">
+      <div class="mp-subhead-left">
+        <a class="mp-back-link" href="/multiplayer/">← Multiplayer</a>
+        <h1 class="mp-title">My Custom Sets</h1>
+        <p class="mp-subtitle">Create your own word lists &amp; questions — save to your account, share links, and host rooms where everyone plays them.</p>
+      </div>
+      <div id="accountBanner"></div>
+    </div>
+
+    <div id="statusNotice" class="sets-notice" hidden></div>
+
+    <section aria-label="Create a new set">
+      <h2 class="mp-section-title" style="margin:0 0 0.75rem;font-size:0.78rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--site-muted);">+ Create a new set</h2>
+      <div class="sets-create-menu" id="createMenu"></div>
+    </section>
+
+    <div class="sets-toolbar">
+      <div class="sets-tabs" id="gameFilterTabs" role="tablist" aria-label="Filter by game"></div>
+      <div class="sets-scope" role="tablist" aria-label="Library scope">
+        <button type="button" id="scopeMine" class="is-active" role="tab" aria-selected="true">My Sets</button>
+        <button type="button" id="scopePublic" role="tab" aria-selected="false">Community</button>
+      </div>
+    </div>
+
+    <div class="sets-grid" id="setsGrid" aria-live="polite"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© <span id="year"></span> Mr. Sheyhaki · Multiplayer</p>
+      <div class="footer-links">
+        <a class="footer-link" href="/contact/">Contact</a>
+        <a class="footer-link" href="https://www.instagram.com/mrsheyhaki.ir/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" class="theme-switch-btn" id="themeToggle">Switch theme</button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/theme.js"></script>
+  <script src="/script.js"></script>
+  <script src="/learningarcade/vendor/load-supabase.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="/multiplayer/custom-sets.js"></script>
+  <script>
+  (function () {
+    "use strict";
+
+    var GAMES = [
+      { id: "hangman", label: "Hangman", icon: "🔤", desc: "Words + optional clues", path: "/multiplayer/hangman/" },
+      { id: "question-pickup", label: "Question Pickup", icon: "🃏", desc: "Speaking questions", path: "/multiplayer/question-pickup/" },
+      { id: "snakes-ladders", label: "Snakes & Ladders", icon: "🎲", desc: "Multiple-choice quiz", path: "/multiplayer/snakes-ladders/" },
+      { id: "a-an-swipe", label: "A or An Swipe", icon: "⚡", desc: "Word + a/an pairs", path: "/multiplayer/a-an-swipe/" },
+      { id: "penalty-shootout", label: "Penalty Shootout", icon: "⚽", desc: "Quiz shootouts", path: "/multiplayer/penalty-shootout/offline/" },
+    ];
+    var GAME_MAP = {};
+    GAMES.forEach(function (g) { GAME_MAP[g.id] = g; });
+
+    var state = {
+      scope: "mine",
+      filter: "all",
+      mySets: [],
+      publicSets: [],
+      signedIn: false,
+      cloudReady: true,
+    };
+
+    function el(tag, attrs, children) {
+      var node = document.createElement(tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          if (k === "class") node.className = attrs[k];
+          else if (k === "text") node.textContent = attrs[k];
+          else if (k === "on") {
+            Object.keys(attrs[k]).forEach(function (ev) { node.addEventListener(ev, attrs[k][ev]); });
+          } else node.setAttribute(k, attrs[k]);
+        });
+      }
+      if (children) {
+        children.forEach(function (c) {
+          if (!c) return;
+          node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+        });
+      }
+      return node;
+    }
+
+    function setNotice(msg, kind) {
+      var n = document.getElementById("statusNotice");
+      if (!n) return;
+      if (!msg) { n.hidden = true; n.textContent = ""; return; }
+      n.hidden = false;
+      n.className = "sets-notice" + (kind ? " " + kind : "");
+      n.textContent = msg;
+    }
+
+    function renderCreateMenu() {
+      var wrap = document.getElementById("createMenu");
+      wrap.innerHTML = "";
+      GAMES.forEach(function (g) {
+        wrap.appendChild(el("button", {
+          type: "button",
+          class: "sets-create-tile",
+          on: {
+            click: function () {
+              window.CustomSets.openModal({
+                gameType: g.id,
+                tab: "create",
+                onSelect: function (cs) { launchSet(cs); },
+              });
+              // Refresh list whenever modal closes
+              watchModalClose();
+            },
+          },
+        }, [
+          el("strong", { text: g.icon + " " + g.label }),
+          el("span", { text: "+ New " + g.desc.toLowerCase() }),
+        ]));
+      });
+    }
+
+    var closeObserver = null;
+    function watchModalClose() {
+      var overlay = document.querySelector(".cs-overlay");
+      if (!overlay || closeObserver) return;
+      closeObserver = new MutationObserver(function () {
+        if (overlay.hidden) { loadAll(); }
+      });
+      closeObserver.observe(overlay, { attributes: true, attributeFilter: ["hidden"] });
+    }
+
+    function renderFilterTabs() {
+      var wrap = document.getElementById("gameFilterTabs");
+      wrap.innerHTML = "";
+      var tabs = [{ id: "all", label: "All games" }].concat(GAMES.map(function (g) { return { id: g.id, label: g.icon + " " + g.label }; }));
+      tabs.forEach(function (t) {
+        wrap.appendChild(el("button", {
+          type: "button",
+          class: "sets-chip" + (state.filter === t.id ? " is-active" : ""),
+          text: t.label,
+          on: { click: function () { state.filter = t.id; renderFilterTabs(); renderGrid(); } },
+        }));
+      });
+    }
+
+    function launchSet(s) {
+      var g = GAME_MAP[s.gameType] || GAMES[0];
+      if (!s.isLocal && s.shareCode) {
+        location.href = g.path + "?set=" + encodeURIComponent(s.shareCode);
+        return;
+      }
+      // Local device-only set: open the game's picker directly so user can tap it immediately
+      location.href = g.path + (g.id === "penalty-shootout" ? "?custom=1" : "");
+    }
+
+    function renderGrid() {
+      var grid = document.getElementById("setsGrid");
+      grid.innerHTML = "";
+      var source = state.scope === "mine" ? state.mySets : state.publicSets;
+      var filtered = state.filter === "all"
+        ? source
+        : source.filter(function (s) { return s.gameType === state.filter; });
+
+      if (!filtered.length) {
+        grid.appendChild(el("div", { class: "sets-empty" }, [
+          state.scope === "mine"
+            ? "No custom sets here yet. Pick any game above to create your first word list or question set!"
+            : "No public community sets found for this filter yet. Turn on Public on one of your sets to share it!",
+        ]));
+        return;
+      }
+
+      filtered.forEach(function (s) {
+        var g = GAME_MAP[s.gameType] || GAMES[0];
+        var meta = (window.CustomSets.GAME_META && window.CustomSets.GAME_META[s.gameType]) || { itemLabel: "items" };
+        var count = Array.isArray(s.items) ? s.items.length : (s.itemCount || 0);
+
+        var actions = [
+          el("button", {
+            type: "button",
+            class: "cs-btn is-primary",
+            text: "▶ Play in " + g.label,
+            on: { click: function () { launchSet(s); } },
+          }),
+        ];
+
+        if (!s.isLocal && s.shareCode && (s.isPublic || s.isOwner)) {
+          actions.push(el("button", {
+            type: "button",
+            class: "cs-btn",
+            text: "🔗 Copy link",
+            on: {
+              click: async function (ev) {
+                var ok = await window.CustomSets.copyText(window.CustomSets.buildShareUrl(s.gameType, s.shareCode));
+                ev.currentTarget.textContent = ok ? "✓ Copied!" : "Copied";
+                setTimeout(function () { if (ev.currentTarget) ev.currentTarget.textContent = "🔗 Copy link"; }, 1800);
+              },
+            },
+          }));
+        }
+
+        if (s.isOwner && state.scope === "mine") {
+          actions.push(el("button", {
+            type: "button",
+            class: "cs-btn",
+            text: "Manage / Edit",
+            on: {
+              click: function () {
+                window.CustomSets.openModal({
+                  gameType: s.gameType,
+                  tab: "mine",
+                  onSelect: function (cs) { launchSet(cs); },
+                });
+                watchModalClose();
+              },
+            },
+          }));
+          actions.push(el("button", {
+            type: "button",
+            class: "cs-btn is-danger",
+            text: "Delete",
+            on: {
+              click: async function () {
+                if (s.isLocal) {
+                  var all = window.CustomSets.loadLocalSets().filter(function (x) { return x.id !== s.id; });
+                  window.CustomSets.saveLocalSets(all);
+                  await loadAll();
+                } else {
+                  var res = await window.CustomSets.apiFetch("/api/custom-sets/" + encodeURIComponent(s.id), { method: "DELETE" });
+                  if (res.ok) await loadAll();
+                  else setNotice((res.data && res.data.error) || "Could not delete set.", "is-warn");
+                }
+              },
+            },
+          }));
+        }
+
+        var badges = [
+          el("span", { class: "cs-badge", text: count + " " + meta.itemLabel }),
+          s.isLocal
+            ? el("span", { class: "cs-badge is-local", text: "This device" })
+            : el("span", { class: "cs-badge " + (s.isPublic ? "is-public" : ""), text: s.isPublic ? "Public" : "Private" }),
+          !s.isLocal && s.shareCode ? el("span", { class: "cs-badge is-code", text: s.shareCode }) : null,
+          state.scope === "public" && s.ownerName ? el("span", { class: "cs-badge", text: "by " + s.ownerName }) : null,
+          s.plays > 0 ? el("span", { class: "cs-badge", text: s.plays + " plays" }) : null,
+        ];
+
+        grid.appendChild(el("article", { class: "sets-card" }, [
+          el("div", { class: "sets-card-head" }, [
+            el("div", null, [
+              el("span", { class: "sets-game-tag", text: g.icon + " " + g.label }),
+              el("h3", { class: "sets-card-title", text: s.title }),
+            ]),
+          ]),
+          s.description ? el("p", { class: "sets-card-desc", text: s.description }) : null,
+          el("div", { class: "sets-meta-row" }, badges),
+          el("div", { class: "sets-actions" }, actions),
+        ]));
+      });
+    }
+
+    async function loadAll() {
+      var banner = document.getElementById("accountBanner");
+      banner.innerHTML = "";
+      var local = window.CustomSets.loadLocalSets().map(function (s) {
+        return Object.assign({}, s, { isLocal: true, isOwner: true });
+      });
+
+      var pubRes = await window.CustomSets.apiFetch("/api/custom-sets?scope=public");
+      state.signedIn = Boolean(pubRes.hasToken);
+      if (pubRes.ok && pubRes.data && pubRes.data.ok) {
+        state.publicSets = pubRes.data.sets || [];
+        state.cloudReady = true;
+      } else {
+        state.publicSets = [];
+        if (pubRes.data && pubRes.data.setupNeeded) state.cloudReady = false;
+      }
+
+      var cloudMine = [];
+      if (state.signedIn && state.cloudReady) {
+        var mineRes = await window.CustomSets.apiFetch("/api/custom-sets?scope=mine");
+        if (mineRes.ok && mineRes.data && mineRes.data.ok) {
+          cloudMine = mineRes.data.sets || [];
+        } else if (mineRes.data && mineRes.data.setupNeeded) {
+          state.cloudReady = false;
+        }
+      }
+      state.mySets = cloudMine.concat(local);
+
+      if (!state.signedIn) {
+        banner.appendChild(el("a", {
+          class: "mp-btn mp-btn-secondary mp-btn-sm",
+          href: "/learningarcade/auth-system/login.html?redirect=" + encodeURIComponent("/multiplayer/sets/"),
+          text: "Sign in for cloud sync →",
+        }));
+        setNotice("Not signed in — sets save on this device. Sign in to keep sets in your account and share Wordwall-style links.", "is-warn");
+      } else if (!state.cloudReady) {
+        setNotice("Cloud sync needs one quick setup step: run custom-sets.sql in your Supabase SQL Editor. Until then, sets save safely on this device.", "is-warn");
+      } else {
+        setNotice("", "");
+      }
+
+      renderGrid();
+    }
+
+    document.getElementById("scopeMine").addEventListener("click", function () {
+      state.scope = "mine";
+      this.classList.add("is-active");
+      document.getElementById("scopePublic").classList.remove("is-active");
+      renderGrid();
+    });
+    document.getElementById("scopePublic").addEventListener("click", function () {
+      state.scope = "public";
+      this.classList.add("is-active");
+      document.getElementById("scopeMine").classList.remove("is-active");
+      renderGrid();
+    });
+
+    var yr = document.getElementById("year");
+    if (yr) yr.textContent = new Date().getFullYear();
+
+    renderCreateMenu();
+    renderFilterTabs();
+    loadAll();
+  })();
+  </script>
+</body>
+</html>

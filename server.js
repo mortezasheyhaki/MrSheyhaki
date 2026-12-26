@@ -23,6 +23,7 @@ import { createUnit11aRouter } from "./multiplayer-server/src/api/unit11aRoutes.
 import { createExamLabRouter } from "./multiplayer-server/src/api/examlabRoutes.js";
 import { createExamLabDbRouter } from "./multiplayer-server/src/api/examlabDbRoutes.js";
 import { createExamLabAuth } from "./multiplayer-server/src/api/examlabAuth.js";
+import { createCustomSetsRouter } from "./multiplayer-server/src/api/customSetsRoutes.js";
 import {
   generatePuzzle as generateWbPuzzle,
   isRealWord as isWbRealWord,
@@ -489,6 +490,7 @@ app.use(createQuestionPickupRouter());
 app.use(createSpeakingChatRouter({ getAi: getGeminiClient, getAudioAi: () => ttsAi }));
 app.use(createUnit7aRouter({ getAi: getGeminiClient, getAudioAi: () => ttsAi }));
 app.use(createUnit11aRouter({ getAi: getGeminiClient, getAudioAi: () => ttsAi }));
+app.use(createCustomSetsRouter());
 const examlabAuth = createExamLabAuth({
   getSupabaseAdmin,
   ensureAdminStateLoaded,

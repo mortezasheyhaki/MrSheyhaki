@@ -16,6 +16,8 @@ export const QP_MAX_PLAYERS = 4;
 export const QP_FINISH_STEPS = 10;
 export const QP_DEFAULT_TOPIC = "simple-present-continuous";
 
+import { sanitizeCustomSetItems } from "../api/customSetsRoutes.js";
+
 export const QP_TOPICS = {
   "was-were": {
     id: "was-were",
@@ -163,16 +165,31 @@ export function qpCardById(id, topic) {
   return QP_MOVES.find((m) => m.id === id) || null;
 }
 
-export function createQuestionPickupState(playerIds, topic = QP_DEFAULT_TOPIC) {
+export function createQuestionPickupState(playerIds, topic = QP_DEFAULT_TOPIC, customSet = null) {
   if (!playerIds || playerIds.length < QP_MIN_PLAYERS || playerIds.length > QP_MAX_PLAYERS) {
     throw new Error(`Question Pickup needs ${QP_MIN_PLAYERS} to ${QP_MAX_PLAYERS} players`);
   }
   const positions = {};
   const seen = {};
   playerIds.forEach((id) => { positions[id] = 0; seen[id] = []; });
+
+  let customQuestions = null;
+  let topicId = normalizeQpTopicId(topic);
+  let customTitle = null;
+  if (customSet && Array.isArray(customSet.items || customSet.questions)) {
+    const clean = sanitizeCustomSetItems("question-pickup", customSet.items || customSet.questions);
+    if (clean.ok) {
+      customQuestions = clean.items.map((item, idx) => ({ id: 100000 + idx, text: item.text }));
+      topicId = "custom";
+      customTitle = String(customSet.title || "Custom Questions").replace(/\s+/g, " ").trim().slice(0, 80) || "Custom Questions";
+    }
+  }
+
   return {
     type: "question-pickup",
-    topic: normalizeQpTopicId(topic),
+    topic: topicId,
+    customTitle,
+    customQuestions,
     status: "playing",       // playing | finished
     playerIds: playerIds.slice(0, QP_MAX_PLAYERS),
     turnIndex: 0,
@@ -185,6 +202,21 @@ export function createQuestionPickupState(playerIds, topic = QP_DEFAULT_TOPIC) {
     message: "Draw a card to begin.",
     updatedAt: Date.now()
   };
+}
+
+function getGameQuestions(game) {
+  if (game && Array.isArray(game.customQuestions) && game.customQuestions.length) {
+    return game.customQuestions;
+  }
+  return qpTopicQuestions(game?.topic);
+}
+
+function getGameCardById(game, id) {
+  if (game && Array.isArray(game.customQuestions) && game.customQuestions.length) {
+    const q = game.customQuestions.find((item) => item.id === id);
+    if (q) return q;
+  }
+  return qpCardById(id, game?.topic);
 }
 
 function turnId(game) { return game.playerIds[game.turnIndex]; }
@@ -224,7 +256,7 @@ export function drawCard(game, playerId, playerName = "Player") {
   if (err) return { ok: false, error: err };
   if (game.current) return { ok: false, error: "Finish this question first." };
 
-  const topicQuestions = qpTopicQuestions(game.topic);
+  const topicQuestions = getGameQuestions(game);
   const seen = new Set(game.seen[playerId]);
   const freeQuestions = topicQuestions.filter((q) => !seen.has(q.id));
   // Movement cards are always in the mix, so a player is never stuck with no card.
@@ -259,8 +291,8 @@ export function resolveCard(game, playerId, outcome, playerName = "Player") {
     return { ok: false, error: "No question to answer" };
   }
   const cardId = game.current.cardId;
-  const topicQuestions = qpTopicQuestions(game.topic);
-  const card = qpCardById(cardId, game.topic);
+  const topicQuestions = getGameQuestions(game);
+  const card = getGameCardById(game, cardId);
   if (!["answered", "pass", "skip", "stuck"].includes(outcome)) {
     return { ok: false, error: "Unknown option" };
   }
@@ -300,17 +332,21 @@ export function resolveCard(game, playerId, outcome, playerName = "Player") {
 /** What every client may see. */
 export function publicQuestionPickupState(game, players) {
   if (!game || game.type !== "question-pickup") return null;
-  const topicId = normalizeQpTopicId(game.topic);
-  const topicMeta = QP_TOPICS[topicId];
+  const isCustom = Array.isArray(game.customQuestions) && game.customQuestions.length > 0;
+  const topicId = isCustom ? "custom" : normalizeQpTopicId(game.topic);
+  const topicMeta = isCustom
+    ? { title: game.customTitle || "Custom Questions", category: "Custom", questions: game.customQuestions }
+    : QP_TOPICS[topicId];
   const topicQuestions = topicMeta.questions;
   const names = {};
   (players || []).forEach((p) => { names[p.id] = p.displayName || p.username || "Player"; });
-  const current = game.current ? qpCardById(game.current.cardId, topicId) : null;
+  const current = game.current ? getGameCardById(game, game.current.cardId) : null;
   const qIndex = current ? topicQuestions.findIndex((q) => q.id === current.id) : -1;
   return {
     type: game.type,
     topic: topicId,
     topicTitle: topicMeta.title,
+    isCustom,
     category: topicMeta.category,
     status: game.status,
     playerIds: game.playerIds,

@@ -263,7 +263,26 @@
   };
   var LEVELS = { beginner: QUESTIONS, elementary: [] };
 
+  var selectedCustomSet = null;
+
+  function customSlMeta() {
+    var items = (selectedCustomSet && Array.isArray(selectedCustomSet.items)) ? selectedCustomSet.items : [];
+    return {
+      id: "custom",
+      title: (selectedCustomSet && selectedCustomSet.title) || "Custom Question Set",
+      questions: items.map(function (it, i) {
+        return {
+          id: 90000 + i,
+          promptLabel: (selectedCustomSet && selectedCustomSet.title) || "Custom question",
+          q: String(it.q || ""),
+          choices: Array.isArray(it.choices) ? it.choices.slice(0, 4) : [],
+          answer: Math.max(0, Number(it.answer) || 0),
+        };
+      }).filter(function (q) { return q.q && q.choices.length >= 2; }),
+    };
+  }
   function getTopicMeta(topicId) {
+    if (topicId === "custom") return customSlMeta();
     return TOPICS[topicId] || TOPICS[DEFAULT_TOPIC];
   }
   function getActiveQuestions(topicId) {
@@ -1292,7 +1311,9 @@
   function renderLobby(room) {
     lastRoom = room;
     var topicId = room.slTopic || state.topic;
-    if (TOPICS[topicId]) {
+    if (state.topic === "custom" && selectedCustomSet && (!room.slTopic || room.slTopic === "custom")) {
+      syncTopicLabels();
+    } else if (TOPICS[topicId]) {
       state.topic = topicId;
       syncTopicLabels();
     }
@@ -1301,6 +1322,10 @@
     }
     if (room.slTopicTitle && $("lobbyTopicLabel")) {
       $("lobbyTopicLabel").textContent = room.slTopicTitle + " · 2–4 players";
+    }
+    if (state.topic === "custom" && selectedCustomSet) {
+      if ($("lobbyTopicName")) $("lobbyTopicName").textContent = selectedCustomSet.title;
+      if ($("lobbyTopicLabel")) $("lobbyTopicLabel").textContent = selectedCustomSet.title + " · 2–4 players";
     }
     $("lobbyCode").textContent = room.code;
     $("inviteLink").value = inviteUrl(room.code);
@@ -1349,6 +1374,12 @@
 
     var isHost = !!(myId && room.hostId && String(room.hostId) === String(myId));
     var canStart = isHost && nPlayers >= 2;
+    if ($("slLobbyCustomBtn")) {
+      $("slLobbyCustomBtn").hidden = !isHost;
+      $("slLobbyCustomBtn").textContent = state.topic === "custom" && selectedCustomSet
+        ? "✏️ Custom: " + selectedCustomSet.title + " (change)"
+        : "✏️ Pick custom question set";
+    }
     $("btnStartOnline").hidden = !isHost;
     $("btnStartOnline").disabled = !canStart;
     $("btnStartOnline").textContent = "Start Game";
@@ -1636,7 +1667,8 @@
     });
     var visibleCount = 0;
     slTopicCards.forEach(function (card) {
-      var match = filter === "all" || card.getAttribute("data-category") === filter;
+      var cat = card.getAttribute("data-category");
+      var match = filter === "all" || cat === filter || cat === "custom";
       card.hidden = !match;
       if (match) visibleCount++;
     });
@@ -1658,13 +1690,36 @@
   applyTopicFilter("all");
 
   // —— Events ——
+  function openCustomSlPicker(onPicked) {
+    if (!window.CustomSets) return;
+    window.CustomSets.openModal({
+      gameType: "snakes-ladders",
+      onSelect: function (cs) {
+        selectedCustomSet = cs;
+        selectTopic("custom");
+        if (typeof onPicked === "function") onPicked(cs);
+      },
+    });
+  }
   slTopicCards.forEach(function (card) {
+    if (card.id === "slCustomCard") return;
     card.onclick = function () {
       sfx("click");
       selectTopic(card.getAttribute("data-topic"));
       showScreen("screenMode");
     };
   });
+  if ($("slCustomCard")) {
+    $("slCustomCard").onclick = function () {
+      sfx("click");
+      openCustomSlPicker(function () { showScreen("screenMode"); });
+    };
+  }
+  if ($("slLobbyCustomBtn")) {
+    $("slLobbyCustomBtn").onclick = function () {
+      openCustomSlPicker(function () { if (lastRoom) renderLobby(lastRoom); });
+    };
+  }
   if ($("backFromMode")) {
     $("backFromMode").onclick = function () { showScreen("screenTopics"); };
   }
@@ -1713,7 +1768,7 @@
           settled = true;
           reject(new Error("Server did not respond to create room"));
         }, 15000);
-        socket.emit("room:create", { gameType: "snakes-ladders", topic: state.topic }, function (res) {
+        socket.emit("room:create", { gameType: "snakes-ladders", topic: state.topic === "custom" ? DEFAULT_TOPIC : state.topic }, function (res) {
           if (settled) return;
           settled = true;
           clearTimeout(t);
@@ -1799,7 +1854,11 @@
     btn.textContent = "Starting…";
     $("lobbyStatus").textContent = "Starting game…";
     $("lobbyStatus").className = "mp-status";
-    socket.emit("sl:start", { level: state.level, topic: (lastRoom && lastRoom.slTopic) || state.topic }, function (res) {
+    var startPayload = { level: state.level, topic: state.topic === "custom" ? "custom" : ((lastRoom && lastRoom.slTopic) || state.topic) };
+    if (state.topic === "custom" && selectedCustomSet) {
+      startPayload.customSet = { id: selectedCustomSet.id, title: selectedCustomSet.title, items: selectedCustomSet.items };
+    }
+    socket.emit("sl:start", startPayload, function (res) {
       btn.disabled = false;
       btn.textContent = "Start Game";
       if (!res || !res.ok) {
@@ -1865,15 +1924,28 @@
     $("winModal").hidden = true;
     showScreen("screenTopics");
   };
-// Deep link ?room= or ?topic=
-  var initParams = new URLSearchParams(location.search);
-  var initTopic = initParams.get("topic");
-  if (initParams.get("room")) {
-    startOnlineFlow();
-  } else if (initTopic && TOPICS[initTopic]) {
-    selectTopic(initTopic);
-    showScreen("screenMode");
-  } else {
-    showScreen("screenTopics");
-  }
+// Deep link ?room=, ?set= or ?topic=
+  (async function bootDeepLink() {
+    var initParams = new URLSearchParams(location.search);
+    var initTopic = initParams.get("topic");
+    if (initParams.get("room")) {
+      startOnlineFlow();
+      return;
+    }
+    if (window.CustomSets && window.CustomSets.loadFromUrl) {
+      var shared = await window.CustomSets.loadFromUrl("snakes-ladders");
+      if (shared && Array.isArray(shared.items) && shared.items.length) {
+        selectedCustomSet = shared;
+        selectTopic("custom");
+        showScreen("screenMode");
+        return;
+      }
+    }
+    if (initTopic && TOPICS[initTopic]) {
+      selectTopic(initTopic);
+      showScreen("screenMode");
+    } else {
+      showScreen("screenTopics");
+    }
+  })();
 })();

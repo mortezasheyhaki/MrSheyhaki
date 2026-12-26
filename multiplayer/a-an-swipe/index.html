@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="stylesheet" href="/multiplayer/lobby.css" />
+  <link rel="stylesheet" href="/multiplayer/custom-sets.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -251,6 +252,11 @@
                   <button type="button" class="mp-seg-btn" data-t="12">12s</button>
                 </div>
               </div>
+              <div>
+                <span class="mp-field-label">Word list</span>
+                <button type="button" class="mp-btn mp-btn-secondary mp-btn-sm mp-btn-full" id="btnCustomWords">✏️ Use my custom word list</button>
+                <div class="mp-panel-desc" id="customWordsLabel" style="margin-top:0.35rem;" hidden></div>
+              </div>
             </div>
 
             <div class="mp-rules-summary hidden" id="guestRules">
@@ -310,6 +316,7 @@
   <script src="/learningarcade/auth-system/auth.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script src="/multiplayer/custom-sets.js"></script>
   <script>
 (function () {
   "use strict";
@@ -324,6 +331,7 @@
   var answered = false;
   var accessToken = null;
   var cfg = { questionCount: 8, timePerQuestion: 8 };
+  var selectedCustomSet = null;
 
   var $ = function (id) { return document.getElementById(id); };
   var loginGate = $("loginGate");
@@ -709,12 +717,43 @@
     socket.emit("room:setReady", { ready: !(me && me.ready) });
   };
 
+  function syncCustomWordsUi() {
+    var btn = $("btnCustomWords");
+    var lbl = $("customWordsLabel");
+    if (!btn || !lbl) return;
+    if (selectedCustomSet && Array.isArray(selectedCustomSet.items) && selectedCustomSet.items.length) {
+      btn.textContent = "✏️ Custom: " + selectedCustomSet.title + " (change)";
+      lbl.hidden = false;
+      lbl.textContent = selectedCustomSet.items.length + " custom words loaded — everyone in this room plays them.";
+    } else {
+      btn.textContent = "✏️ Use my custom word list";
+      lbl.hidden = true;
+      lbl.textContent = "";
+    }
+  }
+  if ($("btnCustomWords")) {
+    $("btnCustomWords").onclick = function () {
+      if (!window.CustomSets) return;
+      window.CustomSets.openModal({
+        gameType: "a-an-swipe",
+        onSelect: function (cs) {
+          selectedCustomSet = cs;
+          syncCustomWordsUi();
+        },
+      });
+    };
+  }
+
   $("btnStart").onclick = function () {
     if (!socket) return;
-    socket.emit("game:start", {
+    var payload = {
       questionCount: cfg.questionCount,
       timePerQuestion: cfg.timePerQuestion,
-    });
+    };
+    if (selectedCustomSet && Array.isArray(selectedCustomSet.items) && selectedCustomSet.items.length) {
+      payload.customSet = { id: selectedCustomSet.id, title: selectedCustomSet.title, items: selectedCustomSet.items };
+    }
+    socket.emit("game:start", payload);
   };
 
   $("btnLeave").onclick = $("btnEndLeave").onclick = function () {
@@ -766,6 +805,15 @@
     if (!ok) return;
 
     connectSocket();
+
+    if (window.CustomSets && window.CustomSets.loadFromUrl) {
+      var shared = await window.CustomSets.loadFromUrl("a-an-swipe");
+      if (shared && Array.isArray(shared.items) && shared.items.length) {
+        selectedCustomSet = shared;
+        syncCustomWordsUi();
+        setStatus($("homeStatus"), "Loaded shared word list: " + shared.title + " (" + shared.items.length + " words). Create a room to play it!", "ok");
+      }
+    }
 
     var params = new URLSearchParams(location.search);
     var roomParam = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");

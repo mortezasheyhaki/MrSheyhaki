@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="stylesheet" href="/multiplayer/lobby.css" />
+  <link rel="stylesheet" href="/multiplayer/custom-sets.css" />
   <link rel="stylesheet" href="/multiplayer/penalty-shootout/style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -152,6 +153,21 @@
           <span class="mp-topic-cta">Choose topic →</span>
         </div>
       </button>
+
+      <a class="mp-topic-card" href="/multiplayer/penalty-shootout/offline/?custom=1" data-category="custom">
+        <div class="mp-topic-top">
+          <span class="mp-topic-ico" aria-hidden="true">✏️</span>
+          <span class="mp-topic-meta">Custom · Your questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">My Question Sets</h2>
+          <p class="mp-topic-desc">Create, save, and share your own quiz questions for Penalty Shootout matches.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Same-device &amp; Share link</span>
+          <span class="mp-topic-cta">Open editor →</span>
+        </div>
+      </a>
     </div>
   </main>
 
@@ -226,7 +242,8 @@
           tab.setAttribute("aria-selected", active ? "true" : "false");
         });
         cards.forEach(function (card) {
-          var match = filter === "all" || card.getAttribute("data-category") === filter;
+          var cat = card.getAttribute("data-category");
+          var match = filter === "all" || cat === filter || cat === "custom";
           card.hidden = !match;
         });
       }
@@ -259,7 +276,13 @@
         });
       });
 
-      var qSub = new URLSearchParams(location.search).get("subject");
+      var qParams = new URLSearchParams(location.search);
+      var qSet = qParams.get("set");
+      if (qSet) {
+        location.replace("/multiplayer/penalty-shootout/offline/?set=" + encodeURIComponent(qSet));
+        return;
+      }
+      var qSub = qParams.get("subject");
       if (qSub) {
         var matchCard = cards.filter(function (c) { return c.getAttribute("data-subject") === qSub; })[0];
         if (matchCard) openMode(qSub, matchCard.getAttribute("data-title") || qSub);

@@ -14,6 +14,8 @@ export const HM_MAX_PLAYERS = 4;
 export const HM_MAX_STRIKES = 6;
 export const HM_ROUND_OPTIONS = [3, 5];
 
+import { sanitizeCustomSetItems } from "../api/customSetsRoutes.js";
+
 export const HM_TOPICS = {
   food: {
     id: "food",
@@ -49,22 +51,51 @@ export function createHangmanState(playerIds, settings = {}) {
   if (!playerIds || playerIds.length < 1 || playerIds.length > HM_MAX_PLAYERS) {
     throw new Error(`Hangman needs 1 to ${HM_MAX_PLAYERS} players`);
   }
-  const topic = hmTopic(settings.topic) || HM_TOPICS.food;
+  let topicId = "food";
+  let topicTitle = HM_TOPICS.food.title;
+  let topicWords = HM_TOPICS.food.words.slice();
+  let wordHints = {};
+  let isCustom = false;
+  let customSetId = null;
+
+  if (settings.customSet && Array.isArray(settings.customSet.items || settings.customSet.words)) {
+    const raw = settings.customSet.items || settings.customSet.words;
+    const clean = sanitizeCustomSetItems("hangman", raw);
+    if (clean.ok) {
+      isCustom = true;
+      customSetId = settings.customSet.id ? String(settings.customSet.id).slice(0, 64) : null;
+      topicId = "custom";
+      topicTitle = String(settings.customSet.title || "Custom List").replace(/\s+/g, " ").trim().slice(0, 80) || "Custom List";
+      topicWords = clean.items.map((x) => x.word);
+      clean.items.forEach((x) => { if (x.hint) wordHints[x.word] = x.hint; });
+    }
+  }
+  if (!isCustom) {
+    const topic = hmTopic(settings.topic) || HM_TOPICS.food;
+    topicId = topic.id;
+    topicTitle = topic.title;
+    topicWords = topic.words.slice();
+  }
+
   const rounds = HM_ROUND_OPTIONS.includes(Number(settings.rounds)) ? Number(settings.rounds) : 3;
   const scores = {};
   playerIds.forEach((id) => { scores[id] = 0; });
   const game = {
     type: "hangman",
     status: "playing",          // playing | finished
-    topicId: topic.id,
-    topicTitle: topic.title,
-    topicWords: topic.words,
+    topicId,
+    topicTitle,
+    topicWords,
+    wordHints,
+    isCustom,
+    customSetId,
     rounds,
     round: 0,
     playerIds: playerIds.slice(0, HM_MAX_PLAYERS),
     scores,
     usedWords: [],
     word: "",
+    hint: "",
     guessed: [],
     strikes: 0,
     roundStatus: "idle",        // idle | active | solved | hanged
@@ -86,6 +117,7 @@ function log(game, text) {
 function startRound(game) {
   game.round += 1;
   game.word = pickWord({ words: game.topicWords }, game.usedWords);
+  game.hint = (game.wordHints && game.wordHints[game.word]) || "";
   game.usedWords.push(game.word);
   game.guessed = [];
   game.strikes = 0;
@@ -220,6 +252,7 @@ export function publicHangmanState(game, players) {
     status: game.status,
     topicId: game.topicId,
     topicTitle: game.topicTitle,
+    isCustom: Boolean(game.isCustom),
     rounds: game.rounds,
     round: game.round,
     playerIds: game.playerIds,
@@ -228,6 +261,7 @@ export function publicHangmanState(game, players) {
     turnId: game.status === "playing" && game.roundStatus === "active" ? turnId(game) : null,
     roundStatus: game.roundStatus,
     length: game.word.length,
+    hint: game.hint || "",
     mask: mask(game),
     guessed: game.guessed,
     strikes: game.strikes,

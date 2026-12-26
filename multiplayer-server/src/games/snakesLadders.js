@@ -8,6 +8,7 @@ import {
   getTopicQuestions,
   normalizeTopicId,
 } from "./slQuestions.js";
+import { sanitizeCustomSetItems } from "../api/customSetsRoutes.js";
 
 export { QUESTION_SQUARES };
 export const MAX_PLAYERS_SL = 4;
@@ -34,15 +35,34 @@ function normalize(s) {
   return rawTrim(s).toLowerCase();
 }
 
-export function createSnakesLaddersState(playerIds, level = "beginner", topic = DEFAULT_TOPIC) {
+export function createSnakesLaddersState(playerIds, level = "beginner", topic = DEFAULT_TOPIC, customSet = null) {
   if (!playerIds || playerIds.length < 2) {
     throw new Error("Snakes & Ladders needs 2 to 4 players");
   }
   const ids = playerIds.slice(0, MAX_PLAYERS_SL);
   const positions = {};
   ids.forEach((id) => { positions[id] = 1; });
-  const topicId = normalizeTopicId(topic);
-  const bank = getTopicQuestions(topicId);
+
+  let customBank = null;
+  let topicId = normalizeTopicId(topic);
+  let topicTitle = TOPICS[topicId].title;
+  if (customSet && Array.isArray(customSet.items || customSet.questions)) {
+    const clean = sanitizeCustomSetItems("snakes-ladders", customSet.items || customSet.questions);
+    if (clean.ok) {
+      customBank = clean.items.map((item, idx) => ({
+        id: 90000 + idx,
+        q: item.q,
+        type: "choice",
+        ui: "chips",
+        choices: item.choices,
+        answer: item.answer,
+      }));
+      topicId = "custom";
+      topicTitle = String(customSet.title || "Custom Questions").replace(/\s+/g, " ").trim().slice(0, 80) || "Custom Questions";
+    }
+  }
+
+  const bank = customBank || getTopicQuestions(topicId);
   return {
     type: "snakes-ladders",
     status: "playing", // playing | finished
@@ -57,10 +77,11 @@ export function createSnakesLaddersState(playerIds, level = "beginner", topic = 
     pickFor: null,
     usedQuestionIds: [],
     shuffledQueue: shuffle(bank.map((q) => q.id)),
+    customBank,
     winnerId: null,
     level: level || "beginner",
     topic: topicId,
-    topicTitle: TOPICS[topicId].title,
+    topicTitle,
     message: "Game started",
     updatedAt: Date.now(),
   };
@@ -77,7 +98,8 @@ export function publicSlState(game, players) {
     names[p.id] = p.displayName || p.username || "Player";
   });
   const full = game.pendingQuestionFull;
-  const topicId = normalizeTopicId(game.topic);
+  const isCustom = Array.isArray(game.customBank) && game.customBank.length > 0;
+  const topicId = isCustom ? "custom" : normalizeTopicId(game.topic);
   return {
     type: game.type,
     status: game.status,
@@ -88,7 +110,8 @@ export function publicSlState(game, players) {
     phase: game.phase,
     level: game.level,
     topic: topicId,
-    topicTitle: game.topicTitle || TOPICS[topicId].title,
+    isCustom,
+    topicTitle: game.topicTitle || (isCustom ? "Custom Questions" : TOPICS[topicId].title),
     lastDice: game.lastDice,
     pendingQuestions: game.pendingQuestions,
     // answers and checkers never leave the server
@@ -122,7 +145,9 @@ function applySnakesLadders(pos) {
 }
 
 function pickThree(game) {
-  const bank = getTopicQuestions(game.topic);
+  const bank = Array.isArray(game.customBank) && game.customBank.length > 0
+    ? game.customBank
+    : getTopicQuestions(game.topic);
   const byId = new Map(bank.map((q) => [q.id, q]));
   let pool = bank.filter((q) => !game.usedQuestionIds.includes(q.id));
   if (pool.length < 3) {

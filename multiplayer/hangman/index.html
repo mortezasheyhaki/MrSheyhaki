@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="stylesheet" href="/multiplayer/lobby.css" />
+  <link rel="stylesheet" href="/multiplayer/custom-sets.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -405,6 +406,21 @@
           <span class="mp-topic-cta">Choose topic →</span>
         </div>
       </button>
+
+      <button type="button" class="mp-topic-card" data-topic="custom" data-category="vocabulary" id="hmCustomCard">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">✏️</div>
+          <span class="mp-topic-meta">Wordwall-style · Yours</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">My Word Lists</h2>
+          <p class="mp-topic-desc">Add your own words and optional clues, save them to your account, or share a link with students.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Create / Pick →</span>
+        </div>
+      </button>
     </div>
 
     <div class="mp-empty-state" id="emptyTopics" hidden>
@@ -654,6 +670,7 @@
 
       <div class="hg-side">
         <div class="hg-word" id="word"></div>
+        <div id="hintBadge" hidden style="text-align:center;font-size:.86rem;font-weight:700;color:var(--brand);background:rgba(79,70,229,.1);border:1px solid rgba(79,70,229,.22);border-radius:12px;padding:6px 12px;"></div>
         <div class="hg-board">
           <div class="hg-turn" id="turnText"></div>
           <div class="hg-scores" id="scores"></div>
@@ -687,6 +704,7 @@
   <script src="/script.js"></script>
   <script src="/learningarcade/vendor/load-supabase.js"></script>
   <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="/multiplayer/custom-sets.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
   <script>
@@ -913,8 +931,13 @@
         prevRenderedStrikes = 0;
       }
 
-      $("tipTopic").textContent = "🍎 " + (view.topic || "Topic") + " · Round " + view.round + " of " + view.rounds;
+      $("tipTopic").textContent = (view.isCustom ? "✏️ " : "🍎 ") + (view.topic || "Topic") + " · Round " + view.round + " of " + view.rounds;
       $("tipStrikes").textContent = "Strikes " + view.strikes + " / " + MAX_STRIKES;
+      var hb = $("hintBadge");
+      if (hb) {
+        if (view.hint) { hb.textContent = "💡 Clue: " + view.hint; hb.hidden = false; }
+        else { hb.textContent = ""; hb.hidden = true; }
+      }
 
       // visual strike dots
       var sd = $("strikeDots");
@@ -1253,15 +1276,37 @@
 
     /* ---------- offline engine (same rules as the server) ---------- */
     var off = null;
-    function offStart(names, topicId, rounds) {
+    var selectedCustomSet = null;
+    function normalizeCustomTopic(cs) {
+      if (!cs || !Array.isArray(cs.items) || !cs.items.length) return null;
+      var hints = {};
+      var words = [];
+      cs.items.forEach(function (item) {
+        var w = String((typeof item === "string" ? item : item && item.word) || "").toLowerCase().replace(/[^a-z]/g, "");
+        if (w.length >= 2 && w.length <= 20) {
+          words.push(w);
+          if (item && item.hint) hints[w] = String(item.hint).slice(0, 100);
+        }
+      });
+      if (words.length < 2) return null;
+      return { id: "custom", title: cs.title || "Custom List", words: words, hints: hints, isCustom: true, rawSet: cs };
+    }
+
+    function offStart(names, topicId, rounds, customSetArg) {
       clearAnimTimers();
       mode = "offline";
-      var topic = TOPICS.filter(function (t) { return t.id === topicId; })[0] || TOPICS[0];
+      var topic = null;
+      if (topicId === "custom") {
+        topic = normalizeCustomTopic(customSetArg || selectedCustomSet);
+      }
+      if (!topic) {
+        topic = TOPICS.filter(function (t) { return t.id === topicId; })[0] || TOPICS[0];
+      }
       var order = names.map(function (_, i) { return "o" + i; });
       var names2 = {}; order.forEach(function (id, i) { names2[id] = names[i]; });
       var scores = {}; order.forEach(function (id) { scores[id] = 0; });
       off = { topic: topic, rounds: rounds, round: 0, order: order, names: names2, scores: scores, used: [],
-              word: "", guessed: [], strikes: 0, roundStatus: "idle", turn: 0, status: "playing", lastEvent: null, winnerIds: [], log: [] };
+              word: "", hint: "", guessed: [], strikes: 0, roundStatus: "idle", turn: 0, status: "playing", lastEvent: null, winnerIds: [], log: [] };
       prevKey = ""; prevStrikes = 0; prevRenderedStrikes = 0; prevRoundKey = ""; prevMask = []; prevScores = {}; shownOver = ""; pendingOver = "";
       offNextRound(true);
       show("screenGame");
@@ -1272,6 +1317,7 @@
       var pool = free.length ? free : off.topic.words;
       off.round += 1;
       off.word = pick(pool);
+      off.hint = (off.topic.hints && off.topic.hints[off.word]) || "";
       off.used.push(off.word);
       off.guessed = []; off.strikes = 0; off.roundStatus = "active";
       off.turn = (off.round - 1) % off.order.length;
@@ -1344,6 +1390,7 @@
         mask: off.word.split("").map(function (c) { return (off.guessed.indexOf(c) !== -1 || off.roundStatus !== "active") ? c : null; }),
         guessed: off.guessed, strikes: off.strikes,
         word: off.roundStatus !== "active" ? off.word : null,
+        hint: off.hint || "", isCustom: Boolean(off.topic.isCustom),
         lastEvent: off.lastEvent, winnerIds: off.winnerIds, topic: off.topic.title,
         me: offTurnId(), isHost: true, log: off.log.slice(-6), struggling: false
       };
@@ -1367,6 +1414,12 @@
         b.addEventListener("click", function () { offSetup.topic = tp.id; renderOfflineSetup(); });
         t.appendChild(b);
       });
+      var cb = el("button", "topic" + (offSetup.topic === "custom" ? " on" : ""));
+      cb.type = "button";
+      cb.appendChild(el("b", "", selectedCustomSet ? "✏️ " + selectedCustomSet.title : "✏️ My Word Lists"));
+      cb.appendChild(el("span", "", selectedCustomSet ? (selectedCustomSet.items.length + " words · tap to change") : "Create or pick your own words"));
+      cb.addEventListener("click", function () { openCustomHangmanPicker(function () { offSetup.topic = "custom"; currentTopic = "custom"; renderOfflineSetup(); }); });
+      t.appendChild(cb);
       var cc = $("countChips"); cc.innerHTML = "";
       [1, 2, 3, 4].forEach(function (n) {
         var b = el("button", "chip" + (n === offSetup.count ? " on" : ""), n === 1 ? "Solo" : n + " players");
@@ -1394,7 +1447,7 @@
       var names = Array.prototype.map.call(inputs, function (i, n) { return i.value.trim() || (offSetup.count === 1 ? "Me" : "Player " + (n + 1)); });
       var uniq = names.filter(function (n, i, a) { return a.indexOf(n) === i; });
       if (uniq.length !== names.length) { toast("Each player needs a different name.", true); return; }
-      offStart(names, offSetup.topic, offSetup.rounds);
+      offStart(names, offSetup.topic, offSetup.rounds, selectedCustomSet);
     });
     $("offBack").addEventListener("click", function () { openTopicMode(offSetup.topic); });
     $("modeOffline").addEventListener("click", function () {
@@ -1473,9 +1526,13 @@
       socket.emit("hm:next", {}, function (res) { if (res && res.ok === false) toast(res.error, true); });
     }
     function playAgain() {
-      if (mode === "offline") return offStart(Object.keys(off.names).map(function (k) { return off.names[k]; }), off.topic.id, off.rounds);
+      if (mode === "offline") return offStart(Object.keys(off.names).map(function (k) { return off.names[k]; }), off.topic.id, off.rounds, off.customSet || (currentTopic === "custom" ? selectedCustomSet : null));
       socket.emit("game:backToLobby", {}, function () {
-        socket.emit("hm:start", { topic: currentTopic, rounds: onRounds }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+        var payload = { topic: currentTopic, rounds: onRounds };
+        if (currentTopic === "custom" && selectedCustomSet) {
+          payload.customSet = { id: selectedCustomSet.id, title: selectedCustomSet.title, items: selectedCustomSet.items };
+        }
+        socket.emit("hm:start", payload, function (res) { if (res && res.ok === false) toast(res.error, true); });
       });
     }
     function goMenu() {
@@ -1516,6 +1573,7 @@
         names: names, order: g.playerIds, scores: g.scores,
         turnId: g.turnId, round: g.round, rounds: g.rounds, roundStatus: g.roundStatus, status: g.status,
         mask: g.mask, guessed: g.guessed, strikes: g.strikes, word: g.word,
+        hint: g.hint || "", isCustom: Boolean(g.isCustom),
         lastEvent: g.lastEvent, winnerIds: g.winnerIds, topic: g.topicTitle,
         me: myId, isHost: r.hostId === myId, log: g.log || [], struggling: false
       };
@@ -1550,6 +1608,12 @@
         b.addEventListener("click", function () { currentTopic = tp.id; renderOnlineOptions(); });
         t.appendChild(b);
       });
+      var cb = el("button", "topic" + (currentTopic === "custom" ? " on" : ""));
+      cb.type = "button"; cb.disabled = !(room && room.hostId === myId);
+      cb.appendChild(el("b", "", selectedCustomSet ? "✏️ " + selectedCustomSet.title : "✏️ My Word Lists"));
+      cb.appendChild(el("span", "", selectedCustomSet ? (selectedCustomSet.items.length + " words · tap to change") : "Create or pick your own words"));
+      cb.addEventListener("click", function () { openCustomHangmanPicker(function () { currentTopic = "custom"; renderOnlineOptions(); }); });
+      t.appendChild(cb);
       var rc = $("onRoundChips"); rc.innerHTML = "";
       [3, 5].forEach(function (n) {
         var b = el("button", "chip" + (n === onRounds ? " on" : ""), n + " rounds");
@@ -1577,7 +1641,11 @@
     $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
     $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
     $("startOnline").addEventListener("click", function () {
-      socket.emit("hm:start", { topic: currentTopic, rounds: onRounds }, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, true); });
+      var payload = { topic: currentTopic, rounds: onRounds };
+      if (currentTopic === "custom" && selectedCustomSet) {
+        payload.customSet = { id: selectedCustomSet.id, title: selectedCustomSet.title, items: selectedCustomSet.items };
+      }
+      socket.emit("hm:start", payload, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, true); });
     });
     $("leaveLobby").addEventListener("click", function () {
       socket.emit("room:leave", {}, function () { room = null; show("screenOnlineHome"); });
@@ -1656,11 +1724,50 @@
         }, 200);
         return;
       }
+      var customCard = $("hmCustomCard");
+      if (customCard) {
+        customCard.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          openCustomHangmanPicker(function (cs) {
+            selectedCustomSet = cs;
+            currentTopic = "custom";
+            offSetup.topic = "custom";
+            renderOfflineSetup();
+            if ($("modeHeading")) $("modeHeading").textContent = "Custom: " + cs.title;
+            if ($("modeSub")) $("modeSub").textContent = cs.items.length + " custom words ready — play offline on one device or online in a room.";
+            show("screenMode");
+          });
+        });
+      }
+      if (window.CustomSets && window.CustomSets.loadFromUrl) {
+        var shared = await window.CustomSets.loadFromUrl("hangman");
+        if (shared && Array.isArray(shared.items) && shared.items.length) {
+          selectedCustomSet = shared;
+          currentTopic = "custom";
+          offSetup.topic = "custom";
+          renderOfflineSetup();
+          if ($("modeHeading")) $("modeHeading").textContent = "Shared List: " + shared.title;
+          if ($("modeSub")) $("modeSub").textContent = shared.items.length + " words loaded from shared link.";
+          show("screenMode");
+          return;
+        }
+      }
       var topicParam = (params.get("topic") || "").trim();
       if (topicParam && TOPICS.some(function (t) { return t.id === topicParam; })) {
         openTopicMode(topicParam);
       }
     })();
+
+    function openCustomHangmanPicker(onPicked) {
+      if (!window.CustomSets) { toast("Custom sets editor failed to load.", true); return; }
+      window.CustomSets.openModal({
+        gameType: "hangman",
+        onSelect: function (cs) {
+          selectedCustomSet = cs;
+          if (typeof onPicked === "function") onPicked(cs);
+        }
+      });
+    }
   })();
   </script>
 </body>

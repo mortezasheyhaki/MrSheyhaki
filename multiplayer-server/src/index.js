@@ -5,6 +5,7 @@ import { Server } from "socket.io";
 import { config } from "./config.js";
 import { attachSocket } from "./socket.js";
 import { roomManager } from "./rooms/roomManager.js";
+import { createCustomSetsRouter } from "./api/customSetsRoutes.js";
 
 const app = express();
 
@@ -16,9 +17,12 @@ app.use(
       console.warn(`[cors] blocked origin: ${origin}`);
       return cb(new Error("Not allowed by CORS"));
     },
-    methods: ["GET", "POST"],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+
+app.use(createCustomSetsRouter());
 
 app.get("/health", (_req, res) => {
   res.json({

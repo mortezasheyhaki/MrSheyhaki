@@ -187,6 +187,7 @@ export function attachSocket(io) {
         gameType: "snakes-ladders",
         level: payload?.level,
         topic: payload?.topic,
+        customSet: payload?.customSet || null,
       });
       if (!result.ok) {
         socket.emit("room:error", { error: result.error });
@@ -205,6 +206,7 @@ socket.on("game:start", (payload, ack) => {
       if (payload?.questionCount) settings.questionCount = Number(payload.questionCount);
       if (payload?.timePerQuestion) settings.timePerQuestion = Number(payload.timePerQuestion);
       if (payload?.gameType) settings.gameType = payload.gameType;
+      if (payload?.customSet) settings.customSet = payload.customSet;
 
       const result = roomManager.startGame(player.id, settings);
       if (!result.ok) {
@@ -428,7 +430,11 @@ socket.on("game:start", (payload, ack) => {
     // ── Hangman (topic based, up to 4 players) ─────────────────────
 
     socket.on("hm:start", (payload, ack) => {
-      const result = roomManager.hmStart(player.id, { topic: payload?.topic, rounds: payload?.rounds });
+      const result = roomManager.hmStart(player.id, {
+        topic: payload?.topic,
+        rounds: payload?.rounds,
+        customSet: payload?.customSet || null,
+      });
       if (!result.ok) {
         socket.emit("room:error", { error: result.error });
         if (typeof ack === "function") ack(result);
@@ -485,7 +491,10 @@ socket.on("game:start", (payload, ack) => {
     });
 
     socket.on("qp:start", (payload, ack) => {
-      const result = roomManager.qpStart(player.id, { topic: payload?.topic });
+      const result = roomManager.qpStart(player.id, {
+        topic: payload?.topic,
+        customSet: payload?.customSet || null,
+      });
       if (!result.ok) {
         socket.emit("room:error", { error: result.error });
         if (typeof ack === "function") ack(result);

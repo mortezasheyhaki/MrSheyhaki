@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="stylesheet" href="/multiplayer/lobby.css" />
+  <link rel="stylesheet" href="/multiplayer/custom-sets.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -503,6 +504,21 @@
           <span class="mp-topic-cta">Choose topic →</span>
         </div>
       </button>
+
+      <button type="button" class="mp-topic-card" id="qpCustomCard" data-category="custom">
+        <div class="mp-topic-top">
+          <div class="mp-topic-ico" aria-hidden="true">✏️</div>
+          <span class="mp-topic-meta">Custom · Your questions</span>
+        </div>
+        <div>
+          <h2 class="mp-topic-title">My Question Sets</h2>
+          <p class="mp-topic-desc">Create, save, and share your own speaking questions — everyone in your room plays them.</p>
+        </div>
+        <div class="mp-topic-foot">
+          <span class="mp-topic-mode">Online &amp; Offline</span>
+          <span class="mp-topic-cta">Open editor →</span>
+        </div>
+      </button>
     </div>
 
     <div class="mp-empty-state" id="emptyTopics" hidden>
@@ -631,6 +647,7 @@
             <button type="button" class="qp-lobby-topic-btn" data-lobby-topic="simple-present-continuous">Simple Present and Present Continuous</button>
             <button type="button" class="qp-lobby-topic-btn" data-lobby-topic="simple-present">Simple Present</button>
             <button type="button" class="qp-lobby-topic-btn" data-lobby-topic="would-you-like">Would you like to...?</button>
+            <button type="button" class="qp-lobby-topic-btn" id="qpLobbyCustomBtn" data-lobby-custom="1">✏️ My Question Sets</button>
           </div>
         </div>
         <div class="qp-label" id="playerCount" style="margin:0">Players</div>
@@ -671,6 +688,7 @@
   <script src="/learningarcade/auth-system/auth.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script>window.io || document.write('<script src="/socket.io/socket.io.js"><\/script>');</script>
+  <script src="/multiplayer/custom-sets.js"></script>
   <script>
   (function () {
     "use strict";
@@ -897,16 +915,41 @@
     var view = null, mode = null, pendingAi = null, checking = false, answerText = "";
     var preferredMode = "online";
     var selectedTopic = DEFAULT_TOPIC;
+    var selectedCustomSet = null;
+    var lastCustomTitle = "";
 
+    function customTopicMeta() {
+      if (selectedCustomSet && Array.isArray(selectedCustomSet.items) && selectedCustomSet.items.length) {
+        return {
+          id: "custom",
+          title: selectedCustomSet.title || "Custom Question Set",
+          category: "Custom Set",
+          questions: selectedCustomSet.items.map(function (it) { return typeof it === "string" ? it : String(it.text || ""); }).filter(Boolean)
+        };
+      }
+      return { id: "custom", title: lastCustomTitle || "Custom Question Set", category: "Custom Set", questions: [] };
+    }
     function normalizeTopic(id) {
       var k = String(id || "").trim().toLowerCase();
+      if (k === "custom") return "custom";
       return Object.prototype.hasOwnProperty.call(TOPICS, k) ? k : DEFAULT_TOPIC;
+    }
+    function topicMetaFor(id) {
+      var k = normalizeTopic(id);
+      if (k === "custom") return customTopicMeta();
+      return TOPICS[k];
+    }
+    function questionsForTopic(id) {
+      if (off && off.customSet && normalizeTopic(id) === "custom") {
+        return off.customSet.items.map(function (it) { return typeof it === "string" ? it : String(it.text || ""); }).filter(Boolean);
+      }
+      return topicMetaFor(id).questions;
     }
     function activeTopicId() {
       return normalizeTopic((view && view.topic) || selectedTopic);
     }
     function activeTopicMeta() {
-      return TOPICS[activeTopicId()];
+      return topicMetaFor(activeTopicId());
     }
     function activeQuestions() {
       return activeTopicMeta().questions;
@@ -1191,7 +1234,7 @@
       pendingAi = null;
       answerText = "";
       prepDone = null;
-      off = { topic: selectedTopic, names: names, pos: names.map(function () { return 0; }), seen: names.map(function () { return []; }),
+      off = { topic: selectedTopic, customSet: selectedTopic === "custom" ? selectedCustomSet : null, names: names, pos: names.map(function () { return 0; }), seen: names.map(function () { return []; }),
               turn: 0, round: 1, current: null, status: "playing", winner: null, log: [], message: "Draw a card to begin." };
       lastPos = {};
       lastOfflineTurn = 0;
@@ -1224,7 +1267,7 @@
     }
     function offlineDraw() {
       var i = off.turn, seen = off.seen[i], free = [];
-      var qList = TOPICS[normalizeTopic(off.topic)].questions;
+      var qList = questionsForTopic(off.topic);
       pendingAi = null;
       answerText = "";
       qList.forEach(function (q, n) { if (seen.indexOf(n) === -1) free.push({ id: n, text: q, move: 0 }); });
@@ -1250,7 +1293,7 @@
       if (!card) return;
       pendingAi = null;
       answerText = "";
-      var qList = TOPICS[normalizeTopic(off.topic)].questions;
+      var qList = questionsForTopic(off.topic);
       if (off.seen[i].indexOf(card.id) === -1) off.seen[i].push(card.id);
       if (outcome === "answered") {
         off.pos[i] += 1;
@@ -1436,10 +1479,17 @@
       answerText = "";
       socket.emit("qp:resolve", { outcome: "answered" }, function (res) { if (res && res.ok === false) toast(res.error, true); });
     }
+    function buildQpStartPayload() {
+      var p = { topic: selectedTopic };
+      if (selectedTopic === "custom" && selectedCustomSet) {
+        p.customSet = { id: selectedCustomSet.id, title: selectedCustomSet.title, items: selectedCustomSet.items };
+      }
+      return p;
+    }
     function playAgain() {
       if (mode === "offline") { offlineStart(off.names); return; }
       socket.emit("game:backToLobby", {}, function () {
-        socket.emit("qp:start", { topic: selectedTopic }, function (res) { if (res && res.ok === false) toast(res.error, true); });
+        socket.emit("qp:start", buildQpStartPayload(), function (res) { if (res && res.ok === false) toast(res.error, true); });
       });
     }
     function goMenu() {
@@ -1467,7 +1517,7 @@
     }
     function showTopicModeChoice(topicId) {
       selectedTopic = normalizeTopic(topicId);
-      var t = TOPICS[selectedTopic];
+      var t = topicMetaFor(selectedTopic);
       if ($("modeTopicTitle")) $("modeTopicTitle").textContent = t.title;
       if ($("modeTopicSub")) $("modeTopicSub").textContent = t.category + " · " + t.questions.length + " questions · Choose Online or Offline";
       syncTopicPills();
@@ -1498,7 +1548,8 @@
       });
       var visible = 0;
       cards.forEach(function (card) {
-        var match = filter === "all" || card.getAttribute("data-category") === filter;
+        var cat = card.getAttribute("data-category");
+        var match = filter === "all" || cat === filter || cat === "custom";
         card.hidden = !match;
         if (match) visible++;
       });
@@ -1516,6 +1567,26 @@
         showTopicModeChoice(btnTopic.getAttribute("data-topic"));
       });
     });
+    function openCustomQpPicker(onPicked) {
+      if (!window.CustomSets) { toast("Custom sets editor failed to load.", true); return; }
+      window.CustomSets.openModal({
+        gameType: "question-pickup",
+        onSelect: function (cs) {
+          selectedCustomSet = cs;
+          lastCustomTitle = cs.title || "Custom Question Set";
+          selectedTopic = "custom";
+          if (typeof onPicked === "function") onPicked(cs);
+        }
+      });
+    }
+    if ($("qpCustomCard")) {
+      $("qpCustomCard").addEventListener("click", function () {
+        SFX.tick();
+        openCustomQpPicker(function () {
+          showTopicModeChoice("custom");
+        });
+      });
+    }
     if ($("modeBackTopics")) $("modeBackTopics").addEventListener("click", function () { show("screenTopics"); });
     if ($("btnModeOnline")) $("btnModeOnline").addEventListener("click", function () { SFX.tick(); openSelectedTopic(selectedTopic, "online"); });
     if ($("btnModeOffline")) $("btnModeOffline").addEventListener("click", function () { SFX.tick(); openSelectedTopic(selectedTopic, "offline"); });
@@ -1615,15 +1686,24 @@
 
     function renderLobby() {
       $("roomCode").textContent = room ? room.code : "------";
-      var roomTopic = normalizeTopic((room && room.qpTopic) || selectedTopic);
-      selectedTopic = roomTopic;
-      if ($("lobbyTopicBadge")) $("lobbyTopicBadge").textContent = TOPICS[roomTopic].title;
+      var roomTopic = selectedTopic === "custom" && selectedCustomSet && (!room || !room.qpTopic || room.qpTopic === "custom")
+        ? "custom"
+        : normalizeTopic((room && room.qpTopic) || selectedTopic);
+      if (room && room.qpTopic && room.qpTopic !== "custom" && !(selectedTopic === "custom" && selectedCustomSet)) {
+        selectedTopic = roomTopic;
+      }
+      if ($("lobbyTopicBadge")) $("lobbyTopicBadge").textContent = topicMetaFor(roomTopic).title;
       var host = room && room.hostId === myId;
       document.querySelectorAll("[data-lobby-topic]").forEach(function (b) {
         var tId = b.getAttribute("data-lobby-topic");
-        b.classList.toggle("on", tId === roomTopic);
+        b.classList.toggle("on", tId === selectedTopic);
         b.disabled = !host;
       });
+      if ($("qpLobbyCustomBtn")) {
+        $("qpLobbyCustomBtn").classList.toggle("on", selectedTopic === "custom");
+        $("qpLobbyCustomBtn").disabled = !host;
+        $("qpLobbyCustomBtn").textContent = selectedCustomSet ? "✏️ " + selectedCustomSet.title : "✏️ My Question Sets";
+      }
       var ps = room ? room.players : [];
       $("playerCount").textContent = "Players · " + ps.length + " of 4";
       var list = $("lobbyPlayers");
@@ -1651,15 +1731,23 @@
       b.addEventListener("click", function () {
         if (!room || room.hostId !== myId || !socket || !socket.connected) return;
         var tId = b.getAttribute("data-lobby-topic");
+        selectedTopic = tId;
         socket.emit("qp:setTopic", { topic: tId }, function (res) {
           if (res && res.ok === false) setMsg("lobbyMsg", res.error, "bad");
         });
       });
     });
+    if ($("qpLobbyCustomBtn")) {
+      $("qpLobbyCustomBtn").addEventListener("click", function () {
+        if (!room || room.hostId !== myId) return;
+        openCustomQpPicker(function () { renderLobby(); });
+      });
+    }
 
     $("createBtn").addEventListener("click", function () {
       if (!socket || !socket.connected) { setMsg("onlineHomeMsg", "Still connecting…", "bad"); return; }
-      socket.emit("room:create", { gameType: "question-pickup", topic: selectedTopic }, function (res) {
+      var createTopic = selectedTopic === "custom" ? DEFAULT_TOPIC : selectedTopic;
+      socket.emit("room:create", { gameType: "question-pickup", topic: createTopic }, function (res) {
         if (res && res.ok === false) setMsg("onlineHomeMsg", res.error, "bad");
         else if (res && res.room) applyRoom(res.room);
       });
@@ -1676,7 +1764,7 @@
     $("joinBtn").addEventListener("click", function () { joinByCode($("joinCode").value); });
     $("joinCode").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(this.value); });
     $("startOnlineBtn").addEventListener("click", function () {
-      socket.emit("qp:start", { topic: selectedTopic }, function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, "bad"); });
+      socket.emit("qp:start", buildQpStartPayload(), function (res) { if (res && res.ok === false) setMsg("lobbyMsg", res.error, "bad"); });
     });
     $("leaveLobbyBtn").addEventListener("click", function () {
       socket.emit("room:leave", {}, function () { room = null; roomState = null; show("screenOnlineHome"); });
@@ -1754,6 +1842,17 @@
           else if (tries > 60) { clearInterval(timer); show("screenOnlineHome"); setMsg("onlineHomeMsg", "Could not connect. Try again.", "bad"); }
         }, 200);
         return;
+      }
+
+      if (window.CustomSets && window.CustomSets.loadFromUrl) {
+        var shared = await window.CustomSets.loadFromUrl("question-pickup");
+        if (shared && Array.isArray(shared.items) && shared.items.length) {
+          selectedCustomSet = shared;
+          lastCustomTitle = shared.title || "Shared Question Set";
+          selectedTopic = "custom";
+          showTopicModeChoice("custom");
+          return;
+        }
       }
 
       if (topicParam && Object.prototype.hasOwnProperty.call(TOPICS, topicParam)) {
