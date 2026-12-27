@@ -2292,7 +2292,9 @@
     var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV6bGNyeWdpbXZjZXVzbW5vamdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNjU4NjQsImV4cCI6MjEwOTk0MTg2NH0.R3a0dMRDCHaAbDKRGhLssvYfg8HzcEb5ODF5xfUt_Ys";
     var backendMode = "server";
     var directSbClient = null;
+    var DEFAULT_RENDER_API_BASE = "https://mrsheyhaki-multiplayer.onrender.com";
     var adminApiBase = "";
+    var adminApiAutoDefault = false;
     var authStatusInfo = { authMode: "local", sessionExpiresAt: null, activeSessionCount: 0 };
     var dashboardData = null;
 
@@ -2369,7 +2371,14 @@
           }
         }
         var saved = localStorage.getItem(ADMIN_API_KEY);
-        if (saved) adminApiBase = normalizeApiBase(saved);
+        if (saved) {
+          adminApiBase = normalizeApiBase(saved);
+          if (adminApiBase) return;
+        }
+        if (isStaticDomainHost()) {
+          adminApiBase = DEFAULT_RENDER_API_BASE;
+          adminApiAutoDefault = true;
+        }
       } catch (e) {}
     })();
 
@@ -2745,7 +2754,7 @@
         return;
       }
 
-      if (!adminApiBase && getDirectSb()) {
+      if ((!adminApiBase || adminApiAutoDefault) && getDirectSb()) {
         backendMode = "supabase";
         var creds = loadLocalAdminCreds();
         authStatusInfo = {
@@ -2786,6 +2795,7 @@
 
     function clearExternalHost() {
       adminApiBase = "";
+      adminApiAutoDefault = false;
       adminToken = "";
       try { localStorage.removeItem(ADMIN_API_KEY); } catch (e) {}
       if (backendUrlInput) backendUrlInput.value = "";
@@ -2819,6 +2829,7 @@
           if (adminApiBase) localStorage.setItem(ADMIN_API_KEY, adminApiBase);
           else localStorage.removeItem(ADMIN_API_KEY);
         } catch (err) {}
+        adminApiAutoDefault = false;
         adminToken = "";
         await checkAdminStatus();
       } finally {
