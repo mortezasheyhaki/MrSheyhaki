@@ -1972,6 +1972,7 @@ app.get("/api/hangman/topics", (_req, res) => {
 
 // ── Static Assets & Clean Fallbacks ─────────────────────────────────────────
 // Serve static files across root, /learningarcade, /multiplayer, /resources, /about, /contact, /j
+app.use("/assets", express.static(path.join(__dirname, "public", "assets")));
 app.use(express.static(__dirname, { extensions: ["html"] }));
 
 // Fallback mappings for root-referenced shared assets if omitted from root

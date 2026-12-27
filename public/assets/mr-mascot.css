@@ -1,0 +1,93 @@
+/* Mr. Sheyhaki mascot — 16-frame GPU-composited stationary sprite animation */
+.hub-kicker-row {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.hub-kicker-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 4px;
+}
+
+.hub-kicker-stack .hub-kicker {
+  margin: 0;
+}
+
+.hub-kicker-stack .season-greeting {
+  margin: 0 0 8px;
+}
+
+.mr-mascot {
+  --m-h: 92px;
+  position: relative;
+  flex: 0 0 auto;
+  width: calc(var(--m-h) * 0.925); /* 296 / 320 tight crop — zero neighbor bleed */
+  height: var(--m-h);
+  overflow: hidden;
+  filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.16));
+  pointer-events: none;
+}
+
+.mr-mascot::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--m-h) * 16);
+  height: var(--m-h);
+  background: url("/assets/aistudio/mr-sheyhaki-pixel-animation-strip_73d64bf5.png") no-repeat 0 0 / 100% 100%;
+  image-rendering: auto;
+  will-change: transform;
+  transform: translate3d(calc(var(--m-h) * -0.02188), 0, 0);
+  animation: mr-mascot-loop 5.33s step-end infinite;
+}
+
+/*
+ * Exact per-frame translate3d offsets run purely on the GPU (no CPU paint jitter)
+ * and compensate for both the 7–8px horizontal shift across columns and the 1px
+ * vertical desk shift on frames 8 and 10–15, keeping the desk completely locked.
+ */
+@keyframes mr-mascot-loop {
+   0.00% { transform: translate3d(calc(var(--m-h) *  -0.02188), 0, 0); }
+   6.25% { transform: translate3d(calc(var(--m-h) *  -1.04375), 0, 0); }
+  12.50% { transform: translate3d(calc(var(--m-h) *  -2.06563), 0, 0); }
+  18.75% { transform: translate3d(calc(var(--m-h) *  -3.09063), 0, 0); }
+  25.00% { transform: translate3d(calc(var(--m-h) *  -4.02188), 0, 0); }
+  31.25% { transform: translate3d(calc(var(--m-h) *  -5.04375), 0, 0); }
+  37.50% { transform: translate3d(calc(var(--m-h) *  -6.06563), 0, 0); }
+  43.75% { transform: translate3d(calc(var(--m-h) *  -7.09063), 0, 0); }
+  50.00% { transform: translate3d(calc(var(--m-h) *  -8.02188), calc(var(--m-h) * -0.00313), 0); }
+  56.25% { transform: translate3d(calc(var(--m-h) *  -9.04375), 0, 0); }
+  62.50% { transform: translate3d(calc(var(--m-h) * -10.06563), calc(var(--m-h) * -0.00313), 0); }
+  68.75% { transform: translate3d(calc(var(--m-h) * -11.09063), calc(var(--m-h) * -0.00313), 0); }
+  75.00% { transform: translate3d(calc(var(--m-h) * -12.02188), calc(var(--m-h) * -0.00313), 0); }
+  81.25% { transform: translate3d(calc(var(--m-h) * -13.04375), calc(var(--m-h) * -0.00313), 0); }
+  87.50% { transform: translate3d(calc(var(--m-h) * -14.06563), calc(var(--m-h) * -0.00313), 0); }
+  93.75% { transform: translate3d(calc(var(--m-h) * -15.09063), calc(var(--m-h) * -0.00313), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-mascot::before {
+    animation: none;
+    transform: translate3d(calc(var(--m-h) * -0.02188), 0, 0);
+  }
+}
+
+@media (max-width: 900px) {
+  .hub-kicker-row {
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .hub-kicker-stack {
+    align-items: center;
+  }
+
+  .mr-mascot {
+    --m-h: 74px;
+  }
+}
