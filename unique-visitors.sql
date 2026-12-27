@@ -43,7 +43,6 @@ as $$
 declare
   v_key text := trim(coalesce(p_visitor_key, ''));
   v_path text := left(coalesce(nullif(trim(p_path), ''), '/'), 120);
-  v_rows integer := 0;
 begin
   -- Expect a server-hashed key like "v1:<64 hex chars>"
   if v_key !~ '^v1:[a-f0-9]{64}$' then
@@ -62,14 +61,17 @@ begin
   values (current_date, v_key)
   on conflict (day, visitor_key) do nothing;
 
-  get diagnostics v_rows = row_count;
-
-  update public.site_visitors
+  -- Compute exact distinct days from site_visitor_days (prevents double-counting on first visit)
+  update public.site_visitors sv
   set
     last_seen_at = now(),
     last_path = v_path,
-    visit_days = case when v_rows > 0 then visit_days + 1 else visit_days end
-  where visitor_key = v_key;
+    visit_days = greatest(1, (
+      select count(*)::integer
+      from public.site_visitor_days d
+      where d.visitor_key = v_key
+    ))
+  where sv.visitor_key = v_key;
 end;
 $$;
 
@@ -92,7 +94,12 @@ declare
   v_daily jsonb;
 begin
   select count(*) into v_total from public.site_visitors;
-  select count(*) into v_returning from public.site_visitors where visit_days >= 2;
+  select count(*) into v_returning from (
+    select visitor_key
+    from public.site_visitor_days
+    group by visitor_key
+    having count(*) >= 2
+  ) r;
   select count(distinct visitor_key) into v_today from public.site_visitor_days where day = current_date;
   select count(distinct visitor_key) into v_7d from public.site_visitor_days where day >= current_date - 6;
   select count(distinct visitor_key) into v_30d from public.site_visitor_days where day >= current_date - 29;
@@ -123,3 +130,14 @@ $$;
 
 revoke all on function public.get_unique_visitor_stats() from public, anon, authenticated;
 grant execute on function public.get_unique_visitor_stats() to service_role;
+
+-- One-time repair for existing rows created before the visit_days fix:
+update public.site_visitors sv
+set visit_days = greatest(1, coalesce(d.cnt, 1))
+from (
+  select visitor_key, count(*)::integer as cnt
+  from public.site_visitor_days
+  group by visitor_key
+) d
+where sv.visitor_key = d.visitor_key
+  and sv.visit_days <> greatest(1, coalesce(d.cnt, 1));
