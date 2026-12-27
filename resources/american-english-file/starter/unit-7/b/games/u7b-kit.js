@@ -262,8 +262,13 @@
         global.LAFinish.show(payload);
         return true;
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error("[u7b-kit] LAFinish error:", e);
+    }
     try {
+      if (global.LAStars && global.LAStars.recordPlay) {
+        global.LAStars.recordPlay(opts.gameId);
+      }
       if (global.LAStars && global.LAStars.save) {
         global.LAStars.save(opts.gameId, opts.stars, opts.score);
       }

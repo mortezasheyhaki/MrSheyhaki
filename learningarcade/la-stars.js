@@ -240,6 +240,10 @@
     "starter-3b-question-builder": "starter-3b-question-builder",
     "starter-3b-dialogue-completer": "starter-3b-dialogue-completer",
 
+    // Starter · Unit 7B – Object pronouns & movie genres
+    "starter-7b-pronouns-words": "starter-7b-words",
+    "starter-7b-pronouns-sentences": "starter-7b-sentences",
+
     // Tactics For Listening
     "tfl-basic-u1-conversation-match": "tfl-basic-u1-conversation-match",
     "tfl-basic-u1-listen-choose": "tfl-basic-u1-listen-choose",

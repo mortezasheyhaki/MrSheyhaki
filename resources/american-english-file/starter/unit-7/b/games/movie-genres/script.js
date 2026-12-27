@@ -301,6 +301,7 @@
     hudLabel.textContent = (activeMode === "challenge" ? "Full Challenge" : "Classic") + " · 7 genres";
     buildChips();
     show("game");
+    try { if (window.LAFinish && LAFinish.startTimer) LAFinish.startTimer(); } catch (e) {}
     showPrompt();
   }
 
@@ -308,6 +309,8 @@
     stopAudio();
     var acc = Math.round((correctCount / deck.length) * 100);
     var stars = acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 40 ? 1 : 0;
+    var timeMs = 0;
+    try { if (window.LAFinish && LAFinish.stopTimer) timeMs = LAFinish.stopTimer() || 0; } catch (e) {}
     sfx("win");
     var handled = false;
     try {
@@ -321,13 +324,17 @@
           accuracy: acc,
           stars: stars,
           bestStreak: bestStreak,
+          timeMs: timeMs,
+          sound: !isMuted(),
           onAgain: startGame,
           onModes: function () { show("start"); },
           backHref: "../"
         });
         handled = true;
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error("[u7b-movie-genres] LAFinish error:", e);
+    }
 
     if (!handled) {
       try { if (window.LAStars && LAStars.save) LAStars.save(GAME_ID, stars, score); } catch (e) {}

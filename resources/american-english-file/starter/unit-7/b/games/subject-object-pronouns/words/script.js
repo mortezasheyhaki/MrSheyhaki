@@ -7,7 +7,8 @@
 (function () {
   "use strict";
 
-  var GAME_ID = "starter-7b-pronouns-words";
+  var GAME_ID = "starter-7b-words";
+  var GAME_NAME = "Subject vs Object · Words (7B)";
   var MUTE_KEY = "laFinishMuted";
   var THEME_KEY = "mrsheyhaki-theme";
 
@@ -255,20 +256,57 @@
     stopAudio();
     var acc = attempts ? Math.round((correctPairs / attempts) * 100) : 100;
     var stars = acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 40 ? 1 : 0;
+    var timeMs = 0;
+    try { if (window.LAFinish && LAFinish.stopTimer) timeMs = LAFinish.stopTimer() || 0; } catch (e) {}
     sfx("win");
-    try { if (window.LAStars && LAStars.save) LAStars.save(GAME_ID, stars, score); } catch (e) {}
 
-    $("finalScore").textContent = String(score);
-    $("finalAccuracy").textContent = acc + "%";
-    $("finalPairs").textContent = String(correctPairs);
-    $("endSummary").textContent = MODE_LABELS[mode] + " — all " + correctPairs + " pairs matched!";
-    $("endTitle").textContent = acc >= 80 ? "Excellent!" : "Well done!";
+    var handled = false;
+    try {
+      if (window.LAFinish && LAFinish.show) {
+        LAFinish.show({
+          gameId: GAME_ID,
+          gameName: GAME_NAME + " (" + MODE_LABELS[mode] + ")",
+          unit: "AEF Starter · Unit 7B",
+          score: correctPairs,
+          total: Math.max(attempts, correctPairs),
+          accuracy: acc,
+          stars: stars,
+          timeMs: timeMs,
+          onAgain: function () {
+            renderBoard();
+            show("game");
+            try { if (window.LAFinish && LAFinish.startTimer) LAFinish.startTimer(); } catch (e) {}
+          },
+          onModes: function () { stopAudio(); show("start"); },
+          backHref: "../",
+          nextHref: "../sentences/",
+          nextLabel: "Next: Sentences",
+          sound: !isMuted()
+        });
+        handled = true;
+      }
+    } catch (e) {
+      console.error("[u7b-words] LAFinish error:", e);
+    }
 
-    document.querySelectorAll("#endScreen .star").forEach(function (s, i) {
-      s.classList.toggle("is-filled", i < stars);
-      s.textContent = i < stars ? "★" : "☆";
-    });
-    show("end");
+    if (!handled) {
+      try {
+        if (window.LAStars && LAStars.recordPlay) LAStars.recordPlay(GAME_ID);
+        if (window.LAStars && LAStars.save) LAStars.save(GAME_ID, stars, score);
+      } catch (e) {}
+
+      $("finalScore").textContent = String(score);
+      $("finalAccuracy").textContent = acc + "%";
+      $("finalPairs").textContent = String(correctPairs);
+      $("endSummary").textContent = MODE_LABELS[mode] + " — all " + correctPairs + " pairs matched!";
+      $("endTitle").textContent = acc >= 80 ? "Excellent!" : "Well done!";
+
+      document.querySelectorAll("#endScreen .star").forEach(function (s, i) {
+        s.classList.toggle("is-filled", i < stars);
+        s.textContent = i < stars ? "★" : "☆";
+      });
+      show("end");
+    }
   }
 
   document.querySelectorAll(".mode-tab").forEach(function (tab) {
@@ -281,8 +319,16 @@
     });
   });
 
-  $("startBtn").addEventListener("click", function () { renderBoard(); show("game"); });
-  $("playAgainBtn").addEventListener("click", function () { show("start"); });
+  $("startBtn").addEventListener("click", function () {
+    renderBoard();
+    show("game");
+    try { if (window.LAFinish && LAFinish.startTimer) LAFinish.startTimer(); } catch (e) {}
+  });
+  $("playAgainBtn").addEventListener("click", function () {
+    renderBoard();
+    show("game");
+    try { if (window.LAFinish && LAFinish.startTimer) LAFinish.startTimer(); } catch (e) {}
+  });
   $("backToModes").addEventListener("click", function () { stopAudio(); show("start"); });
 
   show("start");

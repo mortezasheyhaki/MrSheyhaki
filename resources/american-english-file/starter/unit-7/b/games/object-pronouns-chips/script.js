@@ -373,6 +373,7 @@
     buildChips();
     hudLabel.textContent = activeMode === "speed" ? "Speed · 15 sentences" : "Practice · 15 sentences";
     show("game");
+    try { if (window.LAFinish && LAFinish.startTimer) LAFinish.startTimer(); } catch (e) {}
 
     if (activeMode === "speed") {
       timeLeft = SPEED_SECONDS;
@@ -413,6 +414,8 @@
       }
     }
 
+    var timeMs = 0;
+    try { if (window.LAFinish && LAFinish.stopTimer) timeMs = LAFinish.stopTimer() || 0; } catch (e) {}
     sfx("win");
     var handled = false;
     try {
@@ -426,13 +429,17 @@
           accuracy: acc,
           stars: stars,
           bestStreak: bestStreak,
+          timeMs: timeMs,
+          sound: !isMuted(),
           onAgain: startGame,
           onModes: function () { show("start"); },
           backHref: "../"
         });
         handled = true;
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error("[u7b-object-pronouns-chips] LAFinish error:", e);
+    }
 
     if (!handled) {
       try { if (window.LAStars && LAStars.save) LAStars.save(GAME_ID, stars, score); } catch (e) {}

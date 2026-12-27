@@ -177,7 +177,7 @@
       gameId: GAME_ID,
       gameName: GAME_NAME + (activeMode === "arcade" ? " (45s Rush)" : ""),
       score: correctCount,
-      total: activeMode === "arcade" ? answeredCount : deck.length,
+      total: total,
       accuracy: acc,
       stars: stars,
       bestStreak: bestStreak,
