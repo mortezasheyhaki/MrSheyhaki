@@ -224,23 +224,26 @@
     var payload = {
       gameId: opts.gameId,
       gameName: opts.gameName,
+      unit: opts.unit || "AEF Starter · Unit 11B",
       score: opts.score,
       total: opts.total,
       accuracy: opts.accuracy,
       stars: opts.stars,
       bestStreak: opts.bestStreak,
-      onPlayAgain: opts.onPlayAgain,
-      onChangeMode: opts.onChangeMode
+      onAgain: opts.onAgain || opts.onPlayAgain,
+      onModes: opts.onModes || opts.onChangeMode,
+      backHref: opts.backHref || "../",
+      onBack: opts.onBack
     };
-    try {
-      if (global.LAStars && global.LAStars.save) {
-        global.LAStars.save(opts.gameId, opts.stars, opts.score);
-      }
-    } catch (e) {}
     try {
       if (global.LAFinish && global.LAFinish.show) {
         global.LAFinish.show(payload);
         return true;
+      }
+    } catch (e) {}
+    try {
+      if (global.LAStars && global.LAStars.save) {
+        global.LAStars.save(opts.gameId, opts.stars, opts.score);
       }
     } catch (e) {}
     return false;

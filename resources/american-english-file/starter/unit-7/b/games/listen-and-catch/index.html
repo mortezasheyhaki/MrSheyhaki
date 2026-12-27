@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f3ff">
+<title>Listen &amp; Catch · Unit 7B | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Listen to a short natural English sentence and tap the object pronoun you hear.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="../u7b-shared.css?v=1">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="7" data-lesson="b">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 7B games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 7B · Listening · 14 Sentences</span>
+        <h1>Listen &amp; Catch</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="voiceBtn" aria-label="Switch voice" title="Switch voice">🎙️</button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-mark" aria-hidden="true">🎧</div>
+        <h2>Listen &amp; Catch</h2>
+        <p class="lead">
+          Listen closely without reading first, then tap the <strong>object pronoun</strong> you heard!
+        </p>
+        <div class="mode-grid" role="radiogroup" aria-label="Choose game mode">
+          <button type="button" class="mode-card is-active" data-mode="normal" role="radio" aria-checked="true">
+            <strong>Normal Speed</strong>
+            <span class="mode-desc">14 sentences · Natural voice</span>
+          </button>
+          <button type="button" class="mode-card is-alt" data-mode="slow" role="radio" aria-checked="false">
+            <strong>Slow &amp; Clear</strong>
+            <span class="mode-desc">14 sentences · 0.8× listening speed</span>
+          </button>
+        </div>
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <span class="hud-label" id="hudLabel">Normal speed · 14 sentences</span>
+          <div class="hud-stats">
+            <span class="stat-inline stat-text" id="progressText">1 / 14</span>
+            <span class="stat-inline stat-accent" id="scoreText">0 / 14</span>
+            <span class="stat-inline" id="streakText">×0</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <article class="stage-card" id="stageCard">
+          <span class="stage-kicker" id="listenKicker">Tap Play and catch the object pronoun</span>
+          <button type="button" class="big-play" id="bigPlayBtn" aria-label="Play sentence">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <span id="playLabel">Play sentence</span>
+          </button>
+          <p class="sentence-text reveal-line" id="revealLine" hidden></p>
+          <div class="audio-row">
+            <button type="button" class="audio-btn" id="slowReplayBtn">Replay slow</button>
+          </div>
+        </article>
+
+        <div class="chips-grid" id="chipsGrid" role="group" aria-label="Object pronoun choices"></div>
+        <div class="feedback-bar" id="feedbackBar" role="status" aria-live="polite">Listen, then tap the pronoun you heard (keys 1–7).</div>
+
+        <div class="bottom-row">
+          <button type="button" id="nextBtn" class="primary-btn next-btn" hidden>Next →</button>
+          <button type="button" id="quitBtn" class="ghost-btn small-btn">Modes</button>
+        </div>
+      </section>
+
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-mark" aria-hidden="true">★</div>
+        <h2>Sharp ears!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">Caught</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-7b-listen-and-catch" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <button id="changeModeBtn" class="ghost-btn" type="button">Modes</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="../u7b-kit.js?v=1"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

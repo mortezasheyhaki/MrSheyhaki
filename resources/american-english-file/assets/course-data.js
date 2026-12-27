@@ -367,6 +367,14 @@ COURSE_DATA["american-english-file"].levels.starter.units[7].lessons.a.games = [
 
 // Unit 7B – Games
 COURSE_DATA["american-english-file"].levels.starter.units[7].lessons.b.games = [
+  { title: "Object Pronouns (15 Sentences)", url: "object-pronouns-chips/", label: "Grammar" },
+  { title: "Swap the Noun", url: "swap-the-noun/", label: "Grammar" },
+  { title: "Movie Night Quiz", url: "movie-night-quiz/", label: "Vocabulary" },
+  { title: "Fix the Mistake", url: "fix-the-mistake/", label: "Grammar" },
+  { title: "Do You Like...?", url: "answer-builder/", label: "Speaking" },
+  { title: "Listen & Catch", url: "listen-and-catch/", label: "Listening" },
+  { title: "Memory Match", url: "memory-match/", label: "Vocabulary" },
+  { title: "Pronoun Sorter", url: "pronoun-sorter/", label: "Grammar" },
   { title: "Movie Genres", url: "movie-genres/", label: "Vocabulary" },
   { title: "Subject vs Object Pronouns", url: "subject-object-pronouns/" },
   { title: "Subject vs Object · Sentences", url: "subject-object-pronouns/sentences/", label: "Grammar" },

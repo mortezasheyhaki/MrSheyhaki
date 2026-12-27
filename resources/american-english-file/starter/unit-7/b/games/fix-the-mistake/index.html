@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f3ff">
+<title>Fix the Mistake · Unit 7B | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Spot the wrong pronoun in each A1 sentence and replace it with the correct one.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="../u7b-shared.css?v=1">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="7" data-lesson="b">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 7B games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 7B · Grammar · 14 Sentences</span>
+        <h1>Fix the Mistake</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="voiceBtn" aria-label="Switch voice" title="Switch voice">🎙️</button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-mark" aria-hidden="true">🔍</div>
+        <h2>Fix the Mistake</h2>
+        <p class="lead">
+          Every sentence has <strong>one wrong pronoun</strong>. Tap the mistake, then pick the correct replacement!
+        </p>
+        <div class="mode-grid" role="radiogroup" aria-label="Choose game mode">
+          <button type="button" class="mode-card is-active" data-mode="guided" role="radio" aria-checked="true">
+            <strong>Guided Mode</strong>
+            <span class="mode-desc">14 sentences · Tips included · No timer</span>
+          </button>
+          <button type="button" class="mode-card is-alt" data-mode="challenge" role="radio" aria-checked="false">
+            <strong>Detective Challenge</strong>
+            <span class="mode-desc">14 sentences · 60s countdown</span>
+          </button>
+        </div>
+        <p class="sub-note" id="bestLine" hidden></p>
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <span class="hud-label" id="hudLabel">Step 1: Tap the wrong word</span>
+          <div class="hud-stats">
+            <span class="stat-inline stat-text" id="progressText">1 / 14</span>
+            <span class="stat-inline stat-accent" id="scoreText">0 / 14</span>
+            <span class="stat-inline" id="streakText">×0</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <article class="stage-card" id="stageCard">
+          <span class="stage-kicker" id="stepKicker">Step 1 · Tap the wrong pronoun</span>
+          <div class="token-sentence" id="tokenSentence" role="group" aria-label="Sentence words"></div>
+          <p class="sub-line" id="tipLine"></p>
+          <div class="audio-row">
+            <button type="button" class="audio-btn is-main" id="listenBtn" aria-label="Listen to correct sentence" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+              Listen to fix
+            </button>
+          </div>
+        </article>
+
+        <div class="chips-grid" id="fixChoices" role="group" aria-label="Replacement choices" hidden></div>
+        <div class="feedback-bar" id="feedbackBar" role="status" aria-live="polite">Find and tap the wrong pronoun in the sentence above.</div>
+
+        <div class="bottom-row">
+          <button type="button" id="nextBtn" class="primary-btn next-btn" hidden>Next →</button>
+          <button type="button" id="quitBtn" class="ghost-btn small-btn">Modes</button>
+        </div>
+      </section>
+
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-mark" aria-hidden="true">★</div>
+        <h2>Case closed!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">Fixed</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-7b-fix-the-mistake" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <button id="changeModeBtn" class="ghost-btn" type="button">Modes</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="../u7b-kit.js?v=1"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

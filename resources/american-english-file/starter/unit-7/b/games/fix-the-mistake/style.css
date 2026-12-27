@@ -1,0 +1,53 @@
+/* Fix the Mistake clickable word-token layout */
+.token-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 560px;
+}
+
+.word-tok {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(18px, 4vw, 23px);
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s, border-color 0.14s, background 0.14s, color 0.14s;
+}
+.word-tok:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.word-tok:active:not(:disabled) { transform: scale(0.95); }
+.word-tok.is-miss {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+  animation: shake 0.28s ease;
+}
+.word-tok.is-found {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+  text-decoration: line-through;
+}
+.word-tok.is-fixed {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+  text-decoration: none;
+}
+.word-tok:disabled { cursor: default; }
+
+@media (max-width: 520px) {
+  .token-sentence { gap: 6px; }
+  .word-tok { min-height: 40px; padding: 5px 9px; font-size: 17px; }
+}

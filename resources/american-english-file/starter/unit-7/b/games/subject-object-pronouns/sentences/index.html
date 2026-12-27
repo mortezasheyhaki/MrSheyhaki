@@ -2,44 +2,59 @@
 <html lang="en">
 <head>
 <script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ff">
   <title>Sentences · Subject vs Object Pronouns | Unit 7B</title>
-  <meta name="description" content="Interactive American English File activity: Sentences. Practice grammar, vocabulary, and listening on Mr. Sheyhaki.">
-  <link rel="stylesheet" href="../style.css">
+  <meta name="description" content="Listen to each sentence with a noun, then build it with the right object pronoun.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="../style.css?v=2">
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="game-locked">
   <header class="game-header">
     <a class="back-button" href="../" aria-label="Back" title="Back">←</a>
     <div class="header-center">
-      <span class="eyebrow">UNIT 7B · SENTENCES</span>
+      <span class="eyebrow">Unit 7B · Sentences</span>
       <strong>Unscramble</strong>
     </div>
-    <button type="button" class="theme-btn theme-icon-only" data-theme-toggle="true" data-icon-only="true" aria-label="Toggle theme">🌙</button>
+    <div class="header-actions">
+      <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+    </div>
   </header>
 
   <main class="app">
-    <section id="startScreen" class="panel">
+    <section id="startScreen" class="panel start-panel">
       <div class="hero-icon" aria-hidden="true">📝</div>
       <h1>Sentences</h1>
       <p class="lead">
-        Listen to the sentence with a noun, then build the same sentence with an object pronoun.
+        Listen to the sentence with a noun, then build the same sentence using an <strong>object pronoun</strong>.
       </p>
-      <ul class="feature-list" style="list-style:none;margin:0 auto 18px;max-width:300px;color:var(--muted);font-size:.9rem">
-        <li style="padding:5px 0 5px 22px;position:relative">✓ 8 sentences</li>
-        <li style="padding:5px 0 5px 22px;position:relative">✓ Listen, then unscramble</li>
-        <li style="padding:5px 0 5px 22px;position:relative">✓ Hear the answer when correct</li>
+      <ul class="feature-list">
+        <li>8 sentences with recorded audio</li>
+        <li>Tap word tiles in the right order</li>
+        <li>Hear the answer when correct</li>
       </ul>
-      <button id="startBtn" class="primary-btn" type="button">START ▶</button>
+      <button id="startBtn" class="primary-btn" type="button">Start ▶</button>
     </section>
 
-    <section id="gameScreen" class="panel" hidden>
+    <section id="gameScreen" class="panel panel-fill" hidden>
       <div class="stats-bar">
-        <div class="stat"><span class="stat-label">ITEM</span><strong id="itemText">1 / 8</strong></div>
-        <div class="stat"><span class="stat-label">SCORE</span><strong id="scoreText">0</strong></div>
-        <div class="stat"><span class="stat-label">CORRECT</span><strong id="correctText">0</strong></div>
+        <div class="stat"><span class="stat-label">Item</span><strong id="itemText">1 / 8</strong></div>
+        <div class="stat"><span class="stat-label">Score</span><strong id="scoreText">0</strong></div>
+        <div class="stat"><span class="stat-label">Correct</span><strong id="correctText">0</strong></div>
       </div>
 
       <div class="sentence-prompt">
@@ -49,26 +64,26 @@
         </div>
       </div>
 
-      <p class="prompt" style="margin-bottom:8px">Build the sentence with an object pronoun</p>
+      <p class="prompt">Build the sentence with an object pronoun</p>
       <div class="answer-line" id="answerLine" aria-label="Your sentence"></div>
       <div class="word-bank" id="wordBank" role="group" aria-label="Word bank"></div>
 
       <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
 
       <div class="actions-row">
-        <button id="checkBtn" class="primary-btn" type="button" disabled>CHECK</button>
+        <button id="checkBtn" class="primary-btn" type="button" disabled>Check</button>
         <button id="clearBtn" class="ghost-btn" type="button">Clear</button>
       </div>
     </section>
 
-    <section id="endScreen" class="panel" hidden>
-      <div class="hero-icon" aria-hidden="true">🏆</div>
+    <section id="endScreen" class="panel end-panel" hidden>
+      <div class="hero-icon" aria-hidden="true">★</div>
       <h1 id="endTitle">Well done!</h1>
       <p id="endSummary" class="lead">You finished all 8 sentences.</p>
       <div class="end-stats">
-        <div><span class="stat-label">SCORE</span><strong id="finalScore">0</strong></div>
-        <div><span class="stat-label">ACCURACY</span><strong id="finalAccuracy">0%</strong></div>
-        <div><span class="stat-label">ITEMS</span><strong>8</strong></div>
+        <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+        <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+        <div><span class="stat-label">Items</span><strong>8</strong></div>
       </div>
       <div class="end-stars game-stars" data-game="starter-7b-pronouns-sentences" aria-label="Progress stars">
         <span class="star" data-n="1">☆</span>
@@ -76,16 +91,17 @@
         <span class="star" data-n="3">☆</span>
       </div>
       <div class="end-actions">
-        <a class="icon-square-btn" href="../" aria-label="Back"><span aria-hidden="true">←</span></a>
-        <button id="playAgainBtn" class="icon-square-btn again-square" type="button" aria-label="Again"><span aria-hidden="true">↻</span></button>
+        <a class="icon-square-btn" href="../" aria-label="Back">← Back</a>
+        <button id="playAgainBtn" class="icon-square-btn again-square" type="button" aria-label="Play again">Play again ↻</button>
       </div>
     </section>
   </main>
 
-  <script src="/learningarcade/la-stars.js"></script>
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
   <script src="/learningarcade/la-finish.js"></script>
-  <script src="script.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="script.js?v=2"></script>
   <script src="/theme.js"></script>
-<script src="/visit-counter.js" defer></script>
+  <script src="/visit-counter.js" defer></script>
 </body>
 </html>

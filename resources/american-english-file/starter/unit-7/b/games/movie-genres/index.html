@@ -10,59 +10,120 @@ document.documentElement.setAttribute("data-theme","dark");
 else document.documentElement.setAttribute("data-theme","light");
 }catch(e){}})();
 </script>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
-<meta name="theme-color" content="#0b1020" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f3ff">
 <title>Movie Genres · Unit 7B | AEF Starter | Mr. Sheyhaki</title>
-<meta name="description" content="Match each description to the correct movie genre. American English File Starter Unit 7B." />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700;800&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/style.css" />
-<link rel="stylesheet" href="/theme.css" />
-<link rel="stylesheet" href="style.css" />
+<meta name="description" content="Match each description to the correct movie genre. American English File Starter Unit 7B.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="style.css?v=2">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
-<body class="game-page mg-page" data-course="aef-starter" data-type="game" data-level="starter" data-unit="7b" data-lesson="b">
-
-  <div class="mg-shell" id="app">
-    <a class="mg-back" href="../" aria-label="Back to Unit 7B Games"><span aria-hidden="true">←</span> Games</a>
-
-    <header class="mg-top">
-      <div class="mg-progress-wrap" aria-hidden="true">
-        <div class="mg-progress" id="progressFill"></div>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="7" data-lesson="b">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 7B games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 7B · Vocabulary · 7 Genres</span>
+        <h1>Movie Genres</h1>
       </div>
-      <div class="mg-meta">
-        <span class="mg-count" id="counter">1 / 7</span>
-        <span class="mg-score" id="scoreLive">Score 0</span>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="voiceBtn" aria-label="Switch voice" title="Switch voice">🎙️</button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
       </div>
     </header>
 
-    <main class="mg-main">
-      <p class="mg-prompt-label">Which genre is this?</p>
-      <div class="mg-card" id="promptCard">
-        <p class="mg-sentence" id="sentence">—</p>
-      </div>
-      <p class="mg-feedback" id="feedback" aria-live="polite"></p>
-      <div class="mg-chips" id="chips" role="group" aria-label="Movie genres"></div>
+    <main class="main">
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-mark" aria-hidden="true">🎬</div>
+        <h2>Movie Genres</h2>
+        <p class="lead">
+          Read or listen to each movie description and tap the matching <strong>genre</strong>.
+        </p>
+
+        <div class="mode-grid" role="radiogroup" aria-label="Choose game mode">
+          <button type="button" class="mode-card is-active" data-mode="classic" role="radio" aria-checked="true">
+            <strong>Classic</strong>
+            <span class="mode-desc">7 genres · Used chips fade out</span>
+          </button>
+          <button type="button" class="mode-card is-alt" data-mode="challenge" role="radio" aria-checked="false">
+            <strong>Full Challenge</strong>
+            <span class="mode-desc">7 genres · All choices stay active</span>
+          </button>
+        </div>
+
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <span class="hud-label" id="hudLabel">Classic · 7 genres</span>
+          <div class="hud-stats">
+            <span class="stat-inline stat-text" id="counter">1 / 7</span>
+            <span class="stat-inline stat-accent" id="scoreLive">0 pts</span>
+            <span class="stat-inline" id="streakText">×0</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <article class="stage-card" id="promptCard">
+          <span class="stage-kicker">Which movie genre is this?</span>
+          <p class="mg-sentence" id="sentence">—</p>
+          <button type="button" class="audio-btn is-main" id="listenBtn" aria-label="Listen to description">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            Listen
+          </button>
+        </article>
+
+        <div class="mg-chips" id="chips" role="group" aria-label="Movie genres"></div>
+
+        <div class="feedback-bar" id="feedback" role="status" aria-live="polite">Tap the matching genre.</div>
+
+        <div class="bottom-row">
+          <button type="button" id="nextBtn" class="primary-btn next-btn" hidden>Next →</button>
+          <button type="button" id="quitBtn" class="ghost-btn small-btn">Modes</button>
+        </div>
+      </section>
+
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-mark" aria-hidden="true">★</div>
+        <h2>Great movie knowledge!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-7b-movie-genres" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <button id="changeModeBtn" class="ghost-btn" type="button">Change mode</button>
+        </div>
+      </section>
     </main>
+
+    <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
   </div>
 
-  <!-- Start -->
-  <div class="mg-overlay" id="startOverlay">
-    <div class="mg-panel">
-      <a class="mg-panel-back" href="../"><span aria-hidden="true">←</span> Games</a>
-      <div class="mg-badge">Unit 7B</div>
-      <h1>Movie Genres</h1>
-      <p>Read each description and pick the matching movie genre.</p>
-      <button type="button" class="mg-btn" id="startBtn">START</button>
-    </div>
-  </div>
-
-  <script src="/theme.js"></script>
   <script src="/learningarcade/la-stars.js" data-la-stars></script>
   <script src="/learningarcade/la-finish.js"></script>
   <script src="/learningarcade/la-sfx.js"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=2"></script>
+  <script src="/theme.js"></script>
   <script src="/visit-counter.js" defer></script>
 </body>
 </html>

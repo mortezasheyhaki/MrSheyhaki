@@ -1,155 +1,82 @@
+/**
+ * Subject vs Object Pronouns — Sentences · AEF Starter Unit 7B (Fixed & Upgraded)
+ * - Fixed wrong-answer sfxCorrect() bug
+ * - Removed DOMTokenList monkey-patch; uses LASfx cleanly with mute support
+ * - Keeps all 16 recorded MP3 files intact
+ */
 (function () {
   "use strict";
 
-  
+  var GAME_ID = "starter-7b-pronouns-sentences";
+  var MUTE_KEY = "laFinishMuted";
+  var THEME_KEY = "mrsheyhaki-theme";
 
-/* === Shared UI sound effects (Web Audio) === */
-(function () {
-  if (window.__laUiSfx) return;
-  var ctx = null;
-  function getCtx() {
-    if (!ctx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    if (ctx.state === "suspended") ctx.resume().catch(function () {});
-    return ctx;
-  }
-  function tone(freq, dur, type, vol, when) {
-    var c = getCtx();
-    if (!c) return;
-    var t0 = (when || 0) + c.currentTime;
-    var osc = c.createOscillator();
-    var gain = c.createGain();
-    osc.type = type || "sine";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(vol || 0.12, t0);
-    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(gain);
-    gain.connect(c.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
-  }
-  function sfxTap() { tone(520, 0.06, "triangle", 0.08); }
-  function sfxCorrect() {
-    tone(523, 0.1, "sine", 0.12, 0);
-    tone(659, 0.12, "sine", 0.12, 0.08);
-    tone(784, 0.18, "sine", 0.1, 0.16);
-  }
-  function sfxWrong() {
-    tone(220, 0.14, "sawtooth", 0.07, 0);
-    tone(180, 0.18, "sawtooth", 0.06, 0.1);
-  }
-  function sfxCelebrate() {
-    [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.15, "sine", 0.1, i * 0.07); });
-  }
-  window.__laUiSfx = { tap: sfxTap, correct: sfxCorrect, wrong: sfxWrong, celebrate: sfxCelebrate };
-  window.sfxTap = sfxTap; window.sfxCorrect = sfxCorrect; window.sfxWrong = sfxWrong; window.sfxCelebrate = sfxCelebrate;
-  var lastAt = 0, lastKind = "";
-  function fire(kind, fn) {
-    var now = Date.now();
-    if (kind === lastKind && now - lastAt < 80) return;
-    lastKind = kind; lastAt = now;
-    try { fn(); } catch (e) {}
-  }
-  try {
-    var origAdd = DOMTokenList.prototype.add;
-    DOMTokenList.prototype.add = function () {
-      var tokens = Array.prototype.slice.call(arguments);
-      var r = origAdd.apply(this, tokens);
-      if (tokens.indexOf("correct") >= 0 || tokens.indexOf("is-correct") >= 0 || tokens.indexOf("picked-ok") >= 0) fire("correct", sfxCorrect);
-      else if (tokens.indexOf("wrong") >= 0 || tokens.indexOf("is-wrong") >= 0) fire("wrong", sfxWrong);
-      return r;
-    };
-  } catch (e) {}
-})();
-
-const GAME_ID = "starter-7b-pronouns-sentences";
-
-  const ITEMS = [
-    {
-      prompt: "I love Scarlett.",
-      target: ["I", "love", "her."],
-      targetText: "I love her.",
-      nounAudio: "../audio/s1-noun.mp3",
-      pronounAudio: "../audio/s1-pronoun.mp3",
-    },
-    {
-      prompt: "I don't like dogs.",
-      target: ["I", "don't", "like", "them."],
-      targetText: "I don't like them.",
-      nounAudio: "../audio/s2-noun.mp3",
-      pronounAudio: "../audio/s2-pronoun.mp3",
-    },
-    {
-      prompt: "I like your house.",
-      target: ["I", "like", "it."],
-      targetText: "I like it.",
-      nounAudio: "../audio/s3-noun.mp3",
-      pronounAudio: "../audio/s3-pronoun.mp3",
-    },
-    {
-      prompt: "Wait for Daniel.",
-      target: ["Wait", "for", "him."],
-      targetText: "Wait for him.",
-      nounAudio: "../audio/s4-noun.mp3",
-      pronounAudio: "../audio/s4-pronoun.mp3",
-    },
-    {
-      prompt: "Read the book.",
-      target: ["Read", "it."],
-      targetText: "Read it.",
-      nounAudio: "../audio/s5-noun.mp3",
-      pronounAudio: "../audio/s5-pronoun.mp3",
-    },
-    {
-      prompt: "I love cats.",
-      target: ["I", "love", "them."],
-      targetText: "I love them.",
-      nounAudio: "../audio/s6-noun.mp3",
-      pronounAudio: "../audio/s6-pronoun.mp3",
-    },
-    {
-      prompt: "Speak to your mother.",
-      target: ["Speak", "to", "her."],
-      targetText: "Speak to her.",
-      nounAudio: "../audio/s7-noun.mp3",
-      pronounAudio: "../audio/s7-pronoun.mp3",
-    },
-    {
-      prompt: "I don't like your brother.",
-      target: ["I", "don't", "like", "him."],
-      targetText: "I don't like him.",
-      nounAudio: "../audio/s8-noun.mp3",
-      pronounAudio: "../audio/s8-pronoun.mp3",
-    },
+  var ITEMS = [
+    { prompt: "I love Scarlett.", target: ["I", "love", "her."], nounAudio: "../audio/s1-noun.mp3", pronounAudio: "../audio/s1-pronoun.mp3" },
+    { prompt: "I don't like dogs.", target: ["I", "don't", "like", "them."], nounAudio: "../audio/s2-noun.mp3", pronounAudio: "../audio/s2-pronoun.mp3" },
+    { prompt: "I like your house.", target: ["I", "like", "it."], nounAudio: "../audio/s3-noun.mp3", pronounAudio: "../audio/s3-pronoun.mp3" },
+    { prompt: "Wait for Daniel.", target: ["Wait", "for", "him."], nounAudio: "../audio/s4-noun.mp3", pronounAudio: "../audio/s4-pronoun.mp3" },
+    { prompt: "Read the book.", target: ["Read", "it."], nounAudio: "../audio/s5-noun.mp3", pronounAudio: "../audio/s5-pronoun.mp3" },
+    { prompt: "I love cats.", target: ["I", "love", "them."], nounAudio: "../audio/s6-noun.mp3", pronounAudio: "../audio/s6-pronoun.mp3" },
+    { prompt: "Speak to your mother.", target: ["Speak", "to", "her."], nounAudio: "../audio/s7-noun.mp3", pronounAudio: "../audio/s7-pronoun.mp3" },
+    { prompt: "I don't like your brother.", target: ["I", "don't", "like", "him."], nounAudio: "../audio/s8-noun.mp3", pronounAudio: "../audio/s8-pronoun.mp3" }
   ];
 
-  const $ = (id) => document.getElementById(id);
+  var $ = function (id) { return document.getElementById(id); };
+  var promptText = $("promptText");
+  var answerLine = $("answerLine");
+  var wordBank = $("wordBank");
+  var feedback = $("feedback");
+  var checkBtn = $("checkBtn");
+  var playBtn = $("playPromptBtn");
+  var muteBtn = $("muteBtn");
+  var themeBtn = $("themeBtn");
 
-  let order = [];
-  let index = 0;
-  let built = [];
-  let bankOrder = [];
-  let score = 0;
-  let correctCount = 0;
-  let attempts = 0;
-  let locked = false;
-  let currentAudio = null;
+  function syncViewport() {
+    var apply = function () {
+      var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty("--vvh", Math.round(h) + "px");
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", apply);
+  }
+  syncViewport();
 
-  const promptText = $("promptText");
-  const answerLine = $("answerLine");
-  const wordBank = $("wordBank");
-  const feedback = $("feedback");
-  const checkBtn = $("checkBtn");
-  const playBtn = $("playPromptBtn");
+  function isMuted() { try { return localStorage.getItem(MUTE_KEY) === "1"; } catch (e) { return false; } }
+  function sfx(name) { if (!isMuted()) try { if (window.LASfx && LASfx[name]) LASfx[name](); } catch (e) {} }
+
+  function paintPrefs() {
+    var m = isMuted();
+    muteBtn.textContent = m ? "🔇" : "🔊";
+    muteBtn.classList.toggle("is-off", m);
+    var d = document.documentElement.getAttribute("data-theme") === "dark";
+    themeBtn.textContent = d ? "☀️" : "🌙";
+  }
+  paintPrefs();
+  muteBtn.addEventListener("click", function () { try { localStorage.setItem(MUTE_KEY, isMuted() ? "0" : "1"); } catch (e) {} paintPrefs(); });
+  themeBtn.addEventListener("click", function () {
+    var d = document.documentElement.getAttribute("data-theme") !== "dark";
+    document.documentElement.setAttribute("data-theme", d ? "dark" : "light");
+    try { localStorage.setItem(THEME_KEY, d ? "dark" : "light"); } catch (e) {}
+    paintPrefs();
+  });
+
+  var order = [];
+  var index = 0;
+  var built = [];
+  var bankOrder = [];
+  var score = 0;
+  var correctCount = 0;
+  var attempts = 0;
+  var locked = false;
+  var currentAudio = null;
 
   function shuffle(a) {
     a = a.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = a[i]; a[i] = a[j]; a[j] = t;
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
     }
     return a;
   }
@@ -183,41 +110,27 @@ const GAME_ID = "starter-7b-pronouns-sentences";
       playBtn.textContent = "■";
     }
     a.play().catch(function () {
-      if (isPrompt) {
-        playBtn.classList.remove("playing");
-        playBtn.textContent = "▶";
-      }
+      if (isPrompt) { playBtn.classList.remove("playing"); playBtn.textContent = "▶"; }
     });
     a.onended = function () {
-      if (isPrompt) {
-        playBtn.classList.remove("playing");
-        playBtn.textContent = "▶";
-      }
+      if (isPrompt) { playBtn.classList.remove("playing"); playBtn.textContent = "▶"; }
       if (currentAudio === a) currentAudio = null;
     };
   }
 
-  function current() {
-    return ITEMS[order[index]];
-  }
+  function current() { return ITEMS[order[index]]; }
 
   function renderItem() {
     locked = false;
     built = [];
     var item = current();
     promptText.textContent = item.prompt;
-    bankOrder = shuffle(item.target.map(function (w, i) {
-      return { word: w, key: i + "-" + w };
-    }));
-    // Ensure unique keys when words repeat (none do, but safe)
-    bankOrder = shuffle(item.target.map(function (w, i) {
-      return { word: w, origIndex: i };
-    }));
+    bankOrder = shuffle(item.target.map(function (w, i) { return { word: w, origIndex: i }; }));
 
     $("itemText").textContent = (index + 1) + " / " + ITEMS.length;
     $("scoreText").textContent = String(score);
     $("correctText").textContent = String(correctCount);
-    setFb("");
+    setFb("Tap words in order.");
     checkBtn.disabled = true;
     renderBank();
     renderAnswer();
@@ -233,6 +146,7 @@ const GAME_ID = "starter-7b-pronouns-sentences";
       chip.textContent = token.word;
       chip.addEventListener("click", function () {
         if (locked) return;
+        sfx("tap");
         built.splice(i, 1);
         renderAnswer();
         renderBank();
@@ -245,9 +159,7 @@ const GAME_ID = "starter-7b-pronouns-sentences";
   function renderBank() {
     wordBank.innerHTML = "";
     var used = {};
-    built.forEach(function (t) {
-      used[t.origIndex] = true;
-    });
+    built.forEach(function (t) { used[t.origIndex] = true; });
     bankOrder.forEach(function (token) {
       var chip = document.createElement("button");
       chip.type = "button";
@@ -256,14 +168,12 @@ const GAME_ID = "starter-7b-pronouns-sentences";
       chip.disabled = !!used[token.origIndex];
       chip.addEventListener("click", function () {
         if (locked || used[token.origIndex]) return;
+        sfx("tap");
         built.push(token);
         renderAnswer();
         renderBank();
         checkBtn.disabled = false;
-        // Auto-check when all tiles placed
-        if (built.length === current().target.length) {
-          checkAnswer();
-        }
+        if (built.length === current().target.length) checkAnswer();
       });
       wordBank.appendChild(chip);
     });
@@ -276,10 +186,10 @@ const GAME_ID = "starter-7b-pronouns-sentences";
   function checkAnswer() {
     if (locked) return;
     locked = true;
-    attempts++;
+    attempts += 1;
     var item = current();
     var ok = built.length === item.target.length;
-    if (ok) { try{sfxCorrect();}catch(e){}
+    if (ok) {
       for (var i = 0; i < item.target.length; i++) {
         if (normalizeWord(built[i].word) !== normalizeWord(item.target[i])) {
           ok = false;
@@ -288,56 +198,47 @@ const GAME_ID = "starter-7b-pronouns-sentences";
       }
     }
 
-    if (ok) { try{sfxCorrect();}catch(e){}
-      correctCount++;
+    if (ok) {
+      correctCount += 1;
       score += 10;
+      sfx("correct");
       $("scoreText").textContent = String(score);
       $("correctText").textContent = String(correctCount);
-      setFb("Perfect!", "ok");
+      setFb("Perfect! " + item.target.join(" "), "ok");
       playSrc(item.pronounAudio, false);
       setTimeout(function () {
-        if (index < ITEMS.length - 1) {
-          index++;
-          renderItem();
-        } else {
-          finish();
-        }
-      }, 1600);
+        if (index < ITEMS.length - 1) { index += 1; renderItem(); }
+        else finish();
+      }, 1450);
     } else {
-      setFb("Not quite — try again", "bad");
+      sfx("wrong");
+      setFb("Not quite — try again.", "bad");
       setTimeout(function () {
         locked = false;
         built = [];
         renderAnswer();
         renderBank();
         checkBtn.disabled = true;
-        setFb("");
-      }, 700);
+      }, 650);
     }
   }
 
   function finish() {
     stopAudio();
     var acc = attempts ? Math.round((correctCount / attempts) * 100) : 100;
+    var stars = acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 40 ? 1 : 0;
+    sfx("win");
+    try { if (window.LAStars && LAStars.save) LAStars.save(GAME_ID, stars, score); } catch (e) {}
+
     $("finalScore").textContent = String(score);
     $("finalAccuracy").textContent = acc + "%";
     $("endSummary").textContent = "You finished all " + ITEMS.length + " sentences.";
     $("endTitle").textContent = acc >= 80 ? "Excellent!" : "Well done!";
 
-    var stars = document.querySelectorAll("#endScreen .star");
-    var fill = acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 50 ? 1 : 0;
-    stars.forEach(function (s, i) {
-      s.classList.toggle("is-filled", i < fill);
-      s.textContent = i < fill ? "★" : "☆";
+    document.querySelectorAll("#endScreen .star").forEach(function (s, i) {
+      s.classList.toggle("is-filled", i < stars);
+      s.textContent = i < stars ? "★" : "☆";
     });
-
-    try {
-      if (window.LAStars) {
-        window.LAStars.recordPlay(GAME_ID);
-        window.LAStars.saveFromAccuracy(GAME_ID, acc);
-      }
-    } catch (e) {}
-
     show("end");
   }
 
@@ -349,26 +250,21 @@ const GAME_ID = "starter-7b-pronouns-sentences";
   checkBtn.addEventListener("click", checkAnswer);
   $("clearBtn").addEventListener("click", function () {
     if (locked) return;
+    sfx("tap");
     built = [];
     renderAnswer();
     renderBank();
     checkBtn.disabled = true;
-    setFb("");
+    setFb("Tap words in order.");
   });
 
   $("startBtn").addEventListener("click", function () {
     order = shuffle(ITEMS.map(function (_, i) { return i; }));
-    index = 0;
-    score = 0;
-    correctCount = 0;
-    attempts = 0;
+    index = 0; score = 0; correctCount = 0; attempts = 0;
     show("game");
     renderItem();
   });
 
-  $("playAgainBtn").addEventListener("click", function () {
-    show("start");
-  });
-
+  $("playAgainBtn").addEventListener("click", function () { show("start"); });
   show("start");
 })();
