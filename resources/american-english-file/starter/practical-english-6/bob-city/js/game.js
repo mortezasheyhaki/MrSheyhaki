@@ -246,6 +246,100 @@
     });
   }
 
+  // Natural TTS spoken replies via /api/unit11a/tts (respects Sound toggle)
+  var bcHost = location.hostname.toLowerCase();
+  var bcApi = /^(www\.)?mrsheyhaki\.ir$|\.github\.io$/.test(bcHost) ? "https://mrsheyhaki-multiplayer.onrender.com" : "";
+  var bcAudio = new Audio();
+  var bcTtsCache = {};
+  var bcPlayToken = 0;
+
+  function speakBob(text) {
+    if (isMuted() || !text) return;
+    var myTok = ++bcPlayToken;
+    var lang = (voiceLangSelect && voiceLangSelect.value) || "en-US";
+    var voice = lang === "en-GB" ? "Puck" : "Kore";
+    var key = voice + "|" + text;
+    var playSrc = function (src) {
+      if (myTok !== bcPlayToken || isMuted()) return;
+      try {
+        bcAudio.pause();
+        bcAudio.src = src;
+        bcAudio.play().catch(function () {});
+      } catch (e) {}
+    };
+    if (bcTtsCache[key]) { playSrc(bcTtsCache[key]); return; }
+    fetch(bcApi + "/api/unit11a/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text, voice: voice })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok && d.audio) {
+          var src = "data:" + (d.mime || "audio/wav") + ";base64," + d.audio;
+          bcTtsCache[key] = src;
+          playSrc(src);
+        }
+      })
+      .catch(function () {});
+  }
+
+  function formatParsedSteps(cmds) {
+    var out = [];
+    for (var i = 0; i < cmds.length; i++) {
+      var c = cmds[i];
+      var count = 1;
+      while (i + 1 < cmds.length && cmds[i + 1] === c) { count++; i++; }
+      out.push(count > 1 ? (c + " ×" + count) : c);
+    }
+    return out.join(" → ");
+  }
+
+  function getNextTurnHint() {
+    if (!currentDest || !destinations[currentDest]) return null;
+    var d = destinations[currentDest];
+    var startKey = player.col + "," + player.row;
+    var goalKey = d.col + "," + d.row;
+    if (startKey === goalKey) return "You are here!";
+    var q = [{ c: player.col, r: player.row, firstStep: null }];
+    var seen = {};
+    seen[startKey] = true;
+    var dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    var firstDir = -1;
+    while (q.length) {
+      var cur = q.shift();
+      for (var dir = 0; dir < 4; dir++) {
+        var nc = cur.c + dirs[dir][0];
+        var nr = cur.r + dirs[dir][1];
+        var key = nc + "," + nr;
+        if (seen[key] || !isRoad(nc, nr)) continue;
+        seen[key] = true;
+        var fs = cur.firstStep === null ? dir : cur.firstStep;
+        if (key === goalKey) { firstDir = fs; q = []; break; }
+        q.push({ c: nc, r: nr, firstStep: fs });
+      }
+    }
+    if (firstDir === -1) return "Try turning around.";
+    var rel = (firstDir - player.dir + 4) % 4;
+    if (rel === 0) return "Go straight on!";
+    if (rel === 1) return "Turn right, then go straight.";
+    if (rel === 3) return "Turn left, then go straight.";
+    return "Turn around!";
+  }
+
+  var btnHint = document.getElementById("btn-hint");
+  if (btnHint) {
+    btnHint.addEventListener("click", function () {
+      if (!gameActive || successShown) return;
+      initAudio();
+      var hint = getNextTurnHint();
+      if (!hint) return;
+      showBubble(hint);
+      setStatus("Hint: " + hint, "");
+      speakBob(hint);
+    });
+  }
+
   // ===== FORMATTING & BEST TIME =====
 
   function formatMs(ms) {
@@ -712,6 +806,9 @@
     }
 
     if (pan.active) clearPan();
+    if (cmds.length > 1) {
+      setStatus("Understood: " + formatParsedSteps(cmds), isListening ? "listening" : "");
+    }
     cmds.forEach(function (c) { commandQueue.push(c); });
     if (!player.moving) {
       processNextQueuedCommand();
@@ -773,6 +870,7 @@
         haptic([20, 30, 20]);
         showBubble(sarcasticLines[Math.floor(Math.random() * sarcasticLines.length)]);
         setStatus("Blocked! No road ahead — try turning left or right.", "error");
+        speakBob("Blocked! Try turning left or right.");
         updateHud();
         return;
       }
@@ -823,6 +921,7 @@
       spawnParticles(player.pixelX, player.pixelY, "#10b981", 18);
       showBubble("We made it to the " + d.name + "!");
       setStatus("Bob arrived at the " + d.name + " in " + formatMs(missionElapsedMs) + "!", "success");
+      speakBob("We made it to the " + d.name + "!");
       updateHud();
 
       var accuracy = Math.max(45, Math.min(100, 100 - mistakeCount * 12));

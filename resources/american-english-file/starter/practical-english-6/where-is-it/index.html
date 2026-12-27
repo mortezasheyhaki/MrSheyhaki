@@ -1,86 +1,141 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Where Is It? · Practical English 6</title>
-  <meta name="description" content="Help Bob find places. Answer with next to, across from, between, on the corner, on the left, on the right.">
-  <link rel="stylesheet" href="css/style.css">
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f3ff">
+<title>Where Is It? · Practical English 6 | Mr. Sheyhaki</title>
+<meta name="description" content="Help Bob find 15 city places using next to, across from, between, on the corner, on the left, and on the right — by voice, typing, or quick chips.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="css/style.css?v=2">
 <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
-<body>
-  <a href="../" class="site-back" aria-label="Back to Practical English 6">← PE 6</a>
+<body data-course="american-english-file" data-type="game" data-level="starter" data-pe="6">
+  <div class="wi-app">
+    <header class="wi-top">
+      <a href="../games/" class="wi-back" aria-label="Back to Practical English 6 games">← <span class="wi-back-text">Games</span></a>
+      <div class="wi-top-mid">
+        <span class="wi-meta">Practical English 6 · Speaking &amp; Prepositions</span>
+        <h1>Where Is It?</h1>
+      </div>
+      <div class="wi-top-actions">
+        <button type="button" class="wi-icon-btn" id="voiceBtn" aria-label="Switch voice" title="Switch voice">🎙️</button>
+        <button type="button" class="wi-icon-btn" id="muteBtn" aria-label="Toggle sound" title="Sound">🔊</button>
+        <button type="button" class="wi-icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
 
-  <section id="startScreen" class="screen active">
-    <div class="hero-card">
-      <img class="hero-bob" src="assets/bob-ask.png" alt="">
-      <h1>Where Is It?</h1>
-      <p class="lead">Bob is looking for places in the city. He asks you for help. Answer with a full sentence.</p>
-      <ul class="tips">
-        <li><b>next to</b> · <b>across from</b> · <b>between</b></li>
-        <li><b>on the corner</b> · <b>on the left</b> · <b>on the right</b></li>
-        <li>Voice or type · 15 places · one question each</li>
-      </ul>
-      <button type="button" class="btn primary" id="startBtn">START ▶</button>
-    </div>
-  </section>
+    <main class="wi-main">
+      <!-- START SCREEN -->
+      <section id="startScreen" class="wi-panel wi-start">
+        <img class="hero-bob" src="assets/bob-ask.png" alt="Bob asking for directions">
+        <h2>Where Is It?</h2>
+        <p class="lead">
+          Bob is looking for 15 city places. Answer with <strong>next to</strong>, <strong>across from</strong>, <strong>between</strong>, <strong>on the corner</strong>, <strong>on the left</strong>, or <strong>on the right</strong> — by tap chips, voice, or typing.
+        </p>
+        <div class="wi-modes" role="radiogroup" aria-label="Choose game mode">
+          <button type="button" class="wi-mode is-active" data-mode="practice" role="radio" aria-checked="true">
+            <strong>Practice Mode</strong>
+            <span>15 places · Unlimited tries · Quick chips</span>
+          </button>
+          <button type="button" class="wi-mode is-alt" data-mode="challenge" role="radio" aria-checked="false">
+            <strong>3-Lives Challenge</strong>
+            <span>15 places · Watch your hearts!</span>
+          </button>
+        </div>
+        <button type="button" class="wi-btn wi-primary wi-start-btn" id="startBtn">Start ▶</button>
+      </section>
 
-  <section id="playScreen" class="screen play-screen" hidden>
-    <div class="play-top">
-      <div class="lives" id="livesEl" title="Lives">❤️❤️❤️</div>
-      <div class="progress" id="progressEl">1 / 15</div>
-    </div>
-
-    <div class="stage">
-      <div class="ask-side">
-        <div class="speech-wrap">
-          <div class="speech-bubble">
-            <p id="bobQuestion">Excuse me, where’s the bank?</p>
+      <!-- PLAY SCREEN -->
+      <section id="playScreen" class="wi-panel wi-play" hidden>
+        <div class="play-hud">
+          <span class="hud-left" id="hudModeLabel">Practice · 15 places</span>
+          <div class="hud-right">
+            <span class="lives" id="livesEl" aria-label="Lives">∞</span>
+            <span class="progress" id="progressEl">1 / 15</span>
+            <span class="score" id="scoreEl">0 right</span>
           </div>
         </div>
-        <div class="person">
-          <img id="bobImg" class="bob-img" src="assets/bob-ask.png" alt="Bob">
-        </div>
-        <div class="feedback" id="feedback" hidden></div>
-      </div>
 
-      <div class="map-side">
-        <div class="map-frame">
-          <div class="map-label">map</div>
-          <div class="map" id="map" aria-label="City map">
-            <img class="map-img" src="assets/city-map.jpg" alt="City map">
-            <div class="highlight" id="highlight" hidden></div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="stage">
+          <div class="ask-side">
+            <div class="person">
+              <img id="bobImg" class="bob-img" src="assets/bob-ask.png" alt="Bob">
+            </div>
+            <div class="speech-bubble">
+              <p id="bobQuestion">Excuse me, where’s the bank?</p>
+              <button type="button" class="listen-chip" id="listenBtn" aria-label="Listen to Bob">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                </svg>
+                Listen
+              </button>
+            </div>
+          </div>
+
+          <div class="map-side">
+            <div class="map" id="map" aria-label="City map">
+              <img class="map-img" src="assets/city-map.jpg" alt="City map showing bank, restaurant, school, pharmacy, post office, train station, bookstore, gas station, museum, hospital, parking lot, supermarket, hotel, park, and movie theater">
+              <div class="highlight" id="highlight" hidden></div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
 
-    <div class="answer-panel">
-      <div class="voice-row">
-        <button type="button" class="btn mic" id="micBtn" title="Voice answer">🎤 Voice</button>
-        <span class="voice-hint" id="voiceHint" hidden>Listening…</span>
-      </div>
-      <div class="text-row">
-        <input type="text" id="answerInput" placeholder="e.g. It’s next to the restaurant." autocomplete="off" autocapitalize="sentences">
-        <button type="button" class="btn go" id="submitBtn">Go!</button>
-      </div>
-      <p class="hint-line" id="hintLine">Use a full sentence: <em>It’s …</em></p>
-    </div>
-  </section>
+        <div class="answer-panel">
+          <div class="chips-row" id="prepChips" role="group" aria-label="Quick preposition chips"></div>
+          <div class="chips-row landmark-row" id="landmarkChips" role="group" aria-label="Quick place chips"></div>
+          <div class="input-row">
+            <button type="button" class="wi-btn wi-mic" id="micBtn" title="Speak your answer" aria-label="Speak your answer">🎤</button>
+            <input type="text" id="answerInput" placeholder="Tap chips or type: It’s next to the restaurant." autocomplete="off" autocapitalize="sentences" aria-label="Your answer">
+            <button type="button" class="wi-btn wi-primary wi-go" id="submitBtn">Check</button>
+          </div>
+          <div class="status-line">
+            <span class="feedback" id="feedback" role="status" aria-live="polite">Use a full sentence: <em>It’s …</em></span>
+            <button type="button" class="link-btn" id="nextBtn" hidden>Next →</button>
+          </div>
+        </div>
+      </section>
 
-  <section id="endScreen" class="screen" hidden>
-    <div class="hero-card end-card">
-      <img class="hero-bob" id="endBob" src="assets/bob-happy.png" alt="">
-      <h2 id="endTitle">Well done!</h2>
-      <p id="endMsg">You helped Bob find the places.</p>
-      <div class="end-actions">
-        <button type="button" class="btn primary" id="againBtn">Play again</button>
-        <a class="btn secondary" href="../">Back to PE 6</a>
-      </div>
-    </div>
-  </section>
+      <!-- END SCREEN (fallback if LAFinish unavailable) -->
+      <section id="endScreen" class="wi-panel wi-end" hidden>
+        <img class="hero-bob" id="endBob" src="assets/bob-happy.png" alt="Bob">
+        <h2 id="endTitle">Well done!</h2>
+        <p id="endMsg" class="lead">You helped Bob find the places.</p>
+        <div class="end-stars game-stars" data-game="starter-pe6-where-is-it" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button type="button" class="wi-btn wi-primary" id="againBtn">Play again ↻</button>
+          <a class="wi-btn wi-ghost" href="../games/">Games menu</a>
+        </div>
+      </section>
+    </main>
+  </div>
 
-  <script src="js/game.js"></script>
-<script src="/visit-counter.js" defer></script>
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="js/game.js?v=2"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
 </body>
 </html>

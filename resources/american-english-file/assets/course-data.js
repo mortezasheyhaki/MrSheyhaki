@@ -839,10 +839,14 @@ COURSE_DATA["american-english-file"].levels.starter.practicalEnglish[3].games = 
 ];
 
 // Practical English 6 – Starter
-// Both games sit at practical-english-6/<game>/, one level above games/, hence "../".
+// Existing two games sit at practical-english-6/<game>/ (one level above games/, hence "../").
+// Newer games sit at practical-english-6/games/<game>/ (no "../").
 COURSE_DATA["american-english-file"].levels.starter.practicalEnglish[6].games = [
   { title: "Bob's City Directions", url: "../bob-city/", label: "Speaking" },
-  { title: "Where Is It?", url: "../where-is-it/", label: "Speaking" }
+  { title: "Where Is It?", url: "../where-is-it/", label: "Speaking" },
+  { title: "Follow the Directions", url: "follow-directions/", label: "Listening" },
+  { title: "Prepositions Chips", url: "prepositions-chips/", label: "Grammar" },
+  { title: "Excuse Me! Order", url: "excuse-me-order/", label: "Speaking" }
 ];
 
 
