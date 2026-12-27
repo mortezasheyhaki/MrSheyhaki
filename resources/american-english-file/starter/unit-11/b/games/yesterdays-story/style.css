@@ -1,0 +1,116 @@
+/* Yesterday's Story Builder — AEF Starter Unit 11B */
+:root {
+  --accent: #059669;
+  --accent-2: #0d9488;
+  --accent-soft: rgba(5, 150, 105, 0.11);
+  --accent-ring: rgba(5, 150, 105, 0.25);
+}
+html[data-theme="dark"] {
+  --accent: #34d399;
+  --accent-2: #2dd4bf;
+  --accent-soft: rgba(52, 211, 153, 0.16);
+  --accent-ring: rgba(52, 211, 153, 0.3);
+}
+
+.story-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2.4vh, 22px) clamp(12px, 3vw, 24px);
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  font-size: clamp(15px, 3.6vw, 19px);
+  line-height: 2.0;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+}
+.story-card p {
+  margin: 0;
+  text-align: left;
+  max-width: 48ch;
+}
+
+.blank-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  height: 32px;
+  padding: 0 9px;
+  margin: 0 2px;
+  border-radius: 9px;
+  border: 2px dashed var(--line);
+  background: var(--card);
+  color: var(--accent);
+  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.94em;
+  font-weight: 700;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+.blank-btn.is-active {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.blank-btn.is-filled {
+  border-style: solid;
+  border-color: var(--alt);
+  background: var(--alt-soft);
+  color: var(--text);
+}
+.blank-btn.is-ok {
+  border-style: solid;
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+  cursor: default;
+}
+.blank-btn.is-bad {
+  border-style: solid;
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.bank-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.bank-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.14s, background 0.14s, transform 0.12s, opacity 0.14s;
+}
+.bank-chip:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+.bank-chip:active:not(:disabled) { transform: scale(0.96); }
+.bank-chip.is-used { opacity: 0.35; cursor: default; }
+
+@media (max-width: 520px) {
+  .story-card { font-size: clamp(13.5px, 3.6vw, 15.5px); line-height: 1.85; padding: 10px 12px; }
+  .blank-btn { min-width: 58px; height: 28px; padding: 0 6px; font-size: 0.9em; }
+  .bank-chip { min-height: 38px; padding: 0 11px; font-size: 14.5px; }
+}
+@media (max-height: 620px) {
+  .story-card { font-size: 13.5px; line-height: 1.7; padding: 8px 10px; }
+  .blank-btn { height: 26px; }
+  .bank-chip { min-height: 34px; font-size: 14px; }
+}

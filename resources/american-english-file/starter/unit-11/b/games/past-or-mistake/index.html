@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Past or Mistake? · Unit 11B | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Spot mistakes like buyed or goed in Unit 11B past-tense sentences and fix them fast.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="../u11b-shared.css?v=1">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="11" data-lesson="b">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 11B games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 11B · Grammar · Spot the Error</span>
+        <h1>Past or Mistake?</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-mark" aria-hidden="true">✓✗</div>
+        <h2>Past or Mistake?</h2>
+        <p class="lead">
+          Read each sentence carefully. Decide if the past verb is <strong>correct</strong> or a <strong>mistake</strong> like <em>buyed</em> or <em>goed</em>.
+        </p>
+
+        <div class="mode-grid" role="radiogroup" aria-label="Choose game mode">
+          <button type="button" class="mode-card is-active" data-mode="classic" role="radio" aria-checked="true">
+            <strong>Classic</strong>
+            <span class="mode-desc">10 sentences · Tap Correct or Mistake</span>
+          </button>
+          <button type="button" class="mode-card is-alt" data-mode="fix" role="radio" aria-checked="false">
+            <strong>Quick-Fix</strong>
+            <span class="mode-desc">12 sentences · Fix every wrong verb</span>
+          </button>
+        </div>
+
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <span class="hud-label" id="hudLabel">Classic · 10 sentences</span>
+          <div class="hud-stats">
+            <span class="stat-inline" id="progressText">1 / 10</span>
+            <span class="stat-inline stat-accent" id="scoreText">0 pts</span>
+            <span class="stat-inline stat-text" id="streakText">×0</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <article class="stage-card" id="stageCard">
+          <span class="stage-kicker" id="stageKicker">Is this sentence correct?</span>
+          <p class="sentence-text" id="sentenceText"></p>
+          <div class="fix-note" id="fixNote" hidden></div>
+        </article>
+
+        <div class="judge-row" id="judgeRow">
+          <button type="button" class="judge-btn is-correct-btn" id="correctBtn">✓ Correct</button>
+          <button type="button" class="judge-btn is-mistake-btn" id="mistakeBtn">✗ Mistake</button>
+        </div>
+
+        <div class="fix-row" id="fixRow" hidden aria-label="Choose the correct verb"></div>
+
+        <div class="feedback-bar" id="feedbackBar" role="status" aria-live="polite">Choose Correct or Mistake.</div>
+
+        <div class="bottom-row">
+          <button type="button" id="listenBtn" class="audio-btn" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            Hear it
+          </button>
+          <button type="button" id="nextBtn" class="primary-btn next-btn" hidden>Next →</button>
+          <button type="button" id="quitBtn" class="ghost-btn small-btn">Modes</button>
+        </div>
+      </section>
+
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-mark" aria-hidden="true">★</div>
+        <h2>Sharp eyes!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-11b-past-or-mistake" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <button id="changeModeBtn" class="ghost-btn" type="button">Change mode</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="../u11b-kit.js?v=1"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

@@ -753,6 +753,7 @@ COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.a.games = 
   { title: "Simple past writing", url: "simple-past-writing/", label: "Writing" },
   { title: "Simple past dialogues", url: "simple-past-dialogues/", label: "Grammar" },
   { title: "Regular Past Verbs", url: "regular-past-verbs/", label: "Grammar" },
+  { title: "Listen & Repeat", url: "listen-and-repeat/", label: "Speaking" },
   { title: "Ending Sound Sorter", url: "ending-sound-sorter/", label: "Pronunciation" },
   { title: "Yesterday's Timeline", url: "yesterdays-timeline/", label: "Grammar" },
   { title: "Beat the Clock", url: "beat-the-clock/", label: "Grammar" },
@@ -761,6 +762,18 @@ COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.a.games = 
   { title: "Listen and complete", url: "listen-and-complete/", label: "Listening" },
   { title: "Reading and listening", url: "reading-listening/", label: "Reading" },
   { title: "Speak with Sam", url: "speaking-chat/", label: "Speaking" }
+];
+
+COURSE_DATA["american-english-file"].levels.starter.units[11].lessons.b.games = [
+  { title: "Irregular Past Verbs", url: "irregular-past-verbs/", label: "Grammar" },
+  { title: "Listen & Repeat", url: "listen-and-repeat/", label: "Speaking" },
+  { title: "Memory Match", url: "memory-match/", label: "Vocabulary" },
+  { title: "Beat the Clock", url: "beat-the-clock/", label: "Grammar" },
+  { title: "Past or Mistake?", url: "past-or-mistake/", label: "Grammar" },
+  { title: "Vowel Sound Sorter", url: "vowel-sound-sorter/", label: "Pronunciation" },
+  { title: "Listen & Complete", url: "listen-and-complete/", label: "Listening" },
+  { title: "Yesterday's Story Builder", url: "yesterdays-story/", label: "Reading" },
+  { title: "Reverse Challenge", url: "reverse-challenge/", label: "Grammar" }
 ];
 
 COURSE_DATA["american-english-file"].levels.starter.units[11].name = "Life in the US & daily life";

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Vowel Sound Sorter · Unit 11B | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Sort Unit 11B irregular past verbs into their stressed vowel sound groups: /ɔ/, /ɛ/, /æ/, and /oʊ/.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="../u11b-shared.css?v=1">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="11" data-lesson="b">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 11B games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 11B · Pronunciation · 4 Vowel Groups</span>
+        <h1>Vowel Sound Sorter</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="voiceBtn" aria-label="Switch voice" title="Switch voice">🎙️</button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-mark" aria-hidden="true">/oʊ/</div>
+        <h2>Vowel Sound Sorter</h2>
+        <p class="lead">
+          Sort the 10 irregular past verbs that share <strong>4 vowel sounds</strong>: <strong>/ɔ/</strong>, <strong>/ɛ/</strong>, <strong>/æ/</strong>, and <strong>/oʊ/</strong>.
+        </p>
+
+        <div class="mode-grid" role="radiogroup" aria-label="Choose game mode">
+          <button type="button" class="mode-card is-active" data-mode="see" role="radio" aria-checked="true">
+            <strong>See &amp; Sort</strong>
+            <span class="mode-desc">Read the verb · Tap its vowel group</span>
+          </button>
+          <button type="button" class="mode-card is-alt" data-mode="ear" role="radio" aria-checked="false">
+            <strong>Ear &amp; Sort</strong>
+            <span class="mode-desc">Hear the verb first · Word reveals after</span>
+          </button>
+        </div>
+
+        <p class="sub-note">Unique sounds not in these 4 groups: <strong>was</strong> /wʌz/ · <strong>were</strong> /wər/ · <strong>did</strong> /dɪd/ · <strong>got</strong> /ɡɑt/</p>
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <span class="hud-label" id="hudLabel">See &amp; Sort · 10 verbs</span>
+          <div class="hud-stats">
+            <span class="stat-inline" id="progressText">1 / 10</span>
+            <span class="stat-inline stat-accent" id="scoreText">0 pts</span>
+            <span class="stat-inline stat-text" id="streakText">×0</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <article class="stage-card" id="stageCard">
+          <span class="stage-kicker" id="stageKicker">Which vowel sound do you hear?</span>
+          <div class="big-word" id="verbWord">bought</div>
+          <div class="sub-line" id="verbSub">buy → bought</div>
+          <div class="audio-row">
+            <button type="button" class="audio-btn is-main" id="listenBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+              Listen
+            </button>
+            <button type="button" class="audio-btn" id="slowBtn">0.8× Slow</button>
+          </div>
+        </article>
+
+        <div class="bucket-grid" id="bucketGrid" role="group" aria-label="Vowel sound groups"></div>
+
+        <div class="feedback-bar" id="feedbackBar" role="status" aria-live="polite">Tap the matching vowel sound.</div>
+
+        <div class="bottom-row">
+          <button type="button" id="nextBtn" class="primary-btn next-btn" hidden>Next →</button>
+          <button type="button" id="quitBtn" class="ghost-btn small-btn">Modes</button>
+        </div>
+      </section>
+
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-mark" aria-hidden="true">★</div>
+        <h2>Great ear!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+          <div><span class="stat-label">Accuracy</span><strong id="finalAccuracy">0%</strong></div>
+          <div><span class="stat-label">Best streak</span><strong id="finalStreak">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-11b-vowel-sound-sorter" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <button id="changeModeBtn" class="ghost-btn" type="button">Change mode</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="../u11b-kit.js?v=1"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>

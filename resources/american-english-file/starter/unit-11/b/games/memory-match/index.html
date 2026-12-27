@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/resources/auth-gate.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem("mrsheyhaki-theme");
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);
+else if(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark");
+else document.documentElement.setAttribute("data-theme","light");
+}catch(e){}})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Memory Match · Unit 11B | AEF Starter | Mr. Sheyhaki</title>
+<meta name="description" content="Flip cards to match the 14 Unit 11B base verbs with their irregular past forms. Zero-scroll desktop and mobile game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="../u11b-shared.css?v=1">
+<link rel="stylesheet" href="style.css?v=1">
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "02177b6ca21e456c8c869b6f675f461a"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body class="game-page" data-course="american-english-file" data-type="game" data-level="starter" data-unit="11" data-lesson="b">
+  <div class="app">
+    <header class="top">
+      <a class="back" href="../" aria-label="Back to Unit 11B games">← <span class="back-text">Games</span></a>
+      <div class="top-mid">
+        <span class="meta">Unit 11B · Memory · 14 Verbs</span>
+        <h1>Memory Match</h1>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="voiceReadBtn" aria-label="Speak matched verbs" title="Auto-pronounce matched pairs">🗣️</button>
+        <button type="button" class="icon-btn" id="muteBtn" aria-label="Mute sound effects" title="Sound effects">🔊</button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch theme" title="Theme">🌙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="startScreen" class="panel start-panel">
+        <div class="hero-mark" aria-hidden="true">⇄</div>
+        <h2>Memory Match</h2>
+        <p class="lead">
+          Flip two cards to pair each <strong>base verb</strong> with its <strong>irregular past form</strong>. Fewer moves means a better score.
+        </p>
+
+        <div class="mode-grid" role="radiogroup" aria-label="Choose deck size">
+          <button type="button" class="mode-card is-active" data-pairs="6" role="radio" aria-checked="true">
+            <strong>Quick 6 Pairs</strong>
+            <span class="mode-desc">12 cards · Great warm-up</span>
+          </button>
+          <button type="button" class="mode-card is-alt" data-pairs="8" role="radio" aria-checked="false">
+            <strong>Challenge 8 Pairs</strong>
+            <span class="mode-desc">16 cards · Test your memory</span>
+          </button>
+        </div>
+
+        <p class="sub-note" id="bestLine" hidden></p>
+        <button id="startBtn" class="primary-btn start-btn" type="button">Start ▶</button>
+      </section>
+
+      <section id="gameScreen" class="panel game-panel" hidden>
+        <div class="hud-row">
+          <span class="hud-label" id="hudLabel">Match base ↔ past</span>
+          <div class="hud-stats">
+            <span class="stat-inline stat-accent" id="pairsText">0 / 6</span>
+            <span class="stat-inline stat-text" id="movesText">0 moves</span>
+            <span class="stat-inline" id="timeText">0:00</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="board" id="board" role="grid" aria-label="Memory cards"></div>
+
+        <div class="feedback-bar" id="feedbackBar" role="status" aria-live="polite">Tap any two cards to start matching.</div>
+
+        <div class="bottom-row">
+          <button type="button" id="restartBtn" class="ghost-btn small-btn">New shuffle ↻</button>
+          <button type="button" id="quitBtn" class="ghost-btn small-btn">Modes</button>
+        </div>
+      </section>
+
+      <section id="endScreen" class="panel end-panel" hidden>
+        <div class="hero-mark" aria-hidden="true">★</div>
+        <h2 id="endTitle">All pairs matched!</h2>
+        <p id="endSummary" class="lead"></p>
+        <div class="end-stats">
+          <div><span class="stat-label">Moves</span><strong id="finalMoves">0</strong></div>
+          <div><span class="stat-label">Time</span><strong id="finalTime">0:00</strong></div>
+          <div><span class="stat-label">Score</span><strong id="finalScore">0</strong></div>
+        </div>
+        <div class="end-stars game-stars" data-game="starter-11b-memory-match" aria-label="Progress stars">
+          <span class="star" data-n="1">☆</span>
+          <span class="star" data-n="2">☆</span>
+          <span class="star" data-n="3">☆</span>
+        </div>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="primary-btn" type="button">Play again ↻</button>
+          <button id="changeModeBtn" class="ghost-btn" type="button">Change mode</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+  </div>
+
+  <script src="/learningarcade/la-stars.js" data-la-stars></script>
+  <script src="/learningarcade/la-finish.js"></script>
+  <script src="/learningarcade/la-sfx.js"></script>
+  <script src="../u11b-kit.js?v=1"></script>
+  <script src="script.js?v=1"></script>
+  <script src="/theme.js"></script>
+  <script src="/visit-counter.js" defer></script>
+</body>
+</html>
