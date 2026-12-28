@@ -667,8 +667,8 @@
       onAgain: function () { start(runMode, runMode === "all" ? 0 : partIdx); },
       onModes: intro,
       backHref: "../",
-      nextHref: "../",
-      nextLabel: "Unit 6 Games"
+      nextHref: "../does-doesnt-4parts/",
+      nextLabel: "Does / Doesn't →"
     });
   }
 
