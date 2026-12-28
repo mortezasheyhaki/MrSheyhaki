@@ -672,8 +672,8 @@
       onAgain: function () { start(runMode, runMode === "all" ? 0 : partIdx); },
       onModes: intro,
       backHref: "../",
-      nextHref: "../",
-      nextLabel: "Unit 6 Games"
+      nextHref: "../mark-sara-chart/",
+      nextLabel: "Mark & Sara Chart →"
     });
   }
 
