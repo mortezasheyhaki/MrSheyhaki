@@ -482,8 +482,8 @@
       mistakes: mistakes,
       onAgain: function () { start(true); },
       backHref: "../",
-      nextHref: "../",
-      nextLabel: "Unit 6 Games"
+      nextHref: "../ann-sam-fay-chart/",
+      nextLabel: "Ann, Sam & Fay →"
     });
   }
 
