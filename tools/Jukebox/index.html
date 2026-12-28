@@ -911,6 +911,117 @@
       color: var(--jb-muted);
     }
 
+    /* Lyrics Card */
+    .jb-lyrics-card {
+      margin-top: 20px;
+      background: var(--jb-surface);
+      border: 1px solid var(--jb-line);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--jb-shadow);
+    }
+
+    .jb-lyrics-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--jb-line);
+      background: var(--jb-surface-hover);
+    }
+
+    .jb-lyrics-meta {
+      min-width: 0;
+    }
+
+    .jb-lyrics-kicker {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--jb-accent);
+    }
+
+    .jb-lyrics-title {
+      margin: 2px 0 0;
+      font-family: "Fredoka", system-ui, sans-serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--jb-ink);
+    }
+
+    .jb-lyrics-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .jb-lyrics-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--jb-line);
+      background: var(--jb-surface);
+      color: var(--jb-ink);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+    }
+
+    .jb-lyrics-btn:hover {
+      border-color: var(--jb-accent);
+      color: var(--jb-accent);
+    }
+
+    .jb-lyrics-body {
+      padding: 20px 22px 24px;
+      max-height: 540px;
+      overflow-y: auto;
+      font-size: var(--jb-lyric-size, 15.5px);
+      line-height: 1.72;
+      color: var(--jb-ink);
+    }
+
+    .jb-lyrics-stanza {
+      margin: 0 0 1.15em;
+    }
+
+    .jb-lyrics-stanza:last-child {
+      margin-bottom: 0;
+    }
+
+    .jb-lyrics-line {
+      display: block;
+    }
+
+    .jb-track-badge {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 7px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--jb-accent-soft);
+      color: var(--jb-accent);
+      font-size: 11px;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+
+    .jb-deck-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     /* Footer */
     .jb-footer {
       margin-top: auto;
@@ -1022,6 +1133,9 @@
       }
       .jb-vol-slider {
         max-width: 82px;
+      }
+      .jb-deck-utils {
+        flex-wrap: wrap;
       }
     }
 
@@ -1138,10 +1252,16 @@
             </button>
             <input id="volume" class="jb-vol-slider" type="range" min="0" max="1" step="0.02" value="0.9" aria-label="Volume">
           </div>
-          <button id="dlCurrent" class="jb-dl-current" type="button" disabled>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Download</span>
-          </button>
+          <div class="jb-deck-btns">
+            <button id="lyricsToggle" class="jb-dl-current" type="button" hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+              <span>Lyrics</span>
+            </button>
+            <button id="dlCurrent" class="jb-dl-current" type="button" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Download</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -1187,6 +1307,21 @@
           <span><kbd>N</kbd> / <kbd>P</kbd> Next / previous</span>
           <span><kbd>M</kbd> Mute</span>
         </p>
+
+        <section id="lyricsCard" class="jb-lyrics-card" aria-label="Song lyrics" hidden>
+          <div class="jb-lyrics-head">
+            <div class="jb-lyrics-meta">
+              <p class="jb-lyrics-kicker">Lyrics</p>
+              <h3 class="jb-lyrics-title" id="lyricsTitle"></h3>
+            </div>
+            <div class="jb-lyrics-tools">
+              <button id="lyricSm" class="jb-lyrics-btn" type="button" aria-label="Smaller lyrics text">A−</button>
+              <button id="lyricLg" class="jb-lyrics-btn" type="button" aria-label="Larger lyrics text">A+</button>
+              <button id="copyLyrics" class="jb-lyrics-btn" type="button">Copy</button>
+            </div>
+          </div>
+          <div id="lyricsBody" class="jb-lyrics-body"></div>
+        </section>
       </section>
 
     </div>
@@ -1205,11 +1340,37 @@
   (function () {
     "use strict";
 
+    var WAY_SHE_GOES_LYRICS = [
+      "Yeah, yeah...\nI see her every day...\nAnd I think she doesn't know...",
+      "She gets up when the morning light comes in,\nShe brushes her teeth and wears a little grin.\nShe gets dressed, then she brushes her hair,\nShe goes to school like she doesn't even care.",
+      "She always looks cool, she's got her own style,\nShe sometimes laughs, and it makes me smile.\nShe studies hard, but she knows how to play,\nAnd I think about her all through the day!",
+      "She goes, she knows, she steals the show,\nShe's got that special kind of glow.\nShe plays it cool, but I can see,\nMaybe she's thinking about me!",
+      "He goes, she goes, everybody knows!\nHe shines, she shines, and the feeling grows!\nHe plays, she plays, they steal the show,\nOne little smile and the hearts say GO!",
+      "Oh-oh-oh! It's a feeling we can't hide!\nOh-oh-oh! Got that sunshine inside!\nHe goes, she goes, wherever life flows,\nMaybe it's love... who knows? Who knows?",
+      "He gets up late, he's always in a rush,\nHe brushes his teeth, then he starts to blush.\nHe gets dressed, then he goes to school,\nHe thinks he's quiet, but he acts so cool!",
+      "He exercises, he likes to play,\nHe hangs out with his friends all day.\nHe comes home, relaxes for a while,\nAnd somehow he always makes me smile!",
+      "He goes, he knows, he steals the show,\nHe's got that special kind of glow.\nHe plays it cool, but I can see,\nMaybe he's thinking about me!",
+      "He goes, she goes, everybody knows!\nHe shines, she shines, and the feeling grows!\nHe plays, she plays, they steal the show,\nOne little smile and the hearts say GO!",
+      "Oh-oh-oh! It's a feeling we can't hide!\nOh-oh-oh! Got that sunshine inside!\nHe goes, she goes, wherever life flows,\nMaybe it's love... who knows? Who knows?",
+      "She takes a shower, then she gets undressed...\nHe takes a bath, but he thinks he's the best!",
+      "She brushes her hair before she goes to bed...\nHe's got a million little thoughts in his head!",
+      "She sometimes calls me late at night...\nHe always makes me feel alright!",
+      "Maybe tomorrow, maybe tonight,\nWe'll finally get the timing right!",
+      "Does she like me?\nDoes he like me?",
+      "Is she thinking?\nIs he dreaming?",
+      "One, two, three, let's make it clear!\nThe one I want is standing here!",
+      "He goes, she goes, everybody knows!\nHe shines, she shines, and the feeling grows!\nHe plays, she plays, they steal the show,\nOne little smile and the hearts say GO!",
+      "Oh-oh-oh! It's a feeling we can't hide!\nOh-oh-oh! Got that sunshine inside!\nHe goes, she goes, wherever life flows,\nMaybe it's love... who knows? Who knows?",
+      "She likes me?\nHe likes me?\nI think she knows!\nI think he knows!\nHe goes, she goes...\nAnd everybody knows!\nOh-oh-oh!"
+    ].join("\n\n");
+
     // Add new songs here. Grammar filter tabs and counts update automatically.
     var SONGS = [
       { grammar: "Simple Past", title: "Simple Past · Version 1", url: "https://cdn.imgurl.ir/uploads/u14256_.mp3" },
       { grammar: "Simple Past", title: "Simple Past · Version 2", url: "https://cdn.imgurl.ir/uploads/x82844_.mp3" },
-      { grammar: "Present Simple", title: "Present Simple · Love, Like, Hate", url: "https://cdn.imgurl.ir/uploads/n63894_.mp3" }
+      { grammar: "Present Simple", title: "Present Simple · Love, Like, Hate", url: "https://cdn.imgurl.ir/uploads/n63894_.mp3" },
+      { grammar: "Present Simple", title: "The Way She Goes, The Way He Knows · Version 1", url: "https://cdn.imgurl.ir/uploads/s824794_.mp3", lyrics: WAY_SHE_GOES_LYRICS },
+      { grammar: "Present Simple", title: "The Way She Goes, The Way He Knows · Version 2", url: "https://cdn.imgurl.ir/uploads/v67040_.mp3", lyrics: WAY_SHE_GOES_LYRICS }
     ];
 
     var ICON_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
@@ -1281,6 +1442,9 @@
       $("toggleIcon").innerHTML = playing ? ICON_PAUSE_LG : ICON_PLAY_LG;
       $("toggle").setAttribute("aria-label", playing ? "Pause" : "Play");
       $("dlCurrent").disabled = !cur;
+      var hasLyrics = Boolean(cur && cur.lyrics);
+      $("lyricsToggle").hidden = !hasLyrics;
+      renderLyrics();
 
       if (cur) {
         var idx = shown.indexOf(cur);
@@ -1291,6 +1455,33 @@
         $("nowMeta").textContent = "Ready to play";
         $("nowTitle").textContent = "Choose a song";
       }
+    }
+
+    var lyricFontSize = 15.5;
+    function renderLyrics() {
+      var card = $("lyricsCard");
+      var body = $("lyricsBody");
+      var titleEl = $("lyricsTitle");
+      if (!card || !body || !titleEl) return;
+      if (!cur || !cur.lyrics) {
+        card.hidden = true;
+        return;
+      }
+      card.hidden = false;
+      titleEl.textContent = cur.title;
+      body.style.setProperty("--jb-lyric-size", lyricFontSize + "px");
+      body.textContent = "";
+      cur.lyrics.split(/\n\s*\n/).forEach(function (stanza) {
+        var p = document.createElement("p");
+        p.className = "jb-lyrics-stanza";
+        stanza.split("\n").forEach(function (line) {
+          var span = document.createElement("span");
+          span.className = "jb-lyrics-line";
+          span.textContent = line;
+          p.appendChild(span);
+        });
+        body.appendChild(p);
+      });
     }
 
     function play() {
@@ -1463,6 +1654,12 @@
         var title = document.createElement("p");
         title.className = "jb-track-title";
         title.textContent = s.title;
+        if (s.lyrics) {
+          var badge = document.createElement("span");
+          badge.className = "jb-track-badge";
+          badge.textContent = "Lyrics";
+          title.appendChild(badge);
+        }
         var grammar = document.createElement("p");
         grammar.className = "jb-track-grammar";
         grammar.textContent = s.grammar;
@@ -1610,6 +1807,33 @@
 
     $("dlCurrent").onclick = function () {
       if (cur) downloadSong(cur, this, true);
+    };
+
+    $("lyricsToggle").onclick = function () {
+      var card = $("lyricsCard");
+      if (card && !card.hidden) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    $("lyricSm").onclick = function () {
+      lyricFontSize = Math.max(12.5, lyricFontSize - 1.5);
+      $("lyricsBody").style.setProperty("--jb-lyric-size", lyricFontSize + "px");
+    };
+
+    $("lyricLg").onclick = function () {
+      lyricFontSize = Math.min(28, lyricFontSize + 1.5);
+      $("lyricsBody").style.setProperty("--jb-lyric-size", lyricFontSize + "px");
+    };
+
+    $("copyLyrics").onclick = function () {
+      if (!cur || !cur.lyrics) return;
+      var btn = this;
+      var text = cur.title + "\n\n" + cur.lyrics;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = "Copied!";
+          setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+        }).catch(function () {});
+      }
     };
 
     $("q").addEventListener("input", render);
