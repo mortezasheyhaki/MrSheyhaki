@@ -559,4 +559,5 @@ COURSE_DATA["teen2teen"].levels["2"].units[3].games = [
 
 COURSE_DATA["teen2teen"].levels["2"].units[6].games = [
   { title: "Daily Routines Flashcards", url: "games/daily-routines-flashcards/", label: "Vocabulary" },
+  { title: "Routines Spelling", url: "games/routines-spelling/", label: "Vocabulary" },
 ];
