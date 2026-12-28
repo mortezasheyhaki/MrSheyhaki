@@ -1,0 +1,475 @@
+/* Do & Does Match · Teen2Teen 2 Unit 6
+ * Engineered strictly for ZERO vertical scrolling on BOTH mobile and desktop.
+ */
+
+html,
+body.dm-page {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+body.dm-page .u4-app {
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  max-width: 1180px;
+  padding: 6px 8px 8px;
+  gap: 5px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Compact top chrome so the 7×7 match board gets maximum height */
+body.dm-page .u4-top {
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+body.dm-page .u4-back {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 0.76rem;
+  border-radius: 10px;
+}
+
+body.dm-page .u4-eyebrow {
+  font-size: 0.58rem;
+  line-height: 1.1;
+}
+
+body.dm-page .u4-title {
+  font-size: clamp(0.92rem, 2.8vw, 1.12rem);
+  margin: 0;
+  line-height: 1.15;
+}
+
+body.dm-page .u4-icon-btn {
+  min-width: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 0.86rem;
+  border-radius: 10px;
+}
+
+body.dm-page .u4-progress {
+  height: 5px;
+  flex-shrink: 0;
+}
+
+body.dm-page .u4-hud {
+  gap: 6px;
+  margin: 0;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+body.dm-page .u4-hud-item {
+  padding: 2px 9px;
+  font-size: 0.68rem;
+  border-radius: 999px;
+}
+
+body.dm-page .u4-hud-item strong {
+  font-size: 0.76rem;
+}
+
+body.dm-page .u4-kbd-bar {
+  display: none;
+}
+
+body.dm-page .u4-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  padding: 0;
+}
+
+/* Main no-scroll shell */
+.dm-shell {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--u4-card, #ffffff);
+  border: 1px solid var(--u4-line, rgba(15, 23, 42, 0.12));
+  box-shadow: var(--u5-card-shadow, 0 5px 0 rgba(15, 23, 42, 0.06), 0 14px 28px rgba(15, 23, 42, 0.08));
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Fixed-height feedback strip so layout never jumps */
+.dm-status {
+  flex-shrink: 0;
+  min-height: 30px;
+  max-height: 34px;
+  padding: 4px 10px;
+  border-radius: 11px;
+  background: var(--u4-card-2, #f1f5f9);
+  border: 1px solid var(--u4-line, rgba(15, 23, 42, 0.1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: clamp(0.7rem, 2.2vw, 0.86rem);
+  font-weight: 800;
+  color: var(--u4-muted, #475569);
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.dm-status.is-ok {
+  background: var(--u5-good-soft, rgba(22, 163, 74, 0.14));
+  border-color: var(--u5-good-line, #16a34a);
+  color: var(--u5-good-ink, #15803d);
+}
+
+.dm-status.is-bad {
+  background: var(--u5-bad-soft, rgba(225, 29, 72, 0.12));
+  border-color: var(--u5-bad-line, #e11d48);
+  color: var(--u5-bad-ink, #be123c);
+}
+
+/* Board holding left column + SVG lines + right column */
+.dm-board {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.dm-lines {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dm-col {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Match cards (questions & answers) */
+.dm-card {
+  position: relative;
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 7px;
+  border-radius: 12px;
+  border: 2px solid var(--u4-line, rgba(15, 23, 42, 0.14));
+  background: var(--u4-card-2, #f8fafc);
+  color: var(--u4-text, #0f172a);
+  font-family: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.08);
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.16s ease, box-shadow 0.14s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.dm-card:hover:not(:disabled) {
+  border-color: var(--u4-accent, #f97316);
+}
+
+.dm-card:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.dm-badge {
+  flex-shrink: 0;
+  width: 21px;
+  height: 21px;
+  border-radius: 7px;
+  background: var(--u4-card, #ffffff);
+  border: 1.5px solid var(--u4-line, rgba(15, 23, 42, 0.14));
+  color: var(--u4-muted, #475569);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.dm-text {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(0.73rem, 3.05vw, 0.9rem);
+  font-weight: 600;
+  line-height: 1.13;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dm-card.is-a .dm-text {
+  font-size: clamp(0.76rem, 3.1vw, 0.94rem);
+  font-weight: 700;
+  line-height: 1.12;
+  white-space: nowrap;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dm-tag {
+  flex-shrink: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 6px;
+  color: #fff;
+  line-height: 1;
+}
+
+/* Active selection */
+.dm-card.is-selected {
+  border-color: var(--u4-accent, #f97316);
+  background: var(--u5-accent-soft, rgba(249, 115, 22, 0.14));
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.25), 0 3px 0 rgba(249, 115, 22, 0.35);
+  transform: scale(1.015);
+}
+
+.dm-card.is-selected .dm-badge {
+  background: var(--u4-accent, #f97316);
+  border-color: var(--u4-accent, #f97316);
+  color: #fff;
+}
+
+/* Subtle hint pulse */
+.dm-card.is-hint {
+  border-color: var(--u4-gold, #eab308);
+  box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.36);
+  animation: dmPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes dmPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+/* Wrong shake */
+.dm-card.is-wrong {
+  border-color: var(--u5-bad-line, #e11d48) !important;
+  background: var(--u5-bad-soft, rgba(225, 29, 72, 0.14)) !important;
+  animation: dmShake 0.34s ease;
+}
+
+@keyframes dmShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* Matched state — tinted by inline CSS var --pair-bg / --pair-color set per pair (7 distinct hues) */
+.dm-card.is-matched {
+  border-color: var(--pair-color, #16a34a);
+  background: var(--pair-bg, rgba(22, 163, 74, 0.13));
+  box-shadow: none;
+  cursor: default;
+  animation: dmPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.dm-card.is-matched .dm-badge {
+  background: var(--pair-color, #16a34a);
+  border-color: var(--pair-color, #16a34a);
+  color: #fff;
+}
+
+@keyframes dmPop {
+  from { transform: scale(0.96); }
+  to { transform: scale(1); }
+}
+
+/* Compact footer bar inside card */
+.dm-footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dm-footer-left,
+.dm-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dm-btn {
+  appearance: none;
+  border: 1.5px solid var(--u4-line, rgba(15, 23, 42, 0.14));
+  background: var(--u4-card-2, #f1f5f9);
+  color: var(--u4-text, #0f172a);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(0.72rem, 2.2vw, 0.82rem);
+  font-weight: 800;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: border-color 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.dm-btn:hover:not(:disabled) { border-color: var(--u4-accent, #f97316); }
+.dm-btn:disabled { opacity: 0.42; cursor: default; }
+
+.dm-btn.is-primary {
+  background: linear-gradient(135deg, var(--u4-accent, #f97316), var(--u4-accent-2, #e11d48));
+  border-color: transparent;
+  color: #fff;
+}
+
+.dm-btn.is-primary:hover:not(:disabled) { filter: brightness(1.06); }
+
+/* Short mobile screens (<= 660px height) */
+@media (max-height: 660px) {
+  body.dm-page .u4-app { padding: 4px 6px 6px; gap: 4px; }
+  body.dm-page .u4-eyebrow { display: none; }
+  body.dm-page .u4-hud { display: none; }
+  .dm-shell { padding: 6px; gap: 4px; border-radius: 16px; }
+  .dm-col { gap: 4px; }
+  .dm-card { padding: 3px 6px; border-radius: 10px; }
+  .dm-text { font-size: 0.7rem; line-height: 1.09; }
+  .dm-card.is-a .dm-text { font-size: 0.74rem; }
+  .dm-badge { width: 18px; height: 18px; font-size: 0.62rem; }
+  .dm-status { min-height: 26px; max-height: 28px; font-size: 0.68rem; }
+  .dm-btn { min-height: 30px; padding: 0 9px; font-size: 0.7rem; }
+}
+
+/* Tablet & Desktop: crisp connector lines + spacious big-screen typography */
+@media (min-width: 760px) {
+  body.dm-page .u4-app {
+    padding: 8px 18px 12px;
+    gap: 6px;
+  }
+
+  .dm-shell {
+    padding: 14px 18px 12px;
+    gap: 10px;
+    border-radius: 26px;
+  }
+
+  .dm-status {
+    min-height: 36px;
+    max-height: 38px;
+    font-size: 0.9rem;
+  }
+
+  .dm-board {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: clamp(38px, 6.5vw, 88px);
+  }
+
+  .dm-lines {
+    display: block;
+  }
+
+  .dm-col {
+    gap: 8px;
+  }
+
+  .dm-card {
+    padding: 6px 16px;
+    border-radius: 16px;
+    gap: 11px;
+    box-shadow: 0 3px 0 rgba(15, 23, 42, 0.08);
+  }
+
+  .dm-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    font-size: 0.82rem;
+  }
+
+  .dm-text {
+    font-size: clamp(0.98rem, 1.42vw, 1.24rem);
+    line-height: 1.2;
+    -webkit-line-clamp: 2;
+  }
+
+  .dm-card.is-a .dm-text {
+    font-size: clamp(1rem, 1.45vw, 1.26rem);
+  }
+
+  .dm-tag {
+    font-size: 0.72rem;
+    padding: 3px 7px;
+    border-radius: 7px;
+  }
+
+  .dm-btn {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 0.82rem;
+    border-radius: 11px;
+  }
+}
+
+@media (min-width: 1120px) {
+  .dm-text {
+    font-size: 1.28rem;
+  }
+  .dm-card.is-a .dm-text {
+    font-size: 1.3rem;
+  }
+  .dm-board {
+    gap: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-card.is-hint,
+  .dm-card.is-wrong,
+  .dm-card.is-matched {
+    animation: none;
+  }
+}
