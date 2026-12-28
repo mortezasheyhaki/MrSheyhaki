@@ -562,4 +562,5 @@ COURSE_DATA["teen2teen"].levels["2"].units[6].games = [
   { title: "Routines Spelling", url: "games/routines-spelling/", label: "Vocabulary" },
   { title: "Always, usually, never", url: "games/frequency-order/", label: "Grammar" },
   { title: "Always, usually, never (am / is / are)", url: "games/be-frequency-order/", label: "Grammar" },
+  { title: "Third person spelling", url: "games/third-person-spelling/", label: "Grammar" },
 ];
