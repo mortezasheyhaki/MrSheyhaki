@@ -328,8 +328,8 @@
       onAgain: function () { start(mode); },
       onModes: intro,
       backHref: "../",
-      nextHref: "../",
-      nextLabel: "Unit 6 Games"
+      nextHref: "../do-dont-4parts/",
+      nextLabel: "Next: 4-Part Do / Don't"
     });
   }
 
