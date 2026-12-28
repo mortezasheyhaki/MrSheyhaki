@@ -1,4 +1,4 @@
-/* Daily Activities Flashcards – Teen2Teen 2 · Unit 2
+/* Daily Routines Flashcards – Teen2Teen 2 · Unit 6
  * Aligned to the shared UA Kit design system.
  * Note: index.html uses <main id="game-app" class="mc-game">. */
 
@@ -139,6 +139,26 @@ body {
   background: linear-gradient(165deg, var(--ua-card), var(--ua-card-2));
 }
 
+.fc-time-tag {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ua-soft);
+  border: 1px solid var(--ua-line);
+  color: var(--ua-muted);
+  font-family: var(--ua-font);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
 .fc-img {
   width: 100%;
   height: 100%;
@@ -149,23 +169,34 @@ body {
   border-radius: 14px;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 6px;
+  padding: 26px 6px 6px;
   box-sizing: border-box;
 }
 
 .fc-img-fallback {
   display: none;
+  flex-direction: column;
+  gap: 10px;
   width: 100%;
   flex: 1 1 auto;
   min-height: 0;
+  margin-top: 28px;
   border-radius: 16px;
   background: var(--ua-soft);
   border: 1px solid var(--ua-line);
   align-items: center;
   justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  text-align: center;
 }
 
-.fc-img-fallback span {
+.fc-fallback-emoji {
+  font-size: clamp(2.6rem, 9vw, 3.6rem);
+  line-height: 1;
+}
+
+.fc-img-fallback span:not(.fc-fallback-emoji) {
   font-family: var(--ua-display);
   font-size: clamp(1.2rem, 5vw, 1.6rem);
   font-weight: 700;
@@ -209,13 +240,83 @@ body {
 .fc-word {
   margin: 0;
   font-family: var(--ua-display);
-  font-size: clamp(1.6rem, 5.5vw, 2.35rem);
+  font-size: clamp(1.55rem, 5.2vw, 2.25rem);
   font-weight: 700;
   text-align: center;
   text-transform: capitalize;
-  line-height: 1.2;
+  line-height: 1.18;
   color: var(--ua-text);
   padding: 0 10px;
+}
+
+.fc-example {
+  margin: 0;
+  max-width: 30ch;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--ua-soft);
+  border: 1px solid var(--ua-line);
+  font-family: var(--ua-font);
+  font-size: clamp(0.88rem, 2.6vw, 1rem);
+  font-weight: 600;
+  line-height: 1.42;
+  text-align: center;
+  color: var(--ua-text);
+}
+
+.fc-ex-btn {
+  appearance: none;
+  border: 2px solid var(--ua-accent-line);
+  background: var(--ua-card);
+  color: var(--ua-accent-ink);
+  font-family: var(--ua-font);
+  font-size: 0.84rem;
+  font-weight: 800;
+  padding: 7px 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ua-tile-shadow);
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.fc-ex-btn:hover {
+  border-color: var(--ua-accent-2);
+  transform: translateY(-1px);
+}
+
+.fc-ex-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ua-tile-shadow);
+}
+
+.fc-kbd-hint {
+  margin: 0;
+  text-align: center;
+  font-family: var(--ua-font);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ua-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.fc-kbd-hint kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--ua-card);
+  border: 1px solid var(--ua-line);
+  box-shadow: 0 2px 0 var(--ua-tile-shadow);
+  color: var(--ua-text);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.4;
 }
 
 /* Unified circular audio button */
@@ -405,7 +506,20 @@ body {
 
 @media (max-height: 640px) {
   .fc-card {
-    height: min(50vh, 320px);
+    height: min(52vh, 330px);
+  }
+  .fc-back {
+    gap: 8px;
+    padding: 34px 16px 20px;
+  }
+  .fc-swatch--icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.45rem;
+  }
+  .fc-example {
+    padding: 6px 10px;
+    font-size: 0.82rem;
   }
   .fc-audio-btn {
     width: 58px;
@@ -414,6 +528,9 @@ body {
   .fc-nav {
     width: 46px;
     height: 46px;
+  }
+  .fc-kbd-hint {
+    display: none;
   }
 }
 

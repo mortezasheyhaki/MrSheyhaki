@@ -299,9 +299,9 @@
     progressFill = el("span", {});
 
     var top = el("header", { class: "u4-top" }, [
-      el("a", { class: "u4-back", href: opts.backHref || "../", "aria-label": "Back to Unit 4 games" }, ["‹ Games"]),
+      el("a", { class: "u4-back", href: opts.backHref || "../", "aria-label": opts.backLabel || "Back to Unit 6 games" }, ["‹ Games"]),
       el("div", { class: "u4-headline" }, [
-        el("span", { class: "u4-eyebrow", text: opts.eyebrow || "Unit 4" }),
+        el("span", { class: "u4-eyebrow", text: opts.eyebrow || "Teen2Teen 2 · Unit 6" }),
         titleEl
       ]),
       el("div", { class: "u4-top-controls" }, controls)
@@ -425,18 +425,27 @@
     celebrate();
     if (global.LAFinish && typeof global.LAFinish.show === "function") {
       try {
-        global.LAFinish.show({
+        var payload = {
           gameId: GAME_PREFIX + o.gameId,
+          gameName: o.gameName,
+          unit: o.unit || "Teen2Teen 2 · Unit 6",
           score: o.correct,
           total: Math.max(1, o.total),
+          accuracy: o.accuracy,
+          stars: o.stars,
+          bestStreak: o.bestStreak,
           timeMs: o.timeMs,
           mistakes: Array.isArray(o.mistakes) && o.mistakes.length ? o.mistakes : undefined,
           onAgain: o.onAgain,
-          onModes: o.onAgain,
-          backHref: o.backHref || "../"
-        });
+          onModes: o.onModes || o.onAgain,
+          backHref: o.backHref || "../",
+          nextHref: o.nextHref,
+          nextLabel: o.nextLabel,
+          sound: !muted
+        };
+        global.LAFinish.show(payload);
         return;
-      } catch (e) { console.warn(e); }
+      } catch (e) { console.error("[u4-kit] LAFinish error:", e); }
     }
     var stage = document.querySelector(".u4-stage");
     if (!stage) return;

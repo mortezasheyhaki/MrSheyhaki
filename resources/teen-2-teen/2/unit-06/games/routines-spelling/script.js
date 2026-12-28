@@ -1,21 +1,28 @@
-/* Routines Spelling – Teen2Teen 2 Unit 6 (Upgraded with audio, 0.75x speed, hints, streak & mistake review) */
+/* Routines Spelling – Teen2Teen 2 Unit 6 (Upgraded & Polished)
+ * - 2 modes: Standard & Starter Hints (first letter of each word pre-filled)
+ * - Clues & time-of-day cues (no answer leaks in mistake review)
+ * - Live Score, Streak & Best Streak tracking
+ * - Playing pulse on Listen, 0.75x slow speed, Hint (?), Skip & instant Next
+ * - Accurate stars (0 stars if < 40%) and clean LAFinish integration
+ */
 (function () {
   "use strict";
 
   var GAME_ID = "t2t2-u6-routines-spelling";
+  var GAME_NAME = "Routines Spelling";
   var ITEMS = [
-    { label: "get up", emoji: "🌅", image: "https://cdn.imgurl.ir/uploads/r090796_.png", audio: "https://cdn.imgurl.ir/uploads/u782_.mp3" },
-    { label: "brush my teeth", emoji: "🪥", image: "https://cdn.imgurl.ir/uploads/g87988_.png", audio: "https://cdn.imgurl.ir/uploads/g53385_.mp3" },
-    { label: "get dressed", emoji: "👕", image: "https://cdn.imgurl.ir/uploads/y727486_.png", audio: "https://cdn.imgurl.ir/uploads/d223804_.mp3" },
-    { label: "brush or comb my hair", emoji: "💇", image: "https://cdn.imgurl.ir/uploads/d91867_.png", audio: "https://cdn.imgurl.ir/uploads/o433465_.mp3" },
-    { label: "go to school", emoji: "🏫", image: "https://cdn.imgurl.ir/uploads/t185461_.png", audio: "https://cdn.imgurl.ir/uploads/a433382_.mp3" },
-    { label: "hang out with my friends", emoji: "👫", image: "https://cdn.imgurl.ir/uploads/f80927_.png", audio: "https://cdn.imgurl.ir/uploads/g7806_.mp3" },
-    { label: "come home", emoji: "🏠", image: "https://cdn.imgurl.ir/uploads/l778297_.png", audio: "https://cdn.imgurl.ir/uploads/o54180_.mp3" },
-    { label: "relax", emoji: "🛋️", image: "https://cdn.imgurl.ir/uploads/549391_.png", audio: "https://cdn.imgurl.ir/uploads/u862601_.mp3" },
-    { label: "exercise", emoji: "🏃", image: "https://cdn.imgurl.ir/uploads/x93068_.png", audio: "https://cdn.imgurl.ir/uploads/g076839_.mp3" },
-    { label: "get undressed", emoji: "👚", image: "https://cdn.imgurl.ir/uploads/u090060_.png", audio: "https://cdn.imgurl.ir/uploads/x45707_.mp3" },
-    { label: "take a bath or shower", emoji: "🚿", image: "https://cdn.imgurl.ir/uploads/y830905_.png", audio: "https://cdn.imgurl.ir/uploads/v464763_.mp3" },
-    { label: "go to bed", emoji: "🛏️", image: "https://cdn.imgurl.ir/uploads/j073481_.png", audio: "https://cdn.imgurl.ir/uploads/p9148_.mp3" },
+    { label: "get up", time: "Morning", clue: "Leave your bed to start the day", emoji: "🌅", image: "https://cdn.imgurl.ir/uploads/r090796_.png", audio: "https://cdn.imgurl.ir/uploads/u782_.mp3" },
+    { label: "brush my teeth", time: "Morning & Night", clue: "Clean your teeth with toothpaste", emoji: "🪥", image: "https://cdn.imgurl.ir/uploads/g87988_.png", audio: "https://cdn.imgurl.ir/uploads/g53385_.mp3" },
+    { label: "get dressed", time: "Morning", clue: "Put your clothes on", emoji: "👕", image: "https://cdn.imgurl.ir/uploads/y727486_.png", audio: "https://cdn.imgurl.ir/uploads/d223804_.mp3" },
+    { label: "brush or comb my hair", time: "Morning", clue: "Make your hair neat before school", emoji: "💇", image: "https://cdn.imgurl.ir/uploads/d91867_.png", audio: "https://cdn.imgurl.ir/uploads/o433465_.mp3" },
+    { label: "go to school", time: "Morning", clue: "Travel to class in the morning", emoji: "🏫", image: "https://cdn.imgurl.ir/uploads/t185461_.png", audio: "https://cdn.imgurl.ir/uploads/a433382_.mp3" },
+    { label: "hang out with my friends", time: "Afternoon", clue: "Spend free time with classmates", emoji: "👫", image: "https://cdn.imgurl.ir/uploads/f80927_.png", audio: "https://cdn.imgurl.ir/uploads/g7806_.mp3" },
+    { label: "come home", time: "Afternoon", clue: "Return to your house after school", emoji: "🏠", image: "https://cdn.imgurl.ir/uploads/l778297_.png", audio: "https://cdn.imgurl.ir/uploads/o54180_.mp3" },
+    { label: "relax", time: "Evening", clue: "Rest on the sofa after a busy day", emoji: "🛋️", image: "https://cdn.imgurl.ir/uploads/549391_.png", audio: "https://cdn.imgurl.ir/uploads/u862601_.mp3" },
+    { label: "exercise", time: "Afternoon", clue: "Move your body, run, or work out", emoji: "🏃", image: "https://cdn.imgurl.ir/uploads/x93068_.png", audio: "https://cdn.imgurl.ir/uploads/g076839_.mp3" },
+    { label: "get undressed", time: "Night", clue: "Take off your clothes before bathing", emoji: "👚", image: "https://cdn.imgurl.ir/uploads/u090060_.png", audio: "https://cdn.imgurl.ir/uploads/x45707_.mp3" },
+    { label: "take a bath or shower", time: "Morning or Night", clue: "Wash your body with warm water", emoji: "🚿", image: "https://cdn.imgurl.ir/uploads/y830905_.png", audio: "https://cdn.imgurl.ir/uploads/v464763_.mp3" },
+    { label: "go to bed", time: "Night", clue: "Lie down to sleep at night", emoji: "🛏️", image: "https://cdn.imgurl.ir/uploads/j073481_.png", audio: "https://cdn.imgurl.ir/uploads/p9148_.mp3" }
   ];
 
   var app = document.getElementById("game-app");
@@ -58,7 +65,11 @@
 
   /* ---------- helpers ---------- */
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
   function onlyLetters(s) { return String(s || "").toLowerCase().replace(/[^a-z]/g, ""); }
   function shuffle(arr) {
     var a = arr.slice();
@@ -70,7 +81,10 @@
   }
 
   /* ---------- state ---------- */
-  var order = [], idx = 0, score = 0, streak = 0, misses = 0, locked = false, stageTimer = null;
+  var mode = "standard"; // "standard" | "starter"
+  var phase = "start";   // "start" | "play" | "done"
+  var order = [], idx = 0, score = 0, streak = 0, bestStreak = 0, misses = 0;
+  var locked = false, stageTimer = null;
   var letters = [];
   var mistakes = [];
   var usedHintThisItem = false;
@@ -78,38 +92,107 @@
   function setProgress(pct) { $("sh-fill").style.width = pct + "%"; }
   function setFeedback(text, kind) {
     var fb = $("sh-feedback");
+    if (!fb) return;
     fb.textContent = text;
-    fb.style.color = kind === "ok" ? "#d9ffe6" : kind === "no" ? "#ffd6d6" : "#fff";
+    fb.className = "sh-feedback" + (kind === "ok" ? " is-ok" : kind === "no" ? " is-no" : "");
   }
 
   function updateHud() {
     var hud = $("sh-hud");
     if (!hud) return;
+    if (phase === "start") {
+      hud.innerHTML = "";
+      return;
+    }
     hud.innerHTML =
       '<span class="sh-pill">Word ' + Math.min(idx + 1, order.length) + " / " + order.length + "</span>" +
       '<span class="sh-pill">Score: ' + score + "</span>" +
       '<span class="sh-pill">Streak: ' + streak + "🔥</span>";
   }
 
+  function setListenPlaying(on) {
+    var btn = $("hs-listen");
+    if (!btn) return;
+    btn.classList.toggle("is-playing", !!on);
+    btn.textContent = on ? "🔊 Playing…" : "🔊 Listen";
+  }
+
   function speakCurrent() {
     var it = order[idx];
     if (!it || !window.U7 || !window.U7.playClip) return;
-    window.U7.playClip(it.audio, { rate: slowMode ? 0.75 : 1, fallbackText: it.label });
+    setListenPlaying(true);
+    window.U7.playClip(it.audio, {
+      rate: slowMode ? 0.75 : 1,
+      fallbackText: it.label,
+      onEnd: function () { setListenPlaying(false); }
+    });
   }
 
-  /* ---------- the letter boxes ---------- */
+  /* ---------- start screen ---------- */
+  function showStart() {
+    if (window.U7 && window.U7.stopClip) window.U7.stopClip();
+    clearTimeout(stageTimer);
+    phase = "start";
+    locked = false;
+    setProgress(0);
+    updateHud();
+    setFeedback("", "");
+    $("sh-card").className = "sh-card pc-enter";
+    $("sh-card").innerHTML =
+      '<div class="hs-start">' +
+        '<span class="hs-time-tag">Teen2Teen 2 · Unit 6</span>' +
+        '<h2 class="hs-start-title">Spell 12 Daily Routines</h2>' +
+        '<p class="hs-start-desc">Look at each picture, listen to the phrase, and type the letters in the boxes.</p>' +
+        '<div class="hs-mode-grid">' +
+          '<button type="button" class="hs-mode-btn is-primary" data-mode="standard">' +
+            '<span class="hs-mode-ico" aria-hidden="true">✏️</span>' +
+            '<span class="hs-mode-name">Standard</span>' +
+            '<span class="hs-mode-sub">All boxes empty · 12 phrases</span>' +
+          '</button>' +
+          '<button type="button" class="hs-mode-btn" data-mode="starter">' +
+            '<span class="hs-mode-ico" aria-hidden="true">💡</span>' +
+            '<span class="hs-mode-name">Starter Hints</span>' +
+            '<span class="hs-mode-sub">First letter shown for each word</span>' +
+          '</button>' +
+        '</div>' +
+        '<p class="hs-kbd-tip" aria-hidden="true"><kbd>Enter</kbd> Check / Next · <kbd>?</kbd> Hint</p>' +
+      '</div>';
+  }
+
+  /* ---------- letter boxes ---------- */
   function boxes() { return Array.prototype.slice.call(document.querySelectorAll("#hs-row .hs-box")); }
   function allFilled() { return boxes().every(function (b) { return b.value.length > 0; }); }
+  function getTypedPhrase() {
+    var words = [];
+    document.querySelectorAll("#hs-row .hs-word").forEach(function (w) {
+      var chars = [];
+      w.querySelectorAll(".hs-box").forEach(function (b) { chars.push(b.value ? b.value.toLowerCase() : "_"); });
+      words.push(chars.join(""));
+    });
+    return words.join(" ");
+  }
   function updateButtons() {
     var c = $("hs-check");
     if (c) c.disabled = locked || !allFilled();
     var h = $("hs-hint");
     if (h) h.disabled = locked || boxes().every(function (b) { return b.readOnly; });
+    var s = $("hs-skip");
+    if (s) s.disabled = locked;
   }
   function focusBox(b) { if (!b) return; b.focus({ preventScroll: true }); try { b.select(); } catch (e) {} }
   function stepFrom(i, dir) {
     var bs = boxes();
     for (var k = i + dir; k >= 0 && k < bs.length; k += dir) { if (!bs[k].readOnly) return bs[k]; }
+    return null;
+  }
+  function firstEditable() {
+    var bs = boxes();
+    for (var i = 0; i < bs.length; i++) {
+      if (!bs[i].readOnly && !bs[i].value) return bs[i];
+    }
+    for (var j = 0; j < bs.length; j++) {
+      if (!bs[j].readOnly) return bs[j];
+    }
     return null;
   }
 
@@ -121,10 +204,13 @@
     letters = it.label.replace(/ /g, "").split("");
     var n = 0;
     var rowHTML = it.label.split(" ").map(function (w) {
-      var inner = w.split("").map(function () {
-        n++;
-        return '<input class="hs-box" type="text" maxlength="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ' +
-          'data-i="' + (n - 1) + '" aria-label="Letter ' + n + '">';
+      var inner = w.split("").map(function (ch, wi) {
+        var boxIndex = n++;
+        var starter = mode === "starter" && wi === 0;
+        return '<input class="hs-box' + (starter ? " is-starter is-right" : "") + '" type="text" maxlength="1" ' +
+          'value="' + (starter ? esc(ch) : "") + '"' + (starter ? " readonly" : "") +
+          ' autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ' +
+          'data-i="' + boxIndex + '" aria-label="Letter ' + n + '">';
       }).join("");
       return '<div class="hs-word">' + inner + "</div>";
     }).join("");
@@ -132,15 +218,19 @@
     $("sh-card").className = "sh-card" + (animateIn ? " pc-enter" : "");
     $("sh-card").innerHTML =
       '<div class="hs-head">' +
-      '<p class="hs-label">' + (idx + 1) + " / " + order.length + " · Type the phrase</p>" +
-      '<button type="button" class="hs-listen" id="hs-listen" aria-label="Listen to word">🔊 Listen</button>' +
+        '<span class="hs-time-tag">' + esc(it.time) + (mode === "starter" ? " · Starter" : "") + "</span>" +
+        '<button type="button" class="hs-listen" id="hs-listen" aria-label="Listen to phrase">🔊 Listen</button>' +
       "</div>" +
-      '<div class="hs-pic" id="hs-pic"><img class="hs-img" id="hs-img" src="' + esc(it.image) + '" alt="Picture to spell" draggable="false" referrerpolicy="no-referrer">' +
-      '<span class="hs-pic-fallback" aria-hidden="true">' + (it.emoji || "🖼️") + "</span></div>" +
+      '<div class="hs-pic" id="hs-pic">' +
+        '<img class="hs-img" id="hs-img" src="' + esc(it.image) + '" alt="Picture clue for daily routine" draggable="false" referrerpolicy="no-referrer">' +
+        '<span class="hs-pic-fallback" aria-hidden="true">' + (it.emoji || "🖼️") + "</span>" +
+      "</div>" +
+      '<p class="hs-clue">' + esc(it.clue) + "</p>" +
       '<div class="hs-row" id="hs-row">' + rowHTML + "</div>" +
-      '<div class="hs-actions">' +
-      '<button class="hs-hint" id="hs-hint" type="button">💡 Hint</button>' +
-      '<button class="hs-check" id="hs-check" type="button" disabled>Check ✓</button>' +
+      '<div class="hs-actions" id="hs-actions">' +
+        '<button class="hs-hint" id="hs-hint" type="button">💡 Hint</button>' +
+        '<button class="hs-skip" id="hs-skip" type="button">Skip</button>' +
+        '<button class="hs-check" id="hs-check" type="button" disabled>Check ✓</button>' +
       "</div>";
 
     $("hs-img").addEventListener("error", function () { $("hs-pic").classList.add("is-broken"); });
@@ -148,12 +238,20 @@
     updateHud();
     setFeedback("", "");
     updateButtons();
-    var first = boxes()[0];
-    if (first) setTimeout(function () { focusBox(first); }, animateIn ? 420 : 50);
+    var target = firstEditable();
+    if (target) setTimeout(function () { focusBox(target); }, animateIn ? 420 : 60);
+  }
+
+  function showNextAction(label) {
+    var act = $("hs-actions");
+    if (!act) return;
+    act.innerHTML = '<button class="hs-next" id="hs-next" type="button">' + esc(label || (idx + 1 >= order.length ? "Finish →" : "Next →")) + "</button>";
+    var n = $("hs-next");
+    if (n) n.focus({ preventScroll: true });
   }
 
   function revealHint() {
-    if (locked) return;
+    if (locked || phase !== "play") return;
     var bs = boxes();
     for (var i = 0; i < bs.length; i++) {
       var b = bs[i];
@@ -171,10 +269,36 @@
     }
   }
 
+  function skipItem() {
+    if (locked || phase !== "play") return;
+    locked = true;
+    misses++;
+    streak = 0;
+    var it = order[idx];
+    mistakes.push({
+      prompt: it.clue + " (" + it.time + ")",
+      yours: "(skipped)",
+      answer: it.label
+    });
+    boxes().forEach(function (b, i) {
+      b.value = letters[i];
+      b.classList.remove("is-wrong");
+      b.classList.add("is-right");
+      b.readOnly = true;
+    });
+    sfx("wrong");
+    setTimeout(speakCurrent, 160);
+    setFeedback("Answer: " + it.label, "no");
+    updateHud();
+    showNextAction();
+    clearTimeout(stageTimer);
+    stageTimer = setTimeout(next, 2400);
+  }
+
   function check() {
-    if (locked || !allFilled()) return;
+    if (locked || phase !== "play" || !allFilled()) return;
     var bs = boxes(), wrong = 0;
-    var typedWord = bs.map(function (b) { return b.value || "_"; }).join("");
+    var typedPhrase = getTypedPhrase();
     bs.forEach(function (b, i) {
       if (b.readOnly) return;
       b.classList.remove("is-wrong");
@@ -186,44 +310,47 @@
       if (misses === 0 && !usedHintThisItem) {
         score++;
         streak++;
+        if (streak > bestStreak) bestStreak = streak;
       } else {
         streak = 0;
       }
       sfx("correct");
-      setTimeout(speakCurrent, 180);
+      setTimeout(speakCurrent, 160);
       setFeedback("Yes! " + order[idx].label + " 🎉", "ok");
       updateHud();
-      updateButtons();
+      showNextAction();
       clearTimeout(stageTimer);
-      stageTimer = setTimeout(next, 1600);
+      stageTimer = setTimeout(next, 1800);
     } else {
       misses++;
       streak = 0;
       if (misses === 1) {
         mistakes.push({
-          prompt: "Spell: " + (order[idx].clue || order[idx].label),
-          yours: typedWord,
+          prompt: order[idx].clue + " (" + order[idx].time + ")",
+          yours: typedPhrase,
           answer: order[idx].label
         });
       }
       sfx("wrong");
-      setTimeout(speakCurrent, 180);
+      setTimeout(speakCurrent, 160);
       updateHud();
       setFeedback("Listen & check the red boxes 💪", "no");
       var firstWrong = bs.filter(function (b) { return b.classList.contains("is-wrong"); })[0];
       focusBox(firstWrong);
+      updateButtons();
     }
   }
 
   function next() {
+    clearTimeout(stageTimer);
+    if (phase !== "play") return;
     $("sh-card").classList.add("pc-leave");
     sfx("whoosh");
-    clearTimeout(stageTimer);
     stageTimer = setTimeout(function () {
       idx++;
       if (idx >= order.length) finish();
       else renderItem(true);
-    }, 280);
+    }, 260);
   }
 
   /* ---------- events ---------- */
@@ -245,11 +372,18 @@
 
   card.addEventListener("keydown", function (ev) {
     var b = ev.target;
+    if (ev.key === "?" && phase === "play" && !locked) {
+      ev.preventDefault();
+      audioCtx();
+      revealHint();
+      return;
+    }
     if (!isBox(b)) return;
     var i = boxes().indexOf(b);
     if (ev.key === "Enter") {
       ev.preventDefault();
-      if (allFilled()) check();
+      if (locked) next();
+      else if (allFilled()) check();
       else focusBox(boxes().filter(function (x) { return !x.value; })[0]);
     } else if (ev.key === "Backspace" && !b.value) {
       ev.preventDefault();
@@ -259,6 +393,17 @@
       ev.preventDefault(); focusBox(stepFrom(i, -1));
     } else if (ev.key === "ArrowRight") {
       ev.preventDefault(); focusBox(stepFrom(i, 1));
+    }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (phase !== "play" || !locked) return;
+    if (ev.key === "Enter" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+      var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : "";
+      if (tag !== "button" && tag !== "a") {
+        ev.preventDefault();
+        next();
+      }
     }
   });
 
@@ -279,37 +424,56 @@
   card.addEventListener("focusin", function (ev) { if (isBox(ev.target)) { try { ev.target.select(); } catch (e) {} } });
 
   card.addEventListener("click", function (ev) {
+    var modeBtn = ev.target.closest(".hs-mode-btn");
+    if (modeBtn) {
+      audioCtx();
+      sfx("tap");
+      start(modeBtn.getAttribute("data-mode") || "standard");
+      return;
+    }
     if (ev.target.closest("#hs-check")) { audioCtx(); sfx("tap"); check(); }
     else if (ev.target.closest("#hs-hint")) { audioCtx(); revealHint(); }
+    else if (ev.target.closest("#hs-skip")) { audioCtx(); skipItem(); }
+    else if (ev.target.closest("#hs-next")) { audioCtx(); sfx("tap"); next(); }
     else if (ev.target.closest("#hs-listen")) { audioCtx(); speakCurrent(); }
   });
 
   /* ---------- finish ---------- */
   function finish() {
+    phase = "done";
+    if (window.U7 && window.U7.stopClip) window.U7.stopClip();
     setProgress(100);
     sfx("win");
     var total = order.length;
-    var stars = score === total ? 3 : score / total >= 0.6 ? 2 : 1;
-    if (window.LAFinish) {
+    var acc = Math.round((score / total) * 100);
+    var stars = acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 40 ? 1 : 0;
+    if (window.LAFinish && window.LAFinish.show) {
       try {
-        var timeMs = LAFinish.stopTimer();
+        var timeMs = LAFinish.stopTimer ? LAFinish.stopTimer() : 0;
         LAFinish.show({
           gameId: GAME_ID,
+          gameName: GAME_NAME,
+          unit: "Teen2Teen 2 · Unit 6",
           score: score,
           total: total,
+          accuracy: acc,
           stars: stars,
+          bestStreak: bestStreak,
           timeMs: timeMs,
+          sound: !muted,
           mistakes: mistakes.length ? mistakes : undefined,
-          onAgain: start,
-          onModes: start,
-          backHref: "../"
+          onAgain: function () { start(mode); },
+          onModes: showStart,
+          backHref: "../",
+          nextHref: "../frequency-order/",
+          nextLabel: "Next: Frequency Order"
         });
         return;
-      } catch (e) { console.warn(e); }
+      } catch (e) { console.error("[t2t2-u6-spelling] LAFinish error:", e); }
     }
-    try { if (window.LAStars) { LAStars.recordPlay(GAME_ID); LAStars.save(GAME_ID, stars); } } catch (e) {}
+    try { if (window.LAStars) { LAStars.recordPlay(GAME_ID); LAStars.save(GAME_ID, stars, score); } } catch (e) {}
     card.className = "sh-card";
-    card.innerHTML = '<p style="text-align:center;font-size:24px;font-weight:700;margin:0">You scored ' + score + " / " + total + " 🎉</p>";
+    card.innerHTML = '<p style="text-align:center;font-size:24px;font-weight:700;margin:0">You scored ' + score + " / " + total + " (" + stars + "★) 🎉</p>";
   }
 
   /* ---------- speed + dark/light switch ---------- */
@@ -342,15 +506,17 @@
   paintSwitch();
 
   /* ---------- start ---------- */
-  function start() {
+  function start(selectedMode) {
+    if (selectedMode === "starter" || selectedMode === "standard") mode = selectedMode;
     if (window.U7 && window.U7.stopClip) window.U7.stopClip();
-    if (window.LAFinish) { try { LAFinish.startTimer(); } catch (e) {} }
+    if (window.LAFinish && LAFinish.startTimer) { try { LAFinish.startTimer(); } catch (e) {} }
     clearTimeout(stageTimer);
+    phase = "play";
     order = shuffle(ITEMS);
-    idx = 0; score = 0; streak = 0; misses = 0; locked = false; mistakes = [];
+    idx = 0; score = 0; streak = 0; bestStreak = 0; misses = 0; locked = false; mistakes = [];
     renderItem(false);
   }
 
   document.addEventListener("pointerdown", function () { audioCtx(); }, { once: true });
-  start();
+  showStart();
 })();
