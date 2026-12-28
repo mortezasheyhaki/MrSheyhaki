@@ -1,4 +1,4 @@
-/* Third person spelling · Teen2Teen 2 Unit 6 · Unified card + tactile tile system */
+/* Third person spelling · Teen2Teen 2 Unit 6 (Rebuilt: fill-in-the-blank + 2 verb chips) */
 .sg-card {
   width: 100%;
   max-width: 620px;
@@ -7,8 +7,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(12px, 2.2dvh, 18px);
-  padding: clamp(18px, 3.2dvh, 30px) clamp(16px, 3.4vw, 28px);
+  gap: clamp(14px, 2.4dvh, 20px);
+  padding: clamp(20px, 3.4dvh, 32px) clamp(16px, 3.6vw, 30px);
   border-radius: var(--u5-card-radius, 24px);
   background: var(--u4-card, #ffffff);
   border: 1px solid var(--u4-line, rgba(15, 23, 42, 0.12));
@@ -45,13 +45,13 @@
   max-width: 44ch;
 }
 
-/* Visual rule cards on intro screen */
+/* Intro rules summary */
 .tp-rule-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
-  max-width: 500px;
+  max-width: 480px;
 }
 
 .tp-rule-card {
@@ -77,25 +77,18 @@
 
 .tp-rule-card.is-s .tp-rule-badge { background: rgba(14, 165, 233, 0.16); color: #0369a1; }
 .tp-rule-card.is-es .tp-rule-badge { background: rgba(249, 115, 22, 0.16); color: #c2410c; }
-.tp-rule-card.is-ies .tp-rule-badge { background: rgba(124, 58, 237, 0.16); color: #6d28d9; }
-.tp-rule-card.is-irr .tp-rule-badge { background: rgba(22, 163, 74, 0.15); color: #15803d; }
-
 html[data-theme="dark"] .tp-rule-card.is-s .tp-rule-badge { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
 html[data-theme="dark"] .tp-rule-card.is-es .tp-rule-badge { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
-html[data-theme="dark"] .tp-rule-card.is-ies .tp-rule-badge { background: rgba(167, 139, 250, 0.22); color: #c4b5fd; }
-html[data-theme="dark"] .tp-rule-card.is-irr .tp-rule-badge { background: rgba(74, 222, 128, 0.2); color: #86efac; }
 
 .tp-rule-text {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 800;
   color: var(--u4-text, #0f172a);
   line-height: 1.3;
 }
 
 .tp-rule-ex {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  font-size: 0.76rem;
+  font-size: 0.77rem;
   font-weight: 600;
   color: var(--u4-muted, #64748b);
   line-height: 1.3;
@@ -116,7 +109,7 @@ html[data-theme="dark"] .tp-rule-card.is-irr .tp-rule-badge { background: rgba(7
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 15px 12px;
+  padding: 16px 12px;
   border-radius: 18px;
   border: 2px solid var(--u4-line, rgba(15, 23, 42, 0.14));
   background: var(--u4-card-2, #f8fafc);
@@ -128,10 +121,10 @@ html[data-theme="dark"] .tp-rule-card.is-irr .tp-rule-badge { background: rgba(7
 }
 
 .tp-mode-btn.is-primary {
-  background: linear-gradient(135deg, var(--u4-accent, #f97316), var(--u4-accent-2, #ea580c));
+  background: linear-gradient(135deg, var(--u4-accent, #f97316), var(--u4-accent-2, #e11d48));
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 4px 0 rgba(194, 65, 12, 0.65);
+  box-shadow: 0 4px 0 rgba(190, 18, 60, 0.55);
 }
 
 .tp-mode-btn:hover { transform: translateY(-2px); border-color: var(--u4-accent, #f97316); }
@@ -139,84 +132,75 @@ html[data-theme="dark"] .tp-rule-card.is-irr .tp-rule-badge { background: rgba(7
 .tp-mode-btn:active { transform: translateY(2px); }
 
 .tp-mode-ico { font-size: 1.55rem; line-height: 1; }
-.tp-mode-name { font-family: "Fredoka", sans-serif; font-size: 1.06rem; font-weight: 700; }
-.tp-mode-sub { font-size: 0.77rem; font-weight: 700; opacity: 0.88; line-height: 1.3; }
+.tp-mode-name { font-family: "Fredoka", sans-serif; font-size: 1.08rem; font-weight: 700; }
+.tp-mode-sub { font-size: 0.78rem; font-weight: 700; opacity: 0.9; line-height: 1.3; }
 
-/* Sentence prompt & highlighted ending */
-.hm-q {
+/* Sentence with blank verb space */
+.tp-sentence {
   margin: 0;
   font-family: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
-  font-size: clamp(1.38rem, 4.1dvh, 1.98rem);
+  font-size: clamp(1.38rem, 4.1dvh, 2rem);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.5;
   color: var(--u4-text, #0f172a);
+  max-width: 28ch;
 }
 
-.tp-word-wrap {
+.tp-blank {
   display: inline-flex;
-  align-items: baseline;
-  white-space: nowrap;
-}
-
-.tp-base {
-  font-weight: 700;
-  color: var(--u4-text, #0f172a);
-}
-
-.tp-base.is-solved {
-  color: var(--u5-good-ink, #15803d);
-}
-
-.tp-end {
-  color: #c2410c;
-  background: rgba(249, 115, 22, 0.16);
-  padding: 0 3px;
-  border-radius: 6px;
-}
-
-html[data-theme="dark"] .tp-end {
-  color: #fdba74;
-  background: rgba(251, 146, 60, 0.24);
-}
-
-.hm-blank {
-  display: inline-block;
-  min-width: 2.35em;
-  margin-left: 2px;
-  padding: 0 0.28em;
-  border-bottom: 3px solid var(--u4-accent, #f97316);
-  border-radius: 9px 9px 2px 2px;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.2ch;
+  min-height: 1.38em;
+  margin: 0 0.16em;
+  padding: 0 0.42em;
+  vertical-align: baseline;
+  border-bottom: 3.5px solid var(--u4-accent, #f97316);
+  border-radius: 10px 10px 3px 3px;
   background: var(--u4-card-2, #f1f5f9);
   color: var(--u4-muted, #64748b);
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
-.hm-blank.is-tight {
+.tp-blank.is-empty {
+  color: transparent;
+  user-select: none;
+}
+
+.tp-blank.is-right {
   min-width: 0;
-  margin-left: 1px;
-  padding: 0 0.24em;
-}
-
-.hm-blank.is-right {
   background: var(--u5-good-soft, rgba(22, 163, 74, 0.16));
   color: var(--u5-good-ink, #15803d);
   border-bottom-color: var(--u5-good-line, #16a34a);
+  animation: tpPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-.hm-blank.is-wrong {
+.tp-blank.is-wrong {
+  min-width: 0;
   background: var(--u5-bad-soft, rgba(225, 29, 72, 0.14));
   color: var(--u5-bad-ink, #be123c);
   border-bottom-color: var(--u5-bad-line, #e11d48);
-  animation: sg-shake 0.35s ease;
+  animation: tpShake 0.35s ease;
 }
 
-/* Ending choice tiles */
+@keyframes tpPop {
+  from { transform: scale(0.9); }
+  to { transform: scale(1); }
+}
+
+@keyframes tpShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* Two verb-form chip buttons */
 .sg-chips {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 2vw, 14px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2.4vw, 18px);
   width: 100%;
-  max-width: 440px;
+  max-width: 420px;
 }
 
 .sg-chip {
@@ -224,18 +208,18 @@ html[data-theme="dark"] .tp-end {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: clamp(56px, 8.8dvh, 68px);
-  padding: 10px 14px;
-  border-radius: var(--u5-tile-radius, 16px);
+  gap: 10px;
+  min-height: clamp(60px, 9.2dvh, 74px);
+  padding: 12px 18px;
+  border-radius: var(--u5-tile-radius, 18px);
   border: 2px solid var(--u4-line, rgba(15, 23, 42, 0.14));
   background: var(--u4-card, #ffffff);
   color: var(--u4-text, #0f172a);
   font-family: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
-  font-size: clamp(1.12rem, 3dvh, 1.32rem);
+  font-size: clamp(1.2rem, 3.2dvh, 1.48rem);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--u5-tile-shadow, rgba(100, 116, 139, 0.28));
+  box-shadow: 0 5px 0 var(--u5-tile-shadow, rgba(100, 116, 139, 0.28));
   transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, border-color 0.14s ease, background 0.16s ease, opacity 0.18s ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -245,14 +229,14 @@ html[data-theme="dark"] .tp-end {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 21px;
-  height: 21px;
+  width: 22px;
+  height: 22px;
   border-radius: 7px;
   background: var(--u4-card-2, #f1f5f9);
   border: 1px solid var(--u4-line, rgba(15, 23, 42, 0.12));
   color: var(--u4-muted, #64748b);
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -260,11 +244,11 @@ html[data-theme="dark"] .tp-end {
 .sg-chip:hover:not(:disabled) {
   transform: translateY(-2px);
   border-color: var(--u4-accent, #f97316);
-  box-shadow: 0 6px 0 var(--u5-accent-line, rgba(249, 115, 22, 0.42));
+  box-shadow: 0 7px 0 var(--u5-accent-line, rgba(249, 115, 22, 0.42));
 }
 
 .sg-chip:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: translateY(3px);
   box-shadow: 0 2px 0 var(--u5-tile-shadow, rgba(100, 116, 139, 0.28));
 }
 
@@ -286,29 +270,34 @@ html[data-theme="dark"] .tp-end {
   border-color: var(--u5-bad-line, #e11d48);
   color: var(--u5-bad-ink, #be123c);
   box-shadow: 0 4px 0 var(--u5-bad-line, #e11d48);
-  animation: sg-shake 0.35s ease;
+  animation: tpShake 0.35s ease;
   transform: none;
 }
 
 .sg-chip:disabled { cursor: default; }
 .sg-chip:disabled:not(.is-right):not(.is-wrong) { opacity: 0.42; }
 
-@keyframes sg-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
-}
-
 .sg-feedback {
   margin: 0;
-  min-height: 1.45em;
+  min-height: 2.5em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   font-size: 0.96rem;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--u4-muted, #475569);
+  line-height: 1.35;
 }
 
 .sg-feedback.is-ok { color: var(--u5-good-ink, #15803d); }
 .sg-feedback.is-bad { color: var(--u5-bad-ink, #be123c); }
+.sg-feedback small {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--u4-muted, #475569);
+}
 
 /* Listen & Next actions */
 .tp-actions {
@@ -366,18 +355,19 @@ html[data-theme="dark"] .tp-end {
 @media (max-width: 500px) {
   .tp-rule-grid,
   .tp-mode-grid { grid-template-columns: 1fr; }
-  .sg-chips { gap: 8px; }
-  .sg-chip { font-size: 1.04rem; padding: 8px 8px; }
+  .sg-chips { gap: 10px; }
+  .sg-chip { font-size: 1.14rem; padding: 10px 12px; }
   .tp-key-num { display: none; }
 }
 
 @media (max-height: 640px) {
-  .sg-card { gap: 9px; padding: 14px 16px; }
-  .hm-q { font-size: 1.25rem; }
+  .sg-card { gap: 10px; padding: 14px 16px; }
+  .tp-sentence { font-size: 1.25rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sg-card.tp-enter,
   .sg-chip.is-wrong,
-  .hm-blank.is-wrong { animation: none; }
+  .tp-blank.is-right,
+  .tp-blank.is-wrong { animation: none; }
 }

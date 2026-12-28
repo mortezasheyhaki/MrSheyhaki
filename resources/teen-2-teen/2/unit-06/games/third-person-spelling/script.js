@@ -1,12 +1,8 @@
-/* Third person spelling · Teen2Teen 2 Unit 6 (Upgraded & Polished)
- * He / She / It verb endings: -s, -es, -ies
- * - Fixed pronouns ("her teeth", "his hair", "her friends")
- * - Real -ies verbs (study, tidy, try) + vowel+y trap (play) + -ch (watch)
- * - Fixed stem transformation (study -> stud + ies instead of "es")
- * - 2 modes: Standard (highlights verb ending) & Challenge (no highlight)
- * - Live Score, Streak & Best Streak HUD
- * - Speech audio via U4.playClip + 0.75x slow speed + keyboard shortcuts (1/2/3, L, Enter)
- * - Accurate LAFinish mistake objects ({ prompt, yours, answer }) & star thresholds
+/* Third person spelling · Teen2Teen 2 Unit 6 (Rebuilt)
+ * Replace the verb with a blank space; show 2 verb-form chip buttons so the player picks one to complete the sentence.
+ * - Mode 1 (Spelling): 12 Unit 6 He/She routine sentences choosing between -s / -es spelling forms (e.g. goes / gos)
+ * - Mode 2 (Form):     12 Unit 6 mixed-subject sentences choosing base vs. 3rd-person form (e.g. go / goes)
+ * - Live Score, Streak & Best Streak HUD, Speech audio, keyboard shortcuts (1/2, L, Enter), accurate LAFinish stars
  */
 (function () {
   "use strict";
@@ -15,37 +11,46 @@
   if (!U4) return;
   var GAME = "third-person-spelling";
   var GAME_NAME = "Third Person Spelling";
-  var ENDINGS = ["-s", "-es", "-ies"];
 
-  var ITEMS = [
-    { subj: "He",        base: "get",      stem: "get",      end: "t",  rest: "up at 7:00",            ans: "-s",   full: "gets",      suffix: "s",   rule: "Most verbs just add -s." },
-    { subj: "She",       base: "brush",    stem: "brush",    end: "sh", rest: "her teeth",             ans: "-es",  full: "brushes",   suffix: "es",  rule: "Verbs ending in -sh add -es." },
-    { subj: "My brother",base: "get",      stem: "get",      end: "t",  rest: "dressed fast",          ans: "-s",   full: "gets",      suffix: "s",   rule: "Most verbs just add -s." },
-    { subj: "He",        base: "comb",     stem: "comb",     end: "b",  rest: "his hair",              ans: "-s",   full: "combs",     suffix: "s",   rule: "Most verbs just add -s." },
-    { subj: "Emma",      base: "go",       stem: "go",       end: "o",  rest: "to school by bus",      ans: "-es",  full: "goes",      suffix: "es",  rule: "Verbs ending in -o add -es." },
-    { subj: "She",       base: "hang",     stem: "hang",     end: "g",  rest: "out with her friends",  ans: "-s",   full: "hangs",     suffix: "s",   rule: "Most verbs just add -s." },
-    { subj: "Tom",       base: "come",     stem: "come",     end: "e",  rest: "home at 4:00",          ans: "-s",   full: "comes",     suffix: "s",   rule: "Most verbs just add -s." },
-    { subj: "My mother", base: "relax",    stem: "relax",    end: "x",  rest: "on the sofa",           ans: "-es",  full: "relaxes",   suffix: "es",  rule: "Verbs ending in -x add -es." },
-    { subj: "He",        base: "exercise", stem: "exercise", end: "e",  rest: "every afternoon",       ans: "-s",   full: "exercises", suffix: "s",   rule: "Most verbs just add -s." },
-    { subj: "She",       base: "take",     stem: "take",     end: "e",  rest: "a shower at night",     ans: "-s",   full: "takes",     suffix: "s",   rule: "Most verbs just add -s." },
-    { subj: "He",        base: "go",       stem: "go",       end: "o",  rest: "to bed at 10:30",       ans: "-es",  full: "goes",      suffix: "es",  rule: "Verbs ending in -o add -es." },
-    { subj: "My sister", base: "watch",    stem: "watch",    end: "ch", rest: "TV after dinner",       ans: "-es",  full: "watches",   suffix: "es",  rule: "Verbs ending in -ch add -es." },
-    { subj: "He",        base: "study",    stem: "stud",     end: "dy", rest: "English in the evening",ans: "-ies", full: "studies",   suffix: "ies", replaceY: true, rule: "Consonant + y: change y to i and add -es." },
-    { subj: "She",       base: "tidy",     stem: "tid",      end: "dy", rest: "her room on weekends",  ans: "-ies", full: "tidies",    suffix: "ies", replaceY: true, rule: "Consonant + y: change y to i and add -es." },
-    { subj: "Tom",       base: "try",      stem: "tr",       end: "ry", rest: "to wake up early",      ans: "-ies", full: "tries",     suffix: "ies", replaceY: true, rule: "Consonant + y: change y to i and add -es." },
-    { subj: "He",        base: "play",     stem: "play",     end: "ay", rest: "soccer after school",   ans: "-s",   full: "plays",     suffix: "s",   rule: "Vowel + y: keep the y and just add -s." }
+  var SPELLING_ITEMS = [
+    { subj: "He",         rest: "up at 7:00.",                  answer: "gets",      wrong: "getes",      rule: "Most verbs just add -s." },
+    { subj: "She",        rest: "her teeth.",                   answer: "brushes",   wrong: "brushs",     rule: "Verbs ending in -sh add -es." },
+    { subj: "My brother", rest: "dressed fast.",                answer: "gets",      wrong: "getes",      rule: "Most verbs just add -s." },
+    { subj: "He",         rest: "his hair.",                    answer: "combs",     wrong: "combes",     rule: "Most verbs just add -s." },
+    { subj: "Emma",       rest: "to school by bus.",            answer: "goes",      wrong: "gos",        rule: "Verbs ending in -o add -es." },
+    { subj: "She",        rest: "out with her friends.",        answer: "hangs",     wrong: "hanges",     rule: "Most verbs just add -s." },
+    { subj: "Tom",        rest: "home at 4:00.",                answer: "comes",     wrong: "comees",     rule: "Already ends in -e: just add -s." },
+    { subj: "My mother",  rest: "on the sofa.",                 answer: "relaxes",   wrong: "relaxs",     rule: "Verbs ending in -x add -es." },
+    { subj: "He",         rest: "every afternoon.",             answer: "exercises", wrong: "exercisees", rule: "Already ends in -e: just add -s." },
+    { subj: "My brother", rest: "undressed before his shower.", answer: "gets",      wrong: "getes",      rule: "Most verbs just add -s." },
+    { subj: "She",        rest: "a shower at night.",           answer: "takes",     wrong: "takees",     rule: "Already ends in -e: just add -s." },
+    { subj: "He",         rest: "to bed at 10:30.",             answer: "goes",      wrong: "gos",        rule: "Verbs ending in -o add -es." }
   ];
-  var TOTAL = ITEMS.length;
+
+  var FORM_ITEMS = [
+    { subj: "He",         rest: "up at 7:00.",                  answer: "gets",      wrong: "get",       rule: "Use -s / -es with he, she, or it." },
+    { subj: "I",          rest: "my teeth after breakfast.",    answer: "brush",     wrong: "brushes",   rule: "Use the base verb with I, you, we, or they." },
+    { subj: "My brother", rest: "dressed fast.",                answer: "gets",      wrong: "get",       rule: "Use -s / -es with he, she, or it." },
+    { subj: "We",         rest: "our hair before school.",      answer: "comb",      wrong: "combs",     rule: "Use the base verb with I, you, we, or they." },
+    { subj: "Emma",       rest: "to school by bus.",            answer: "goes",      wrong: "go",        rule: "Add -es to go with he, she, or it." },
+    { subj: "They",       rest: "out with their friends.",      answer: "hang",      wrong: "hangs",     rule: "Use the base verb with I, you, we, or they." },
+    { subj: "Tom",        rest: "home at 4:00.",                answer: "comes",     wrong: "come",      rule: "Use -s / -es with he, she, or it." },
+    { subj: "You",        rest: "on the sofa after dinner.",    answer: "relax",     wrong: "relaxes",   rule: "Use the base verb with I, you, we, or they." },
+    { subj: "He",         rest: "every afternoon.",             answer: "exercises", wrong: "exercise",  rule: "Use -s / -es with he, she, or it." },
+    { subj: "I",          rest: "undressed before my shower.",  answer: "get",       wrong: "gets",      rule: "Use the base verb with I, you, we, or they." },
+    { subj: "She",        rest: "a shower at night.",           answer: "takes",     wrong: "take",      rule: "Use -s / -es with he, she, or it." },
+    { subj: "They",       rest: "to bed at 10:30.",             answer: "go",        wrong: "goes",      rule: "Use the base verb with I, you, we, or they." }
+  ];
 
   var app = U4.mount({ title: "Third person spelling", eyebrow: "Teen2Teen 2 · Unit 6", backHref: "../", hasAudio: true });
   var stage = app.stage;
   U4.setShortcuts([
-    { key: "1–3", label: "Pick ending" },
+    { key: "1 / 2", label: "Choose verb" },
     { key: "L", label: "Listen" },
     { key: "Enter", label: "Next" }
   ]);
 
-  var mode = "standard"; // "standard" | "challenge"
+  var mode = "spelling"; // "spelling" | "form"
   var phase = "start";   // "start" | "play" | "done"
   var order = [];
   var idx = 0;
@@ -61,8 +66,12 @@
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 
+  function deckFor(m) {
+    return m === "form" ? FORM_ITEMS : SPELLING_ITEMS;
+  }
+
   function fullSentence(it) {
-    return it.subj + " " + it.full + (it.rest ? " " + it.rest : "") + ".";
+    return it.subj + " " + it.answer + " " + it.rest;
   }
 
   function speakText(text, btn) {
@@ -79,22 +88,25 @@
       U4.setHud([]);
       return;
     }
+    var total = order.length || SPELLING_ITEMS.length;
     U4.setHud([
-      { label: "Verb", value: Math.min(idx + 1, TOTAL) + " / " + TOTAL },
+      { label: "Sentence", value: Math.min(idx + 1, total) + " / " + total },
       { label: "Score", value: firstTry },
       { label: "Streak", value: streak + "🔥", streak: streak >= 2 }
     ]);
   }
 
-  function renderBaseVerb(it, highlight) {
-    if (!highlight || !it.end || it.base.slice(-it.end.length) !== it.end) {
-      return U4.el("span", { class: "tp-base", id: "ts-base", text: it.base });
+  function setFeedback(mainText, subText, kind) {
+    var msg = document.getElementById("ts-msg");
+    if (!msg) return;
+    msg.innerHTML = "";
+    msg.className = "sg-feedback" + (kind ? " " + kind : "");
+    if (!mainText) {
+      msg.textContent = "\u00a0";
+      return;
     }
-    var lead = it.base.slice(0, it.base.length - it.end.length);
-    return U4.el("span", { class: "tp-base", id: "ts-base" }, [
-      lead,
-      U4.el("span", { class: "tp-end", text: it.end })
-    ]);
+    msg.appendChild(U4.el("span", { text: mainText }));
+    if (subText) msg.appendChild(U4.el("small", { text: subText }));
   }
 
   function intro() {
@@ -106,62 +118,52 @@
     updateHud();
     stage.innerHTML = "";
 
-    var ruleCards = U4.el("div", { class: "tp-rule-grid" }, [
+    var rules = U4.el("div", { class: "tp-rule-grid" }, [
       U4.el("div", { class: "tp-rule-card is-s" }, [
         U4.el("span", { class: "tp-rule-badge", text: "-s" }),
-        U4.el("span", { class: "tp-rule-text", text: "Most verbs & vowel + y" }),
-        U4.el("span", { class: "tp-rule-ex", text: "come → comes · play → plays" })
+        U4.el("span", { class: "tp-rule-text", text: "Most verbs & silent -e" }),
+        U4.el("span", { class: "tp-rule-ex", text: "gets · combs · comes · takes" })
       ]),
       U4.el("div", { class: "tp-rule-card is-es" }, [
         U4.el("span", { class: "tp-rule-badge", text: "-es" }),
-        U4.el("span", { class: "tp-rule-text", text: "-ch, -sh, -o, -s, -x" }),
-        U4.el("span", { class: "tp-rule-ex", text: "go → goes · brush → brushes" })
-      ]),
-      U4.el("div", { class: "tp-rule-card is-ies" }, [
-        U4.el("span", { class: "tp-rule-badge", text: "-ies" }),
-        U4.el("span", { class: "tp-rule-text", text: "Consonant + y" }),
-        U4.el("span", { class: "tp-rule-ex", text: "study → studies · try → tries" })
-      ]),
-      U4.el("div", { class: "tp-rule-card is-irr" }, [
-        U4.el("span", { class: "tp-rule-badge", text: "note" }),
-        U4.el("span", { class: "tp-rule-text", text: "Irregular verb" }),
-        U4.el("span", { class: "tp-rule-ex", text: "have → has" })
+        U4.el("span", { class: "tp-rule-text", text: "Ends in -sh, -x, or -o" }),
+        U4.el("span", { class: "tp-rule-ex", text: "brushes · relaxes · goes" })
       ])
     ]);
 
     stage.appendChild(U4.el("section", { class: "sg-card tp-enter" }, [
-      U4.el("p", { class: "sg-kicker", text: "Grammar · He / She / It" }),
-      U4.el("p", { class: "sg-help", text: "Choose the right ending for each daily routine verb." }),
-      ruleCards,
+      U4.el("p", { class: "sg-kicker", text: "Grammar · Unit 6 Daily Routines" }),
+      U4.el("p", { class: "sg-help", text: "Fill in the blank! Choose the right form of the verb from the 2 buttons." }),
+      rules,
       U4.el("div", { class: "tp-mode-grid" }, [
         U4.el("button", {
           class: "tp-mode-btn is-primary",
           type: "button",
-          onclick: function () { U4.SFX.tap(); start("standard"); }
+          onclick: function () { U4.SFX.tap(); start("spelling"); }
         }, [
-          U4.el("span", { class: "tp-mode-ico", "aria-hidden": "true", text: "✨" }),
-          U4.el("span", { class: "tp-mode-name", text: "Standard (16)" }),
-          U4.el("span", { class: "tp-mode-sub", text: "Highlights verb ending letters" })
+          U4.el("span", { class: "tp-mode-ico", "aria-hidden": "true", text: "📝" }),
+          U4.el("span", { class: "tp-mode-name", text: "Spelling (12)" }),
+          U4.el("span", { class: "tp-mode-sub", text: "Pick the right spelling (goes / gos)" })
         ]),
         U4.el("button", {
           class: "tp-mode-btn",
           type: "button",
-          onclick: function () { U4.SFX.tap(); start("challenge"); }
+          onclick: function () { U4.SFX.tap(); start("form"); }
         }, [
           U4.el("span", { class: "tp-mode-ico", "aria-hidden": "true", text: "⚡" }),
-          U4.el("span", { class: "tp-mode-name", text: "Challenge (16)" }),
-          U4.el("span", { class: "tp-mode-sub", text: "Plain verbs, no highlights" })
+          U4.el("span", { class: "tp-mode-name", text: "I / He / She (12)" }),
+          U4.el("span", { class: "tp-mode-sub", text: "Pick base or -s / -es (go / goes)" })
         ])
       ])
     ]));
   }
 
   function start(selectedMode) {
-    if (selectedMode === "standard" || selectedMode === "challenge") mode = selectedMode;
+    if (selectedMode === "spelling" || selectedMode === "form") mode = selectedMode;
     clearTimers();
     if (U4.stopClip) U4.stopClip();
     phase = "play";
-    order = U4.shuffle(ITEMS);
+    order = U4.shuffle(deckFor(mode));
     idx = 0;
     firstTry = 0;
     streak = 0;
@@ -176,41 +178,46 @@
     locked = false;
     wrongOnThis = 0;
     var it = order[idx];
-    U4.setProgress(idx / TOTAL);
+    var total = order.length;
+    U4.setProgress(idx / total);
     updateHud();
-    // Keep canonical order (-s, -es, -ies) so muscle memory & 1/2/3 keys feel crisp
-    currentChoices = ENDINGS.slice();
+    currentChoices = U4.shuffle([it.answer, it.wrong]);
 
     var listenBtn = U4.el("button", {
       class: "tp-listen",
       id: "ts-listen",
       type: "button",
-      text: "🔊 Listen",
+      text: "🔊 Hear sentence",
       hidden: true,
       onclick: function () { speakText(fullSentence(it), listenBtn); }
     });
 
     stage.innerHTML = "";
     stage.appendChild(U4.el("section", { class: "sg-card tp-enter" }, [
-      U4.el("p", { class: "sg-count", text: (mode === "challenge" ? "Challenge · " : "") + "Verb " + (idx + 1) + " of " + TOTAL }),
-      U4.el("p", { class: "sg-help", text: "Tap the correct ending for he / she / it." }),
-      U4.el("p", { class: "hm-q", id: "ts-q" }, [
+      U4.el("p", {
+        class: "sg-count",
+        text: (mode === "form" ? "I / He / She · " : "Spelling · ") + "Sentence " + (idx + 1) + " of " + total
+      }),
+      U4.el("p", { class: "sg-help", text: "Tap the correct verb form to complete the sentence." }),
+      U4.el("p", { class: "tp-sentence", id: "ts-q" }, [
         it.subj + " ",
-        U4.el("span", { class: "tp-word-wrap", id: "ts-word" }, [
-          renderBaseVerb(it, mode === "standard"),
-          U4.el("span", { class: "hm-blank", id: "ts-b", text: "___" })
-        ]),
-        (it.rest ? " " + it.rest : "") + "."
+        U4.el("span", {
+          class: "tp-blank is-empty",
+          id: "ts-blank",
+          "aria-label": "blank",
+          text: "_____"
+        }),
+        " " + it.rest
       ]),
-      U4.el("div", { class: "sg-chips", id: "ts-chips" }, currentChoices.map(function (c, i) {
+      U4.el("div", { class: "sg-chips", id: "ts-chips" }, currentChoices.map(function (word, i) {
         return U4.el("button", {
           class: "sg-chip",
           type: "button",
-          "data-e": c,
-          onclick: function () { choose(c); }
+          "data-w": word,
+          onclick: function () { choose(word); }
         }, [
           U4.el("span", { class: "tp-key-num", "aria-hidden": "true", text: String(i + 1) }),
-          U4.el("span", { text: c })
+          U4.el("span", { text: word })
         ]);
       })),
       U4.el("p", { class: "sg-feedback", id: "ts-msg", "aria-live": "polite", text: "\u00a0" }),
@@ -218,27 +225,14 @@
     ]));
   }
 
-  function revealSolvedWord(it) {
-    var wrap = document.getElementById("ts-word");
-    if (!wrap) return;
-    wrap.innerHTML = "";
-    if (it.replaceY) {
-      wrap.appendChild(U4.el("span", { class: "tp-base is-solved", text: it.stem }));
-      wrap.appendChild(U4.el("span", { class: "hm-blank is-right is-tight", text: it.suffix }));
-      return;
-    }
-    wrap.appendChild(U4.el("span", { class: "tp-base is-solved", text: it.base }));
-    wrap.appendChild(U4.el("span", { class: "hm-blank is-right is-tight", text: it.suffix }));
-  }
-
-  function choose(c) {
+  function choose(word) {
     if (locked || phase !== "play") return;
     var it = order[idx];
-    var msg = document.getElementById("ts-msg");
-    var btn = stage.querySelector('.sg-chip[data-e="' + c + '"]');
+    var blank = document.getElementById("ts-blank");
+    var btn = stage.querySelector('.sg-chip[data-w="' + word + '"]');
     if (!btn || btn.disabled) return;
 
-    if (c === it.ans) {
+    if (word === it.answer) {
       locked = true;
       if (wrongOnThis === 0) {
         firstTry++;
@@ -247,33 +241,33 @@
       } else {
         streak = 0;
       }
+      if (blank) {
+        blank.textContent = it.answer;
+        blank.className = "tp-blank is-right";
+        blank.setAttribute("aria-label", it.answer);
+      }
       btn.classList.add("is-right");
       stage.querySelectorAll(".sg-chip").forEach(function (b) { b.disabled = true; });
-      revealSolvedWord(it);
-      msg.textContent = "Yes! " + fullSentence(it) + (it.replaceY ? "  (y → ies)" : "");
-      msg.className = "sg-feedback is-ok";
+      setFeedback("Yes! " + fullSentence(it), it.rule, "is-ok");
       U4.SFX.ok();
       U4.burst(["✨", "⭐", "🎉"]);
       updateHud();
 
       var actions = document.getElementById("ts-actions");
       var listenBtn = document.getElementById("ts-listen");
-      if (listenBtn) {
-        listenBtn.hidden = false;
-        listenBtn.textContent = "🔊 Hear sentence";
-      }
+      if (listenBtn) listenBtn.hidden = false;
       if (actions) {
         var nextBtn = U4.el("button", {
           class: "tp-next",
           id: "ts-next",
           type: "button",
-          text: idx + 1 >= TOTAL ? "Finish →" : "Next →",
+          text: idx + 1 >= order.length ? "Finish →" : "Next →",
           onclick: function () { U4.SFX.tap(); next(); }
         });
         actions.appendChild(nextBtn);
         nextBtn.focus({ preventScroll: true });
       }
-      later(next, 2600);
+      later(next, 2400);
       return;
     }
 
@@ -281,23 +275,25 @@
     streak = 0;
     if (wrongOnThis === 1) {
       mistakes.push({
-        prompt: it.subj + " " + it.base + "___" + (it.rest ? " " + it.rest : ""),
-        yours: it.base + " (" + c + ")",
-        answer: it.full + " (" + it.ans + ")"
+        prompt: it.subj + " _____ " + it.rest,
+        yours: word,
+        answer: it.answer
       });
     }
     updateHud();
     btn.classList.add("is-wrong");
     btn.disabled = true;
-    var blank = document.getElementById("ts-b");
     if (blank) {
-      blank.className = "hm-blank is-wrong";
-      later(function () { if (!locked && blank) blank.className = "hm-blank"; }, 420);
+      blank.textContent = word;
+      blank.className = "tp-blank is-wrong";
+      later(function () {
+        if (!locked && blank) {
+          blank.textContent = "_____";
+          blank.className = "tp-blank is-empty";
+        }
+      }, 520);
     }
-    msg.textContent = wrongOnThis >= 2
-      ? it.rule + " Answer: " + it.full + " (" + it.ans + ")"
-      : "Not quite — " + it.rule;
-    msg.className = "sg-feedback is-bad";
+    setFeedback("Not quite — try the other form!", it.rule, "is-bad");
     U4.SFX.wrong();
   }
 
@@ -305,7 +301,7 @@
     clearTimers();
     if (phase !== "play") return;
     idx++;
-    if (idx >= TOTAL) return finish();
+    if (idx >= order.length) return finish();
     show();
   }
 
@@ -313,16 +309,17 @@
     clearTimers();
     if (U4.stopClip) U4.stopClip();
     phase = "done";
+    var total = order.length;
     U4.setProgress(1);
     U4.SFX.win();
-    var acc = Math.round((firstTry / TOTAL) * 100);
+    var acc = Math.round((firstTry / total) * 100);
     var stars = acc >= 90 ? 3 : acc >= 70 ? 2 : acc >= 40 ? 1 : 0;
     U4.finish({
       gameId: GAME,
       gameName: GAME_NAME,
       unit: "Teen2Teen 2 · Unit 6",
       correct: firstTry,
-      total: TOTAL,
+      total: total,
       accuracy: acc,
       stars: stars,
       bestStreak: bestStreak,
@@ -342,12 +339,12 @@
     if (phase === "start") {
       if (e.key === "Enter" && tag !== "button" && tag !== "a") {
         e.preventDefault();
-        start("standard");
+        start("spelling");
       }
       return;
     }
     if (phase !== "play") return;
-    if ((e.key === "1" || e.key === "2" || e.key === "3") && !locked) {
+    if ((e.key === "1" || e.key === "2") && !locked) {
       e.preventDefault();
       var choice = currentChoices[Number(e.key) - 1];
       if (choice) choose(choice);
