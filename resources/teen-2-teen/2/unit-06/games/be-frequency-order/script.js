@@ -383,8 +383,8 @@
       onAgain: function () { start(mode); },
       onModes: example,
       backHref: "../",
-      nextHref: "../third-person-spelling/",
-      nextLabel: "Next: 3rd Person -s"
+      nextHref: "../make-third-person/",
+      nextLabel: "Next: Make Third Person"
     });
   }
 
