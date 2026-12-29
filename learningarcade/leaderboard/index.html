@@ -1195,12 +1195,14 @@
 
     function isMeRow(row, me) {
       if (!row || !me) return false;
-      if (me.userId && row.userId && row.userId === me.userId) return true;
+      if (me.userId) {
+        if (row.userId) return String(row.userId) === String(me.userId);
+        var ru = String(row.username || "").trim().toLowerCase();
+        return Boolean(me.username && ru && ru === me.username);
+      }
+      if (row.userId || row.registered) return false;
       var rn = String(row.name || "").trim().toLowerCase();
-      var ru = String(row.username || "").trim().toLowerCase();
-      if (me.username && ru && ru === me.username) return true;
-      if (me.displayName && (rn === me.displayName || rn.indexOf(me.displayName + " · ") === 0)) return true;
-      return false;
+      return Boolean(me.displayName && (rn === me.displayName || rn.indexOf(me.displayName + " · ") === 0));
     }
 
     function getGameTitle(gid, fallback) {

@@ -146,14 +146,14 @@
   }
 
   function getPlayerName() {
+    var u = getSessionUser();
+    if (u && (u.id || u.username) && (u.displayName || u.username)) {
+      return String(u.displayName || u.username).trim().slice(0, 32);
+    }
     try {
       var stored = localStorage.getItem(NAME_KEY) || "";
       if (stored) return stored;
     } catch (e) {}
-    var u = getSessionUser();
-    if (u && (u.displayName || u.username)) {
-      return String(u.displayName || u.username).trim().slice(0, 32);
-    }
     return "";
   }
 
@@ -737,17 +737,18 @@
     }
 
     var sessionUser = getSessionUser();
-    var rawName = (opts.name != null ? String(opts.name) : getPlayerName()).trim().slice(0, 32);
-    if (!rawName && sessionUser && sessionUser.displayName) {
-      rawName = String(sessionUser.displayName).trim().slice(0, 32);
-    }
-    if (!rawName && sessionUser && sessionUser.username) {
-      rawName = String(sessionUser.username).trim().slice(0, 32);
-    }
+    var accountName = (sessionUser && (sessionUser.displayName || sessionUser.username))
+      ? String(sessionUser.displayName || sessionUser.username).trim().slice(0, 32)
+      : "";
+    var rawName = opts.name != null
+      ? String(opts.name).trim().slice(0, 32)
+      : (accountName || getPlayerName());
     if (!rawName) {
       return Promise.resolve({ ok: false, error: "Please enter a name" });
     }
-    setPlayerName(rawName);
+    if (!sessionUser || !sessionUser.id || opts.name != null) {
+      setPlayerName(rawName);
+    }
     if (opts.classCode != null) setClassCode(opts.classCode);
     var classCode = getClassCode();
     var name = getDisplayName(rawName, classCode);
@@ -884,33 +885,40 @@
   function myScores() {
     if (!init()) return Promise.resolve([]);
     var sessionUser = getSessionUser();
-    if (!getPlayerName() && !(sessionUser && sessionUser.id)) return Promise.resolve([]);
+    var hasAccount = Boolean(sessionUser && sessionUser.id);
+    if (!hasAccount && !getPlayerName()) return Promise.resolve([]);
+    var query = sb
+      .from("scores")
+      .select("id,name,score,max_score,game_id,game_name,time_ms,at,created_at,user_id")
+      .order("at", { ascending: false })
+      .limit(120);
+    if (hasAccount) {
+      query = query.eq("user_id", sessionUser.id);
+    }
     return withTimeout(
-      sb
-        .from("scores")
-        .select("id,name,score,max_score,game_id,game_name,time_ms,at,created_at,user_id")
-        .order("at", { ascending: false })
-        .limit(120)
-        .then(function (res) {
-          if (res.error) return [];
-          var rows = [];
-          (res.data || []).forEach(function (r) {
-            var owned = sessionUser && sessionUser.id && r.user_id === sessionUser.id;
-            if (!owned && !nameMatchesPlayer(r.name)) return;
-            rows.push({
-              key: r.id,
-              gameId: r.game_id,
-              name: r.name || "Player",
-              score: Number(r.score) || 0,
-              maxScore: r.max_score != null ? Number(r.max_score) : null,
-              timeMs: r.time_ms != null && Number(r.time_ms) > 0 ? Number(r.time_ms) : null,
-              gameName: r.game_name || r.game_id,
-              at: r.at || 0,
-              iso: r.created_at || "",
-            });
+      query.then(function (res) {
+        if (res.error) return [];
+        var rows = [];
+        (res.data || []).forEach(function (r) {
+          if (hasAccount) {
+            if (r.user_id !== sessionUser.id) return;
+          } else {
+            if (r.user_id || !nameMatchesPlayer(r.name)) return;
+          }
+          rows.push({
+            key: r.id,
+            gameId: r.game_id,
+            name: r.name || "Player",
+            score: Number(r.score) || 0,
+            maxScore: r.max_score != null ? Number(r.max_score) : null,
+            timeMs: r.time_ms != null && Number(r.time_ms) > 0 ? Number(r.time_ms) : null,
+            gameName: r.game_name || r.game_id,
+            at: r.at || 0,
+            iso: r.created_at || "",
           });
-          return rows;
-        }),
+        });
+        return rows;
+      }),
       REQUEST_TIMEOUT_MS,
       []
     ).catch(function () {

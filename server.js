@@ -828,7 +828,7 @@ app.get("/api/announcement", async (_req, res) => {
 });
 
 // ── Supabase Activity & Leaderboard Aggregation ─────────────────────────────
-const LB_CACHE_TTL_MS = 60 * 1000;
+const LB_CACHE_TTL_MS = 15 * 1000;
 let lbCache = { at: 0, data: null };
 
 function parseMs(val) {
@@ -966,7 +966,7 @@ async function fetchSupabaseActivityData() {
           .from("profiles")
           .select("id,username,display_name,avatar_url,avatar_preset,created_at")
           .order("created_at", { ascending: false })
-          .limit(500);
+          .limit(1000);
         if (r && r.error) {
           const msg = String(r.error.message || "").toLowerCase();
           if (msg.includes("column") || msg.includes("schema cache") || r.error.code === "PGRST204" || r.error.code === "42703") {
@@ -974,7 +974,7 @@ async function fetchSupabaseActivityData() {
               .from("profiles")
               .select("id,username,display_name,created_at")
               .order("created_at", { ascending: false })
-              .limit(500);
+              .limit(1000);
             if (rBase && rBase.error) warnings.push("profiles: " + rBase.error.message);
             return (rBase && rBase.data) || [];
           }
@@ -1004,7 +1004,7 @@ async function fetchSupabaseActivityData() {
         .from("game_progress")
         .select("*")
         .order("last_at", { ascending: false })
-        .limit(2000)
+        .limit(3000)
         .then((r) => {
           if (r.error) warnings.push("game_progress: " + r.error.message);
           return r.data || [];
@@ -1017,7 +1017,7 @@ async function fetchSupabaseActivityData() {
         .from("scores")
         .select("*")
         .order("at", { ascending: false })
-        .limit(1000)
+        .limit(1500)
         .then((r) => {
           if (r.error) warnings.push("scores: " + r.error.message);
           return r.data || [];
@@ -1160,16 +1160,21 @@ async function fetchSupabaseActivityData() {
     if (at > 0) st.activityDates.push(at);
     if (at > st.lastActiveAt) st.lastActiveAt = at;
     const g = ensureGameEntry(st, gid, gname, null);
-    if (score >= g.bestScore) {
+    if (score > g.bestScore) {
       g.bestScore = score;
       if (maxScore > 0) g.maxScore = maxScore;
     } else if (maxScore > g.maxScore) {
       g.maxScore = maxScore;
     }
     if (timeMs > 0 && (g.bestTimeMs === 0 || timeMs < g.bestTimeMs)) g.bestTimeMs = timeMs;
-    if (accuracy != null && accuracy > g.accuracy) g.accuracy = accuracy;
+    if (accuracy != null) {
+      if (accuracy > g.accuracy) g.accuracy = accuracy;
+      const inferredStars = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : accuracy >= 40 ? 1 : 0;
+      if (inferredStars > g.stars) g.stars = inferredStars;
+    }
     if (!st.registered) g.plays += 1;
     else if (g.plays === 0) g.plays = 1;
+    g.completed = Boolean(g.completed || score > 0);
     if (at > g.lastAt) g.lastAt = at;
     st.recentScores.push({ gameId: gid, gameName: gname, score, maxScore, timeMs, accuracy, at });
     recentActivity.push({

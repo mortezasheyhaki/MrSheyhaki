@@ -4458,14 +4458,16 @@
     function isMeRow(row) {
       if (!row) return false;
       var s = state.session;
-      if (s && s.id && row.userId && String(row.userId) === String(s.id)) return true;
-      var rowUser = String(row.username || "").trim().toLowerCase();
-      var myUser = s && s.username ? String(s.username).trim().toLowerCase() : "";
-      if (myUser && rowUser && myUser === rowUser) return true;
+      if (s && s.id) {
+        if (row.userId) return String(row.userId) === String(s.id);
+        var myUser = s.username ? String(s.username).trim().toLowerCase() : "";
+        var rowUser = String(row.username || "").trim().toLowerCase();
+        return Boolean(myUser && rowUser && myUser === rowUser);
+      }
+      if (row.userId || row.registered) return false;
       var rowName = String(row.name || "").trim().toLowerCase();
-      var myDisplay = s && s.displayName ? String(s.displayName).trim().toLowerCase() : "";
       var myLocal = window.LAScores && LAScores.getPlayerName ? String(LAScores.getPlayerName() || "").trim().toLowerCase() : "";
-      return Boolean((myDisplay && rowName === myDisplay) || (myLocal && rowName === myLocal) || (myUser && rowName === myUser));
+      return Boolean(myLocal && rowName === myLocal);
     }
 
     function medal(rank) {

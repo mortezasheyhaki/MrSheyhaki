@@ -407,6 +407,12 @@
       meta.display_name || meta.displayName || (user.email && usernameFromEmail(user.email)) || username;
     var ext = extractExt(user);
     writeExtCache(user.id, ext);
+    var prevSession = null;
+    try {
+      var prevRaw = localStorage.getItem(SESSION_KEY);
+      if (prevRaw) prevSession = JSON.parse(prevRaw);
+    } catch (e) {}
+    var switchedAccount = !prevSession || !prevSession.id || String(prevSession.id) !== String(user.id);
     try {
       localStorage.setItem(
         SESSION_KEY,
@@ -424,6 +430,22 @@
           gamesPlayed: 0,
         })
       );
+      if (switchedAccount) {
+        if (displayName) localStorage.setItem("laPlayerName", String(displayName).trim().slice(0, 32));
+        else localStorage.removeItem("laPlayerName");
+        localStorage.removeItem("laClassCode");
+        localStorage.removeItem("laActiveTitle");
+      } else if (!(localStorage.getItem("laPlayerName") || "").trim() && displayName) {
+        localStorage.setItem("laPlayerName", String(displayName).trim().slice(0, 32));
+      }
+    } catch (e) {}
+  }
+
+  function clearPlayerIdentityKeys() {
+    try {
+      localStorage.removeItem("laPlayerName");
+      localStorage.removeItem("laClassCode");
+      localStorage.removeItem("laActiveTitle");
     } catch (e) {}
   }
 
@@ -669,6 +691,7 @@
       });
     }
     clearSession();
+    clearPlayerIdentityKeys();
     notifyAccountChanged();
     return { ok: true, done: done };
   }
@@ -685,6 +708,7 @@
       }
     } catch (e) {}
     clearSession();
+    clearPlayerIdentityKeys();
     notifyAccountChanged();
     return { ok: true };
   }

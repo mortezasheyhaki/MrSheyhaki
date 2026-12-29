@@ -318,13 +318,13 @@
   function fitLabel(text, maxW, maxBlockH, fontMax) {
     var px = fontMax;
     for (; px >= 12; px--) {
-      ctx.font = "900 " + px + "px Inter, system-ui, sans-serif";
+      ctx.font = "800 " + px + "px \"Plus Jakarta Sans\", system-ui, sans-serif";
       var lines = wrapToWidth(text, maxW);
       var fitsWidth = lines.every(function (l) { return ctx.measureText(l).width <= maxW; });
       var fitsHeight = lines.length * px * 1.2 <= maxBlockH;
       if (fitsWidth && fitsHeight) return { px: px, lines: lines };
     }
-    ctx.font = "900 12px Inter, system-ui, sans-serif";
+    ctx.font = "800 12px \"Plus Jakarta Sans\", system-ui, sans-serif";
     var fallback = wrapToWidth(text, maxW).slice(0, 3);
     return { px: 12, lines: fallback };
   }
@@ -420,7 +420,7 @@
         var layoutP = fitLabel(label, textSpace, Math.min(arcLenP * 0.78, imgR * 1.4), fontMaxP);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = "900 " + layoutP.px + "px Inter, system-ui, sans-serif";
+        ctx.font = "800 " + layoutP.px + "px \"Plus Jakarta Sans\", system-ui, sans-serif";
         ctx.fillStyle = used ? "rgba(255,255,255,0.45)" : "#ffffff";
         ctx.shadowColor = "rgba(0,0,0,0.4)";
         ctx.shadowBlur = 4;
@@ -437,7 +437,7 @@
         var arcLen = arc * (radius * 0.62);
         var maxBlockH = Math.min(arcLen * 0.8, radius * 0.6);
         var layout = fitLabel(label, maxW, maxBlockH, fontMax);
-        ctx.font = "900 " + layout.px + "px Inter, system-ui, sans-serif";
+        ctx.font = "800 " + layout.px + "px \"Plus Jakarta Sans\", system-ui, sans-serif";
         ctx.fillStyle = used ? "rgba(255,255,255,0.45)" : "#ffffff";
         ctx.shadowColor = "rgba(0,0,0,0.3)";
         ctx.shadowBlur = 4;
@@ -950,55 +950,160 @@
     });
   }
 
-  if (photoInput) {
-    photoInput.addEventListener("change", function () {
-      var files = Array.prototype.slice.call(photoInput.files || []).filter(function (f) {
-        return f && /^image\//.test(f.type);
-      });
-      photoInput.value = "";
-      if (!files.length) return;
+  function flashPasteFeedback() {
+    if (!itemInput) return;
+    itemInput.classList.remove("is-pasted");
+    void itemInput.offsetWidth;
+    itemInput.classList.add("is-pasted");
+    setTimeout(function () { itemInput.classList.remove("is-pasted"); }, 650);
+  }
 
-      // Single photo: attach preview so user can type/confirm its exact name
-      if (files.length === 1) {
-        var fallback = nameFromFilename(files[0].name);
-        compressImageFile(files[0]).then(function (dataUrl) {
-          setDraftPhoto(dataUrl, fallback);
-          if (!itemInput.value.trim()) itemInput.value = fallback;
+  function isGenericImageFilename(name) {
+    return /^(image|picture|pasted|blob|screenshot|capture)(\s*\(\d+\))?(\.[^/.]+)?$/i.test(String(name || "").trim());
+  }
+
+  function handleImageFiles(rawFiles, opts) {
+    opts = opts || {};
+    var files = Array.prototype.slice.call(rawFiles || []).filter(function (f) {
+      return f && /^image\//.test(f.type);
+    });
+    if (!files.length) return false;
+
+    // Single photo: attach preview so user can type/confirm its exact name
+    if (files.length === 1) {
+      var rawName = files[0].name || "";
+      var generic = opts.fromPaste && (!rawName || isGenericImageFilename(rawName));
+      var fallback = generic ? "Picture" : nameFromFilename(rawName);
+      compressImageFile(files[0]).then(function (dataUrl) {
+        setDraftPhoto(dataUrl, fallback);
+        if (opts.fromPaste) flashPasteFeedback();
+        if (!generic && !itemInput.value.trim()) {
+          itemInput.value = fallback;
           itemInput.focus();
           itemInput.select();
-        }).catch(function () {
-          alert("Could not read that image. Please try another photo.");
-        });
-        return;
-      }
-
-      // Multiple photos: compress and add all immediately using clean filenames
-      var room = MAX_ITEMS_ON_WHEEL - items.length;
-      if (room <= 0) { alert("Maximum " + MAX_ITEMS_ON_WHEEL + " items."); return; }
-      var batch = files.slice(0, room);
-      var skipped = files.length - batch.length;
-      Promise.all(batch.map(function (file) {
-        return compressImageFile(file).then(function (dataUrl) {
-          return { name: nameFromFilename(file.name), dataUrl: dataUrl };
-        }).catch(function () { return null; });
-      })).then(function (results) {
-        var valid = results.filter(Boolean);
-        return Promise.all(valid.map(function (entry) {
-          var imgId = newImageId();
-          var newItem = { text: entry.name, used: false, imageId: imgId };
-          items.push(newItem);
-          return putImage(imgId, entry.dataUrl).then(function (stored) {
-            if (!stored) newItem.imageData = entry.dataUrl;
-          });
-        })).then(function () {
-          save();
-          renderList();
-          setupCanvas();
-          if (skipped > 0) {
-            alert("Added " + valid.length + " pictures. The wheel holds up to " + MAX_ITEMS_ON_WHEEL + ", so " + skipped + " were skipped.");
-          }
-        });
+        } else {
+          itemInput.focus();
+        }
+      }).catch(function () {
+        alert("Could not read that image. Please try another photo.");
       });
+      return true;
+    }
+
+    // Multiple photos: compress and add all immediately using clean filenames
+    var room = MAX_ITEMS_ON_WHEEL - items.length;
+    if (room <= 0) { alert("Maximum " + MAX_ITEMS_ON_WHEEL + " items."); return true; }
+    var batch = files.slice(0, room);
+    var skipped = files.length - batch.length;
+    Promise.all(batch.map(function (file, idx) {
+      var raw = file.name || "";
+      var label = (opts.fromPaste && (!raw || isGenericImageFilename(raw)))
+        ? ("Picture " + (idx + 1))
+        : nameFromFilename(raw);
+      return compressImageFile(file).then(function (dataUrl) {
+        return { name: label, dataUrl: dataUrl };
+      }).catch(function () { return null; });
+    })).then(function (results) {
+      var valid = results.filter(Boolean);
+      return Promise.all(valid.map(function (entry) {
+        var imgId = newImageId();
+        var newItem = { text: entry.name, used: false, imageId: imgId };
+        items.push(newItem);
+        return putImage(imgId, entry.dataUrl).then(function (stored) {
+          if (!stored) newItem.imageData = entry.dataUrl;
+        });
+      })).then(function () {
+        if (opts.fromPaste) flashPasteFeedback();
+        save();
+        renderList();
+        setupCanvas();
+        if (skipped > 0) {
+          alert("Added " + valid.length + " pictures. The wheel holds up to " + MAX_ITEMS_ON_WHEEL + ", so " + skipped + " were skipped.");
+        }
+      });
+    });
+    return true;
+  }
+
+  function extractClipboardImages(clipboardData) {
+    if (!clipboardData) return [];
+    var files = [];
+    var seen = [];
+    function pushUnique(f) {
+      if (!f || !/^image\//.test(f.type || "")) return;
+      var sig = (f.name || "") + ":" + (f.size || 0) + ":" + (f.type || "") + ":" + (f.lastModified || 0);
+      if (seen.indexOf(sig) !== -1) return;
+      seen.push(sig);
+      files.push(f);
+    }
+    if (clipboardData.items && clipboardData.items.length) {
+      for (var i = 0; i < clipboardData.items.length; i++) {
+        var it = clipboardData.items[i];
+        if (it && it.kind === "file" && /^image\//.test(it.type || "")) {
+          pushUnique(it.getAsFile());
+        }
+      }
+    }
+    if (!files.length && clipboardData.files && clipboardData.files.length) {
+      for (var j = 0; j < clipboardData.files.length; j++) {
+        pushUnique(clipboardData.files[j]);
+      }
+    }
+    return files;
+  }
+
+  function shouldIgnoreGlobalPaste(target) {
+    if (!target || target === itemInput) return false;
+    var id = target.id || "";
+    if (id === "listNameInput" || id === "laUsernameInput" || id === "laPasswordInput") return true;
+    return false;
+  }
+
+  document.addEventListener("paste", function (e) {
+    if (shouldIgnoreGlobalPaste(e.target)) return;
+    if (resultOverlay && !resultOverlay.hidden) return;
+    var imgs = extractClipboardImages(e.clipboardData || window.clipboardData);
+    if (!imgs.length) return;
+    e.preventDefault();
+    handleImageFiles(imgs, { fromPaste: true });
+  });
+
+  if (addForm) {
+    var dragDepth = 0;
+    addForm.addEventListener("dragenter", function (e) {
+      if (!e.dataTransfer || !e.dataTransfer.types) return;
+      if (Array.prototype.indexOf.call(e.dataTransfer.types, "Files") === -1) return;
+      e.preventDefault();
+      dragDepth++;
+      addForm.classList.add("is-dragover");
+    });
+    addForm.addEventListener("dragover", function (e) {
+      if (!e.dataTransfer || !e.dataTransfer.types) return;
+      if (Array.prototype.indexOf.call(e.dataTransfer.types, "Files") === -1) return;
+      e.preventDefault();
+    });
+    addForm.addEventListener("dragleave", function () {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) addForm.classList.remove("is-dragover");
+    });
+    addForm.addEventListener("drop", function (e) {
+      dragDepth = 0;
+      addForm.classList.remove("is-dragover");
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      var imgs = Array.prototype.slice.call(e.dataTransfer.files).filter(function (f) {
+        return f && /^image\//.test(f.type || "");
+      });
+      if (!imgs.length) return;
+      e.preventDefault();
+      handleImageFiles(imgs, { fromPaste: false });
+    });
+  }
+
+  if (photoInput) {
+    photoInput.addEventListener("change", function () {
+      var files = photoInput.files;
+      photoInput.value = "";
+      handleImageFiles(files, { fromPaste: false });
     });
   }
 

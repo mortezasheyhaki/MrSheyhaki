@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Picker Wheel | Tools | Mr. Sheyhaki</title>
-  <meta name="description" content="Classroom picker wheel — large text for TV, spin, and mark used items so they cannot be picked again.">
+  <meta name="description" content="Classroom picker wheel — large text for TV, spin, paste or upload pictures, and mark used items so they cannot be picked again.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="style.css">
@@ -24,115 +27,156 @@
 
   <main class="wheel-main">
     <div class="wheel-topbar">
-      <a href="../" class="back-btn" aria-label="Back to Tools"><span aria-hidden="true">←</span> Tools</a>
-      <h1 class="page-title">Picker Wheel</h1>
-      <span class="tv-badge">TV friendly</span>
+      <a href="../" class="back-btn" aria-label="Back to Tools">
+        <span aria-hidden="true">←</span>
+        <span>Tools</span>
+      </a>
+      <div class="title-block">
+        <h1 class="page-title">Picker Wheel</h1>
+        <p class="page-meta">Classroom TV ready <span aria-hidden="true">·</span> Spin, paste pictures, and track used items</p>
+      </div>
     </div>
 
+    <!-- Primary balanced 2-column workspace -->
     <div class="layout">
-      <!-- Wheel stage -->
+      <!-- Left: Wheel stage -->
       <section class="stage" aria-label="Wheel">
         <div class="wheel-wrap">
           <div class="pointer" aria-hidden="true"></div>
           <canvas id="wheel" width="560" height="560" role="img" aria-label="Picker wheel"></canvas>
           <div class="hub" aria-hidden="true"></div>
-          <p class="empty-hint">Add words →</p>
+          <p class="empty-hint">Add names or pictures →</p>
         </div>
 
-        <div class="stage-actions">
-          <button type="button" class="spin-btn" id="spinBtn">SPIN</button>
-          <button type="button" class="ghost-btn" id="markUsedBtn" disabled title="Mark the last result as used">Mark used</button>
-          <button type="button" class="ghost-btn" id="resetUsedBtn" title="Make all items available again">Reset used</button>
+        <div class="stage-controls">
+          <div class="stage-actions">
+            <button type="button" class="spin-btn" id="spinBtn">Spin wheel</button>
+            <button type="button" class="ghost-btn" id="markUsedBtn" disabled title="Mark the last result as used">Mark used</button>
+            <button type="button" class="ghost-btn" id="resetUsedBtn" title="Make all items available again">Reset used</button>
+          </div>
+          <p class="stage-status">
+            <span id="usedCount" class="used-count" aria-live="polite">0 available</span>
+            <span aria-hidden="true" class="sep">·</span>
+            <span class="drag-hint">Drag wheel or press Spin</span>
+          </p>
         </div>
-
-        <p class="used-count" id="usedCount" aria-live="polite"></p>
-        <p class="drag-hint">Drag the wheel or press SPIN</p>
       </section>
 
-      <!-- Editor -->
+      <!-- Right: Add & items deck -->
       <aside class="editor" aria-label="Edit items">
         <form class="add-form" id="addForm">
-          <textarea id="itemInput" rows="2" maxlength="300" placeholder="Type a name or item…&#10;Shift+Enter for a new line" autocomplete="off" aria-label="New wheel item"></textarea>
+          <textarea id="itemInput" rows="2" maxlength="300" placeholder="Type a name or item… (Shift+Enter for new line)" autocomplete="off" aria-label="New wheel item"></textarea>
+
           <div class="draft-photo" id="draftPhoto" hidden>
             <img id="draftPhotoImg" alt="Selected picture preview">
-            <span class="draft-photo-label">Picture ready — type a name and tap Add</span>
+            <span class="draft-photo-label">Picture ready — type a name and click Add</span>
             <button type="button" class="draft-photo-clear" id="draftPhotoClear" aria-label="Remove selected picture">×</button>
           </div>
+
           <div class="add-actions">
             <button type="submit" class="add-btn">Add</button>
             <button type="button" class="add-many-btn" id="addManyBtn" title="Each line becomes its own item">Add each line</button>
           </div>
+
           <label class="photo-upload-btn" for="photoInput">
             <span aria-hidden="true">📷</span>
-            <span>Add picture(s)</span>
+            <span>Upload picture(s)</span>
             <input type="file" id="photoInput" accept="image/*" multiple hidden>
           </label>
+          <p class="add-tip">Paste a copied picture with <strong>Ctrl+V</strong>, drop files here, or pick multiple photos at once.</p>
         </form>
-        <p class="add-tip">Select 1 photo to pair with a name, or multiple photos at once (filenames become names — click any name to edit).</p>
 
-        <!-- Learning Arcade Account Cloud Sync (Supabase) -->
-        <section class="la-cloud-card" id="laCloudCard" aria-label="Learning Arcade account sync">
-          <div class="la-signed-out" id="laSignedOut">
-            <div class="la-copy">
-              <strong>Sync with your account</strong>
-              <span>Sign in with your Learning Arcade username to keep wheels &amp; photos on every device.</span>
-            </div>
-            <button type="button" class="la-toggle-login-btn" id="laToggleLoginBtn" aria-expanded="false">Sign in to sync</button>
-            <div class="la-login-form" id="laLoginForm" hidden>
-              <input type="text" id="laUsernameInput" placeholder="Username" autocomplete="username" aria-label="Learning Arcade username">
-              <input type="password" id="laPasswordInput" placeholder="Password" autocomplete="current-password" aria-label="Learning Arcade password">
-              <div class="la-login-actions">
-                <button type="button" class="la-login-submit" id="laLoginSubmitBtn">Sign in</button>
-                <a class="la-register-link" href="/learningarcade/auth-system/login.html">Register</a>
-              </div>
-              <p class="la-auth-msg" id="laAuthMsg" aria-live="polite"></p>
-            </div>
-          </div>
-          <div class="la-signed-in" id="laSignedIn" hidden>
-            <img class="la-avatar" id="laAvatar" alt="" hidden>
-            <span class="la-avatar-fallback" id="laAvatarFallback" aria-hidden="true">U</span>
-            <div class="la-user-meta">
-              <strong id="laUserName">Account</strong>
-              <span id="laUserHandle">@user</span>
-            </div>
-            <button type="button" class="la-signout-btn" id="laSignOutBtn">Sign out</button>
-          </div>
-        </section>
+        <div class="deck-divider" aria-hidden="true"></div>
 
-        <!-- Saved lists -->
-        <section class="saved-lists" aria-labelledby="savedListsTitle">
-          <div class="saved-head">
-            <h2 id="savedListsTitle">Saved lists</h2>
-            <span class="saved-count" id="savedCount"></span>
-          </div>
-          <div class="saved-tabs" role="tablist" aria-label="Storage location">
-            <button type="button" class="saved-tab" id="tabCloud" role="tab" aria-selected="false">☁ Account</button>
-            <button type="button" class="saved-tab is-active" id="tabDevice" role="tab" aria-selected="true">💻 This device</button>
-          </div>
-          <select id="listSelect" aria-label="Choose a saved list">
-            <option value="">Choose a saved list…</option>
-          </select>
-          <div class="saved-actions">
-            <button type="button" class="saved-btn" id="loadListBtn" disabled>Load</button>
-            <button type="button" class="saved-btn danger" id="deleteListBtn" disabled>Delete</button>
-          </div>
-          <input type="text" id="listNameInput" maxlength="40" placeholder="Name this list, e.g. Starter 1 Students" autocomplete="off" aria-label="List name">
-          <div class="saved-actions">
-            <button type="button" class="saved-btn primary" id="saveListBtn">Save as…</button>
-            <button type="button" class="saved-btn" id="updateListBtn" hidden>Update</button>
-          </div>
-          <p class="saved-editing" id="editingLabel" hidden></p>
-          <p class="saved-msg" id="listMsg" aria-live="polite"></p>
-        </section>
         <div class="editor-toolbar">
-          <span><strong id="itemCount">0</strong> items</span>
-          <button type="button" class="text-btn" id="shuffleBtn">Shuffle</button>
-          <button type="button" class="text-btn danger" id="clearBtn">Clear all</button>
+          <span class="item-count-label"><strong id="itemCount">0</strong> items</span>
+          <div class="toolbar-actions">
+            <button type="button" class="text-btn" id="shuffleBtn">Shuffle</button>
+            <button type="button" class="text-btn danger" id="clearBtn">Clear all</button>
+          </div>
         </div>
+
         <ul class="item-list" id="itemList"></ul>
-        <p class="hint">Used items are dimmed and will not be picked again until you reset them.</p>
+
+        <p class="hint">Click any name to rename or its thumbnail to change its picture. Used items stay dimmed until reset.</p>
       </aside>
     </div>
+
+    <!-- Secondary balanced 2-column strip: Saved lists + Account sync -->
+    <section class="library-row" aria-label="Saved lists and account sync">
+      <section class="saved-lists" aria-labelledby="savedListsTitle">
+        <div class="panel-head">
+          <div>
+            <h2 id="savedListsTitle">Saved lists</h2>
+            <p class="panel-sub">Keep reusable classes and picture sets ready for class</p>
+          </div>
+          <span class="saved-count" id="savedCount"></span>
+        </div>
+
+        <div class="saved-tabs" role="tablist" aria-label="Storage location">
+          <button type="button" class="saved-tab" id="tabCloud" role="tab" aria-selected="false">Account</button>
+          <button type="button" class="saved-tab is-active" id="tabDevice" role="tab" aria-selected="true">This device</button>
+        </div>
+
+        <div class="saved-grid">
+          <div class="saved-col">
+            <select id="listSelect" aria-label="Choose a saved list">
+              <option value="">Choose a saved list…</option>
+            </select>
+            <div class="saved-actions">
+              <button type="button" class="saved-btn" id="loadListBtn" disabled>Load</button>
+              <button type="button" class="saved-btn danger" id="deleteListBtn" disabled>Delete</button>
+            </div>
+          </div>
+
+          <div class="saved-col">
+            <input type="text" id="listNameInput" maxlength="40" placeholder="List name, e.g. Starter 1 Students" autocomplete="off" aria-label="List name">
+            <div class="saved-actions">
+              <button type="button" class="saved-btn primary" id="saveListBtn">Save as…</button>
+              <button type="button" class="saved-btn" id="updateListBtn" hidden>Update</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="saved-editing" id="editingLabel" hidden></p>
+        <p class="saved-msg" id="listMsg" aria-live="polite"></p>
+      </section>
+
+      <section class="la-cloud-card" id="laCloudCard" aria-label="Learning Arcade account sync">
+        <div class="panel-head">
+          <div>
+            <h2>Account sync</h2>
+            <p class="panel-sub">Access your wheels and photos on any device</p>
+          </div>
+        </div>
+
+        <div class="la-signed-out" id="laSignedOut">
+          <div class="la-copy">
+            <span>Sign in with your Learning Arcade username to back up wheels and uploaded pictures to your account.</span>
+          </div>
+          <button type="button" class="la-toggle-login-btn" id="laToggleLoginBtn" aria-expanded="false">Sign in to sync</button>
+          <div class="la-login-form" id="laLoginForm" hidden>
+            <input type="text" id="laUsernameInput" placeholder="Username" autocomplete="username" aria-label="Learning Arcade username">
+            <input type="password" id="laPasswordInput" placeholder="Password" autocomplete="current-password" aria-label="Learning Arcade password">
+            <div class="la-login-actions">
+              <button type="button" class="la-login-submit" id="laLoginSubmitBtn">Sign in</button>
+              <a class="la-register-link" href="/learningarcade/auth-system/login.html">Register</a>
+            </div>
+            <p class="la-auth-msg" id="laAuthMsg" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="la-signed-in" id="laSignedIn" hidden>
+          <img class="la-avatar" id="laAvatar" alt="" hidden>
+          <span class="la-avatar-fallback" id="laAvatarFallback" aria-hidden="true">U</span>
+          <div class="la-user-meta">
+            <strong id="laUserName">Account</strong>
+            <span id="laUserHandle">@user</span>
+          </div>
+          <button type="button" class="la-signout-btn" id="laSignOutBtn">Sign out</button>
+        </div>
+      </section>
+    </section>
   </main>
 
   <!-- Big TV result overlay -->
