@@ -41,9 +41,125 @@
   var draftPhoto = document.getElementById("draftPhoto");
   var draftPhotoImg = document.getElementById("draftPhotoImg");
   var draftPhotoClear = document.getElementById("draftPhotoClear");
+  var muteBtn = document.getElementById("muteBtn");
+  var muteIcon = document.getElementById("muteIcon");
+  var muteLabel = document.getElementById("muteLabel");
 
   // Pending draft photo when user picks 1 image to pair with a name
   var pendingPhoto = null; // { dataUrl, fallbackName }
+
+  /* ---------- Sound effects (Web Audio API, zero external files) ---------- */
+  var MUTE_KEY = "picker-wheel-muted-v1";
+  var isMuted = false;
+  var audioCtx = null;
+  var lastTickAt = 0;
+  var lastTickIndex = -1;
+
+  try {
+    isMuted = localStorage.getItem(MUTE_KEY) === "1";
+  } catch (e) {}
+
+  function updateMuteUI() {
+    if (!muteBtn) return;
+    muteBtn.classList.toggle("is-muted", isMuted);
+    muteBtn.setAttribute("aria-pressed", isMuted ? "true" : "false");
+    if (muteIcon) muteIcon.textContent = isMuted ? "🔇" : "🔊";
+    if (muteLabel) muteLabel.textContent = isMuted ? "Muted" : "Sound on";
+  }
+
+  function ensureAudioCtx() {
+    if (isMuted) return null;
+    try {
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(function () {});
+      }
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function playTone(freq, endFreq, duration, type, volume, delay) {
+    var ctxA = ensureAudioCtx();
+    if (!ctxA) return;
+    try {
+      var t = ctxA.currentTime + (delay || 0);
+      var osc = ctxA.createOscillator();
+      var gain = ctxA.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+      if (endFreq && endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(volume || 0.08, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      osc.connect(gain);
+      gain.connect(ctxA.destination);
+      osc.start(t);
+      osc.stop(t + duration + 0.02);
+    } catch (e) {}
+  }
+
+  function playTick(speedFactor) {
+    if (isMuted) return;
+    var now = performance.now();
+    if (now - lastTickAt < 34) return;
+    lastTickAt = now;
+    var s = Math.max(0, Math.min(1, speedFactor == null ? 0.5 : speedFactor));
+    // Crisp wooden peg click — higher pitch & slightly brighter at faster spin speeds
+    playTone(540 + s * 220, 200 + s * 60, 0.045, "triangle", 0.065 + s * 0.035, 0);
+  }
+
+  function checkSliceTick(speedFactor) {
+    if (items.length < 2) return;
+    var idx = indexAtPointer();
+    if (idx !== lastTickIndex) {
+      lastTickIndex = idx;
+      playTick(speedFactor);
+    }
+  }
+
+  function playWin() {
+    if (isMuted) return;
+    // Warm cheerful major triad chime: C5 -> E5 -> G5 -> C6
+    var notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach(function (f, i) {
+      playTone(f, f * 1.003, i === 3 ? 0.55 : 0.28, "triangle", i === 3 ? 0.11 : 0.08, i * 0.085);
+    });
+  }
+
+  function playMarkUsed() {
+    if (isMuted) return;
+    playTone(440, 330, 0.11, "sine", 0.07, 0);
+    playTone(330, 220, 0.14, "sine", 0.06, 0.08);
+  }
+
+  function playAdd() {
+    if (isMuted) return;
+    playTone(520, 680, 0.075, "sine", 0.055, 0);
+  }
+
+  function playShuffle() {
+    if (isMuted) return;
+    playTone(340, 500, 0.06, "triangle", 0.05, 0);
+    playTone(460, 660, 0.07, "triangle", 0.05, 0.055);
+  }
+
+  if (muteBtn) {
+    updateMuteUI();
+    muteBtn.addEventListener("click", function () {
+      isMuted = !isMuted;
+      try { localStorage.setItem(MUTE_KEY, isMuted ? "1" : "0"); } catch (e) {}
+      updateMuteUI();
+      if (!isMuted) playAdd();
+    });
+  }
 
   /* ---------- IndexedDB image store (local browser, high capacity) ---------- */
   var IMG_DB_NAME = "picker-wheel-media-v1";
@@ -644,6 +760,7 @@
     resultWord.classList.remove("pop");
     void resultWord.offsetWidth;
     resultWord.classList.add("pop");
+    playWin();
     burstConfetti();
   }
 
@@ -665,6 +782,7 @@
     drawWheel();
     updateUsedCount();
     hideResult();
+    playMarkUsed();
     markUsedBtn.disabled = true;
   }
 
@@ -693,10 +811,14 @@
       return 1 - Math.pow(1 - t, 5);
     }
 
+    lastTickIndex = indexAtPointer();
+    ensureAudioCtx();
+
     function frame(now) {
       var p = Math.min(1, (now - t0) / duration);
       rotation = start + change * easeOutQuint(p);
       drawWheel();
+      checkSliceTick(1 - p);
       if (p < 1) {
         requestAnimationFrame(frame);
       } else {
@@ -730,6 +852,8 @@
     drag.lastAngle = pointerAngle(x, y);
     drag.lastTime = performance.now();
     drag.velocity = 0;
+    lastTickIndex = indexAtPointer();
+    ensureAudioCtx();
     canvas.style.cursor = "grabbing";
   }
 
@@ -750,6 +874,7 @@
     drag.lastAngle = ang;
     drag.lastTime = now;
     drawWheel();
+    checkSliceTick(Math.min(1, Math.abs(drag.velocity) / 4));
   }
 
   function snapToPointerAndReveal() {
@@ -821,6 +946,7 @@
       rotation += drag.velocity * dt;
       drag.velocity *= Math.pow(0.985, dt / 16);
       drawWheel();
+      checkSliceTick(Math.min(1, Math.abs(drag.velocity) / 4));
       if (Math.abs(drag.velocity) > 0.015) requestAnimationFrame(coast);
       else snapToPointerAndReveal();
     }
@@ -913,6 +1039,7 @@
     } else {
       addItemsAndRefresh([text]);
     }
+    playAdd();
     itemInput.value = "";
     itemInput.focus();
   }
@@ -1116,6 +1243,7 @@
     var lines = String(itemInput.value || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
     if (!lines.length) { itemInput.focus(); return; }
     var result = addItemsAndRefresh(lines.map(function (l) { return l.slice(0, MAX_ITEM_CHARS); }));
+    if (result.added > 0) playAdd();
     itemInput.value = "";
     itemInput.focus();
     if (result.skipped > 0) alert("Added " + result.added + " items. The wheel holds up to " + MAX_ITEMS_ON_WHEEL + ", so " + result.skipped + " were not added.");
@@ -1140,6 +1268,7 @@
       var j = Math.floor(Math.random() * (i + 1));
       var tmp = items[i]; items[i] = items[j]; items[j] = tmp;
     }
+    playShuffle();
     save();
     renderList();
     setupCanvas();
