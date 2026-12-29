@@ -32,12 +32,222 @@
   var shuffleBtn = document.getElementById("shuffleBtn");
   var clearBtn = document.getElementById("clearBtn");
   var resultOverlay = document.getElementById("resultOverlay");
+  var resultCard = resultOverlay ? resultOverlay.querySelector(".result-card") : null;
+  var resultPhoto = document.getElementById("resultPhoto");
   var resultWord = document.getElementById("resultWord");
   var overlayMarkBtn = document.getElementById("overlayMarkBtn");
   var overlayCloseBtn = document.getElementById("overlayCloseBtn");
+  var photoInput = document.getElementById("photoInput");
+  var draftPhoto = document.getElementById("draftPhoto");
+  var draftPhotoImg = document.getElementById("draftPhotoImg");
+  var draftPhotoClear = document.getElementById("draftPhotoClear");
+
+  // Pending draft photo when user picks 1 image to pair with a name
+  var pendingPhoto = null; // { dataUrl, fallbackName }
+
+  /* ---------- IndexedDB image store (local browser, high capacity) ---------- */
+  var IMG_DB_NAME = "picker-wheel-media-v1";
+  var IMG_STORE = "images";
+  var imgDbPromise = null;
+  var imgCache = {}; // { [imageId]: { dataUrl, img, ready } }
+
+  function openImgDb() {
+    if (imgDbPromise) return imgDbPromise;
+    imgDbPromise = new Promise(function (resolve) {
+      if (!window.indexedDB) { resolve(null); return; }
+      try {
+        var req = indexedDB.open(IMG_DB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(IMG_STORE)) db.createObjectStore(IMG_STORE);
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    return imgDbPromise;
+  }
+
+  function newImageId() {
+    return "img_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function cacheDataUrl(imageId, dataUrl, onLoad) {
+    if (!imageId || !dataUrl) return;
+    var entry = imgCache[imageId];
+    if (entry && entry.dataUrl === dataUrl) {
+      if (entry.ready && onLoad) onLoad(entry.img);
+      return;
+    }
+    var im = new Image();
+    entry = { dataUrl: dataUrl, img: im, ready: false };
+    imgCache[imageId] = entry;
+    im.onload = function () {
+      entry.ready = true;
+      if (onLoad) onLoad(im);
+      if (!isSpinning) drawWheel();
+    };
+    im.src = dataUrl;
+  }
+
+  function putImage(imageId, dataUrl) {
+    cacheDataUrl(imageId, dataUrl);
+    return openImgDb().then(function (db) {
+      if (!db) return false;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IMG_STORE, "readwrite");
+          tx.objectStore(IMG_STORE).put(dataUrl, imageId);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    });
+  }
+
+  function fetchImage(imageId) {
+    if (!imageId) return Promise.resolve(null);
+    if (imgCache[imageId] && imgCache[imageId].dataUrl) {
+      return Promise.resolve(imgCache[imageId].dataUrl);
+    }
+    return openImgDb().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IMG_STORE, "readonly");
+          var req = tx.objectStore(IMG_STORE).get(imageId);
+          req.onsuccess = function () {
+            var val = req.result || null;
+            if (val) cacheDataUrl(imageId, val);
+            resolve(val);
+          };
+          req.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+
+  function deleteImageFromDb(imageId) {
+    if (!imageId) return;
+    delete imgCache[imageId];
+    openImgDb().then(function (db) {
+      if (!db) return;
+      try {
+        var tx = db.transaction(IMG_STORE, "readwrite");
+        tx.objectStore(IMG_STORE).delete(imageId);
+      } catch (e) {}
+    });
+  }
+
+  function isImageUsedAnywhere(imageId) {
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].imageId === imageId) return true;
+    }
+    for (var j = 0; j < lists.length; j++) {
+      var arr = lists[j].items || [];
+      for (var k = 0; k < arr.length; k++) {
+        if (arr[k] && typeof arr[k] === "object" && arr[k].imageId === imageId) return true;
+      }
+    }
+    return false;
+  }
+
+  function gcImage(imageId) {
+    if (imageId && !isImageUsedAnywhere(imageId)) deleteImageFromDb(imageId);
+  }
+
+  function preloadItemImages() {
+    var ids = [];
+    items.forEach(function (it) {
+      if (it.imageId) {
+        if (it.imageData) cacheDataUrl(it.imageId, it.imageData);
+        else ids.push(it.imageId);
+      }
+    });
+    if (!ids.length) return;
+    Promise.all(ids.map(fetchImage)).then(function () {
+      renderList();
+      if (!isSpinning) drawWheel();
+    });
+  }
+
+  function compressImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error("read failed")); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error("invalid image")); };
+        img.onload = function () {
+          var maxSide = 360;
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (!w || !h) { reject(new Error("empty image")); return; }
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          var tw = Math.max(1, Math.round(w * scale));
+          var th = Math.max(1, Math.round(h * scale));
+          var off = document.createElement("canvas");
+          off.width = tw;
+          off.height = th;
+          var octx = off.getContext("2d");
+          octx.drawImage(img, 0, 0, tw, th);
+          var url = off.toDataURL("image/webp", 0.82);
+          if (!url || url.indexOf("data:image/webp") !== 0) {
+            url = off.toDataURL("image/jpeg", 0.82);
+          }
+          resolve(url);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function nameFromFilename(filename) {
+    var base = String(filename || "Picture").replace(/\.[^/.]+$/, "");
+    base = base.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!base) return "Picture";
+    return base.replace(/\b\w/g, function (c) { return c.toUpperCase(); }).slice(0, 60);
+  }
+
+  function setDraftPhoto(dataUrl, fallbackName) {
+    if (!dataUrl) {
+      pendingPhoto = null;
+      if (draftPhoto) draftPhoto.hidden = true;
+      if (draftPhotoImg) draftPhotoImg.removeAttribute("src");
+      return;
+    }
+    pendingPhoto = { dataUrl: dataUrl, fallbackName: fallbackName || "Picture" };
+    if (draftPhotoImg) draftPhotoImg.src = dataUrl;
+    if (draftPhoto) draftPhoto.hidden = false;
+  }
+
+  function getItemImageUrl(it) {
+    if (!it || !it.imageId) return null;
+    if (imgCache[it.imageId] && imgCache[it.imageId].dataUrl) return imgCache[it.imageId].dataUrl;
+    if (it.imageData) return it.imageData;
+    return null;
+  }
+
+  function normalizeLoadedItem(x) {
+    if (typeof x === "string") return { text: x, used: false, imageId: null };
+    if (!x || typeof x !== "object") return null;
+    return {
+      text: String(x.text || ""),
+      used: !!x.used,
+      imageId: x.imageId ? String(x.imageId) : null,
+      imageData: x.imageData ? String(x.imageData) : undefined
+    };
+  }
 
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
+    var serial = items.map(function (it) {
+      var obj = { text: it.text, used: !!it.used };
+      if (it.imageId) obj.imageId = it.imageId;
+      if (it.imageData) obj.imageData = it.imageData;
+      return obj;
+    });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serial)); } catch (e) {}
     if (listSelect) renderLists();
   }
 
@@ -47,10 +257,8 @@
       if (raw) {
         var parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length) {
-          items = parsed.map(function (x) {
-            if (typeof x === "string") return { text: x, used: false };
-            return { text: String(x.text || ""), used: !!x.used };
-          }).filter(function (x) { return x.text; });
+          items = parsed.map(normalizeLoadedItem).filter(function (x) { return x && x.text; });
+          preloadItemImages();
           return;
         }
       }
@@ -60,7 +268,7 @@
       if (old) {
         var arr = JSON.parse(old);
         if (Array.isArray(arr)) {
-          items = arr.map(function (s) { return { text: String(s), used: false }; });
+          items = arr.map(function (s) { return { text: String(s), used: false, imageId: null }; });
           save();
         }
       }
@@ -161,29 +369,82 @@
 
       var mid = start + arc / 2;
       var label = items[i].text;
+      var imgEntry = items[i].imageId ? imgCache[items[i].imageId] : null;
+      var hasPhoto = Boolean(imgEntry && imgEntry.ready && imgEntry.img);
+
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(mid);
       var ang = ((mid % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
       var flip = ang > Math.PI / 2 || ang < -Math.PI / 2;
       if (flip) ctx.rotate(Math.PI);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      var maxW = radius * 0.55;
-      var fontMax = Math.min(44, Math.max(18, Math.floor(radius / (n > 24 ? 9 : n > 16 ? 7 : n > 10 ? 5.2 : 4))));
-      // Room along the slice for the label block (tangential), kept inside the slice
-      var arcLen = arc * (radius * 0.62);
-      var maxBlockH = Math.min(arcLen * 0.8, radius * 0.6);
-      var layout = fitLabel(label, maxW, maxBlockH, fontMax);
-      ctx.font = "900 " + layout.px + "px Inter, system-ui, sans-serif";
-      ctx.fillStyle = used ? "rgba(255,255,255,0.45)" : "#ffffff";
-      ctx.shadowColor = "rgba(0,0,0,0.3)";
-      ctx.shadowBlur = 4;
-      var textR = flip ? -(radius * 0.62) : radius * 0.62;
-      var lineH = layout.px * 1.2;
-      var top = -((layout.lines.length - 1) * lineH) / 2;
-      for (var k = 0; k < layout.lines.length; k++) {
-        ctx.fillText(layout.lines[k], textR, top + k * lineH);
+
+      if (hasPhoto) {
+        var outerR = radius * 0.72;
+        var arcSpanAtImg = arc * outerR;
+        var imgR = Math.max(12, Math.min(radius * 0.165, arcSpanAtImg * 0.42));
+        var imgX = flip ? -outerR : outerR;
+
+        // Draw circular photo medallion with crisp white frame
+        ctx.save();
+        ctx.globalAlpha = used ? 0.35 : 1;
+        ctx.beginPath();
+        ctx.arc(imgX, 0, imgR, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.clip();
+
+        var iw = imgEntry.img.naturalWidth || imgEntry.img.width;
+        var ih = imgEntry.img.naturalHeight || imgEntry.img.height;
+        var side = Math.min(iw, ih);
+        var sx = (iw - side) / 2;
+        var sy = (ih - side) / 2;
+        ctx.drawImage(imgEntry.img, sx, sy, side, side, imgX - imgR, -imgR, imgR * 2, imgR * 2);
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(imgX, 0, imgR, 0, Math.PI * 2);
+        ctx.strokeStyle = used ? "rgba(255,255,255,0.45)" : "#ffffff";
+        ctx.lineWidth = Math.max(2, Math.min(4, imgR * 0.1));
+        ctx.stroke();
+
+        // Draw crisp name tucked cleanly inside the inner slice space
+        var textSpace = Math.max(40, outerR - imgR - radius * 0.19);
+        var textCenter = (outerR - imgR + radius * 0.17) / 2;
+        var textX = flip ? -textCenter : textCenter;
+        var fontMaxP = Math.min(26, Math.max(12, Math.floor(radius / (n > 20 ? 12 : n > 12 ? 9.5 : 7.2))));
+        var arcLenP = arc * textCenter;
+        var layoutP = fitLabel(label, textSpace, Math.min(arcLenP * 0.78, imgR * 1.4), fontMaxP);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "900 " + layoutP.px + "px Inter, system-ui, sans-serif";
+        ctx.fillStyle = used ? "rgba(255,255,255,0.45)" : "#ffffff";
+        ctx.shadowColor = "rgba(0,0,0,0.4)";
+        ctx.shadowBlur = 4;
+        var lineHP = layoutP.px * 1.15;
+        var topP = -((layoutP.lines.length - 1) * lineHP) / 2;
+        for (var kp = 0; kp < layoutP.lines.length; kp++) {
+          ctx.fillText(layoutP.lines[kp], textX, topP + kp * lineHP);
+        }
+      } else {
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        var maxW = radius * 0.55;
+        var fontMax = Math.min(44, Math.max(18, Math.floor(radius / (n > 24 ? 9 : n > 16 ? 7 : n > 10 ? 5.2 : 4))));
+        var arcLen = arc * (radius * 0.62);
+        var maxBlockH = Math.min(arcLen * 0.8, radius * 0.6);
+        var layout = fitLabel(label, maxW, maxBlockH, fontMax);
+        ctx.font = "900 " + layout.px + "px Inter, system-ui, sans-serif";
+        ctx.fillStyle = used ? "rgba(255,255,255,0.45)" : "#ffffff";
+        ctx.shadowColor = "rgba(0,0,0,0.3)";
+        ctx.shadowBlur = 4;
+        var textR = flip ? -(radius * 0.62) : radius * 0.62;
+        var lineH = layout.px * 1.2;
+        var top = -((layout.lines.length - 1) * lineH) / 2;
+        for (var k = 0; k < layout.lines.length; k++) {
+          ctx.fillText(layout.lines[k], textR, top + k * lineH);
+        }
       }
       ctx.restore();
     }
@@ -224,6 +485,25 @@
       swatch.className = "swatch";
       swatch.style.background = it.used ? "#9ca3af" : COLORS[i % COLORS.length];
 
+      var thumbBtn = document.createElement("button");
+      thumbBtn.type = "button";
+      thumbBtn.className = "item-thumb-btn";
+      var thumbUrl = getItemImageUrl(it);
+      if (thumbUrl) {
+        var imgEl = document.createElement("img");
+        imgEl.src = thumbUrl;
+        imgEl.alt = it.text;
+        thumbBtn.appendChild(imgEl);
+        thumbBtn.title = "Change picture";
+      } else {
+        thumbBtn.textContent = "📷";
+        thumbBtn.title = "Add a picture";
+      }
+      thumbBtn.setAttribute("aria-label", (thumbUrl ? "Change picture for " : "Add picture for ") + it.text);
+      thumbBtn.addEventListener("click", function () {
+        pickPhotoForItem(i);
+      });
+
       var text = document.createElement("span");
       text.className = "item-text";
       text.textContent = it.text;
@@ -239,6 +519,25 @@
         renderList();
         drawWheel();
       });
+
+      var rowKids = [swatch, thumbBtn, text];
+      if (it.imageId) {
+        var rmPic = document.createElement("button");
+        rmPic.type = "button";
+        rmPic.className = "item-photo-clear";
+        rmPic.textContent = "No pic";
+        rmPic.title = "Remove picture";
+        rmPic.addEventListener("click", function () {
+          var oldId = items[i].imageId;
+          items[i].imageId = null;
+          delete items[i].imageData;
+          save();
+          gcImage(oldId);
+          renderList();
+          drawWheel();
+        });
+        rowKids.push(rmPic);
+      }
 
       var toggle = document.createElement("button");
       toggle.type = "button";
@@ -258,14 +557,17 @@
       remove.setAttribute("aria-label", "Remove");
       remove.textContent = "×";
       remove.addEventListener("click", function () {
+        var oldId = items[i].imageId;
         items.splice(i, 1);
         save();
+        gcImage(oldId);
         renderList();
         setupCanvas();
         updateUsedCount();
       });
 
-      li.append(swatch, text, toggle, remove);
+      rowKids.push(toggle, remove);
+      li.append.apply(li, rowKids);
       itemList.appendChild(li);
     });
     itemCountEl.textContent = String(items.length);
@@ -313,8 +615,25 @@
     setTimeout(function () { layer.innerHTML = ""; }, 1800);
   }
 
-  function showResult(text) {
-    resultWord.textContent = text;
+  function showResult(item) {
+    var obj = typeof item === "string" ? { text: item, imageId: null } : (item || { text: "" });
+    resultWord.textContent = obj.text;
+    var photoUrl = getItemImageUrl(obj);
+    if (resultPhoto) {
+      if (photoUrl) {
+        resultPhoto.src = photoUrl;
+        resultPhoto.alt = obj.text;
+        resultPhoto.hidden = false;
+        resultPhoto.classList.remove("pop");
+        void resultPhoto.offsetWidth;
+        resultPhoto.classList.add("pop");
+        if (resultCard) resultCard.classList.add("has-photo");
+      } else {
+        resultPhoto.hidden = true;
+        resultPhoto.removeAttribute("src");
+        if (resultCard) resultCard.classList.remove("has-photo");
+      }
+    }
     resultOverlay.hidden = false;
     resultOverlay.classList.remove("is-closing");
     resultOverlay.classList.add("is-open");
@@ -383,7 +702,7 @@
         isSpinning = false;
         lastIndex = targetIndex;
         pulseWheel(function () {
-          showResult(items[targetIndex].text);
+          showResult(items[targetIndex]);
           updateUsedCount();
         });
       }
@@ -471,7 +790,7 @@
         lastIndex = idx;
         if (items[idx] && !items[idx].used) {
           pulseWheel(function () {
-            showResult(items[idx].text);
+            showResult(items[idx]);
             updateUsedCount();
           });
         } else updateUsedCount();
@@ -569,11 +888,114 @@
 
   function addFromBox() {
     var text = cleanItem(itemInput.value);
+    if (!text && pendingPhoto) text = pendingPhoto.fallbackName;
     if (!text) return;
     if (items.length >= MAX_ITEMS_ON_WHEEL) { alert("Maximum " + MAX_ITEMS_ON_WHEEL + " items."); return; }
-    addItemsAndRefresh([text]);
+
+    if (pendingPhoto) {
+      var imgId = newImageId();
+      var dataUrl = pendingPhoto.dataUrl;
+      var newItem = { text: text, used: false, imageId: imgId };
+      items.push(newItem);
+      setDraftPhoto(null);
+      putImage(imgId, dataUrl).then(function (stored) {
+        if (!stored) newItem.imageData = dataUrl;
+        save();
+        renderList();
+        setupCanvas();
+      });
+      save();
+      renderList();
+      setupCanvas();
+    } else {
+      addItemsAndRefresh([text]);
+    }
     itemInput.value = "";
     itemInput.focus();
+  }
+
+  function pickPhotoForItem(itemIdx) {
+    var picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = "image/*";
+    picker.addEventListener("change", function () {
+      var file = picker.files && picker.files[0];
+      if (!file || !items[itemIdx]) return;
+      compressImageFile(file).then(function (dataUrl) {
+        var oldId = items[itemIdx].imageId;
+        var imgId = newImageId();
+        items[itemIdx].imageId = imgId;
+        delete items[itemIdx].imageData;
+        return putImage(imgId, dataUrl).then(function (stored) {
+          if (!stored) items[itemIdx].imageData = dataUrl;
+          save();
+          gcImage(oldId);
+          renderList();
+          drawWheel();
+        });
+      }).catch(function () {
+        alert("Could not read that image. Please try another photo.");
+      });
+    });
+    picker.click();
+  }
+
+  if (draftPhotoClear) {
+    draftPhotoClear.addEventListener("click", function () {
+      setDraftPhoto(null);
+    });
+  }
+
+  if (photoInput) {
+    photoInput.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(photoInput.files || []).filter(function (f) {
+        return f && /^image\//.test(f.type);
+      });
+      photoInput.value = "";
+      if (!files.length) return;
+
+      // Single photo: attach preview so user can type/confirm its exact name
+      if (files.length === 1) {
+        var fallback = nameFromFilename(files[0].name);
+        compressImageFile(files[0]).then(function (dataUrl) {
+          setDraftPhoto(dataUrl, fallback);
+          if (!itemInput.value.trim()) itemInput.value = fallback;
+          itemInput.focus();
+          itemInput.select();
+        }).catch(function () {
+          alert("Could not read that image. Please try another photo.");
+        });
+        return;
+      }
+
+      // Multiple photos: compress and add all immediately using clean filenames
+      var room = MAX_ITEMS_ON_WHEEL - items.length;
+      if (room <= 0) { alert("Maximum " + MAX_ITEMS_ON_WHEEL + " items."); return; }
+      var batch = files.slice(0, room);
+      var skipped = files.length - batch.length;
+      Promise.all(batch.map(function (file) {
+        return compressImageFile(file).then(function (dataUrl) {
+          return { name: nameFromFilename(file.name), dataUrl: dataUrl };
+        }).catch(function () { return null; });
+      })).then(function (results) {
+        var valid = results.filter(Boolean);
+        return Promise.all(valid.map(function (entry) {
+          var imgId = newImageId();
+          var newItem = { text: entry.name, used: false, imageId: imgId };
+          items.push(newItem);
+          return putImage(imgId, entry.dataUrl).then(function (stored) {
+            if (!stored) newItem.imageData = entry.dataUrl;
+          });
+        })).then(function () {
+          save();
+          renderList();
+          setupCanvas();
+          if (skipped > 0) {
+            alert("Added " + valid.length + " pictures. The wheel holds up to " + MAX_ITEMS_ON_WHEEL + ", so " + skipped + " were skipped.");
+          }
+        });
+      });
+    });
   }
 
   addForm.addEventListener("submit", function (e) {
@@ -616,8 +1038,10 @@
   clearBtn.addEventListener("click", function () {
     if (!items.length) return;
     if (!confirm("Clear all items?")) return;
+    var oldIds = items.map(function (it) { return it.imageId; }).filter(Boolean);
     items = [];
     save();
+    oldIds.forEach(gcImage);
     renderList();
     setupCanvas();
     hideResult();
@@ -655,10 +1079,15 @@
       if (!Array.isArray(parsed)) return;
       parsed.forEach(function (l) {
         if (!l || !l.name || !Array.isArray(l.items)) return;
-        var texts = l.items.map(function (x) { return String(x && x.text != null ? x.text : x).trim(); })
-          .filter(Boolean).slice(0, MAX_ITEMS);
-        if (!texts.length) return;
-        lists.push({ id: String(l.id || newListId()), name: String(l.name).slice(0, 40), items: texts, savedAt: Number(l.savedAt) || 0 });
+        var norm = l.items.map(function (x) {
+          if (typeof x === "string") return { text: x.trim() };
+          if (!x || typeof x !== "object") return null;
+          var obj = { text: String(x.text != null ? x.text : "").trim() };
+          if (x.imageId) obj.imageId = String(x.imageId);
+          return obj;
+        }).filter(function (x) { return x && x.text; }).slice(0, MAX_ITEMS);
+        if (!norm.length) return;
+        lists.push({ id: String(l.id || newListId()), name: String(l.name).slice(0, 40), items: norm, savedAt: Number(l.savedAt) || 0 });
       });
     } catch (e) { lists = []; }
   }
@@ -673,7 +1102,11 @@
   }
 
   function currentTexts() {
-    return items.map(function (it) { return it.text; });
+    return items.map(function (it) {
+      var obj = { text: it.text };
+      if (it.imageId) obj.imageId = it.imageId;
+      return obj;
+    });
   }
 
   function setListMsg(text, isError) {
@@ -748,9 +1181,15 @@
     var l = findList(listSelect.value);
     if (!l) return;
     if (items.length && !confirm("Replace the items on the wheel with “" + l.name + "”?")) return;
-    items = l.items.map(function (t) { return { text: t, used: false }; });
+    var oldIds = items.map(function (it) { return it.imageId; }).filter(Boolean);
+    items = l.items.map(function (entry) {
+      if (typeof entry === "string") return { text: entry, used: false, imageId: null };
+      return { text: entry.text, used: false, imageId: entry.imageId || null };
+    });
     currentListId = l.id;
     save();
+    oldIds.forEach(gcImage);
+    preloadItemImages();
     renderList();
     setupCanvas();
     renderLists();
@@ -761,9 +1200,11 @@
     var l = findList(listSelect.value);
     if (!l) return;
     if (!confirm("Delete the saved list “" + l.name + "”? The items on the wheel stay as they are.")) return;
+    var oldIds = (l.items || []).map(function (x) { return x && x.imageId; }).filter(Boolean);
     lists = lists.filter(function (x) { return x.id !== l.id; });
     if (currentListId === l.id) currentListId = null;
     persistLists();
+    oldIds.forEach(gcImage);
     renderLists();
     setListMsg("Deleted “" + l.name + "”.", false);
   }

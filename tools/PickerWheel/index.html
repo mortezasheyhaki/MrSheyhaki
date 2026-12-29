@@ -52,13 +52,23 @@
       <!-- Editor -->
       <aside class="editor" aria-label="Edit items">
         <form class="add-form" id="addForm">
-          <textarea id="itemInput" rows="2" maxlength="300" placeholder="Type an item…&#10;Shift+Enter for a new line" autocomplete="off" aria-label="New wheel item"></textarea>
+          <textarea id="itemInput" rows="2" maxlength="300" placeholder="Type a name or item…&#10;Shift+Enter for a new line" autocomplete="off" aria-label="New wheel item"></textarea>
+          <div class="draft-photo" id="draftPhoto" hidden>
+            <img id="draftPhotoImg" alt="Selected picture preview">
+            <span class="draft-photo-label">Picture ready — type a name and tap Add</span>
+            <button type="button" class="draft-photo-clear" id="draftPhotoClear" aria-label="Remove selected picture">×</button>
+          </div>
           <div class="add-actions">
             <button type="submit" class="add-btn">Add</button>
             <button type="button" class="add-many-btn" id="addManyBtn" title="Each line becomes its own item">Add each line</button>
           </div>
+          <label class="photo-upload-btn" for="photoInput">
+            <span aria-hidden="true">📷</span>
+            <span>Add picture(s)</span>
+            <input type="file" id="photoInput" accept="image/*" multiple hidden>
+          </label>
         </form>
-        <p class="add-tip">Enter adds the item · Shift+Enter new line · “Add each line” adds one item per line</p>
+        <p class="add-tip">Select 1 photo to pair with a name, or multiple photos at once (filenames become names — click any name to edit).</p>
 
         <!-- Saved lists -->
         <section class="saved-lists" aria-labelledby="savedListsTitle">
@@ -97,6 +107,7 @@
     <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
     <div class="result-card">
       <p class="result-label">Selected</p>
+      <img class="result-photo" id="resultPhoto" alt="" hidden>
       <p class="result-word" id="resultWord"></p>
       <div class="result-actions">
         <button type="button" class="spin-btn result-mark" id="overlayMarkBtn">Mark used</button>
