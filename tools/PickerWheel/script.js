@@ -230,12 +230,13 @@
   }
 
   function normalizeLoadedItem(x) {
-    if (typeof x === "string") return { text: x, used: false, imageId: null };
+    if (typeof x === "string") return { text: x, used: false, imageId: null, photoPath: null };
     if (!x || typeof x !== "object") return null;
     return {
       text: String(x.text || ""),
       used: !!x.used,
       imageId: x.imageId ? String(x.imageId) : null,
+      photoPath: x.photoPath ? String(x.photoPath) : null,
       imageData: x.imageData ? String(x.imageData) : undefined
     };
   }
@@ -244,6 +245,7 @@
     var serial = items.map(function (it) {
       var obj = { text: it.text, used: !!it.used };
       if (it.imageId) obj.imageId = it.imageId;
+      if (it.photoPath) obj.photoPath = it.photoPath;
       if (it.imageData) obj.imageData = it.imageData;
       return obj;
     });
@@ -530,6 +532,7 @@
         rmPic.addEventListener("click", function () {
           var oldId = items[i].imageId;
           items[i].imageId = null;
+          items[i].photoPath = null;
           delete items[i].imageData;
           save();
           gcImage(oldId);
@@ -925,6 +928,7 @@
         var oldId = items[itemIdx].imageId;
         var imgId = newImageId();
         items[itemIdx].imageId = imgId;
+        items[itemIdx].photoPath = null;
         delete items[itemIdx].imageData;
         return putImage(imgId, dataUrl).then(function (stored) {
           if (!stored) items[itemIdx].imageData = dataUrl;
@@ -1051,11 +1055,18 @@
   });
 
 
-  /* ---------- saved lists (named sets of items, stored in this browser) ---------- */
+  /* ---------- saved lists (This device + Learning Arcade Supabase sync) ---------- */
   var LISTS_KEY = "picker-wheel-lists-v1";
   var MAX_ITEMS = 40;
   var lists = [];
   var currentListId = null;
+
+  var cloudApi = window.PickerWheelCloud || null;
+  var cloudPlayer = null;
+  var cloudLists = [];
+  var currentCloudListId = null;
+  var storageMode = "device"; // "device" | "cloud"
+  var cloudBusy = false;
 
   var listSelect = document.getElementById("listSelect");
   var loadListBtn = document.getElementById("loadListBtn");
@@ -1066,6 +1077,22 @@
   var editingLabel = document.getElementById("editingLabel");
   var listMsg = document.getElementById("listMsg");
   var savedCount = document.getElementById("savedCount");
+
+  var laSignedOut = document.getElementById("laSignedOut");
+  var laSignedIn = document.getElementById("laSignedIn");
+  var laToggleLoginBtn = document.getElementById("laToggleLoginBtn");
+  var laLoginForm = document.getElementById("laLoginForm");
+  var laUsernameInput = document.getElementById("laUsernameInput");
+  var laPasswordInput = document.getElementById("laPasswordInput");
+  var laLoginSubmitBtn = document.getElementById("laLoginSubmitBtn");
+  var laAuthMsg = document.getElementById("laAuthMsg");
+  var laAvatar = document.getElementById("laAvatar");
+  var laAvatarFallback = document.getElementById("laAvatarFallback");
+  var laUserName = document.getElementById("laUserName");
+  var laUserHandle = document.getElementById("laUserHandle");
+  var laSignOutBtn = document.getElementById("laSignOutBtn");
+  var tabCloud = document.getElementById("tabCloud");
+  var tabDevice = document.getElementById("tabDevice");
 
   function newListId() {
     return "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1101,6 +1128,11 @@
     return null;
   }
 
+  function findCloudList(id) {
+    for (var i = 0; i < cloudLists.length; i++) if (cloudLists[i].id === id) return cloudLists[i];
+    return null;
+  }
+
   function currentTexts() {
     return items.map(function (it) {
       var obj = { text: it.text };
@@ -1114,79 +1146,310 @@
     listMsg.classList.toggle("is-error", !!isError);
   }
 
+  function setAuthFormOpen(open) {
+    if (laLoginForm) laLoginForm.hidden = !open;
+    if (laToggleLoginBtn) {
+      laToggleLoginBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      laToggleLoginBtn.textContent = open ? "Hide sign in" : "Sign in to sync";
+    }
+    if (open && laUsernameInput) {
+      setTimeout(function () { laUsernameInput.focus(); }, 30);
+    }
+  }
+
+  function updateAccountUI() {
+    var signedIn = !!cloudPlayer;
+    if (laSignedOut) laSignedOut.hidden = signedIn;
+    if (laSignedIn) laSignedIn.hidden = !signedIn;
+    if (signedIn) {
+      var dn = cloudPlayer.displayName || cloudPlayer.username || "Player";
+      var un = cloudPlayer.username || "";
+      if (laUserName) laUserName.textContent = dn;
+      if (laUserHandle) laUserHandle.textContent = un ? "@" + un : "";
+      if (cloudPlayer.avatarUrl && laAvatar) {
+        laAvatar.src = cloudPlayer.avatarUrl;
+        laAvatar.hidden = false;
+        if (laAvatarFallback) laAvatarFallback.hidden = true;
+      } else {
+        if (laAvatar) { laAvatar.hidden = true; laAvatar.removeAttribute("src"); }
+        if (laAvatarFallback) {
+          laAvatarFallback.textContent = String(dn).charAt(0).toUpperCase() || "U";
+          laAvatarFallback.hidden = false;
+        }
+      }
+      setAuthFormOpen(false);
+    }
+  }
+
+  function updateTabUI() {
+    if (tabCloud) {
+      tabCloud.classList.toggle("is-active", storageMode === "cloud");
+      tabCloud.setAttribute("aria-selected", storageMode === "cloud" ? "true" : "false");
+    }
+    if (tabDevice) {
+      tabDevice.classList.toggle("is-active", storageMode === "device");
+      tabDevice.setAttribute("aria-selected", storageMode === "device" ? "true" : "false");
+    }
+  }
+
   function renderLists() {
-    // Keep the list the user picked in the dropdown; otherwise show the list on the wheel
-    var pick = findList(listSelect.value) ? listSelect.value : (findList(currentListId) ? currentListId : "");
+    updateTabUI();
+    var isCloud = storageMode === "cloud";
+    var source = isCloud ? cloudLists : lists;
+    var activeId = isCloud ? currentCloudListId : currentListId;
+    var finder = isCloud ? findCloudList : findList;
+
+    var pick = finder(listSelect.value) ? listSelect.value : (finder(activeId) ? activeId : "");
     listSelect.innerHTML = "";
     var placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = lists.length ? "Choose a saved list…" : "No saved lists yet";
+    if (isCloud && !cloudPlayer) {
+      placeholder.textContent = "Sign in to view account lists…";
+    } else if (!source.length) {
+      placeholder.textContent = isCloud ? "No account lists yet" : "No saved lists yet";
+    } else {
+      placeholder.textContent = isCloud ? "Choose an account list…" : "Choose a saved list…";
+    }
     placeholder.selected = !pick;
     listSelect.appendChild(placeholder);
-    lists.forEach(function (l) {
+    source.forEach(function (l) {
       var opt = document.createElement("option");
       opt.value = l.id;
-      opt.textContent = l.name + " (" + l.items.length + ")";
+      var count = typeof l.itemCount === "number" ? l.itemCount : (l.items ? l.items.length : 0);
+      opt.textContent = (isCloud ? "☁ " : "") + l.name + " (" + count + ")";
       opt.selected = l.id === pick;
       listSelect.appendChild(opt);
     });
-    listSelect.disabled = !lists.length;
-    var chosen = findList(listSelect.value);
-    loadListBtn.disabled = !chosen;
-    deleteListBtn.disabled = !chosen;
-    savedCount.textContent = lists.length ? lists.length + (lists.length === 1 ? " list" : " lists") : "";
+    listSelect.disabled = cloudBusy || (isCloud && !cloudPlayer) || !source.length;
+    var chosen = finder(listSelect.value);
+    loadListBtn.disabled = cloudBusy || !chosen;
+    deleteListBtn.disabled = cloudBusy || !chosen;
+    savedCount.textContent = source.length
+      ? source.length + (source.length === 1 ? " list" : " lists")
+      : "";
 
-    var current = findList(currentListId);
+    var current = finder(activeId);
+    saveListBtn.textContent = isCloud ? "Save to account" : "Save as…";
+    updateListBtn.textContent = isCloud ? "Update cloud" : "Update";
     updateListBtn.hidden = !current;
     editingLabel.hidden = !current;
-    editingLabel.textContent = current ? "Editing “" + current.name + "”" : "";
-    updateListBtn.disabled = !current || !items.length;
-    saveListBtn.disabled = !items.length;
+    editingLabel.textContent = current
+      ? (isCloud ? "Account: “" + current.name + "”" : "Editing “" + current.name + "”")
+      : "";
+    updateListBtn.disabled = cloudBusy || !current || !items.length || (isCloud && !cloudPlayer);
+    saveListBtn.disabled = cloudBusy || !items.length || (isCloud && !cloudPlayer);
+  }
+
+  function gatherItemsForCloud(reuseExistingPaths) {
+    return Promise.all(items.map(function (it) {
+      if (reuseExistingPaths && it.photoPath) {
+        return Promise.resolve({ text: it.text, used: !!it.used, photoPath: it.photoPath, photoData: null });
+      }
+      var cached = getItemImageUrl(it);
+      if (cached) return Promise.resolve({ text: it.text, used: !!it.used, photoPath: null, photoData: cached });
+      if (it.imageId) {
+        return fetchImage(it.imageId).then(function (url) {
+          return { text: it.text, used: !!it.used, photoPath: null, photoData: url || null };
+        });
+      }
+      return Promise.resolve({ text: it.text, used: !!it.used, photoPath: null, photoData: null });
+    }));
+  }
+
+  function refreshCloudLists(preserveSelection) {
+    if (!cloudApi || !cloudPlayer) {
+      cloudLists = [];
+      renderLists();
+      return Promise.resolve();
+    }
+    cloudBusy = true;
+    renderLists();
+    return cloudApi.listWheels().then(function (rows) {
+      cloudLists = rows || [];
+      if (preserveSelection && currentCloudListId && !findCloudList(currentCloudListId)) {
+        currentCloudListId = null;
+      }
+    }).catch(function (err) {
+      setListMsg(cloudApi.mapError ? cloudApi.mapError(err) : String(err.message || err), true);
+    }).then(function () {
+      cloudBusy = false;
+      renderLists();
+    });
   }
 
   function saveList() {
     var name = listNameInput.value.trim();
     if (!name) { setListMsg("Give the list a name first, e.g. Starter 1 Students.", true); listNameInput.focus(); return; }
     if (!items.length) { setListMsg("Add some items before saving.", true); return; }
+
+    if (storageMode === "cloud") {
+      if (!cloudApi || !cloudPlayer) {
+        setListMsg("Please sign in with your Learning Arcade account first.", true);
+        setAuthFormOpen(true);
+        return;
+      }
+      var existingCloud = null;
+      cloudLists.forEach(function (l) { if (l.name.toLowerCase() === name.toLowerCase()) existingCloud = l; });
+      if (existingCloud && !confirm("“" + existingCloud.name + "” already exists in your account. Replace it?")) return;
+
+      cloudBusy = true;
+      setListMsg("Uploading list & photos to your account…", false);
+      renderLists();
+      gatherItemsForCloud(!!existingCloud).then(function (payload) {
+        return cloudApi.saveWheel({
+          id: existingCloud ? existingCloud.id : undefined,
+          name: existingCloud ? existingCloud.name : name,
+          items: payload,
+          previousItems: existingCloud ? existingCloud.items : []
+        });
+      }).then(function (res) {
+        // Store returned photoPaths onto current items so future updates skip re-uploading unchanged photos
+        res.items.forEach(function (savedIt, idx) {
+          if (items[idx] && savedIt && savedIt.photoPath) {
+            items[idx].photoPath = savedIt.photoPath;
+          }
+        });
+        currentCloudListId = res.id;
+        currentListId = null;
+        save();
+        listNameInput.value = "";
+        return refreshCloudLists(false).then(function () {
+          listSelect.value = res.id;
+          renderLists();
+          var msg = (existingCloud ? "Updated “" : "Saved “") + res.name + "” in your account.";
+          if (res.droppedPhotos > 0) msg += " (" + res.droppedPhotos + " photo(s) skipped — too large.)";
+          setListMsg(msg, false);
+        });
+      }).catch(function (err) {
+        cloudBusy = false;
+        renderLists();
+        setListMsg(cloudApi.mapError ? cloudApi.mapError(err) : String(err.message || err), true);
+      });
+      return;
+    }
+
     var existing = null;
     lists.forEach(function (l) { if (l.name.toLowerCase() === name.toLowerCase()) existing = l; });
     if (existing) {
       if (!confirm("“" + existing.name + "” already exists. Replace it with the items on the wheel?")) return;
+      var prevIds = (existing.items || []).map(function (x) { return x && x.imageId; }).filter(Boolean);
       existing.items = currentTexts();
       existing.savedAt = Date.now();
       currentListId = existing.id;
+      persistLists();
+      prevIds.forEach(gcImage);
     } else {
       var created = { id: newListId(), name: name.slice(0, 40), items: currentTexts(), savedAt: Date.now() };
       lists.push(created);
       currentListId = created.id;
+      persistLists();
     }
-    persistLists();
     listNameInput.value = "";
     renderLists();
     setListMsg("Saved “" + (existing ? existing.name : name) + "”.", false);
   }
 
   function updateCurrentList() {
+    if (storageMode === "cloud") {
+      var cl = findCloudList(currentCloudListId);
+      if (!cl || !cloudApi || !cloudPlayer) return;
+      if (!items.length) { setListMsg("Add some items before updating.", true); return; }
+      cloudBusy = true;
+      setListMsg("Updating “" + cl.name + "” in your account…", false);
+      renderLists();
+      gatherItemsForCloud(true).then(function (payload) {
+        return cloudApi.saveWheel({
+          id: cl.id,
+          name: cl.name,
+          items: payload,
+          previousItems: cl.items
+        });
+      }).then(function (res) {
+        res.items.forEach(function (savedIt, idx) {
+          if (items[idx] && savedIt && savedIt.photoPath) {
+            items[idx].photoPath = savedIt.photoPath;
+          }
+        });
+        save();
+        return refreshCloudLists(false).then(function () {
+          listSelect.value = res.id;
+          renderLists();
+          var msg = "Updated “" + res.name + "” in your account.";
+          if (res.droppedPhotos > 0) msg += " (" + res.droppedPhotos + " photo(s) skipped — too large.)";
+          setListMsg(msg, false);
+        });
+      }).catch(function (err) {
+        cloudBusy = false;
+        renderLists();
+        setListMsg(cloudApi.mapError ? cloudApi.mapError(err) : String(err.message || err), true);
+      });
+      return;
+    }
+
     var l = findList(currentListId);
     if (!l) return;
     if (!items.length) { setListMsg("Add some items before updating.", true); return; }
+    var prevIds = (l.items || []).map(function (x) { return x && x.imageId; }).filter(Boolean);
     l.items = currentTexts();
     l.savedAt = Date.now();
     persistLists();
+    prevIds.forEach(gcImage);
     renderLists();
     setListMsg("Updated “" + l.name + "”.", false);
   }
 
   function loadSelectedList() {
+    if (storageMode === "cloud") {
+      var cl = findCloudList(listSelect.value);
+      if (!cl || !cloudApi || !cloudPlayer) return;
+      if (items.length && !confirm("Replace the items on the wheel with “" + cl.name + "”?")) return;
+      cloudBusy = true;
+      setListMsg("Loading “" + cl.name + "” from your account…", false);
+      renderLists();
+      cloudApi.loadWheelItemsWithPhotos(cl).then(function (loaded) {
+        var oldIds = items.map(function (it) { return it.imageId; }).filter(Boolean);
+        var nextItems = [];
+        return Promise.all(loaded.map(function (ci) {
+          if (ci.photoData) {
+            var imgId = newImageId();
+            var obj = { text: ci.text, used: !!ci.used, imageId: imgId, photoPath: ci.photoPath || null };
+            nextItems.push(obj);
+            return putImage(imgId, ci.photoData).then(function (stored) {
+              if (!stored) obj.imageData = ci.photoData;
+            });
+          }
+          nextItems.push({ text: ci.text, used: !!ci.used, imageId: null, photoPath: null });
+          return Promise.resolve();
+        })).then(function () {
+          items = nextItems;
+          currentCloudListId = cl.id;
+          currentListId = null;
+          save();
+          oldIds.forEach(gcImage);
+          preloadItemImages();
+          renderList();
+          setupCanvas();
+          setListMsg("Loaded “" + cl.name + "” (" + items.length + " items) from your account.", false);
+        });
+      }).catch(function (err) {
+        setListMsg(cloudApi.mapError ? cloudApi.mapError(err) : String(err.message || err), true);
+      }).then(function () {
+        cloudBusy = false;
+        renderLists();
+      });
+      return;
+    }
+
     var l = findList(listSelect.value);
     if (!l) return;
     if (items.length && !confirm("Replace the items on the wheel with “" + l.name + "”?")) return;
     var oldIds = items.map(function (it) { return it.imageId; }).filter(Boolean);
     items = l.items.map(function (entry) {
-      if (typeof entry === "string") return { text: entry, used: false, imageId: null };
-      return { text: entry.text, used: false, imageId: entry.imageId || null };
+      if (typeof entry === "string") return { text: entry, used: false, imageId: null, photoPath: null };
+      return { text: entry.text, used: false, imageId: entry.imageId || null, photoPath: null };
     });
     currentListId = l.id;
+    currentCloudListId = null;
     save();
     oldIds.forEach(gcImage);
     preloadItemImages();
@@ -1197,6 +1460,25 @@
   }
 
   function deleteSelectedList() {
+    if (storageMode === "cloud") {
+      var cl = findCloudList(listSelect.value);
+      if (!cl || !cloudApi || !cloudPlayer) return;
+      if (!confirm("Delete “" + cl.name + "” from your account? The items on the wheel stay as they are.")) return;
+      cloudBusy = true;
+      renderLists();
+      cloudApi.deleteWheel(cl).then(function () {
+        if (currentCloudListId === cl.id) currentCloudListId = null;
+        return refreshCloudLists(false).then(function () {
+          setListMsg("Deleted “" + cl.name + "” from your account.", false);
+        });
+      }).catch(function (err) {
+        cloudBusy = false;
+        renderLists();
+        setListMsg(cloudApi.mapError ? cloudApi.mapError(err) : String(err.message || err), true);
+      });
+      return;
+    }
+
     var l = findList(listSelect.value);
     if (!l) return;
     if (!confirm("Delete the saved list “" + l.name + "”? The items on the wheel stay as they are.")) return;
@@ -1207,6 +1489,81 @@
     oldIds.forEach(gcImage);
     renderLists();
     setListMsg("Deleted “" + l.name + "”.", false);
+  }
+
+  function submitAccountLogin() {
+    if (!cloudApi) return;
+    var username = laUsernameInput ? laUsernameInput.value.trim() : "";
+    var password = laPasswordInput ? laPasswordInput.value : "";
+    if (!username || !password) {
+      if (laAuthMsg) laAuthMsg.textContent = "Enter your username and password.";
+      return;
+    }
+    if (laAuthMsg) laAuthMsg.textContent = "";
+    if (laLoginSubmitBtn) laLoginSubmitBtn.disabled = true;
+    cloudApi.login(username, password).then(function (res) {
+      if (!res || !res.ok) {
+        if (laAuthMsg) laAuthMsg.textContent = (res && res.error) || "Sign in failed.";
+        return;
+      }
+      cloudPlayer = res.player || cloudApi.currentPlayer();
+      if (laPasswordInput) laPasswordInput.value = "";
+      updateAccountUI();
+      storageMode = "cloud";
+      refreshCloudLists(true);
+      setListMsg("Signed in — your account lists are ready.", false);
+    }).catch(function (err) {
+      if (laAuthMsg) laAuthMsg.textContent = (err && err.message) || "Sign in failed.";
+    }).then(function () {
+      if (laLoginSubmitBtn) laLoginSubmitBtn.disabled = false;
+    });
+  }
+
+  if (laToggleLoginBtn) {
+    laToggleLoginBtn.addEventListener("click", function () {
+      if (laAuthMsg) laAuthMsg.textContent = "";
+      setAuthFormOpen(laLoginForm ? laLoginForm.hidden : false);
+    });
+  }
+  if (laLoginSubmitBtn) laLoginSubmitBtn.addEventListener("click", submitAccountLogin);
+  if (laPasswordInput) {
+    laPasswordInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); submitAccountLogin(); }
+    });
+  }
+  if (laUsernameInput) {
+    laUsernameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); if (laPasswordInput) laPasswordInput.focus(); }
+    });
+  }
+  if (laSignOutBtn) {
+    laSignOutBtn.addEventListener("click", function () {
+      if (!cloudApi) return;
+      cloudApi.logout().then(function () {
+        cloudPlayer = null;
+        cloudLists = [];
+        currentCloudListId = null;
+        storageMode = "device";
+        updateAccountUI();
+        renderLists();
+        setListMsg("Signed out. Device lists are still saved here.", false);
+      });
+    });
+  }
+  if (tabCloud) {
+    tabCloud.addEventListener("click", function () {
+      setListMsg("", false);
+      storageMode = "cloud";
+      renderLists();
+      if (!cloudPlayer) setAuthFormOpen(true);
+    });
+  }
+  if (tabDevice) {
+    tabDevice.addEventListener("click", function () {
+      setListMsg("", false);
+      storageMode = "device";
+      renderLists();
+    });
   }
 
   saveListBtn.addEventListener("click", saveList);
@@ -1220,6 +1577,7 @@
   });
 
   loadLists();
+  updateAccountUI();
   renderLists();
   load();
   renderList();
@@ -1230,4 +1588,15 @@
   window.addEventListener("resize", function () {
     if (!isSpinning) setupCanvas();
   });
+
+  // Auto-detect existing Learning Arcade login session
+  if (cloudApi) {
+    cloudApi.init().then(function (player) {
+      if (!player) return;
+      cloudPlayer = player;
+      updateAccountUI();
+      storageMode = "cloud";
+      refreshCloudLists(true);
+    });
+  }
 })();

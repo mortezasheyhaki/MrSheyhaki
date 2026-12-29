@@ -70,11 +70,44 @@
         </form>
         <p class="add-tip">Select 1 photo to pair with a name, or multiple photos at once (filenames become names — click any name to edit).</p>
 
+        <!-- Learning Arcade Account Cloud Sync (Supabase) -->
+        <section class="la-cloud-card" id="laCloudCard" aria-label="Learning Arcade account sync">
+          <div class="la-signed-out" id="laSignedOut">
+            <div class="la-copy">
+              <strong>Sync with your account</strong>
+              <span>Sign in with your Learning Arcade username to keep wheels &amp; photos on every device.</span>
+            </div>
+            <button type="button" class="la-toggle-login-btn" id="laToggleLoginBtn" aria-expanded="false">Sign in to sync</button>
+            <div class="la-login-form" id="laLoginForm" hidden>
+              <input type="text" id="laUsernameInput" placeholder="Username" autocomplete="username" aria-label="Learning Arcade username">
+              <input type="password" id="laPasswordInput" placeholder="Password" autocomplete="current-password" aria-label="Learning Arcade password">
+              <div class="la-login-actions">
+                <button type="button" class="la-login-submit" id="laLoginSubmitBtn">Sign in</button>
+                <a class="la-register-link" href="/learningarcade/auth-system/login.html">Register</a>
+              </div>
+              <p class="la-auth-msg" id="laAuthMsg" aria-live="polite"></p>
+            </div>
+          </div>
+          <div class="la-signed-in" id="laSignedIn" hidden>
+            <img class="la-avatar" id="laAvatar" alt="" hidden>
+            <span class="la-avatar-fallback" id="laAvatarFallback" aria-hidden="true">U</span>
+            <div class="la-user-meta">
+              <strong id="laUserName">Account</strong>
+              <span id="laUserHandle">@user</span>
+            </div>
+            <button type="button" class="la-signout-btn" id="laSignOutBtn">Sign out</button>
+          </div>
+        </section>
+
         <!-- Saved lists -->
         <section class="saved-lists" aria-labelledby="savedListsTitle">
           <div class="saved-head">
             <h2 id="savedListsTitle">Saved lists</h2>
             <span class="saved-count" id="savedCount"></span>
+          </div>
+          <div class="saved-tabs" role="tablist" aria-label="Storage location">
+            <button type="button" class="saved-tab" id="tabCloud" role="tab" aria-selected="false">☁ Account</button>
+            <button type="button" class="saved-tab is-active" id="tabDevice" role="tab" aria-selected="true">💻 This device</button>
           </div>
           <select id="listSelect" aria-label="Choose a saved list">
             <option value="">Choose a saved list…</option>
@@ -117,6 +150,9 @@
   </div>
 
   <script src="/theme.js"></script>
+  <script src="/learningarcade/vendor/supabase.min.js"></script>
+  <script src="/learningarcade/auth-system/auth.js"></script>
+  <script src="cloud.js"></script>
   <script src="script.js"></script>
   <script src="/visit-counter.js" defer></script>
 </body>
