@@ -344,18 +344,43 @@
       } catch (e) {}
       return "";
     }
+    var PAGE_SIZE = 1000;
+    function fetchAllRows(table, selectCols, orderCol) {
+      var all = [];
+      function nextPage(from) {
+        if (from >= 50000) return Promise.resolve(all);
+        var q = sb.from(table).select(selectCols).range(from, from + PAGE_SIZE - 1);
+        if (orderCol) {
+          q = q.order(orderCol, { ascending: false, nullsFirst: false });
+          if (orderCol !== "id") q = q.order("id", { ascending: false });
+        }
+        return Promise.resolve(q)
+          .then(function (r) {
+            if (!r || r.error) return { data: all, error: r ? r.error : null };
+            var batch = r.data || [];
+            for (var i = 0; i < batch.length; i++) all.push(batch[i]);
+            if (batch.length < PAGE_SIZE) return { data: all, error: null };
+            return nextPage(from + PAGE_SIZE);
+          })
+          .catch(function (err) {
+            return { data: all, error: err || true };
+          });
+      }
+      return nextPage(0);
+    }
+
     function fetchProfilesSafe() {
-      return sb.from("profiles").select("id,username,display_name,avatar_url,avatar_preset,created_at").limit(1000)
+      return fetchAllRows("profiles", "id,username,display_name,avatar_url,avatar_preset,created_at", "created_at")
         .then(function (r) {
           if (r && !r.error) return r.data || [];
           var msg = String((r && r.error && r.error.message) || "").toLowerCase();
           var code = r && r.error && r.error.code;
           if (msg.indexOf("column") !== -1 || msg.indexOf("schema cache") !== -1 || code === "PGRST204" || code === "42703") {
-            return sb.from("profiles").select("id,username,display_name,created_at").limit(1000)
-              .then(function (r2) { return r2 && !r2.error ? (r2.data || []) : []; })
+            return fetchAllRows("profiles", "id,username,display_name,created_at", "created_at")
+              .then(function (r2) { return r2 && r2.data ? r2.data : []; })
               .catch(function () { return []; });
           }
-          return [];
+          return (r && r.data) || [];
         })
         .catch(function () { return []; });
     }
@@ -363,10 +388,14 @@
     return withTimeout(
       Promise.all([
         fetchProfilesSafe(),
-        sb.from("game_progress").select("user_id,game_id,game_name,category,stars,plays,best_score,max_score,best_accuracy,completed,last_at").limit(3000).then(function (r) { return r && !r.error ? (r.data || []) : []; }).catch(function () { return []; }),
-        sb.from("scores").select("id,name,score,max_score,game_id,game_name,user_id,time_ms,at,created_at").order("at", { ascending: false }).limit(1500).then(function (r) { return r && !r.error ? (r.data || []) : []; }).catch(function () { return []; }),
+        fetchAllRows("game_progress", "id,user_id,game_id,game_name,category,stars,plays,best_score,max_score,best_accuracy,completed,last_at", "last_at")
+          .then(function (r) { return r && r.data ? r.data : []; })
+          .catch(function () { return []; }),
+        fetchAllRows("scores", "id,name,score,max_score,game_id,game_name,user_id,time_ms,at,created_at", "at")
+          .then(function (r) { return r && r.data ? r.data : []; })
+          .catch(function () { return []; }),
       ]),
-      REQUEST_TIMEOUT_MS,
+      15000,
       [[], [], []]
     ).then(function (parts) {
       var profiles = parts[0] || [];
@@ -649,11 +678,11 @@
 
   function fetchFromServerApi(force) {
     if (typeof fetch !== "function") return Promise.resolve(null);
-    var url = "/api/leaderboard" + (force ? "?refresh=1" : "");
+    var url = "/api/leaderboard?" + (force ? "refresh=1&" : "") + "_t=" + Date.now();
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = setTimeout(function () {
       if (controller) controller.abort();
-    }, 5500);
+    }, 6500);
 
     return fetch(url, {
       cache: "no-store",
@@ -697,7 +726,7 @@
     }
     if (!force && lbInflight) return lbInflight;
 
-    lbInflight = fetchFromServerApi(force)
+    var reqPromise = fetchFromServerApi(force)
       .then(function (serverData) {
         if (serverData && (serverData.overall.length > 0 || !init())) {
           return serverData;
@@ -708,14 +737,14 @@
         });
       })
       .then(function (result) {
-        lbInflight = null;
-        if (result) {
+        if (lbInflight === reqPromise) lbInflight = null;
+        if (result && result.ok !== false) {
           lbCache = { at: Date.now(), data: result };
         }
         return result;
       })
       .catch(function () {
-        lbInflight = null;
+        if (lbInflight === reqPromise) lbInflight = null;
         return {
           ok: false,
           generatedAt: Date.now(),
@@ -727,7 +756,8 @@
         };
       });
 
-    return lbInflight;
+    lbInflight = reqPromise;
+    return reqPromise;
   }
 
   function submit(opts) {

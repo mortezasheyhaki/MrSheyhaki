@@ -369,6 +369,13 @@
     return false;
   }
 
+  function resetExit() {
+    document.documentElement.classList.remove("pt-exit");
+    document.documentElement.classList.add("pt-ready", "pt-enter");
+  }
+
+  window.addEventListener("pageshow", resetExit);
+
   document.addEventListener(
     "click",
     function (e) {
@@ -383,6 +390,8 @@
       setTimeout(function () {
         location.href = href;
       }, DURATION);
+      // Safety net in case mobile browser cancels navigation or restores state in place
+      setTimeout(resetExit, 1800);
     },
     true
   );

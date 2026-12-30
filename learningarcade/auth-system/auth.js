@@ -413,6 +413,10 @@
       if (prevRaw) prevSession = JSON.parse(prevRaw);
     } catch (e) {}
     var switchedAccount = !prevSession || !prevSession.id || String(prevSession.id) !== String(user.id);
+    var appMeta = user.app_metadata || {};
+    var recoveryEmail = appMeta.recovery_email_verified && appMeta.recovery_email ? String(appMeta.recovery_email).trim().toLowerCase() : "";
+    var recoveryVerified = Boolean(recoveryEmail);
+    var recoveryVerifiedAt = recoveryVerified ? String(appMeta.recovery_verified_at || "") : "";
     try {
       localStorage.setItem(
         SESSION_KEY,
@@ -426,6 +430,9 @@
           activeTitle: ext.activeTitle,
           avatarUrl: ext.avatarUrl,
           avatarPreset: ext.avatarPreset,
+          recoveryEmail: recoveryEmail,
+          recoveryEmailVerified: recoveryVerified,
+          recoveryVerifiedAt: recoveryVerifiedAt,
           totalStars: 0,
           gamesPlayed: 0,
         })
@@ -1171,6 +1178,85 @@
     }
   }
 
+  async function recoveryApiRequest(path, method, body) {
+    var token = await getAccessToken();
+    if (!token) {
+      return { ok: false, error: "Your session expired. Please sign in again." };
+    }
+    var opts = {
+      method: method || "GET",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+    };
+    if (body && method && method !== "GET") {
+      opts.body = JSON.stringify(body);
+    }
+    try {
+      var res = await fetch("/api/auth/recovery" + path, opts);
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) {
+        return Object.assign({ ok: false, status: res.status, error: data.error || "Request failed." }, data);
+      }
+      return Object.assign({ ok: true }, data);
+    } catch (e) {
+      return { ok: false, error: "Could not reach the server. Please check your connection and try again." };
+    }
+  }
+
+  async function getRecoveryStatus() {
+    var res = await recoveryApiRequest("/status", "GET");
+    if (res && res.ok) {
+      var s = getSession();
+      if (s && s.id) {
+        s.recoveryEmail = res.verified ? String(res.email || "") : "";
+        s.recoveryEmailVerified = Boolean(res.verified);
+        s.recoveryVerifiedAt = res.verified ? String(res.verifiedAt || "") : "";
+        try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {}
+      }
+    }
+    return res;
+  }
+
+  async function sendRecoveryCode(email) {
+    var cleanEmail = String(email || "").trim().toLowerCase();
+    return await recoveryApiRequest("/send-link-code", "POST", { email: cleanEmail });
+  }
+
+  async function confirmRecoveryCode(code) {
+    var cleanCode = String(code || "").replace(/\D+/g, "");
+    var res = await recoveryApiRequest("/confirm-link-code", "POST", { code: cleanCode });
+    if (res && res.ok) {
+      // Refresh session so user.app_metadata mirrors server-verified Gmail
+      try { if (sb) await sb.auth.refreshSession(); } catch (e) {}
+      var s = getSession();
+      if (s && s.id) {
+        s.recoveryEmail = String(res.email || "");
+        s.recoveryEmailVerified = Boolean(res.verified);
+        s.recoveryVerifiedAt = String(res.verifiedAt || "");
+        try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {}
+      }
+    }
+    return res;
+  }
+
+  async function unlinkRecoveryGmail() {
+    var res = await recoveryApiRequest("/unlink", "POST", {});
+    if (res && res.ok) {
+      try { if (sb) await sb.auth.refreshSession(); } catch (e) {}
+      var s = getSession();
+      if (s && s.id) {
+        s.recoveryEmail = "";
+        s.recoveryEmailVerified = false;
+        s.recoveryVerifiedAt = "";
+        try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {}
+      }
+    }
+    return res;
+  }
+
   async function getAccountDetails() {
     if (!init()) return getSession();
     try {
@@ -1189,6 +1275,9 @@
         activeTitle: s.activeTitle || "",
         avatarUrl: sanitizeAvatarUrl(s.avatarUrl || ""),
         avatarPreset: normalizeAvatarPreset(s.avatarPreset || ""),
+        recoveryEmail: s.recoveryEmail || "",
+        recoveryEmailVerified: Boolean(s.recoveryEmailVerified),
+        recoveryVerifiedAt: s.recoveryVerifiedAt || "",
         createdAt: u.created_at || null,
       };
     } catch (e) {
@@ -1205,6 +1294,10 @@
     uploadAvatar: uploadAvatar,
     removeAvatar: removeAvatar,
     changePassword: changePassword,
+    getRecoveryStatus: getRecoveryStatus,
+    sendRecoveryCode: sendRecoveryCode,
+    confirmRecoveryCode: confirmRecoveryCode,
+    unlinkRecoveryGmail: unlinkRecoveryGmail,
     getAccountDetails: getAccountDetails,
     logout: logout,
     logoutAsync: logoutAsync,

@@ -71,7 +71,7 @@
       background: var(--pf-bg);
       color: var(--pf-text);
       line-height: 1.5;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     body.profile-app::before {
@@ -250,6 +250,8 @@
     .pf-shell {
       position: relative;
       z-index: 1;
+      width: 100%;
+      min-width: 0;
       max-width: 1120px;
       margin: 0 auto;
       padding: 24px 20px 60px;
@@ -277,6 +279,103 @@
       font-size: 0.9rem;
       font-weight: 600;
       color: var(--pf-text);
+    }
+    .pf-banner-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pf-gmail-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .pf-gmail-info {
+      min-width: 0;
+      flex: 1 1 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .pf-gmail-info strong {
+      font-size: 0.95rem;
+      color: var(--pf-text);
+      overflow-wrap: anywhere;
+    }
+    .pf-gmail-info small {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--pf-muted);
+      line-height: 1.4;
+    }
+    .pf-gmail-info small.is-verified {
+      color: #059669;
+    }
+    html[data-theme="dark"] .pf-gmail-info small.is-verified {
+      color: #34d399;
+    }
+    .pf-gmail-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pf-gmail-actions .pf-btn {
+      min-height: 42px;
+    }
+    .pf-gmail-form {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--pf-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pf-gmail-input-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pf-gmail-input {
+      flex: 1 1 210px;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--pf-border);
+      background: var(--pf-surface-alt);
+      color: var(--pf-text);
+      font: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+    .pf-gmail-input:focus {
+      outline: none;
+      border-color: var(--pf-accent);
+      box-shadow: 0 0 0 3px var(--pf-glow-soft);
+    }
+    .pf-gmail-input--code {
+      flex: 0 1 160px;
+      text-align: center;
+      letter-spacing: 0.24em;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 640px) {
+      .pf-gmail-input {
+        font-size: 16px;
+        min-height: 46px;
+      }
+      .pf-gmail-input--code {
+        flex: 1 1 100%;
+      }
+      .pf-gmail-input-row .pf-btn {
+        min-height: 44px;
+        flex: 1 1 auto;
+      }
     }
 
     /* Hero + KPIs */
@@ -730,6 +829,9 @@
       display: flex;
       gap: 6px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      overscroll-behavior-x: contain;
       padding: 5px;
       background: var(--pf-surface);
       border: 1.5px solid var(--pf-border);
@@ -762,11 +864,13 @@
     }
 
     /* Panels */
-    .pf-panel { display: none; flex-direction: column; gap: 16px; }
+    .pf-panel { display: none; flex-direction: column; gap: 16px; width: 100%; min-width: 0; }
     .pf-panel.is-on { display: flex; }
 
     .pf-section {
       position: relative;
+      width: 100%;
+      min-width: 0;
       background: var(--pf-surface);
       border: 1.5px solid var(--pf-border);
       border-radius: var(--pf-radius);
@@ -979,7 +1083,11 @@
     }
 
     /* Tables / Scores */
-    .pf-table-wrap { overflow-x: auto; }
+    .pf-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
     .pf-table {
       width: 100%;
       border-collapse: collapse;
@@ -2743,6 +2851,14 @@
       <a href="../auth-system/login.html?redirect=/learningarcade/profile/" class="pf-btn pf-btn--primary">Sign in / Register</a>
     </div>
 
+    <div class="pf-banner" id="gmailReminderBanner" hidden>
+      <p>Add and verify your Gmail account so you can reset your password yourself if you ever forget it.</p>
+      <div class="pf-banner-actions">
+        <button type="button" class="pf-btn pf-btn--primary" id="gmailReminderBtn">Verify Gmail</button>
+        <button type="button" class="pf-btn" id="gmailReminderDismiss">Later</button>
+      </div>
+    </div>
+
     <section class="pf-onboard-card" id="onboardingGate" hidden aria-label="Complete your profile">
       <div class="pf-onboard-top">
         <h2 id="onboardTitle">Welcome! Finish setting up your profile</h2>
@@ -3118,6 +3234,45 @@
         </div>
       </div>
 
+      <div class="pf-section" id="recoveryGmailSection">
+        <div class="pf-section-head">
+          <h2>Recovery Gmail</h2>
+          <span class="pf-section-meta">Private · Only used for password reset</span>
+        </div>
+        <div id="gmailGuestNotice" class="pf-empty" hidden>
+          Sign in with your account to link and verify a recovery Gmail.
+        </div>
+        <div id="gmailSettingsBody">
+          <div class="pf-gmail-row">
+            <div class="pf-gmail-info">
+              <strong id="pfGmailValue">No Gmail linked yet</strong>
+              <small id="pfGmailStatus">Verify your Gmail with a 6-digit email code so you can reset your password anytime. Never shown on leaderboards.</small>
+            </div>
+            <div class="pf-gmail-actions">
+              <button type="button" class="pf-btn pf-btn--primary" id="pfEditGmailBtn">Add Gmail</button>
+              <button type="button" class="pf-btn pf-btn--danger" id="pfUnlinkGmailBtn" hidden>Remove</button>
+            </div>
+          </div>
+
+          <div id="pfGmailForm" class="pf-gmail-form" hidden>
+            <div id="pfGmailStepEmail" class="pf-gmail-input-row">
+              <input id="pfGmailInput" class="pf-gmail-input" type="email" maxlength="254" placeholder="you@gmail.com" autocomplete="email" autocapitalize="none" spellcheck="false" />
+              <button type="button" class="pf-btn pf-btn--primary" id="pfSendGmailCodeBtn">Send code</button>
+              <button type="button" class="pf-btn" id="pfCancelGmailBtn" hidden>Cancel</button>
+            </div>
+
+            <div id="pfGmailStepCode" class="pf-gmail-input-row" hidden>
+              <input id="pfGmailCodeInput" class="pf-gmail-input pf-gmail-input--code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+              <button type="button" class="pf-btn pf-btn--primary" id="pfConfirmGmailCodeBtn">Verify &amp; Save</button>
+              <button type="button" class="pf-btn" id="pfResendGmailCodeBtn">Resend</button>
+              <button type="button" class="pf-btn" id="pfResetGmailStepBtn">Change email</button>
+            </div>
+          </div>
+
+          <span class="pf-feedback" id="pfGmailFeedback" role="status" aria-live="polite" style="display:block;margin-top:10px;"></span>
+        </div>
+      </div>
+
       <div class="pf-section">
         <div class="pf-section-head">
           <h2>Account Details &amp; Preferences</h2>
@@ -3125,6 +3280,7 @@
         </div>
         <div class="pf-kv-list" id="accountDetailsList">
           <div class="pf-kv"><span>Username</span><strong id="detailUsername">—</strong></div>
+          <div class="pf-kv"><span>Recovery Gmail</span><strong id="detailRecoveryGmail">—</strong></div>
           <div class="pf-kv"><span>Role</span><strong id="detailRole">—</strong></div>
           <div class="pf-kv"><span>Studying Book</span><strong id="detailBook">—</strong></div>
           <div class="pf-kv"><span>Birthday</span><strong id="detailBirthdate">—</strong></div>
@@ -4024,6 +4180,14 @@
       if (bookSel && document.activeElement !== bookSel) bookSel.value = book;
 
       document.getElementById("detailUsername").textContent = loggedIn && s.username ? "@" + s.username : "Guest (no username)";
+      var gmailVal = (state.account && state.account.recoveryEmailVerified && state.account.recoveryEmail) || (s && s.recoveryEmailVerified && s.recoveryEmail) || "";
+      var detailGmailEl = document.getElementById("detailRecoveryGmail");
+      if (detailGmailEl) detailGmailEl.textContent = loggedIn ? (gmailVal ? (gmailVal + " (Verified)") : "Not linked") : "Guest";
+      var gGuest = document.getElementById("gmailGuestNotice");
+      var gBody = document.getElementById("gmailSettingsBody");
+      if (gGuest) gGuest.hidden = loggedIn;
+      if (gBody) gBody.hidden = !loggedIn;
+      if (typeof renderRecoveryGmailUI === "function") renderRecoveryGmailUI();
       document.getElementById("detailRole").textContent = roleLabel || "Not set";
       document.getElementById("detailBook").textContent = bookInfo ? bookInfo.label : "Not set";
       document.getElementById("detailBirthdate").textContent = bdayInfo ? (bdayInfo.full + (bdayInfo.age !== null ? " (" + bdayInfo.age + " yrs)" : "")) : "Not set";
@@ -4440,7 +4604,8 @@
     }
 
     /* Leaderboard */
-    var lbCache = { data: null, loaded: false, filter: "overall", classFilter: "" };
+    var LB_PROFILE_TTL_MS = 15000;
+    var lbCache = { data: null, loaded: false, at: 0, filter: "overall", classFilter: "" };
     var lbFilters = document.getElementById("lbFilters");
     var lbGameSelect = document.getElementById("lbGameSelect");
     var lbClassSelect = document.getElementById("lbClassSelect");
@@ -4797,6 +4962,7 @@
       if (lbFooterLink) lbFooterLink.hidden = rows.length <= 25;
     }
 
+    var lbLoadSeq = 0;
     function loadLeaderboard(force) {
       var lbSkel = document.getElementById("lbSkeleton");
       if (!window.LAScores || !LAScores.fetchLeaderboard) {
@@ -4808,13 +4974,15 @@
         lbEmptyText.textContent = "Leaderboard module could not load.";
         return;
       }
-      if (lbCache.loaded && lbCache.data && !force) {
+      var isFresh = lbCache.loaded && lbCache.data && (Date.now() - (lbCache.at || 0) < LB_PROFILE_TTL_MS);
+      if (isFresh && !force) {
         if (lbSkel) lbSkel.hidden = true;
         buildLbControls(lbCache.data);
         renderLeaderboard();
         return;
       }
 
+      var seq = ++lbLoadSeq;
       if (lbRefreshBtn) {
         lbRefreshBtn.disabled = true;
         lbRefreshBtn.textContent = "Loading…";
@@ -4825,16 +4993,19 @@
       lbBody.style.display = "none";
       if (lbSkel) lbSkel.hidden = false;
 
-      Promise.resolve(LAScores.fetchLeaderboard({ force: Boolean(force) }))
+      Promise.resolve(LAScores.fetchLeaderboard({ force: Boolean(force || !isFresh) }))
         .then(function (data) {
+          if (seq !== lbLoadSeq) return;
           if (lbSkel) lbSkel.hidden = true;
-          if (!data) throw new Error("Empty leaderboard response");
+          if (!data || data.ok === false) throw new Error("Empty leaderboard response");
           lbCache.data = data;
           lbCache.loaded = true;
+          lbCache.at = Date.now();
           buildLbControls(data);
           renderLeaderboard();
         })
         .catch(function () {
+          if (seq !== lbLoadSeq) return;
           if (lbSkel) lbSkel.hidden = true;
           lbStanding.hidden = true;
           lbBody.style.display = "none";
@@ -4843,12 +5014,32 @@
           lbEmptyText.textContent = "Could not load leaderboard right now.";
         })
         .finally(function () {
-          if (lbRefreshBtn) {
+          if (seq === lbLoadSeq && lbRefreshBtn) {
             lbRefreshBtn.disabled = false;
             lbRefreshBtn.textContent = "↻ Refresh";
           }
         });
     }
+
+    window.addEventListener("pageshow", function () {
+      var avModal = document.getElementById("avatarModal");
+      if (!avModal || avModal.hidden) {
+        document.body.style.overflow = "";
+      }
+      document.documentElement.classList.remove("pt-exit");
+      var lbPanel = document.getElementById("panel-leaderboard");
+      if (lbPanel && lbPanel.classList.contains("is-on")) {
+        lbCache.at = 0;
+        loadLeaderboard(true);
+      }
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "visible") return;
+      var lbPanel = document.getElementById("panel-leaderboard");
+      if (lbPanel && lbPanel.classList.contains("is-on") && Date.now() - (lbCache.at || 0) > LB_PROFILE_TTL_MS) {
+        loadLeaderboard(true);
+      }
+    });
 
     /* Account Settings Forms */
     document.querySelectorAll(".pf-pw-toggle").forEach(function (btn) {
@@ -5850,7 +6041,279 @@
       });
     })();
 
-    refreshDashboard();
+    /* Recovery Gmail Verification (6-digit email code via Supabase backend) */
+    var gmailReminderDismissed = false;
+    var pfGmailEditing = false;
+    var pfGmailStep = "email"; // "email" | "code"
+    try { gmailReminderDismissed = sessionStorage.getItem("laGmailBannerDismissed") === "1"; } catch (e) {}
+
+    function renderRecoveryGmailUI() {
+      var loggedIn = !!(state.session && (state.session.id || state.session.username));
+      var email = String((state.account && state.account.recoveryEmailVerified && state.account.recoveryEmail) || (state.session && state.session.recoveryEmailVerified && state.session.recoveryEmail) || "").trim();
+      var verified = Boolean(email);
+      var verifiedAt = String((state.account && state.account.recoveryVerifiedAt) || (state.session && state.session.recoveryVerifiedAt) || "");
+
+      var banner = document.getElementById("gmailReminderBanner");
+      if (banner) banner.hidden = !loggedIn || verified || gmailReminderDismissed;
+
+      var valEl = document.getElementById("pfGmailValue");
+      var stEl = document.getElementById("pfGmailStatus");
+      var editBtn = document.getElementById("pfEditGmailBtn");
+      var unlinkBtn = document.getElementById("pfUnlinkGmailBtn");
+      var formEl = document.getElementById("pfGmailForm");
+      var stepEmail = document.getElementById("pfGmailStepEmail");
+      var stepCode = document.getElementById("pfGmailStepCode");
+      var cancelBtn = document.getElementById("pfCancelGmailBtn");
+      var detailEl = document.getElementById("detailRecoveryGmail");
+
+      if (valEl) valEl.textContent = verified ? email : "No Gmail linked yet";
+      if (stEl) {
+        if (verified) {
+          var when = "";
+          if (verifiedAt) {
+            try { when = " on " + new Date(verifiedAt).toLocaleDateString(undefined, { dateStyle: "medium" }); } catch (e) {}
+          }
+          stEl.className = "is-verified";
+          stEl.textContent = "Verified by email code" + when + " · You can use this Gmail to reset your password.";
+        } else {
+          stEl.className = "";
+          stEl.textContent = "Verify your Gmail with a 6-digit email code so you can reset your password anytime. Never shown on leaderboards.";
+        }
+      }
+
+      var showForm = loggedIn && (!verified || pfGmailEditing);
+      if (editBtn) {
+        editBtn.hidden = !loggedIn || !verified || pfGmailEditing;
+        editBtn.textContent = "Change Gmail";
+      }
+      if (unlinkBtn) unlinkBtn.hidden = !loggedIn || !verified;
+      if (formEl) formEl.hidden = !showForm;
+      if (stepEmail) stepEmail.hidden = !showForm || pfGmailStep !== "email";
+      if (stepCode) stepCode.hidden = !showForm || pfGmailStep !== "code";
+      if (cancelBtn) cancelBtn.hidden = !verified;
+      if (detailEl) detailEl.textContent = loggedIn ? (verified ? (email + " (Verified)") : "Not linked") : "Guest";
+    }
+
+    var gmailReminderBtn = document.getElementById("gmailReminderBtn");
+    if (gmailReminderBtn) {
+      gmailReminderBtn.addEventListener("click", function () {
+        activateTab("settings");
+        var sec = document.getElementById("recoveryGmailSection");
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "center" });
+        var inp = document.getElementById("pfGmailInput");
+        if (inp) setTimeout(function () { inp.focus(); }, 250);
+      });
+    }
+
+    var gmailReminderDismiss = document.getElementById("gmailReminderDismiss");
+    if (gmailReminderDismiss) {
+      gmailReminderDismiss.addEventListener("click", function () {
+        gmailReminderDismissed = true;
+        try { sessionStorage.setItem("laGmailBannerDismissed", "1"); } catch (e) {}
+        var banner = document.getElementById("gmailReminderBanner");
+        if (banner) banner.hidden = true;
+      });
+    }
+
+    var pfEditGmailBtn = document.getElementById("pfEditGmailBtn");
+    if (pfEditGmailBtn) {
+      pfEditGmailBtn.addEventListener("click", function () {
+        pfGmailEditing = true;
+        pfGmailStep = "email";
+        var fb = document.getElementById("pfGmailFeedback");
+        if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
+        var codeInp = document.getElementById("pfGmailCodeInput");
+        if (codeInp) codeInp.value = "";
+        renderRecoveryGmailUI();
+        var inp = document.getElementById("pfGmailInput");
+        if (inp) inp.focus();
+      });
+    }
+
+    var pfCancelGmailBtn = document.getElementById("pfCancelGmailBtn");
+    if (pfCancelGmailBtn) {
+      pfCancelGmailBtn.addEventListener("click", function () {
+        pfGmailEditing = false;
+        pfGmailStep = "email";
+        var fb = document.getElementById("pfGmailFeedback");
+        if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
+        renderRecoveryGmailUI();
+      });
+    }
+
+    var pfResetGmailStepBtn = document.getElementById("pfResetGmailStepBtn");
+    if (pfResetGmailStepBtn) {
+      pfResetGmailStepBtn.addEventListener("click", function () {
+        pfGmailStep = "email";
+        var codeInp = document.getElementById("pfGmailCodeInput");
+        if (codeInp) codeInp.value = "";
+        var fb = document.getElementById("pfGmailFeedback");
+        if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
+        renderRecoveryGmailUI();
+        var inp = document.getElementById("pfGmailInput");
+        if (inp) inp.focus();
+      });
+    }
+
+    var pfGmailCodeInput = document.getElementById("pfGmailCodeInput");
+    if (pfGmailCodeInput) {
+      pfGmailCodeInput.addEventListener("input", function () {
+        pfGmailCodeInput.value = String(pfGmailCodeInput.value || "").replace(/\D+/g, "").slice(0, 6);
+      });
+    }
+
+    async function handlePfSendGmailCode(btn) {
+      var fb = document.getElementById("pfGmailFeedback");
+      var inp = document.getElementById("pfGmailInput");
+      if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
+      var emailVal = String(inp ? inp.value : "").trim().toLowerCase();
+      if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) {
+        if (fb) { fb.className = "pf-feedback is-err"; fb.textContent = "Please enter a valid Gmail address."; }
+        if (inp) inp.focus();
+        return;
+      }
+      var origText = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+      try {
+        if (!window.LAAuth || typeof LAAuth.sendRecoveryCode !== "function") {
+          throw new Error("Account module is still loading.");
+        }
+        var res = await LAAuth.sendRecoveryCode(emailVal);
+        if (!res || !res.ok) {
+          throw new Error((res && res.error) || "Could not send verification code.");
+        }
+        pfGmailStep = "code";
+        renderRecoveryGmailUI();
+        if (fb) {
+          fb.className = "pf-feedback is-ok";
+          fb.textContent = "Code sent to " + (res.email || emailVal) + ". Check your inbox and spam folder.";
+        }
+        if (pfGmailCodeInput) pfGmailCodeInput.focus();
+      } catch (err) {
+        if (fb) {
+          fb.className = "pf-feedback is-err";
+          fb.textContent = (err && err.message) || "Could not send verification code right now.";
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+      }
+    }
+
+    var pfSendGmailCodeBtn = document.getElementById("pfSendGmailCodeBtn");
+    if (pfSendGmailCodeBtn) {
+      pfSendGmailCodeBtn.addEventListener("click", function () { handlePfSendGmailCode(pfSendGmailCodeBtn); });
+    }
+
+    var pfResendGmailCodeBtn = document.getElementById("pfResendGmailCodeBtn");
+    if (pfResendGmailCodeBtn) {
+      pfResendGmailCodeBtn.addEventListener("click", function () { handlePfSendGmailCode(pfResendGmailCodeBtn); });
+    }
+
+    var pfConfirmGmailCodeBtn = document.getElementById("pfConfirmGmailCodeBtn");
+    if (pfConfirmGmailCodeBtn) {
+      pfConfirmGmailCodeBtn.addEventListener("click", async function () {
+        var fb = document.getElementById("pfGmailFeedback");
+        if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
+        var codeVal = String(pfGmailCodeInput ? pfGmailCodeInput.value : "").replace(/\D+/g, "");
+        if (codeVal.length !== 6) {
+          if (fb) { fb.className = "pf-feedback is-err"; fb.textContent = "Please enter the 6-digit code sent to your Gmail."; }
+          if (pfGmailCodeInput) pfGmailCodeInput.focus();
+          return;
+        }
+        pfConfirmGmailCodeBtn.disabled = true;
+        pfConfirmGmailCodeBtn.textContent = "Verifying…";
+        try {
+          if (!window.LAAuth || typeof LAAuth.confirmRecoveryCode !== "function") {
+            throw new Error("Account module is still loading.");
+          }
+          var res = await LAAuth.confirmRecoveryCode(codeVal);
+          if (!res || !res.ok) {
+            throw new Error((res && res.error) || "Could not verify code.");
+          }
+          state.session = LAAuth.getSession();
+          if (state.account) {
+            state.account.recoveryEmail = res.email || "";
+            state.account.recoveryEmailVerified = true;
+            state.account.recoveryVerifiedAt = res.verifiedAt || new Date().toISOString();
+          }
+          pfGmailEditing = false;
+          pfGmailStep = "email";
+          if (pfGmailCodeInput) pfGmailCodeInput.value = "";
+          renderRecoveryGmailUI();
+          if (fb) {
+            fb.className = "pf-feedback is-ok";
+            fb.textContent = "Gmail verified and saved (" + (res.email || "") + ").";
+          }
+        } catch (err) {
+          if (fb) {
+            fb.className = "pf-feedback is-err";
+            fb.textContent = (err && err.message) || "Could not verify code right now.";
+          }
+        } finally {
+          pfConfirmGmailCodeBtn.disabled = false;
+          pfConfirmGmailCodeBtn.textContent = "Verify & Save";
+        }
+      });
+    }
+
+    var pfUnlinkGmailBtn = document.getElementById("pfUnlinkGmailBtn");
+    if (pfUnlinkGmailBtn) {
+      pfUnlinkGmailBtn.addEventListener("click", async function () {
+        var fb = document.getElementById("pfGmailFeedback");
+        if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
+        pfUnlinkGmailBtn.disabled = true;
+        pfUnlinkGmailBtn.textContent = "Removing…";
+        try {
+          if (!window.LAAuth || typeof LAAuth.unlinkRecoveryGmail !== "function") {
+            throw new Error("Account module is still loading.");
+          }
+          var res = await LAAuth.unlinkRecoveryGmail();
+          if (!res || !res.ok) {
+            throw new Error((res && res.error) || "Could not remove recovery Gmail.");
+          }
+          state.session = LAAuth.getSession();
+          if (state.account) {
+            state.account.recoveryEmail = "";
+            state.account.recoveryEmailVerified = false;
+            state.account.recoveryVerifiedAt = "";
+          }
+          pfGmailEditing = false;
+          pfGmailStep = "email";
+          renderRecoveryGmailUI();
+          if (fb) {
+            fb.className = "pf-feedback is-ok";
+            fb.textContent = "Recovery Gmail removed from your account.";
+          }
+        } catch (err) {
+          if (fb) {
+            fb.className = "pf-feedback is-err";
+            fb.textContent = (err && err.message) || "Could not remove recovery Gmail.";
+          }
+        } finally {
+          pfUnlinkGmailBtn.disabled = false;
+          pfUnlinkGmailBtn.textContent = "Remove";
+        }
+      });
+    }
+
+    async function syncLiveRecoveryStatus() {
+      if (!state.session || !state.session.id || !window.LAAuth || typeof LAAuth.getRecoveryStatus !== "function") return;
+      var res = await LAAuth.getRecoveryStatus().catch(function () { return null; });
+      if (res && res.ok) {
+        state.session = LAAuth.getSession();
+        if (state.account) {
+          state.account.recoveryEmail = res.verified ? String(res.email || "") : "";
+          state.account.recoveryEmailVerified = Boolean(res.verified);
+          state.account.recoveryVerifiedAt = res.verified ? String(res.verifiedAt || "") : "";
+        }
+        renderRecoveryGmailUI();
+      }
+    }
+
+    refreshDashboard().then(function () {
+      renderRecoveryGmailUI();
+      syncLiveRecoveryStatus();
+    });
   })();
   </script>
   <script src="/visit-counter.js" defer></script>

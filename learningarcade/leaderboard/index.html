@@ -36,6 +36,8 @@
       --lb-silver-glow: rgba(100, 116, 139, 0.26);
       --lb-bronze: #b45309;
       --lb-bronze-glow: rgba(217, 119, 6, 0.24);
+      --lb-me-bg: rgba(109, 40, 217, 0.075);
+      --lb-me-border: rgba(109, 40, 217, 0.26);
       --lb-ok: #15803d;
       --lb-radius: 18px;
       --lb-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -64,6 +66,8 @@
       --lb-silver-glow: rgba(148, 163, 184, 0.36);
       --lb-bronze: #fb923c;
       --lb-bronze-glow: rgba(251, 146, 60, 0.34);
+      --lb-me-bg: rgba(139, 92, 246, 0.17);
+      --lb-me-border: rgba(167, 139, 250, 0.4);
       --lb-ok: #4ade80;
     }
 
@@ -108,7 +112,7 @@
       background: var(--lb-bg) !important;
       color: var(--lb-text) !important;
       line-height: 1.5;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     body.lb-page::before {
@@ -134,6 +138,8 @@
     .lb-main {
       position: relative;
       z-index: 1;
+      width: 100%;
+      min-width: 0;
       max-width: 1140px;
       margin: 0 auto;
       padding: 22px 20px 68px;
@@ -181,6 +187,11 @@
       align-items: flex-start;
       gap: 14px;
       min-width: 0;
+      flex: 1 1 240px;
+    }
+    .lb-hero-left > div {
+      min-width: 0;
+      flex: 1;
     }
     .lb-back-btn {
       width: 42px;
@@ -360,8 +371,14 @@
       align-items: center;
       gap: 13px;
       min-width: 0;
+      flex: 1 1 220px;
       position: relative;
       z-index: 1;
+    }
+    .lb-me-left > div:last-child {
+      min-width: 0;
+      flex: 1;
+      overflow-wrap: break-word;
     }
     .lb-me-rank {
       min-width: 52px;
@@ -392,6 +409,8 @@
     /* Main board card */
     .lb-board-card {
       position: relative;
+      width: 100%;
+      min-width: 0;
       background: var(--lb-surface);
       border: 1.5px solid var(--lb-outline-glow);
       border-radius: var(--lb-radius);
@@ -409,6 +428,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-width: 0;
     }
     .lb-toolbar-row {
       display: flex;
@@ -416,6 +436,7 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
+      min-width: 0;
     }
     .lb-seg {
       display: inline-flex;
@@ -453,7 +474,8 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      flex: 1;
+      flex: 1 1 260px;
+      min-width: 0;
       justify-content: flex-end;
     }
     .lb-input, .lb-select {
@@ -461,6 +483,7 @@
       font-size: 0.85rem;
       font-weight: 600;
       min-height: 40px;
+      min-width: 0;
       padding: 8px 12px;
       border-radius: 11px;
       border: 1.5px solid var(--lb-border);
@@ -537,8 +560,76 @@
       padding-top: 6px;
     }
     @media (max-width: 680px) {
-      .lb-podium { grid-template-columns: 1fr; align-items: stretch; }
-      .lb-pod { order: 0 !important; min-height: auto !important; }
+      .lb-podium {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+        gap: 10px;
+        padding-top: 2px;
+      }
+      .lb-pod {
+        order: 0 !important;
+        min-height: auto !important;
+        padding: 12px 14px !important;
+        display: grid !important;
+        grid-template-columns: 28px 44px minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        column-gap: 11px;
+        row-gap: 2px;
+        align-items: center;
+        text-align: left;
+      }
+      .lb-pod.r1 { order: 1 !important; }
+      .lb-pod.r2 { order: 2 !important; }
+      .lb-pod.r3 { order: 3 !important; }
+      .lb-pod-medal {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        font-size: 1.25rem;
+        text-align: center;
+      }
+      .lb-pod-avatar, .lb-pod.r1 .lb-pod-avatar {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        font-size: 1.15rem;
+      }
+      .lb-pod-avatar.is-preset, .lb-pod.r1 .lb-pod-avatar.is-preset {
+        font-size: 1.45rem;
+      }
+      .lb-pod-name {
+        grid-column: 3;
+        grid-row: 1;
+        font-size: 0.94rem;
+        align-self: end;
+      }
+      .lb-pod-rankname {
+        grid-column: 3;
+        grid-row: 2;
+        font-size: 0.74rem;
+        align-self: start;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .lb-pod-val {
+        grid-column: 4;
+        grid-row: 1;
+        font-size: 1.05rem;
+        margin-top: 0;
+        text-align: right;
+        white-space: nowrap;
+        align-self: end;
+      }
+      .lb-pod-sub {
+        grid-column: 4;
+        grid-row: 2;
+        font-size: 0.69rem;
+        text-align: right;
+        white-space: nowrap;
+        align-self: start;
+      }
     }
     .lb-pod {
       position: relative;
@@ -699,7 +790,13 @@
 
     /* Ranked Table with neon row glow & XP meter */
     .lb-table-wrap {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      overscroll-behavior-x: contain;
       border: 1.5px solid var(--lb-border);
       border-radius: 14px;
       background: var(--lb-surface-row);
@@ -734,10 +831,12 @@
       background: var(--lb-accent-soft);
     }
     .lb-table tbody tr.is-me td {
-      background: linear-gradient(90deg, var(--lb-accent-soft) 0%, rgba(56, 189, 248, 0.12) 100%);
+      background: var(--lb-me-bg);
+      border-bottom-color: var(--lb-me-border);
+      box-shadow: inset 0 1px 0 var(--lb-me-border);
     }
-    .lb-table tbody tr.is-me td:first-child {
-      box-shadow: inset 3px 0 0 var(--lb-accent-2);
+    .lb-table tbody tr.is-me:first-child td {
+      box-shadow: none;
     }
     .lb-table th.num, .lb-table td.num {
       text-align: right;
@@ -746,12 +845,18 @@
     }
 
     .lb-rank-cell {
-      width: 58px;
+      width: 56px;
+      text-align: center;
       font-family: "Fredoka", sans-serif;
       font-weight: 700;
       font-size: 0.96rem;
       color: var(--lb-muted);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .lb-table th.rank-col {
+      text-align: center;
+      width: 56px;
     }
     .lb-rank-num {
       display: inline-grid;
@@ -769,6 +874,10 @@
       gap: 11px;
       min-width: 170px;
     }
+    .lb-player-info {
+      min-width: 0;
+      flex: 1;
+    }
     .lb-mini-av {
       width: 36px;
       height: 36px;
@@ -783,6 +892,7 @@
       box-shadow: 0 0 12px -4px var(--lb-glow-soft);
       flex-shrink: 0;
       overflow: hidden;
+      user-select: none;
     }
     .lb-mini-av img {
       width: 100%;
@@ -797,14 +907,32 @@
       text-shadow: 0 1px 5px rgba(0, 0, 0, 0.24);
     }
     .lb-player-name {
+      display: block;
       font-weight: 700;
       color: var(--lb-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.28;
+    }
+    .lb-you-tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--lb-accent);
+      margin-left: 3px;
     }
     .lb-player-sub {
       display: block;
       font-size: 0.76rem;
       font-weight: 600;
       color: var(--lb-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .lb-mobile-stat {
+      display: none;
     }
     .lb-primary-wrap {
       display: inline-flex;
@@ -818,6 +946,8 @@
       font-weight: 700;
       color: var(--lb-accent);
       font-size: 1rem;
+      line-height: 1.2;
+      white-space: nowrap;
     }
     .lb-meter {
       width: 74px;
@@ -887,11 +1017,74 @@
     }
 
     @media (max-width: 720px) {
-      .lb-main { padding: 14px 12px 92px; }
-      .lb-hero { padding: 16px; }
-      .lb-board-card { padding: 14px; }
-      .lb-controls-right { justify-content: flex-start; }
+      .lb-main { padding: 14px 12px 92px; gap: 14px; }
+      .lb-hero { padding: 16px; gap: 14px; }
+      .lb-hero-sub { font-size: 0.85rem; }
+      .lb-hero-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .lb-hero-actions .lb-btn {
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 0.84rem;
+      }
+      .lb-hero-actions .lb-btn--primary {
+        grid-column: 1 / -1;
+      }
+      .lb-kpis { gap: 9px; }
+      .lb-kpi { padding: 11px 12px; }
+      .lb-kpi-val { font-size: 1.35rem; }
+      .lb-me-bar { padding: 13px 14px; gap: 12px; }
+      .lb-me-bar .lb-btn { width: 100%; min-height: 42px; }
+      .lb-board-card { padding: 14px 12px; gap: 14px; }
+      .lb-seg { width: 100%; }
+      .lb-seg-btn { flex: 1; text-align: center; min-height: 40px; }
+      .lb-controls-right {
+        width: 100%;
+        flex-basis: 100%;
+        justify-content: stretch;
+      }
+      .lb-controls-right .lb-input,
+      .lb-controls-right .lb-select {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: 100%;
+        min-height: 44px;
+      }
+      .lb-status-bar { font-size: 0.78rem; gap: 6px; }
+      .lb-table { table-layout: fixed; }
+      .lb-table th, .lb-table td { padding: 10px 6px; }
+      .lb-table th:first-child, .lb-table td:first-child { padding-left: 8px; }
+      .lb-table th:last-child, .lb-table td:last-child { padding-right: 11px; }
+      .lb-table th.rank-col, .lb-rank-cell { width: 46px; font-size: 0.88rem; }
+      .lb-table th.hide-xs { width: 78px; }
+      .lb-table th.val-col { width: 102px; }
+      .lb-rank-num { min-width: 26px; height: 26px; font-size: 0.8rem; }
+      .lb-player-cell { min-width: 0; gap: 8px; }
+      .lb-mini-av { width: 34px; height: 34px; border-radius: 10px; font-size: 0.84rem; }
+      .lb-mini-av.is-preset { font-size: 1.15rem; }
+      .lb-player-name { font-size: 0.86rem; }
+      .lb-player-sub { font-size: 0.71rem; }
+      .lb-primary-wrap { min-width: 0; width: 100%; }
+      .lb-primary-val { font-size: 0.88rem; }
+      .lb-meter { width: 64px; }
       .lb-table th.hide-sm, .lb-table td.hide-sm { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .lb-table th.hide-xs, .lb-table td.hide-xs { display: none; }
+      .lb-mobile-stat { display: inline; }
+    }
+
+    @media (max-width: 400px) {
+      .lb-table th.val-col { width: 94px; }
+      .lb-table th.rank-col, .lb-rank-cell { width: 42px; }
+      .lb-primary-val { font-size: 0.84rem; }
+      .lb-meter { width: 58px; }
+      .lb-pod-sub { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1023,7 +1216,7 @@
         <div class="lb-game-bar" id="lbGameBar" hidden>
           <div class="lb-cat-row" id="lbCatRow" aria-label="Filter games by skill"></div>
           <div class="lb-toolbar-row">
-            <select class="lb-select" id="lbGameSelect" aria-label="Choose a game" style="flex:1;max-width:440px;"></select>
+            <select class="lb-select" id="lbGameSelect" aria-label="Choose a game" style="flex:1 1 220px;max-width:440px;width:100%;"></select>
             <a class="lb-btn lb-btn--primary" id="lbPlayGameBtn" href="../" hidden>Play this game →</a>
           </div>
         </div>
@@ -1319,7 +1512,7 @@
         els.meRank.textContent = "#" + (myIdx + 1);
         els.meTitle.textContent = row.name + (row.rankIcon ? " · " + row.rankIcon + " " + row.rankName : "");
         if (state.view === "overall") {
-          els.meMeta.textContent = row.xp + " XP · " + row.totalStars + " ★ · " + row.gamesPlayed + " games · " + (row.avgAccuracy ? row.avgAccuracy + "% avg accuracy" : row.totalPlays + " plays");
+          els.meMeta.textContent = (Number(row.xp) || 0).toLocaleString() + " XP · " + (Number(row.totalStars) || 0).toLocaleString() + " ★ · " + row.gamesPlayed + " games · " + (row.avgAccuracy ? row.avgAccuracy + "% avg accuracy" : row.totalPlays + " plays");
         } else {
           els.meMeta.textContent = row.stars + " ★ · " + (row.accuracy ? row.accuracy + "% best · " : "") + row.plays + " plays" + (row.timeMs ? " · ⏱ " + formatTime(row.timeMs) : "");
         }
@@ -1549,10 +1742,10 @@
           var r = item.row;
           var isMe = isMeRow(r, me);
           var primaryVal = state.view === "overall"
-            ? (state.sortBy === "stars" ? r.totalStars + " ★" : state.sortBy === "games" ? r.gamesPlayed + " games" : state.sortBy === "score" ? r.totalScore + " pts" : r.xp + " XP")
+            ? (state.sortBy === "stars" ? (Number(r.totalStars) || 0).toLocaleString() + " ★" : state.sortBy === "games" ? (Number(r.gamesPlayed) || 0).toLocaleString() + " games" : state.sortBy === "score" ? (Number(r.totalScore) || 0).toLocaleString() + " pts" : (Number(r.xp) || 0).toLocaleString() + " XP")
             : (r.rawScore > 0 && r.maxScore > 0 ? r.rawScore + " / " + r.maxScore : (r.accuracy > 0 ? r.accuracy + "%" : r.stars + " ★"));
           var subLine = state.view === "overall"
-            ? (r.totalStars + " ★ · " + r.gamesPlayed + " games · " + (r.avgAccuracy ? r.avgAccuracy + "%" : r.totalPlays + " plays"))
+            ? ((Number(r.totalStars) || 0).toLocaleString() + " ★ · " + r.gamesPlayed + " games · " + (r.avgAccuracy ? r.avgAccuracy + "%" : r.totalPlays + " plays"))
             : (r.stars + " ★ · " + r.plays + " play" + (r.plays === 1 ? "" : "s") + (r.timeMs ? " · ⏱ " + formatTime(r.timeMs) : ""));
           return (
             '<article class="lb-pod r' + item.rank + (isMe ? " is-me" : "") + '" style="--pod-delay:' + entry.delay + 'ms">' +
@@ -1582,27 +1775,36 @@
       if (state.view === "overall") {
         els.tableHead.innerHTML =
           "<tr>" +
-            "<th>Rank</th>" +
+            '<th class="rank-col">Rank</th>' +
             "<th>Player</th>" +
-            '<th class="num">Stars</th>' +
+            '<th class="num hide-xs">Stars</th>' +
             '<th class="num hide-sm">Games</th>' +
             '<th class="num hide-sm">Accuracy</th>' +
             '<th class="num hide-sm">Streak</th>' +
-            '<th class="num">' + (state.sortBy === "stars" ? "Total Stars" : state.sortBy === "games" ? "Games" : state.sortBy === "score" ? "Score" : "Arcade XP") + "</th>" +
+            '<th class="num val-col">' + (state.sortBy === "stars" ? "Stars" : state.sortBy === "games" ? "Games" : state.sortBy === "score" ? "Score" : "XP") + "</th>" +
           "</tr>";
 
         els.tableBody.innerHTML = indexedRows.map(function (item, idx) {
           var r = item.row;
           var isMe = isMeRow(r, me);
-          var primary = state.sortBy === "stars" ? (r.totalStars + " ★") : state.sortBy === "games" ? String(r.gamesPlayed) : state.sortBy === "score" ? (r.totalScore + " pts") : (r.xp + " XP");
-          var sub = (r.rankIcon ? r.rankIcon + " " + r.rankName : "Player") + (r.classCode ? " · Class " + r.classCode : "");
+          var primary = state.sortBy === "stars"
+            ? ((Number(r.totalStars) || 0).toLocaleString() + " ★")
+            : state.sortBy === "games"
+              ? (Number(r.gamesPlayed) || 0).toLocaleString()
+              : state.sortBy === "score"
+                ? ((Number(r.totalScore) || 0).toLocaleString() + " pts")
+                : ((Number(r.xp) || 0).toLocaleString() + " XP");
+          var sub = (r.rankIcon ? r.rankIcon + " " + r.rankName : "Player") + (r.classCode ? " · " + r.classCode : "");
+          var mobileStat = state.sortBy === "stars"
+            ? (" · " + (Number(r.gamesPlayed) || 0) + "g")
+            : (" · " + (Number(r.totalStars) || 0).toLocaleString() + " ★");
           var pct = Math.max(6, Math.min(100, Math.round((metricNumeric(r) / maxMetric) * 100)));
           var delay = Math.min(idx, 14) * 26;
           return (
             '<tr class="' + (isMe ? "is-me" : "") + '" style="--row-delay:' + delay + 'ms">' +
               '<td class="lb-rank-cell">' + (item.rank <= 3 ? medal(item.rank) : '<span class="lb-rank-num">' + item.rank + "</span>") + "</td>" +
-              '<td><div class="lb-player-cell"><span class="lb-mini-av" data-tbl-av="' + idx + '">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + '</span><div><span class="lb-player-name">' + escapeHtml(r.name) + (isMe ? " (you)" : "") + '</span><span class="lb-player-sub">' + escapeHtml(sub) + "</span></div></div></td>" +
-              '<td class="num">' + r.totalStars + " ★</td>" +
+              '<td><div class="lb-player-cell"><span class="lb-mini-av" data-tbl-av="' + idx + '">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + '</span><div class="lb-player-info"><span class="lb-player-name">' + escapeHtml(r.name) + (isMe ? ' <span class="lb-you-tag">(you)</span>' : "") + '</span><span class="lb-player-sub">' + escapeHtml(sub) + '<span class="lb-mobile-stat tabular">' + escapeHtml(mobileStat) + "</span></span></div></div></td>" +
+              '<td class="num hide-xs">' + (Number(r.totalStars) || 0).toLocaleString() + " ★</td>" +
               '<td class="num hide-sm">' + r.gamesPlayed + " (" + r.totalPlays + " plays)</td>" +
               '<td class="num hide-sm">' + (r.avgAccuracy ? r.avgAccuracy + "%" : "—") + "</td>" +
               '<td class="num hide-sm">' + (r.streakBest > 0 ? "🔥 " + r.streakBest + "d" : "—") + "</td>" +
@@ -1616,27 +1818,28 @@
       } else {
         els.tableHead.innerHTML =
           "<tr>" +
-            "<th>Rank</th>" +
+            '<th class="rank-col">Rank</th>' +
             "<th>Player</th>" +
-            '<th class="num">Stars</th>' +
-            '<th class="num">Accuracy</th>' +
+            '<th class="num hide-xs">Stars</th>' +
+            '<th class="num hide-xs">Accuracy</th>' +
             '<th class="num hide-sm">Plays</th>' +
             '<th class="num hide-sm">Best Time</th>' +
-            '<th class="num">Best Score</th>' +
+            '<th class="num val-col">Score</th>' +
           "</tr>";
 
         els.tableBody.innerHTML = indexedRows.map(function (item, idx) {
           var r = item.row;
           var isMe = isMeRow(r, me);
-          var scoreStr = r.rawScore > 0 && r.maxScore > 0 ? (r.rawScore + " / " + r.maxScore) : (r.rawScore > 0 ? String(r.rawScore) : (r.score ? r.score + " pts" : "—"));
+          var scoreStr = r.rawScore > 0 && r.maxScore > 0 ? (r.rawScore + " / " + r.maxScore) : (r.rawScore > 0 ? Number(r.rawScore).toLocaleString() : (r.score ? Number(r.score).toLocaleString() + " pts" : "—"));
+          var mobileGameStat = r.stars + " ★" + (r.accuracy ? " · " + r.accuracy + "%" : "");
           var pct = Math.max(6, Math.min(100, Math.round((metricNumeric(r) / maxMetric) * 100)));
           var delay = Math.min(idx, 14) * 26;
           return (
             '<tr class="' + (isMe ? "is-me" : "") + '" style="--row-delay:' + delay + 'ms">' +
               '<td class="lb-rank-cell">' + (item.rank <= 3 ? medal(item.rank) : '<span class="lb-rank-num">' + item.rank + "</span>") + "</td>" +
-              '<td><div class="lb-player-cell"><span class="lb-mini-av" data-tbl-av="' + idx + '">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + '</span><div><span class="lb-player-name">' + escapeHtml(r.name) + (isMe ? " (you)" : "") + '</span><span class="lb-player-sub">' + (r.classCode ? "Class " + escapeHtml(r.classCode) + " · " : "") + "Active " + escapeHtml(formatRel(r.lastAt)) + "</span></div></div></td>" +
-              '<td class="num">' + r.stars + " ★</td>" +
-              '<td class="num">' + (r.accuracy ? r.accuracy + "%" : "—") + "</td>" +
+              '<td><div class="lb-player-cell"><span class="lb-mini-av" data-tbl-av="' + idx + '">' + escapeHtml((r.name || "P").charAt(0).toUpperCase()) + '</span><div class="lb-player-info"><span class="lb-player-name">' + escapeHtml(r.name) + (isMe ? ' <span class="lb-you-tag">(you)</span>' : "") + '</span><span class="lb-player-sub">' + (r.classCode ? escapeHtml(r.classCode) + " · " : "") + '<span class="lb-mobile-stat tabular">' + escapeHtml(mobileGameStat) + ' · </span>' + escapeHtml(formatRel(r.lastAt)) + "</span></div></div></td>" +
+              '<td class="num hide-xs">' + r.stars + " ★</td>" +
+              '<td class="num hide-xs">' + (r.accuracy ? r.accuracy + "%" : "—") + "</td>" +
               '<td class="num hide-sm">' + r.plays + "</td>" +
               '<td class="num hide-sm">' + escapeHtml(formatTime(r.timeMs)) + "</td>" +
               '<td class="num"><div class="lb-primary-wrap"><span class="lb-primary-val">' + escapeHtml(scoreStr) + '</span><span class="lb-meter"><span class="lb-meter-fill" style="--pct:' + pct + '%;--row-delay:' + delay + 'ms"></span></span></div></td>' +
@@ -1649,7 +1852,9 @@
       }
     }
 
+    var lbLoadSeq = 0;
     function loadLeaderboard(force) {
+      var seq = ++lbLoadSeq;
       state.loading = true;
       state.error = false;
       els.refreshBtn.disabled = true;
@@ -1661,6 +1866,7 @@
 
       loader
         .then(function (data) {
+          if (seq !== lbLoadSeq) return;
           state.loading = false;
           if (!data || data.ok === false) {
             state.error = true;
@@ -1672,12 +1878,13 @@
           render();
         })
         .catch(function () {
+          if (seq !== lbLoadSeq) return;
           state.loading = false;
           state.error = true;
           render();
         })
         .finally(function () {
-          els.refreshBtn.disabled = false;
+          if (seq === lbLoadSeq) els.refreshBtn.disabled = false;
         });
     }
 
@@ -1728,7 +1935,19 @@
       loadLeaderboard(true);
     });
 
-    loadLeaderboard(false);
+    // Always release any accidental body scroll lock and refresh fresh XP on return
+    window.addEventListener("pageshow", function (ev) {
+      document.body.style.overflow = "";
+      document.documentElement.classList.remove("pt-exit");
+      if (ev && ev.persisted) loadLeaderboard(true);
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && state.data && Date.now() - (state.data.generatedAt || 0) > 15000) {
+        loadLeaderboard(true);
+      }
+    });
+
+    loadLeaderboard(true);
   })();
   </script>
   <script src="/visit-counter.js" defer></script>

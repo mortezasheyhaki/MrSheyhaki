@@ -25,6 +25,7 @@ import { createExamLabDbRouter } from "./multiplayer-server/src/api/examlabDbRou
 import { createExamLabAuth } from "./multiplayer-server/src/api/examlabAuth.js";
 import { createCustomSetsRouter } from "./multiplayer-server/src/api/customSetsRoutes.js";
 import { createVisitorsRouter } from "./multiplayer-server/src/api/visitorsRoutes.js";
+import { createRecoveryAuthRouter } from "./routes/recoveryAuthRoutes.js";
 import {
   generatePuzzle as generateWbPuzzle,
   isRealWord as isWbRealWord,
@@ -960,28 +961,53 @@ async function fetchSupabaseActivityData() {
       return "";
     };
 
+    const PAGE_SIZE = 1000;
+    const fetchAllSupabaseRows = async (table, selectCols, orderCol, label) => {
+      const all = [];
+      for (let from = 0; from < 50000; from += PAGE_SIZE) {
+        let q = sb.from(table).select(selectCols).range(from, from + PAGE_SIZE - 1);
+        if (orderCol) {
+          q = q.order(orderCol, { ascending: false, nullsFirst: false });
+          if (orderCol !== "id") q = q.order("id", { ascending: false });
+        }
+        const r = await q;
+        if (r && r.error) {
+          return { data: all, error: r.error };
+        }
+        const batch = (r && r.data) || [];
+        all.push(...batch);
+        if (batch.length < PAGE_SIZE) break;
+      }
+      if (all.length >= 50000) {
+        warnings.push(`${label || table}: reached 50,000 row fetch cap.`);
+      }
+      return { data: all, error: null };
+    };
+
     const fetchProfiles = async () => {
       try {
-        const r = await sb
-          .from("profiles")
-          .select("id,username,display_name,avatar_url,avatar_preset,created_at")
-          .order("created_at", { ascending: false })
-          .limit(1000);
-        if (r && r.error) {
+        const r = await fetchAllSupabaseRows(
+          "profiles",
+          "id,username,display_name,avatar_url,avatar_preset,created_at",
+          "created_at",
+          "profiles"
+        );
+        if (r.error) {
           const msg = String(r.error.message || "").toLowerCase();
           if (msg.includes("column") || msg.includes("schema cache") || r.error.code === "PGRST204" || r.error.code === "42703") {
-            const rBase = await sb
-              .from("profiles")
-              .select("id,username,display_name,created_at")
-              .order("created_at", { ascending: false })
-              .limit(1000);
-            if (rBase && rBase.error) warnings.push("profiles: " + rBase.error.message);
-            return (rBase && rBase.data) || [];
+            const rBase = await fetchAllSupabaseRows(
+              "profiles",
+              "id,username,display_name,created_at",
+              "created_at",
+              "profiles"
+            );
+            if (rBase.error) warnings.push("profiles: " + rBase.error.message);
+            return rBase.data || [];
           }
           warnings.push("profiles: " + r.error.message);
-          return [];
+          return r.data || [];
         }
-        return (r && r.data) || [];
+        return r.data || [];
       } catch {
         warnings.push("Could not query profiles.");
         return [];
@@ -1000,11 +1026,7 @@ async function fetchSupabaseActivityData() {
             : row
         )
       ),
-      sb
-        .from("game_progress")
-        .select("*")
-        .order("last_at", { ascending: false })
-        .limit(3000)
+      fetchAllSupabaseRows("game_progress", "*", "last_at", "game_progress")
         .then((r) => {
           if (r.error) warnings.push("game_progress: " + r.error.message);
           return r.data || [];
@@ -1013,11 +1035,7 @@ async function fetchSupabaseActivityData() {
           warnings.push("Could not query game_progress.");
           return [];
         }),
-      sb
-        .from("scores")
-        .select("*")
-        .order("at", { ascending: false })
-        .limit(1500)
+      fetchAllSupabaseRows("scores", "*", "at", "scores")
         .then((r) => {
           if (r.error) warnings.push("scores: " + r.error.message);
           return r.data || [];
@@ -1533,15 +1551,32 @@ async function fetchSupabaseActivityData() {
   return { leaderboard, activity };
 }
 
+let lbInflightPromise = null;
 app.get("/api/leaderboard", async (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
   const force = req.query.refresh === "1";
   const now = Date.now();
   if (!force && lbCache.data && now - lbCache.at < LB_CACHE_TTL_MS) {
     return res.json(lbCache.data);
   }
   try {
-    const { leaderboard } = await fetchSupabaseActivityData();
-    lbCache = { at: Date.now(), data: leaderboard };
+    let task = !force ? lbInflightPromise : null;
+    if (!task) {
+      task = fetchSupabaseActivityData().then((result) => {
+        lbCache = { at: Date.now(), data: result.leaderboard };
+        return result;
+      });
+      if (!force) {
+        const ref = task;
+        lbInflightPromise = ref;
+        ref.finally(() => {
+          if (lbInflightPromise === ref) lbInflightPromise = null;
+        });
+      }
+    }
+    const { leaderboard } = await task;
     return res.json(leaderboard);
   } catch (err) {
     console.error("[leaderboard] Error:", err?.message || err);
@@ -1886,6 +1921,14 @@ app.get("/api/word-bridge/puzzle", (req, res) => {
   const puzzle = generateWbPuzzle(level, length);
   res.json({ ok: true, puzzle });
 });
+
+app.use(
+  "/api/auth/recovery",
+  createRecoveryAuthRouter({
+    getSupabase,
+    getSupabaseAdmin,
+  })
+);
 
 app.post("/api/word-bridge/check", (req, res) => {
   const currentWord = String(req.body?.currentWord || "").trim().toLowerCase();

@@ -719,6 +719,100 @@
       cursor: not-allowed;
     }
 
+    .auth-code-input {
+      letter-spacing: 0.28em;
+      font-weight: 800;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .auth-inline-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.45rem;
+    }
+
+    .auth-link-btn {
+      padding: 0.3rem 0.2rem;
+      min-height: 36px;
+      border: 0;
+      background: transparent;
+      color: var(--hm-accent);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auth-link-btn:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+    .auth-link-btn:disabled {
+      color: var(--site-muted);
+      cursor: not-allowed;
+    }
+
+    .auth-verified-box {
+      margin-bottom: 1rem;
+      padding: 0.85rem 0.95rem;
+      border-radius: 12px;
+      border: 1px solid rgba(5, 150, 105, 0.35);
+      background: rgba(5, 150, 105, 0.08);
+      color: var(--site-text);
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+    html[data-theme="dark"] .auth-verified-box {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    .auth-verified-box strong {
+      font-size: 0.9rem;
+      color: #059669;
+    }
+    html[data-theme="dark"] .auth-verified-box strong {
+      color: #34d399;
+    }
+    .auth-verified-box span {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--site-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .auth-recovery-note {
+      margin: 0 0 1rem;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--site-muted);
+      font-weight: 500;
+    }
+
+    .auth-skip-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 0.55rem;
+      border: 0;
+      background: transparent;
+      color: var(--site-muted);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .auth-skip-link:hover {
+      color: var(--site-text);
+      background: var(--site-surface-2);
+    }
+
     .hidden { display: none !important; }
 
     @media (max-width: 640px) {
@@ -974,19 +1068,81 @@
         </form>
 
         <form id="forgotForm" class="hidden" autocomplete="on" novalidate>
-          <div class="auth-field">
-            <label for="resetEmail">Email address</label>
-            <input id="resetEmail" name="resetEmail" type="email" maxlength="120" placeholder="e.g. you@example.com" required autocomplete="email" autocapitalize="none" spellcheck="false" />
-            <p class="auth-hint">We’ll send a password reset link to this email address.</p>
+          <div id="forgotStepEmail">
+            <p class="auth-recovery-note">Enter the verified Gmail address linked to your Learning Arcade account. We’ll send you a 6-digit code to reset your password.</p>
+            <div class="auth-field">
+              <label for="resetEmailInput">Recovery Gmail</label>
+              <input id="resetEmailInput" name="resetEmail" type="email" maxlength="254" placeholder="you@gmail.com" autocomplete="email" autocapitalize="none" spellcheck="false" />
+            </div>
+          </div>
+
+          <div id="forgotStepCode" class="hidden">
+            <div class="auth-verified-box">
+              <strong>Check your Gmail inbox</strong>
+              <span id="resetSentEmailNote">We sent a 6-digit reset code.</span>
+            </div>
+
+            <div class="auth-field">
+              <label for="resetCodeInput">6-digit code</label>
+              <input id="resetCodeInput" class="auth-code-input" name="resetCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+              <div class="auth-inline-actions">
+                <button type="button" class="auth-link-btn" id="resetChangeEmailBtn">Change Gmail</button>
+                <button type="button" class="auth-link-btn" id="resetResendCodeBtn">Resend code</button>
+              </div>
+            </div>
+
+            <div class="auth-field">
+              <label for="resetNewPassword">New password</label>
+              <input id="resetNewPassword" name="resetNewPassword" type="password" maxlength="64" placeholder="At least 8 characters" autocomplete="new-password" />
+            </div>
+
+            <div class="auth-field">
+              <label for="resetConfirmPassword">Confirm new password</label>
+              <input id="resetConfirmPassword" name="resetConfirmPassword" type="password" maxlength="64" placeholder="Repeat your new password" autocomplete="new-password" />
+            </div>
           </div>
 
           <p class="auth-error" id="forgotMsg" aria-live="polite"></p>
 
           <div class="auth-step-actions">
             <button type="button" class="auth-btn-back" id="forgotBackBtn">← Back to Sign in</button>
-            <button type="submit" class="auth-btn" id="forgotSubmit">Send reset link</button>
+            <button type="submit" class="auth-btn" id="forgotSubmit">Send reset code</button>
           </div>
         </form>
+
+        <div id="gmailVerifyPanel" class="hidden">
+          <p class="auth-recovery-note">Add and verify your Gmail address so you can reset your password anytime if you forget it. Only you can see it — it is never shown on leaderboards.</p>
+
+          <div class="auth-verified-box hidden" id="signupGmailVerifiedBox">
+            <strong>Gmail verified &amp; saved</strong>
+            <span id="signupGmailVerifiedEmail">—</span>
+          </div>
+
+          <div id="signupGmailStepEmail">
+            <div class="auth-field">
+              <label for="signupGmailInput">Your Gmail address</label>
+              <input id="signupGmailInput" name="signupGmail" type="email" maxlength="254" placeholder="you@gmail.com" autocomplete="email" autocapitalize="none" spellcheck="false" />
+            </div>
+            <button type="button" class="auth-btn" id="signupSendCodeBtn">Send verification code</button>
+          </div>
+
+          <div id="signupGmailStepCode" class="hidden">
+            <div class="auth-field">
+              <label for="signupGmailCodeInput">6-digit code from Gmail</label>
+              <input id="signupGmailCodeInput" class="auth-code-input" name="signupGmailCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+              <div class="auth-inline-actions">
+                <button type="button" class="auth-link-btn" id="signupChangeGmailBtn">Change Gmail</button>
+                <button type="button" class="auth-link-btn" id="signupResendCodeBtn">Resend code</button>
+              </div>
+            </div>
+            <button type="button" class="auth-btn" id="signupConfirmCodeBtn">Verify &amp; save</button>
+          </div>
+
+          <p class="auth-error" id="signupGmailMsg" aria-live="polite" style="margin-top:0.85rem;"></p>
+
+          <button type="button" class="auth-btn hidden" id="signupContinueAfterGmailBtn">Enter Profile →</button>
+          <button type="button" class="auth-skip-link" id="signupSkipGmailBtn">Skip for now — I’ll add it later</button>
+        </div>
 
         <div class="auth-already hidden" id="alreadyIn">
           <p class="auth-already-title" id="alreadyInLabel">You’re already signed in.</p>
@@ -1166,11 +1322,38 @@
       var forceLogout = document.getElementById("forceLogout");
       var forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
       var forgotForm = document.getElementById("forgotForm");
-      var resetEmailInput = document.getElementById("resetEmail");
+      var forgotStepEmail = document.getElementById("forgotStepEmail");
+      var forgotStepCode = document.getElementById("forgotStepCode");
+      var resetEmailInput = document.getElementById("resetEmailInput");
+      var resetSentEmailNote = document.getElementById("resetSentEmailNote");
+      var resetCodeInput = document.getElementById("resetCodeInput");
+      var resetChangeEmailBtn = document.getElementById("resetChangeEmailBtn");
+      var resetResendCodeBtn = document.getElementById("resetResendCodeBtn");
+      var resetNewPasswordInput = document.getElementById("resetNewPassword");
+      var resetConfirmPasswordInput = document.getElementById("resetConfirmPassword");
       var forgotMsg = document.getElementById("forgotMsg");
       var forgotBackBtn = document.getElementById("forgotBackBtn");
       var forgotSubmit = document.getElementById("forgotSubmit");
+      var gmailVerifyPanel = document.getElementById("gmailVerifyPanel");
+      var signupGmailStepEmail = document.getElementById("signupGmailStepEmail");
+      var signupGmailStepCode = document.getElementById("signupGmailStepCode");
+      var signupGmailInput = document.getElementById("signupGmailInput");
+      var signupSendCodeBtn = document.getElementById("signupSendCodeBtn");
+      var signupGmailCodeInput = document.getElementById("signupGmailCodeInput");
+      var signupChangeGmailBtn = document.getElementById("signupChangeGmailBtn");
+      var signupResendCodeBtn = document.getElementById("signupResendCodeBtn");
+      var signupConfirmCodeBtn = document.getElementById("signupConfirmCodeBtn");
+      var signupGmailMsg = document.getElementById("signupGmailMsg");
+      var signupGmailVerifiedBox = document.getElementById("signupGmailVerifiedBox");
+      var signupGmailVerifiedEmail = document.getElementById("signupGmailVerifiedEmail");
+      var signupContinueAfterGmailBtn = document.getElementById("signupContinueAfterGmailBtn");
+      var signupSkipGmailBtn = document.getElementById("signupSkipGmailBtn");
       var forgotMode = false;
+      var forgotStage = "email"; // "email" | "code"
+      var resetTargetEmail = "";
+      var resetMatchedUsername = "";
+      var gmailPromptMode = false;
+      var signupGmailStage = "email"; // "email" | "code" | "done"
 
       // Set max date on birthdate picker to today
       if (birthdateInput) {
@@ -1311,10 +1494,24 @@
 
       function renderStepUI() {
         var isFlow = mode === "register" || onboardingExistingUser;
-        if (authTabs) authTabs.classList.toggle("hidden", onboardingExistingUser || forgotMode);
-        if (authStepper) authStepper.classList.toggle("hidden", !isFlow || forgotMode);
-        if (forgotPasswordBtn) forgotPasswordBtn.classList.toggle("hidden", isFlow || upgrading || forgotMode);
+        if (authTabs) authTabs.classList.toggle("hidden", onboardingExistingUser || forgotMode || gmailPromptMode);
+        if (authStepper) authStepper.classList.toggle("hidden", !isFlow || forgotMode || gmailPromptMode);
+        if (forgotPasswordBtn) forgotPasswordBtn.classList.toggle("hidden", isFlow || upgrading || forgotMode || gmailPromptMode);
         if (authCard) authCard.classList.remove("is-success");
+
+        if (gmailPromptMode) {
+          if (form) form.classList.add("hidden");
+          if (forgotForm) forgotForm.classList.add("hidden");
+          if (gmailVerifyPanel) {
+            gmailVerifyPanel.classList.remove("hidden");
+            animateEl(gmailVerifyPanel);
+          }
+          title.textContent = "Add recovery Gmail";
+          sub.textContent = "One quick step so you can reset your password anytime.";
+          return;
+        }
+
+        if (gmailVerifyPanel) gmailVerifyPanel.classList.add("hidden");
 
         if (forgotMode) {
           if (form) form.classList.add("hidden");
@@ -1322,8 +1519,17 @@
             forgotForm.classList.remove("hidden");
             animateEl(forgotForm);
           }
-          title.textContent = "Reset password";
-          sub.textContent = "Enter your email address and we’ll send you a link to reset your password.";
+          var onCode = forgotStage === "code";
+          if (forgotStepEmail) forgotStepEmail.classList.toggle("hidden", onCode);
+          if (forgotStepCode) forgotStepCode.classList.toggle("hidden", !onCode);
+          if (forgotSubmit) {
+            forgotSubmit.classList.remove("hidden");
+            forgotSubmit.textContent = onCode ? "Reset password" : "Send reset code";
+          }
+          title.textContent = onCode ? "Enter reset code" : "Reset password";
+          sub.textContent = onCode
+            ? "Type the 6-digit code we sent to your Gmail and pick a new password."
+            : "We’ll email a 6-digit reset code to your verified Gmail address.";
           return;
         }
 
@@ -1386,6 +1592,11 @@
 
       function setMode(m) {
         forgotMode = false;
+        forgotStage = "email";
+        gmailPromptMode = false;
+        signupGmailStage = "email";
+        resetTargetEmail = "";
+        resetMatchedUsername = "";
         mode = m;
         onboardingExistingUser = false;
         regStep = 1;
@@ -1663,6 +1874,20 @@
             return;
           }
           if (authCard) authCard.classList.add("is-success");
+          if (!onboardingExistingUser && mode === "register" && !(result.player && result.player.recoveryEmailVerified)) {
+            gmailPromptMode = true;
+            signupGmailStage = "email";
+            if (signupGmailCodeInput) signupGmailCodeInput.value = "";
+            renderSignupGmailStage();
+            if (signupGmailMsg) {
+              signupGmailMsg.className = "auth-error auth-success";
+              signupGmailMsg.textContent = "Account created! Verify your Gmail below for easy password recovery.";
+            }
+            if (alreadyIn) alreadyIn.classList.add("hidden");
+            renderStepUI();
+            if (signupGmailInput) signupGmailInput.focus();
+            return;
+          }
           msg.className = "auth-error auth-success";
           msg.textContent = onboardingExistingUser
             ? "Profile saved! Entering your profile…"
@@ -1682,18 +1907,56 @@
         }
       };
 
+      function renderSignupGmailStage() {
+        if (signupGmailStepEmail) signupGmailStepEmail.classList.toggle("hidden", signupGmailStage !== "email");
+        if (signupGmailStepCode) signupGmailStepCode.classList.toggle("hidden", signupGmailStage !== "code");
+        if (signupGmailVerifiedBox) signupGmailVerifiedBox.classList.toggle("hidden", signupGmailStage !== "done");
+        if (signupContinueAfterGmailBtn) signupContinueAfterGmailBtn.classList.toggle("hidden", signupGmailStage !== "done");
+        if (signupSkipGmailBtn) signupSkipGmailBtn.classList.toggle("hidden", signupGmailStage === "done");
+      }
+
+      function sanitizeCodeField(input) {
+        if (!input) return;
+        input.addEventListener("input", function () {
+          input.value = String(input.value || "").replace(/\D+/g, "").slice(0, 6);
+        });
+      }
+      sanitizeCodeField(resetCodeInput);
+      sanitizeCodeField(signupGmailCodeInput);
+
+      async function sendForgotCode(email) {
+        var clean = String(email || "").trim().toLowerCase();
+        if (!clean || clean.indexOf("@") === -1) {
+          throw new Error("Please enter a valid Gmail address.");
+        }
+        var res = await fetch("/api/auth/recovery/send-reset-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ email: clean }),
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Could not send reset code right now.");
+        }
+        return data;
+      }
+
       function openForgotPassword() {
         forgotMode = true;
+        forgotStage = "email";
+        gmailPromptMode = false;
+        resetTargetEmail = "";
+        resetMatchedUsername = "";
         msg.textContent = "";
         msg.className = "auth-error";
         if (forgotMsg) {
           forgotMsg.textContent = "";
           forgotMsg.className = "auth-error";
         }
-        var typedUser = String((document.getElementById("username") || {}).value || "").trim();
-        if (resetEmailInput && !resetEmailInput.value && typedUser.indexOf("@") !== -1) {
-          resetEmailInput.value = typedUser;
-        }
+        if (resetCodeInput) resetCodeInput.value = "";
+        if (resetNewPasswordInput) resetNewPasswordInput.value = "";
+        if (resetConfirmPasswordInput) resetConfirmPasswordInput.value = "";
         renderStepUI();
         if (resetEmailInput) resetEmailInput.focus();
       }
@@ -1704,32 +1967,48 @@
 
       if (forgotBackBtn) {
         forgotBackBtn.onclick = function () {
+          var prefill = resetMatchedUsername;
           setMode("login");
           var unameInput = document.getElementById("username");
-          if (unameInput) unameInput.focus();
+          if (unameInput) {
+            if (prefill) unameInput.value = prefill;
+            unameInput.focus();
+          }
         };
       }
 
-      function mapFirebaseResetError(err) {
-        var code = err && err.code ? String(err.code) : "";
-        switch (code) {
-          case "auth/invalid-email":
-            return "Please enter a valid email address.";
-          case "auth/missing-email":
-            return "Please enter your email address.";
-          case "auth/user-not-found":
-            return "No account found with that email address.";
-          case "auth/too-many-requests":
-            return "Too many reset requests. Please wait a bit and try again.";
-          case "auth/operation-not-allowed":
-            return "Email/Password sign-in is disabled in Firebase Console. Enable it under Authentication → Sign-in method.";
-          case "auth/network-request-failed":
-            return "Network error. Please check your internet connection and try again.";
-          case "auth/unauthorized-domain":
-            return "This domain is not authorized in Firebase Authentication settings.";
-          default:
-            return (err && err.message) ? err.message : "Could not send password reset email. Please try again.";
-        }
+      if (resetChangeEmailBtn) {
+        resetChangeEmailBtn.onclick = function () {
+          forgotStage = "email";
+          if (forgotMsg) {
+            forgotMsg.textContent = "";
+            forgotMsg.className = "auth-error";
+          }
+          renderStepUI();
+          if (resetEmailInput) resetEmailInput.focus();
+        };
+      }
+
+      if (resetResendCodeBtn) {
+        resetResendCodeBtn.onclick = async function () {
+          if (!forgotMsg) return;
+          forgotMsg.textContent = "";
+          forgotMsg.className = "auth-error";
+          resetResendCodeBtn.disabled = true;
+          resetResendCodeBtn.textContent = "Sending…";
+          try {
+            var data = await sendForgotCode(resetTargetEmail || (resetEmailInput && resetEmailInput.value));
+            forgotMsg.className = "auth-error auth-success";
+            forgotMsg.textContent = data.message || "A new 6-digit code was sent if that Gmail is verified.";
+          } catch (err) {
+            forgotMsg.className = "auth-error";
+            forgotMsg.textContent = (err && err.message) || "Could not resend code right now.";
+            shakeCard();
+          } finally {
+            resetResendCodeBtn.disabled = false;
+            resetResendCodeBtn.textContent = "Resend code";
+          }
+        };
       }
 
       if (forgotForm) {
@@ -1739,48 +2018,207 @@
           forgotMsg.textContent = "";
           forgotMsg.className = "auth-error";
 
-          var email = String(resetEmailInput ? resetEmailInput.value : "").trim();
-          if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            forgotMsg.textContent = "Please enter a valid email address.";
-            shakeCard();
-            if (resetEmailInput) resetEmailInput.focus();
+          if (forgotStage === "email") {
+            var emailVal = String(resetEmailInput ? resetEmailInput.value : "").trim().toLowerCase();
+            if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) {
+              forgotMsg.textContent = "Please enter a valid Gmail address.";
+              shakeCard();
+              if (resetEmailInput) resetEmailInput.focus();
+              return;
+            }
+            if (forgotSubmit) setBtnLoading(forgotSubmit, "Sending code…");
+            try {
+              var sent = await sendForgotCode(emailVal);
+              resetTargetEmail = emailVal;
+              forgotStage = "code";
+              if (resetSentEmailNote) {
+                resetSentEmailNote.textContent = "Sent to " + emailVal + " (check inbox & spam).";
+              }
+              renderStepUI();
+              forgotMsg.className = "auth-error auth-success";
+              forgotMsg.textContent = sent.message || "If that Gmail is verified, we sent a 6-digit reset code.";
+              if (resetCodeInput) resetCodeInput.focus();
+            } catch (err) {
+              forgotMsg.className = "auth-error";
+              forgotMsg.textContent = (err && err.message) || "Could not send reset code right now.";
+              shakeCard();
+            } finally {
+              if (forgotSubmit) {
+                forgotSubmit.disabled = false;
+                forgotSubmit.textContent = forgotStage === "code" ? "Reset password" : "Send reset code";
+              }
+            }
             return;
           }
 
-          if (forgotSubmit) {
-            setBtnLoading(forgotSubmit, "Sending reset link…");
+          var codeVal = String(resetCodeInput ? resetCodeInput.value : "").replace(/\D+/g, "");
+          var pw = String(resetNewPasswordInput ? resetNewPasswordInput.value : "");
+          var cf = String(resetConfirmPasswordInput ? resetConfirmPasswordInput.value : "");
+          var minLen = (window.LAAuth && window.LAAuth.MIN_PASSWORD) ? window.LAAuth.MIN_PASSWORD : 8;
+
+          if (codeVal.length !== 6) {
+            forgotMsg.textContent = "Please enter the 6-digit code from your Gmail.";
+            shakeCard();
+            if (resetCodeInput) resetCodeInput.focus();
+            return;
+          }
+          if (pw.length < minLen) {
+            forgotMsg.textContent = "New password must be at least " + minLen + " characters.";
+            shakeCard();
+            if (resetNewPasswordInput) resetNewPasswordInput.focus();
+            return;
+          }
+          if (pw !== cf) {
+            forgotMsg.textContent = "Passwords do not match.";
+            shakeCard();
+            if (resetConfirmPasswordInput) resetConfirmPasswordInput.focus();
+            return;
           }
 
+          if (forgotSubmit) setBtnLoading(forgotSubmit, "Resetting password…");
           try {
-            if (typeof window.LAFirebasePasswordReset !== "function") {
-              await new Promise(function (resolve) {
-                var waited = 0;
-                var timer = setInterval(function () {
-                  waited += 50;
-                  if (typeof window.LAFirebasePasswordReset === "function" || waited >= 4000) {
-                    clearInterval(timer);
-                    resolve();
-                  }
-                }, 50);
-              });
+            var res = await fetch("/api/auth/recovery/reset-password", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              cache: "no-store",
+              body: JSON.stringify({ email: resetTargetEmail, code: codeVal, newPassword: pw }),
+            });
+            var data = await res.json().catch(function () { return {}; });
+            if (!res.ok || !data.ok) {
+              throw new Error(data.error || "Could not reset password.");
             }
-            if (typeof window.LAFirebasePasswordReset !== "function") {
-              throw new Error("Password reset service is still loading. Please try again in a moment.");
-            }
-            await window.LAFirebasePasswordReset(email);
+            var finalUser = String(data.username || resetMatchedUsername || "");
+            setMode("login");
+            var unameInput = document.getElementById("username");
+            if (unameInput && finalUser) unameInput.value = finalUser;
             if (authCard) authCard.classList.add("is-success");
-            forgotMsg.className = "auth-error auth-success";
-            forgotMsg.textContent = "Password reset email sent to " + email + ". Check your inbox and spam folder.";
+            msg.className = "auth-error auth-success";
+            msg.textContent = "Password reset! Sign in with @" + (finalUser || "your username") + " and your new password.";
+            if (passwordInput) {
+              passwordInput.value = "";
+              passwordInput.focus();
+            }
           } catch (err) {
             forgotMsg.className = "auth-error";
-            forgotMsg.textContent = mapFirebaseResetError(err);
+            forgotMsg.textContent = (err && err.message) || "Could not reset password. Please try again.";
             shakeCard();
           } finally {
             if (forgotSubmit) {
               forgotSubmit.disabled = false;
-              forgotSubmit.textContent = "Send reset link";
+              forgotSubmit.textContent = forgotStage === "code" ? "Reset password" : "Send reset code";
             }
           }
+        };
+      }
+
+      async function handleSignupSendCode(btn) {
+        if (!signupGmailMsg) return;
+        signupGmailMsg.textContent = "";
+        signupGmailMsg.className = "auth-error";
+        var emailVal = String(signupGmailInput ? signupGmailInput.value : "").trim().toLowerCase();
+        if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) {
+          signupGmailMsg.textContent = "Please enter a valid Gmail address.";
+          shakeCard();
+          if (signupGmailInput) signupGmailInput.focus();
+          return;
+        }
+        if (!window.LAAuth || typeof LAAuth.sendRecoveryCode !== "function") {
+          signupGmailMsg.textContent = "Account module is still loading. Please try again.";
+          return;
+        }
+        var isResend = btn === signupResendCodeBtn;
+        var origText = btn ? btn.textContent : "";
+        if (btn) {
+          if (isResend) { btn.disabled = true; btn.textContent = "Sending…"; }
+          else setBtnLoading(btn, "Sending code…");
+        }
+        try {
+          var res = await LAAuth.sendRecoveryCode(emailVal);
+          if (!res || !res.ok) {
+            throw new Error((res && res.error) || "Could not send verification code.");
+          }
+          signupGmailStage = "code";
+          renderSignupGmailStage();
+          signupGmailMsg.className = "auth-error auth-success";
+          signupGmailMsg.textContent = "Code sent to " + (res.email || emailVal) + ". Check your inbox and spam folder.";
+          if (signupGmailCodeInput) signupGmailCodeInput.focus();
+        } catch (err) {
+          signupGmailMsg.className = "auth-error";
+          signupGmailMsg.textContent = (err && err.message) || "Could not send code right now.";
+          shakeCard();
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = origText;
+          }
+        }
+      }
+
+      if (signupSendCodeBtn) {
+        signupSendCodeBtn.onclick = function () { handleSignupSendCode(signupSendCodeBtn); };
+      }
+      if (signupResendCodeBtn) {
+        signupResendCodeBtn.onclick = function () { handleSignupSendCode(signupResendCodeBtn); };
+      }
+      if (signupChangeGmailBtn) {
+        signupChangeGmailBtn.onclick = function () {
+          signupGmailStage = "email";
+          if (signupGmailCodeInput) signupGmailCodeInput.value = "";
+          if (signupGmailMsg) {
+            signupGmailMsg.textContent = "";
+            signupGmailMsg.className = "auth-error";
+          }
+          renderSignupGmailStage();
+          if (signupGmailInput) signupGmailInput.focus();
+        };
+      }
+      if (signupConfirmCodeBtn) {
+        signupConfirmCodeBtn.onclick = async function () {
+          if (!signupGmailMsg) return;
+          signupGmailMsg.textContent = "";
+          signupGmailMsg.className = "auth-error";
+          var codeVal = String(signupGmailCodeInput ? signupGmailCodeInput.value : "").replace(/\D+/g, "");
+          if (codeVal.length !== 6) {
+            signupGmailMsg.textContent = "Please enter the 6-digit code sent to your Gmail.";
+            shakeCard();
+            if (signupGmailCodeInput) signupGmailCodeInput.focus();
+            return;
+          }
+          if (!window.LAAuth || typeof LAAuth.confirmRecoveryCode !== "function") {
+            signupGmailMsg.textContent = "Account module is still loading. Please try again.";
+            return;
+          }
+          setBtnLoading(signupConfirmCodeBtn, "Verifying…");
+          try {
+            var res = await LAAuth.confirmRecoveryCode(codeVal);
+            if (!res || !res.ok) {
+              throw new Error((res && res.error) || "Could not verify code.");
+            }
+            if (signupGmailVerifiedEmail) signupGmailVerifiedEmail.textContent = res.email || "";
+            signupGmailStage = "done";
+            renderSignupGmailStage();
+            if (authCard) authCard.classList.add("is-success");
+            signupGmailMsg.className = "auth-error auth-success";
+            signupGmailMsg.textContent = "Your Gmail is verified! You can now reset your password anytime using a 6-digit code.";
+          } catch (err) {
+            signupGmailMsg.className = "auth-error";
+            signupGmailMsg.textContent = (err && err.message) || "Could not verify code right now.";
+            shakeCard();
+          } finally {
+            signupConfirmCodeBtn.disabled = false;
+            signupConfirmCodeBtn.textContent = "Verify & save";
+          }
+        };
+      }
+
+      if (signupContinueAfterGmailBtn) {
+        signupContinueAfterGmailBtn.onclick = function () {
+          window.location.replace(returnUrl);
+        };
+      }
+      if (signupSkipGmailBtn) {
+        signupSkipGmailBtn.onclick = function () {
+          window.location.replace(returnUrl);
         };
       }
 
@@ -1791,35 +2229,6 @@
         openForgotPassword();
       }
     })();
-  </script>
-  <script type="module">
-    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getAuth, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-
-    let authInstancePromise = null;
-
-    function getFirebaseAuth() {
-      if (authInstancePromise) return authInstancePromise;
-      authInstancePromise = fetch("/firebase-applet-config.json", { cache: "no-store" })
-        .then((res) => {
-          if (!res.ok) throw new Error("Could not load Firebase configuration.");
-          return res.json();
-        })
-        .then((firebaseConfig) => {
-          const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-          return getAuth(app);
-        })
-        .catch((err) => {
-          authInstancePromise = null;
-          throw err;
-        });
-      return authInstancePromise;
-    }
-
-    window.LAFirebasePasswordReset = async function (email) {
-      const auth = await getFirebaseAuth();
-      return sendPasswordResetEmail(auth, email);
-    };
   </script>
   <script src="/visit-counter.js" defer></script>
 </body>

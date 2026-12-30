@@ -710,7 +710,7 @@ html {
 html,
 body {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   overscroll-behavior-x: none;
 }
 
@@ -762,9 +762,9 @@ body:not(.cabinet-body) {
     padding-top: calc(64px + env(safe-area-inset-top, 0px)) !important;
   }
 
-  /* Prevent accidental horizontal drag */
+  /* Keep vertical and horizontal nested scrolling responsive on phones */
   body {
-    touch-action: pan-y;
+    touch-action: manipulation;
   }
 
   img,
@@ -1243,7 +1243,7 @@ body:not(.home-page):not(.cabinet-body) {
 /* Smooth page transitions */
 html.pt-ready body { opacity: 0; transform: translateY(10px); }
 html.pt-ready.pt-enter body {
-  opacity: 1; transform: translateY(0);
+  opacity: 1; transform: none;
   transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 html.pt-ready.pt-exit body {

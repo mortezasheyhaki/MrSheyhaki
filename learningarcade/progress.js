@@ -203,6 +203,11 @@
         console.warn("[LAProgress] save failed:", res.error.message);
         return { ok: false, error: res.error.message };
       }
+      try {
+        if (global.LAScores && typeof global.LAScores.invalidateCache === "function") {
+          global.LAScores.invalidateCache();
+        }
+      } catch (eInv) {}
       return { ok: true, progress: res && res.data ? res.data : row };
     } catch (e) {
       console.warn("[LAProgress] save failed:", e && e.message ? e.message : e);
@@ -216,17 +221,25 @@
       var client = getClient();
       var uid = getUserId();
       if (!client || !uid) return [];
-      var res = await client
-        .from("game_progress")
-        .select("*")
-        .eq("user_id", uid)
-        .order("last_at", { ascending: false })
-        .limit(500);
-      if (res.error) {
-        console.warn("[LAProgress] getMine:", res.error.message);
-        return [];
+      var allRows = [];
+      var pageSize = 1000;
+      for (var from = 0; from < 10000; from += pageSize) {
+        var res = await client
+          .from("game_progress")
+          .select("*")
+          .eq("user_id", uid)
+          .order("last_at", { ascending: false, nullsFirst: false })
+          .order("id", { ascending: false })
+          .range(from, from + pageSize - 1);
+        if (res.error) {
+          console.warn("[LAProgress] getMine:", res.error.message);
+          break;
+        }
+        var batch = res.data || [];
+        for (var i = 0; i < batch.length; i++) allRows.push(batch[i]);
+        if (batch.length < pageSize) break;
       }
-      return (res.data || []).map(normalizeRow);
+      return allRows.map(normalizeRow);
     } catch (e) {
       return [];
     }
