@@ -149,16 +149,85 @@
     };
   }
 
-  async function save(opts) {
+  var QUEUE_KEY = "laPendingProgressQueue";
+  var MAX_QUEUE = 50;
+  var flushing = false;
+
+  function readQueue() {
+    try {
+      var raw = localStorage.getItem(QUEUE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeQueue(arr) {
+    try {
+      if (!arr || !arr.length) localStorage.removeItem(QUEUE_KEY);
+      else localStorage.setItem(QUEUE_KEY, JSON.stringify(arr.slice(-MAX_QUEUE)));
+    } catch (e) {}
+  }
+
+  function enqueueProgress(p) {
+    var q = readQueue();
+    var merged = false;
+    for (var i = 0; i < q.length; i++) {
+      if (q[i] && q[i].gameId === p.gameId) {
+        q[i] = {
+          gameId: p.gameId,
+          gameName: p.gameName || q[i].gameName,
+          category: p.category || q[i].category,
+          unit: p.unit || q[i].unit,
+          score: Math.max(Number(p.score) || 0, Number(q[i].score) || 0),
+          maxScore: Math.max(Number(p.maxScore) || 0, Number(q[i].maxScore) || 0),
+          accuracy: Math.max(Number(p.accuracy) || 0, Number(q[i].accuracy) || 0),
+          completed: !!(p.completed || q[i].completed),
+          stars: Math.max(Number(p.stars) || 0, Number(q[i].stars) || 0),
+          playsDelta: (Number(q[i].playsDelta) || 1) + (Number(p.playsDelta) || 1),
+          queuedAt: Date.now()
+        };
+        merged = true;
+        break;
+      }
+    }
+    if (!merged) {
+      q.push(Object.assign({}, p, { playsDelta: p.playsDelta || 1, queuedAt: Date.now() }));
+    }
+    writeQueue(q);
+  }
+
+  function isNetworkLikeError(err) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+    var msg = String((err && (err.message || err)) || "").toLowerCase();
+    return (
+      msg.indexOf("network") !== -1 ||
+      msg.indexOf("failed to fetch") !== -1 ||
+      msg.indexOf("timeout") !== -1 ||
+      msg.indexOf("abort") !== -1 ||
+      msg.indexOf("unavailable") !== -1
+    );
+  }
+
+  async function save(opts, fromQueue) {
     try {
       if (!maybeLoggedIn()) return { ok: false, skipped: "not-logged-in" };
       var p = normalize(opts);
       if (!p) return { ok: false, skipped: "missing-gameId" };
-      if (isDuplicate(p)) return { ok: true, skipped: "duplicate" };
+      if (!fromQueue && isDuplicate(p)) return { ok: true, skipped: "duplicate" };
+
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        if (!fromQueue) enqueueProgress(p);
+        return { ok: true, queued: true };
+      }
 
       var client = getClient();
       var uid = getUserId();
-      if (!client || !uid) return { ok: false, skipped: "no-session" };
+      if (!client || !uid) {
+        if (!fromQueue) enqueueProgress(p);
+        return { ok: false, skipped: "no-session", queued: !fromQueue };
+      }
 
       var existing = null;
       try {
@@ -200,6 +269,10 @@
         .maybeSingle();
 
       if (res && res.error) {
+        if (!fromQueue && isNetworkLikeError(res.error)) {
+          enqueueProgress(p);
+          return { ok: true, queued: true };
+        }
         console.warn("[LAProgress] save failed:", res.error.message);
         return { ok: false, error: res.error.message };
       }
@@ -210,9 +283,37 @@
       } catch (eInv) {}
       return { ok: true, progress: res && res.data ? res.data : row };
     } catch (e) {
+      if (!fromQueue && opts && isNetworkLikeError(e)) {
+        var np = normalize(opts);
+        if (np) { enqueueProgress(np); return { ok: true, queued: true }; }
+      }
       console.warn("[LAProgress] save failed:", e && e.message ? e.message : e);
       return { ok: false, error: e && e.message ? e.message : String(e) };
     }
+  }
+
+  async function flushQueue() {
+    if (flushing) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    if (!maybeLoggedIn() || !getClient() || !getUserId()) return;
+    var q = readQueue();
+    if (!q.length) return;
+    flushing = true;
+    var remaining = [];
+    try {
+      for (var i = 0; i < q.length; i++) {
+        var r = await save(q[i], true);
+        if (!r || !r.ok) remaining.push(q[i]);
+      }
+    } finally {
+      writeQueue(remaining);
+      flushing = false;
+    }
+  }
+
+  if (global && typeof global.addEventListener === "function") {
+    global.addEventListener("online", function () { setTimeout(flushQueue, 800); });
+    global.addEventListener("load", function () { setTimeout(flushQueue, 2500); });
   }
 
   async function getMine() {

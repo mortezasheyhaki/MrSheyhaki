@@ -122,10 +122,14 @@
     if (idx !== lastTickIndex) {
       lastTickIndex = idx;
       playTick(speedFactor);
+      if (window.MSHaptics && typeof window.MSHaptics.tap === "function") window.MSHaptics.tap();
+      else if (navigator && typeof navigator.vibrate === "function") { try { navigator.vibrate(6); } catch (e) {} }
     }
   }
 
   function playWin() {
+    if (window.MSHaptics && typeof window.MSHaptics.win === "function") window.MSHaptics.win();
+    else if (navigator && typeof navigator.vibrate === "function") { try { navigator.vibrate([22, 35, 22]); } catch (e) {} }
     if (isMuted) return;
     // Warm cheerful major triad chime: C5 -> E5 -> G5 -> C6
     var notes = [523.25, 659.25, 783.99, 1046.5];

@@ -760,12 +760,82 @@
     return reqPromise;
   }
 
+  var SCORE_QUEUE_KEY = "laPendingScoresQueue";
+  var SCORE_QUEUE_MAX = 50;
+  var scoreFlushing = false;
+
+  function readScoreQueue() {
+    try {
+      var raw = localStorage.getItem(SCORE_QUEUE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeScoreQueue(arr) {
+    try {
+      if (!arr || !arr.length) localStorage.removeItem(SCORE_QUEUE_KEY);
+      else localStorage.setItem(SCORE_QUEUE_KEY, JSON.stringify(arr.slice(-SCORE_QUEUE_MAX)));
+    } catch (e) {}
+  }
+
+  function enqueueScore(row) {
+    var q = readScoreQueue();
+    q.push(row);
+    writeScoreQueue(q);
+  }
+
+  function isNetworkScoreErr(err) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+    var msg = String((err && (err.message || err)) || "").toLowerCase();
+    return (
+      msg.indexOf("network") !== -1 ||
+      msg.indexOf("failed to fetch") !== -1 ||
+      msg.indexOf("timed out") !== -1 ||
+      msg.indexOf("timeout") !== -1 ||
+      msg.indexOf("unavailable") !== -1
+    );
+  }
+
+  function flushScoreQueue() {
+    if (scoreFlushing) return Promise.resolve({ flushed: 0 });
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve({ flushed: 0 });
+    if (!init() || !sb) return Promise.resolve({ flushed: 0 });
+    var q = readScoreQueue();
+    if (!q.length) return Promise.resolve({ flushed: 0 });
+    scoreFlushing = true;
+    var remaining = [];
+    var flushed = 0;
+    return q.reduce(function (chain, row) {
+      return chain.then(function () {
+        return withTimeout(
+          sb.from("scores").insert([row]).select("id").then(function (res) {
+            if (res && !res.error) { flushed += 1; return; }
+            if (isNetworkScoreErr(res && res.error)) remaining.push(row);
+          }),
+          REQUEST_TIMEOUT_MS,
+          null
+        ).catch(function () {
+          remaining.push(row);
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      writeScoreQueue(remaining);
+      if (flushed > 0) invalidateCache();
+      scoreFlushing = false;
+      return { flushed: flushed, remaining: remaining.length };
+    });
+  }
+
+  if (global && typeof global.addEventListener === "function") {
+    global.addEventListener("online", function () { setTimeout(flushScoreQueue, 1000); });
+    global.addEventListener("load", function () { setTimeout(flushScoreQueue, 3000); });
+  }
+
   function submit(opts) {
     opts = opts || {};
-    if (!init()) {
-      return Promise.resolve({ ok: false, error: initError || "Score service not ready" });
-    }
-
     var sessionUser = getSessionUser();
     var accountName = (sessionUser && (sessionUser.displayName || sessionUser.username))
       ? String(sessionUser.displayName || sessionUser.username).trim().slice(0, 32)
@@ -805,6 +875,16 @@
       row.user_id = sessionUser.id;
     }
 
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      enqueueScore(row);
+      return Promise.resolve({ ok: true, queued: true });
+    }
+
+    if (!init()) {
+      enqueueScore(row);
+      return Promise.resolve({ ok: false, error: initError || "Score service not ready", queued: true });
+    }
+
     return withTimeout(
       sb
         .from("scores")
@@ -812,6 +892,10 @@
         .select("id")
         .then(function (res) {
           if (res.error) {
+            if (isNetworkScoreErr(res.error)) {
+              enqueueScore(row);
+              return { ok: true, queued: true };
+            }
             console.warn("[LAScores] submit failed", res.error);
             return { ok: false, error: res.error.message || "Submit failed" };
           }
@@ -820,7 +904,17 @@
         }),
       REQUEST_TIMEOUT_MS,
       { ok: false, error: "Request timed out" }
-    ).catch(function (err) {
+    ).then(function (result) {
+      if (result && !result.ok && isNetworkScoreErr(result.error)) {
+        enqueueScore(row);
+        return { ok: true, queued: true };
+      }
+      return result;
+    }).catch(function (err) {
+      if (isNetworkScoreErr(err)) {
+        enqueueScore(row);
+        return { ok: true, queued: true };
+      }
       console.warn("[LAScores] submit failed", err);
       return { ok: false, error: err && err.message ? err.message : "Submit failed" };
     });
@@ -996,6 +1090,7 @@
     fetchLeaderboard: fetchLeaderboard,
     invalidateCache: invalidateCache,
     submit: submit,
+    flushQueue: flushScoreQueue,
     top: top,
     topByTime: topByTime,
     myScores: myScores,

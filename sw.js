@@ -1,10 +1,11 @@
 /* Mr. Sheyhaki Service Worker
  * Fast stale-while-revalidate caching for app shell, pages, and static assets.
  * API, socket.io, and auth requests stay network-only. */
-const CACHE_NAME = "ms-pwa-v14";
+const CACHE_NAME = "ms-pwa-v15";
 const PRECACHE = [
   "/",
   "/offline.html",
+  "/manifest.json",
   "/home-cards.css",
   "/style.css",
   "/theme.css",
@@ -20,21 +21,39 @@ const PRECACHE = [
   "/mistake-review.js",
   "/icon.svg",
   "/pwa-192x192.png",
+  "/pwa-512x512.png",
   "/apple-touch-icon.png",
   "/level-check/",
   "/review/",
   "/dashboard/",
   "/dashboard/style.css",
-  "/dashboard/script.js"
+  "/dashboard/script.js",
+  "/tools/",
+  "/multiplayer/",
+  "/learningarcade/",
+  "/learningarcade/leaderboard/",
+  "/learningarcade/profile/",
+  "/learningarcade/auth-system/auth.js",
+  "/learningarcade/auth-system/login.html",
+  "/learningarcade/firebase-scores.js",
+  "/learningarcade/progress.js",
+  "/learningarcade/style.css",
+  "/learningarcade/theme.css",
+  "/learningarcade/theme.js"
 ];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(PRECACHE.map((url) => cache.add(url)))
     )
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

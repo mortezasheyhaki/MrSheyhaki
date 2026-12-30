@@ -6,6 +6,14 @@
   <meta name="theme-color" content="#6d28d9" />
   <title>Student Dashboard · Mr. Sheyhaki</title>
   <meta name="description" content="Student dashboard for Learning Arcade: track stars, scores, skill progress, showing name, and password settings." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mr. Sheyhaki" />
+  <script src="/pwa.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -837,6 +845,11 @@
       border: 1.5px solid var(--pf-border);
       border-radius: 14px;
       box-shadow: 0 0 22px -10px var(--pf-glow-soft), inset 0 1px 0 var(--pf-rim);
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .pf-tabs::-webkit-scrollbar {
+      display: none;
     }
     .pf-tab {
       border: 1px solid transparent;
@@ -2801,6 +2814,119 @@
       .pf-ambient { display: none !important; }
       .pf-avatar-edit-badge, .av-preset-btn, .av-tab { transition: none !important; }
     }
+
+    /* Mobile safe-area, touch polish, readable text & comfortable tap targets */
+    a, button, input, select, textarea, summary, [role="button"] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pf-topbar {
+      padding-top: env(safe-area-inset-top);
+    }
+    .pf-topbar-inner {
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+    .pf-shell {
+      padding-left: max(14px, env(safe-area-inset-left));
+      padding-right: max(14px, env(safe-area-inset-right));
+      padding-bottom: max(92px, calc(84px + env(safe-area-inset-bottom)));
+    }
+    @media (max-width: 640px) {
+      .pf-title-tag,
+      .pf-rank-tag,
+      .pf-kpi-label,
+      .pf-kpi-sub,
+      .pf-streak-pip,
+      .quick-item small,
+      .ach-tile-meta,
+      .pf-table th,
+      .lb-action-btn,
+      .lb-full-link,
+      .lb-standing-sub,
+      .lb-pod-tier,
+      .lb-pod-rank,
+      .lb-row-sub,
+      .lb-row-meta,
+      .pf-field small,
+      .pf-pw-toggle,
+      .pf-choice small,
+      .rank-progress-labels,
+      .rank-tier-state,
+      .rank-tier-req,
+      .badge-track-name,
+      .badge-tier-pill,
+      .badge-next,
+      .pf-avatar-settings-text span,
+      .av-preset-name,
+      .av-dropzone span,
+      .av-crop-hint,
+      .av-zoom-row {
+        font-size: 0.78rem;
+      }
+      .pf-btn,
+      .pf-tab,
+      .lb-chip,
+      .lb-action-btn,
+      .lb-full-link,
+      .pf-pw-toggle,
+      .av-tab {
+        min-height: 44px;
+      }
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]),
+      select,
+      textarea {
+        font-size: max(16px, 1em);
+      }
+    }
+
+    /* Clean, scrollbar-free tab grid on phones (zero clipping, all 7 sections visible) */
+    @media (max-width: 720px) {
+      .pf-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        overflow-x: visible;
+        padding: 6px;
+        border-radius: 16px;
+      }
+      .pf-tab {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 9px 8px;
+        font-size: 0.8125rem;
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal;
+        text-wrap: balance;
+        flex-shrink: 1;
+        border-radius: 11px;
+        background: var(--pf-surface-alt);
+        border: 1px solid var(--pf-border);
+      }
+      .pf-tab:first-child {
+        grid-column: 1 / -1;
+      }
+      .pf-tab:hover:not(.is-on) {
+        transform: none;
+      }
+      .pf-tab:active {
+        transform: scale(0.98);
+      }
+      .pf-tab.is-on {
+        border-color: var(--neon-a, var(--pf-accent));
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(6, 182, 212, 0.12));
+        box-shadow: 0 0 16px -4px var(--neon-glow, var(--pf-glow-soft)), inset 0 1px 0 var(--pf-rim);
+      }
+    }
+    @media (max-width: 340px) {
+      .pf-tab {
+        font-size: 0.78rem;
+        padding: 8px 6px;
+      }
+    }
   </style>
   <script>
     (function () {
@@ -3615,6 +3741,12 @@
         var on = t.getAttribute("data-tab") === id;
         t.classList.toggle("is-on", on);
         t.setAttribute("aria-selected", on ? "true" : "false");
+        if (on) {
+          var strip = t.parentElement;
+          if (strip && strip.scrollWidth > strip.clientWidth + 4 && typeof t.scrollIntoView === "function") {
+            t.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        }
       });
       Object.keys(panels).forEach(function (k) {
         var el = panels[k];
