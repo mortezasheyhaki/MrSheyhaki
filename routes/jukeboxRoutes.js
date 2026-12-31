@@ -30,6 +30,14 @@ const DEFAULT_SONGS = [
   { grammar: "Present Simple", title: "Present Simple · Love, Like, Hate", url: "https://cdn.imgurl.ir/uploads/n63894_.mp3", cover_url: null, lyrics: null, sort_order: 30 },
   { grammar: "Present Simple", title: "The Way She Goes, The Way He Knows · Version 1", url: "https://cdn.imgurl.ir/uploads/s824794_.mp3", cover_url: null, lyrics: WAY_SHE_GOES_LYRICS, sort_order: 40 },
   { grammar: "Present Simple", title: "The Way She Goes, The Way He Knows · Version 2", url: "https://cdn.imgurl.ir/uploads/v67040_.mp3", cover_url: null, lyrics: WAY_SHE_GOES_LYRICS, sort_order: 50 },
+  { grammar: "Adjectives", title: "Big or Small · Version 1", url: "https://cdn.imgurl.ir/uploads/u188041_.mp3", cover_url: null, lyrics: null, sort_order: 60 },
+  { grammar: "Adjectives", title: "Big or Small · Version 2", url: "https://cdn.imgurl.ir/uploads/t30249_.mp3", cover_url: null, lyrics: null, sort_order: 70 },
+  { grammar: "Present Continuous", title: "We're on Our Way · Version 1", url: "https://cdn.imgurl.ir/uploads/j017445_.mp3", cover_url: null, lyrics: null, sort_order: 80 },
+  { grammar: "Present Continuous", title: "We're on Our Way · Version 2", url: "https://cdn.imgurl.ir/uploads/h496200_.mp3", cover_url: null, lyrics: null, sort_order: 90 },
+  { grammar: "Possessives", title: "Whose Is It? · Version 1", url: "https://cdn.imgurl.ir/uploads/d866739_.mp3", cover_url: null, lyrics: null, sort_order: 100 },
+  { grammar: "Possessives", title: "Whose Is It? · Version 2", url: "https://cdn.imgurl.ir/uploads/b53799_.mp3", cover_url: null, lyrics: null, sort_order: 110 },
+  { grammar: "Present Continuous", title: "What Are We Doing Tonight? · Version 1", url: "https://cdn.imgurl.ir/uploads/e752103_.mp3", cover_url: null, lyrics: null, sort_order: 120 },
+  { grammar: "Present Continuous", title: "What Are We Doing Tonight? · Version 2", url: "https://cdn.imgurl.ir/uploads/g910741_.mp3", cover_url: null, lyrics: null, sort_order: 130 },
 ];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
