@@ -118,7 +118,10 @@ function getEmailConfig() {
   const smtpPass = cleanSecret(process.env.SMTP_PASS);
   const smtpHost = cleanSecret(process.env.SMTP_HOST) || (smtpUser ? "smtp.gmail.com" : "");
   const smtpPort = Number(cleanSecret(process.env.SMTP_PORT)) || 465;
-  const from = cleanSecret(process.env.EMAIL_FROM) || (smtpUser ? `Mr. Sheyhaki Arcade <${smtpUser}>` : "");
+  const envFrom = cleanSecret(process.env.EMAIL_FROM);
+  const from =
+    envFrom ||
+    (resendKey ? "Mr. Sheyhaki Arcade <onboarding@resend.dev>" : smtpUser ? `Mr. Sheyhaki Arcade <${smtpUser}>` : "");
 
   const hasResend = Boolean(resendKey && from);
   const hasSmtp = Boolean(smtpHost && smtpUser && smtpPass && from);
@@ -226,13 +229,31 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
       if (res.ok) return;
       const body = await res.text().catch(() => "");
       console.error("[recovery/email] Resend failed:", res.status, body);
-      const isAuthError = res.status === 401 || res.status === 403;
-      resendErr = new Error(
-        isAuthError
-          ? "RESEND_API_KEY is invalid or revoked. Update RESEND_API_KEY in server secrets (or set SMTP_USER + SMTP_PASS)."
-          : "Could not send verification email right now. Please try again shortly."
-      );
-      if (isAuthError) resendErr.code = "EMAIL_AUTH_FAILED";
+      let apiMsg = "";
+      try {
+        const parsed = JSON.parse(body);
+        apiMsg = String(parsed?.message || parsed?.error || "").trim();
+      } catch {
+        apiMsg = String(body || "").trim();
+      }
+      const lowerMsg = apiMsg.toLowerCase();
+      let errCode = "EMAIL_SEND_FAILED";
+      let userMsg = "Could not send verification email right now. Please check the email settings and try again.";
+      if (res.status === 401 || lowerMsg.includes("api key is invalid") || lowerMsg.includes("invalid api key")) {
+        errCode = "EMAIL_AUTH_FAILED";
+        userMsg = "Resend rejected RESEND_API_KEY (401). Check that the full key starting with re_ is saved in server environment variables.";
+      } else if (res.status === 403 && lowerMsg.includes("only send testing emails")) {
+        errCode = "EMAIL_SANDBOX_RECIPIENT";
+        userMsg = "Resend's free test sender (onboarding@resend.dev) can only email your own Resend account address. Verify a custom domain in Resend to send codes to other emails.";
+      } else if (res.status === 403 && (lowerMsg.includes("domain") || lowerMsg.includes("not verified"))) {
+        errCode = "EMAIL_DOMAIN_ERROR";
+        userMsg = "Your EMAIL_FROM sender domain is not verified in Resend. Use onboarding@resend.dev for testing or verify your domain in Resend.";
+      } else if (res.status === 422 || lowerMsg.includes("invalid `from`") || lowerMsg.includes("from field")) {
+        errCode = "EMAIL_SENDER_INVALID";
+        userMsg = "EMAIL_FROM format is invalid. Use: Mr. Sheyhaki Arcade <onboarding@resend.dev> (or a verified domain email).";
+      }
+      resendErr = new Error(userMsg);
+      resendErr.code = errCode;
       if (!cfg.smtp) throw resendErr;
       console.warn("[recovery/email] Falling back to SMTP after Resend failure.");
     }
@@ -460,11 +481,17 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
       if (err && err.code === "EMAIL_NOT_CONFIGURED") {
         return missingSetupResponse(res, "Sending Gmail verification codes");
       }
-      if (err && err.code === "EMAIL_AUTH_FAILED") {
-        console.error("[recovery/send-link-code] auth error:", err.message);
+      if (
+        err &&
+        (err.code === "EMAIL_AUTH_FAILED" ||
+          err.code === "EMAIL_SANDBOX_RECIPIENT" ||
+          err.code === "EMAIL_DOMAIN_ERROR" ||
+          err.code === "EMAIL_SENDER_INVALID")
+      ) {
+        console.error("[recovery/send-link-code] resend error:", err.code, err.message);
         return res.status(502).json({
           ok: false,
-          error: "Email service rejected the API key (401). Please update RESEND_API_KEY in server secrets or switch to SMTP_USER + SMTP_PASS.",
+          error: err.message,
         });
       }
       console.error("[recovery/send-link-code] error:", err?.message || err);
@@ -693,11 +720,17 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
       if (err && err.code === "EMAIL_NOT_CONFIGURED") {
         return missingSetupResponse(res, "Sending password reset codes");
       }
-      if (err && err.code === "EMAIL_AUTH_FAILED") {
-        console.error("[recovery/send-reset-code] auth error:", err.message);
+      if (
+        err &&
+        (err.code === "EMAIL_AUTH_FAILED" ||
+          err.code === "EMAIL_SANDBOX_RECIPIENT" ||
+          err.code === "EMAIL_DOMAIN_ERROR" ||
+          err.code === "EMAIL_SENDER_INVALID")
+      ) {
+        console.error("[recovery/send-reset-code] resend error:", err.code, err.message);
         return res.status(502).json({
           ok: false,
-          error: "Email service rejected the API key (401). Please update RESEND_API_KEY in server secrets or switch to SMTP_USER + SMTP_PASS.",
+          error: err.message,
         });
       }
       console.error("[recovery/send-reset-code] error:", err?.message || err);
