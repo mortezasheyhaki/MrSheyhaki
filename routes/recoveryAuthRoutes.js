@@ -101,21 +101,34 @@ function escapeHtml(raw) {
     .replace(/"/g, "&quot;");
 }
 
-function getEmailConfig() {
-  const resendKey = String(process.env.RESEND_API_KEY || "").trim();
-  const smtpUser = String(process.env.SMTP_USER || "").trim();
-  const smtpPass = String(process.env.SMTP_PASS || "").trim();
-  const smtpHost = String(process.env.SMTP_HOST || "").trim() || (smtpUser ? "smtp.gmail.com" : "");
-  const smtpPort = Number(process.env.SMTP_PORT) || 465;
-  const from = String(process.env.EMAIL_FROM || "").trim() || (smtpUser ? `Mr. Sheyhaki Arcade <${smtpUser}>` : "");
+function cleanSecret(raw) {
+  let s = String(raw || "").trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
+}
 
-  if (resendKey && from) {
-    return { provider: "resend", resendKey, from };
+function getEmailConfig() {
+  let resendKey = cleanSecret(process.env.RESEND_API_KEY);
+  if (/^bearer\s+/i.test(resendKey)) {
+    resendKey = resendKey.replace(/^bearer\s+/i, "").trim();
   }
-  if (smtpHost && smtpUser && smtpPass && from) {
-    return { provider: "smtp", smtpHost, smtpPort, smtpUser, smtpPass, from };
-  }
-  return null;
+  const smtpUser = cleanSecret(process.env.SMTP_USER);
+  const smtpPass = cleanSecret(process.env.SMTP_PASS);
+  const smtpHost = cleanSecret(process.env.SMTP_HOST) || (smtpUser ? "smtp.gmail.com" : "");
+  const smtpPort = Number(cleanSecret(process.env.SMTP_PORT)) || 465;
+  const from = cleanSecret(process.env.EMAIL_FROM) || (smtpUser ? `Mr. Sheyhaki Arcade <${smtpUser}>` : "");
+
+  const hasResend = Boolean(resendKey && from);
+  const hasSmtp = Boolean(smtpHost && smtpUser && smtpPass && from);
+  if (!hasResend && !hasSmtp) return null;
+
+  return {
+    provider: hasResend ? "resend" : "smtp",
+    resend: hasResend ? { resendKey, from } : null,
+    smtp: hasSmtp ? { smtpHost, smtpPort, smtpUser, smtpPass, from } : null,
+  };
 }
 
 export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
@@ -194,45 +207,53 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
       </div>
     `;
 
-    if (cfg.provider === "resend") {
+    let resendErr = null;
+    if (cfg.resend) {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${cfg.resendKey}`,
+          Authorization: `Bearer ${cfg.resend.resendKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: cfg.from,
+          from: cfg.resend.from,
           to: [to],
           subject,
           text,
           html,
         }),
       });
-      if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        console.error("[recovery/email] Resend failed:", res.status, body);
-        throw new Error("Could not send verification email right now. Please try again shortly.");
-      }
-      return;
+      if (res.ok) return;
+      const body = await res.text().catch(() => "");
+      console.error("[recovery/email] Resend failed:", res.status, body);
+      const isAuthError = res.status === 401 || res.status === 403;
+      resendErr = new Error(
+        isAuthError
+          ? "RESEND_API_KEY is invalid or revoked. Update RESEND_API_KEY in server secrets (or set SMTP_USER + SMTP_PASS)."
+          : "Could not send verification email right now. Please try again shortly."
+      );
+      if (isAuthError) resendErr.code = "EMAIL_AUTH_FAILED";
+      if (!cfg.smtp) throw resendErr;
+      console.warn("[recovery/email] Falling back to SMTP after Resend failure.");
     }
 
-    const tKey = `${cfg.smtpHost}:${cfg.smtpPort}:${cfg.smtpUser}`;
+    const smtpCfg = cfg.smtp;
+    const tKey = `${smtpCfg.smtpHost}:${smtpCfg.smtpPort}:${smtpCfg.smtpUser}`;
     if (!smtpTransport || smtpTransportKey !== tKey) {
       smtpTransport = nodemailer.createTransport({
-        host: cfg.smtpHost,
-        port: cfg.smtpPort,
-        secure: cfg.smtpPort === 465,
+        host: smtpCfg.smtpHost,
+        port: smtpCfg.smtpPort,
+        secure: smtpCfg.smtpPort === 465,
         auth: {
-          user: cfg.smtpUser,
-          pass: cfg.smtpPass,
+          user: smtpCfg.smtpUser,
+          pass: smtpCfg.smtpPass,
         },
       });
       smtpTransportKey = tKey;
     }
 
     await smtpTransport.sendMail({
-      from: cfg.from,
+      from: smtpCfg.from,
       to,
       subject,
       text,
@@ -438,6 +459,13 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
     } catch (err) {
       if (err && err.code === "EMAIL_NOT_CONFIGURED") {
         return missingSetupResponse(res, "Sending Gmail verification codes");
+      }
+      if (err && err.code === "EMAIL_AUTH_FAILED") {
+        console.error("[recovery/send-link-code] auth error:", err.message);
+        return res.status(502).json({
+          ok: false,
+          error: "Email service rejected the API key (401). Please update RESEND_API_KEY in server secrets or switch to SMTP_USER + SMTP_PASS.",
+        });
       }
       console.error("[recovery/send-link-code] error:", err?.message || err);
       return res.status(502).json({
@@ -664,6 +692,13 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
     } catch (err) {
       if (err && err.code === "EMAIL_NOT_CONFIGURED") {
         return missingSetupResponse(res, "Sending password reset codes");
+      }
+      if (err && err.code === "EMAIL_AUTH_FAILED") {
+        console.error("[recovery/send-reset-code] auth error:", err.message);
+        return res.status(502).json({
+          ok: false,
+          error: "Email service rejected the API key (401). Please update RESEND_API_KEY in server secrets or switch to SMTP_USER + SMTP_PASS.",
+        });
       }
       console.error("[recovery/send-reset-code] error:", err?.message || err);
       return res.status(502).json({

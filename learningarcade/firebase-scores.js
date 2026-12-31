@@ -1006,16 +1006,17 @@
     });
   }
 
-  function myScores() {
+  function myScores(limitOpt) {
     if (!init()) return Promise.resolve([]);
     var sessionUser = getSessionUser();
     var hasAccount = Boolean(sessionUser && sessionUser.id);
     if (!hasAccount && !getPlayerName()) return Promise.resolve([]);
+    var cap = Math.max(120, Math.min(2000, Number(limitOpt) || 1000));
     var query = sb
       .from("scores")
       .select("id,name,score,max_score,game_id,game_name,time_ms,at,created_at,user_id")
       .order("at", { ascending: false })
-      .limit(120);
+      .limit(cap);
     if (hasAccount) {
       query = query.eq("user_id", sessionUser.id);
     }

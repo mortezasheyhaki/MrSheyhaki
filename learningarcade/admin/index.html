@@ -1549,6 +1549,127 @@
       *, *::before, *::after { transition: none !important; animation: none !important; }
       html { scroll-behavior: auto; }
     }
+
+    /* Jukebox Manager Tab */
+    .jb-adm-cover-row {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+    }
+    .jb-adm-cover-box {
+      width: 72px;
+      height: 72px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      background: linear-gradient(135deg, #1e1b4b, #4c1d95);
+      display: grid;
+      place-items: center;
+      color: #f9a8d4;
+      flex-shrink: 0;
+    }
+    .jb-adm-cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .jb-adm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .jb-adm-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .jb-adm-item.is-editing {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .jb-adm-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #1e1b4b;
+      border: 1px solid var(--border);
+    }
+    .jb-adm-item-body {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .jb-adm-item-title {
+      font-weight: 800;
+      font-size: 0.94rem;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .jb-adm-item-meta {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .jb-adm-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .jb-adm-item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .jb-adm-confirm {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      background: rgba(220, 38, 38, 0.08);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .jb-adm-empty {
+      padding: 22px 16px;
+      text-align: center;
+      border-radius: 12px;
+      border: 1.5px dashed var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    @media (max-width: 640px) {
+      .jb-adm-item { flex-wrap: wrap; }
+      .jb-adm-item-actions { width: 100%; justify-content: flex-end; }
+    }
   </style>
   <script>
     (function () {
@@ -1727,6 +1848,13 @@
         </span>
         <span class="adm-nav-count" id="navCatalogCount">0</span>
       </button>
+      <button type="button" class="adm-nav-item" data-tab="jukebox">
+        <span class="adm-nav-left">
+          <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Jukebox Songs</span>
+        </span>
+        <span class="adm-nav-count" id="navJukeboxCount">0</span>
+      </button>
       <button type="button" class="adm-nav-item" data-tab="activity">
         <span class="adm-nav-left">
           <svg class="adm-ico adm-ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
@@ -1759,6 +1887,7 @@
         <button type="button" class="adm-mob-tab" data-tab="announcements">Notices</button>
         <button type="button" class="adm-mob-tab" data-tab="rooms">Rooms</button>
         <button type="button" class="adm-mob-tab" data-tab="catalog">Catalog</button>
+        <button type="button" class="adm-mob-tab" data-tab="jukebox">Jukebox</button>
         <button type="button" class="adm-mob-tab" data-tab="activity">Exports</button>
         <button type="button" class="adm-mob-tab" data-tab="settings">Security</button>
       </nav>
@@ -2269,6 +2398,87 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB 9: JUKEBOX SONGS -->
+      <section class="adm-tab-pane" data-pane="jukebox" aria-label="Jukebox songs manager">
+        <div class="adm-notice" id="jbSetupNotice" hidden style="margin-bottom:14px;">
+          Run <strong>SUPABASE-JUKEBOX-SETUP.sql</strong> once in your Supabase SQL Editor to turn on cloud Jukebox songs. Until then, The Jukebox keeps playing its 5 built-in tracks.
+        </div>
+        <div class="adm-two-col">
+          <div class="adm-panel">
+            <div class="adm-panel-head">
+              <div>
+                <h2 id="jbFormHeading">Add Jukebox Song</h2>
+                <p class="adm-panel-meta">Paste an MP3 link, optional cover image URL, and lyrics</p>
+              </div>
+              <a href="/tools/Jukebox/" target="_blank" rel="noopener" class="adm-btn" style="text-decoration:none;">Open Jukebox ↗</a>
+            </div>
+            <form id="jbSongForm" class="adm-form">
+              <div class="adm-field">
+                <label for="jbTitleInput">Song Title</label>
+                <input class="adm-input" id="jbTitleInput" type="text" maxlength="140" required placeholder="e.g. Present Continuous · Street Beat" />
+              </div>
+              <div class="adm-two-col--even adm-two-col">
+                <div class="adm-field">
+                  <label for="jbGrammarInput">Grammar Topic</label>
+                  <input class="adm-input" id="jbGrammarInput" type="text" maxlength="60" list="jbGrammarSuggestions" required placeholder="e.g. Simple Past" />
+                  <datalist id="jbGrammarSuggestions">
+                    <option value="Present Simple"></option>
+                    <option value="Simple Past"></option>
+                    <option value="Present Continuous"></option>
+                    <option value="Future"></option>
+                    <option value="Modals"></option>
+                    <option value="Adjectives"></option>
+                    <option value="Vocabulary"></option>
+                    <option value="Conditionals"></option>
+                  </datalist>
+                </div>
+                <div class="adm-field">
+                  <label for="jbOrderInput">Order (lower shows first)</label>
+                  <input class="adm-input" id="jbOrderInput" type="number" min="-9999" max="99999" step="1" value="100" />
+                </div>
+              </div>
+              <div class="adm-field">
+                <label for="jbUrlInput">MP3 / Audio Link URL</label>
+                <input class="adm-input" id="jbUrlInput" type="url" maxlength="1000" required placeholder="https://example.com/song.mp3" />
+              </div>
+              <div class="adm-field">
+                <label for="jbCoverInput">Cover Picture URL (optional)</label>
+                <div class="jb-adm-cover-row">
+                  <div class="jb-adm-cover-box">
+                    <img id="jbCoverPreviewImg" src="/src/assets/images/jukebox_album_cover_1798102422777.jpg" alt="Cover preview" referrerpolicy="no-referrer" />
+                  </div>
+                  <input class="adm-input" id="jbCoverInput" type="url" maxlength="1000" placeholder="https://example.com/cover.jpg (leave blank for default artwork)" />
+                </div>
+              </div>
+              <div class="adm-field">
+                <label for="jbLyricsInput">Lyrics (optional · leave a blank line between stanzas)</label>
+                <textarea class="adm-textarea" id="jbLyricsInput" rows="8" maxlength="20000" placeholder="Paste song lyrics here…"></textarea>
+              </div>
+              <p class="adm-error" id="jbFormErr" role="alert"></p>
+              <span class="adm-msg-ok" id="jbFormOk" role="status" aria-live="polite"></span>
+              <div class="adm-head-actions" style="justify-content:flex-end;">
+                <button type="button" class="adm-btn" id="jbCancelEditBtn" hidden>Cancel Edit</button>
+                <button type="submit" class="adm-btn adm-btn--primary" id="jbSaveSongBtn">Add Song to Jukebox</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="adm-panel">
+            <div class="adm-panel-head">
+              <div>
+                <h2>Saved Songs</h2>
+                <p class="adm-panel-meta" id="jbListMeta">Loading Jukebox library…</p>
+              </div>
+              <div class="adm-head-actions">
+                <button type="button" class="adm-btn" id="jbSeedBtn" hidden>Import 5 Default Songs</button>
+                <button type="button" class="adm-btn" id="jbReloadBtn">↻ Refresh</button>
+              </div>
+            </div>
+            <div id="jbSongsList" class="jb-adm-list"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -2389,6 +2599,7 @@
       announcements: "Class Announcements",
       rooms: "Live Multiplayer Rooms",
       catalog: "Game Catalog & Analytics",
+      jukebox: "Jukebox Songs",
       activity: "Activity Logs & Exports",
       settings: "Security & Cache"
     };
@@ -2593,6 +2804,9 @@
         pane.classList.toggle("is-active", pane.getAttribute("data-pane") === tabName);
       });
       setSidebarOpen(false);
+      if (tabName === "jukebox" && !jbLoaded) {
+        loadJukeboxSongs();
+      }
     }
 
     document.querySelectorAll(".adm-nav-item[data-tab], .adm-mob-tab[data-tab]").forEach(function (btn) {
@@ -2649,6 +2863,7 @@
       lockBtn.hidden = false;
       mobileSidebarBtn.hidden = false;
       loadActivity();
+      loadJukeboxSongs();
     }
 
     function isStaticDomainHost() {
@@ -5230,6 +5445,322 @@
       renderCatalog();
       renderActivityLogs();
       renderSecurityPanel();
+    }
+
+    /* Jukebox Songs Manager */
+    var JB_DEFAULT_COVER = "/src/assets/images/jukebox_album_cover_1798102422777.jpg";
+    var jbSongs = [];
+    var jbLoaded = false;
+    var jbEditingId = "";
+    var jbConfirmDeleteId = "";
+
+    function jbSafeCover(url) {
+      var s = String(url || "").trim();
+      if (!s) return JB_DEFAULT_COVER;
+      if (/^https?:\/\//i.test(s) || s.charAt(0) === "/") return s;
+      return JB_DEFAULT_COVER;
+    }
+
+    function syncJbCoverPreview() {
+      var img = document.getElementById("jbCoverPreviewImg");
+      var inp = document.getElementById("jbCoverInput");
+      if (!img) return;
+      img.src = jbSafeCover(inp ? inp.value : "");
+    }
+
+    var jbCoverPreviewImgEl = document.getElementById("jbCoverPreviewImg");
+    if (jbCoverPreviewImgEl) {
+      jbCoverPreviewImgEl.addEventListener("error", function () {
+        if (jbCoverPreviewImgEl.getAttribute("src") !== JB_DEFAULT_COVER) {
+          jbCoverPreviewImgEl.src = JB_DEFAULT_COVER;
+        }
+      });
+    }
+    var jbCoverInpEl = document.getElementById("jbCoverInput");
+    if (jbCoverInpEl) {
+      jbCoverInpEl.addEventListener("input", syncJbCoverPreview);
+    }
+
+    function setJbFormMode(song) {
+      jbEditingId = song ? String(song.id || "") : "";
+      document.getElementById("jbFormHeading").textContent = song ? "Edit Jukebox Song" : "Add Jukebox Song";
+      document.getElementById("jbSaveSongBtn").textContent = song ? "Update Song" : "Add Song to Jukebox";
+      document.getElementById("jbCancelEditBtn").hidden = !song;
+      document.getElementById("jbTitleInput").value = song ? (song.title || "") : "";
+      document.getElementById("jbGrammarInput").value = song ? (song.grammar || "") : "";
+      document.getElementById("jbOrderInput").value = song ? String(song.sortOrder != null ? song.sortOrder : 0) : String((jbSongs.length + 1) * 10);
+      document.getElementById("jbUrlInput").value = song ? (song.url || "") : "";
+      document.getElementById("jbCoverInput").value = song ? (song.coverUrl || "") : "";
+      document.getElementById("jbLyricsInput").value = song ? (song.lyrics || "") : "";
+      document.getElementById("jbFormErr").textContent = "";
+      document.getElementById("jbFormOk").textContent = "";
+      syncJbCoverPreview();
+      renderJukeboxList();
+    }
+
+    function syncJbGrammarDatalist() {
+      var dl = document.getElementById("jbGrammarSuggestions");
+      if (!dl) return;
+      var base = ["Present Simple", "Simple Past", "Present Continuous", "Future", "Modals", "Adjectives", "Vocabulary", "Conditionals"];
+      var seen = {};
+      var all = [];
+      base.concat(jbSongs.map(function (s) { return s.grammar; })).forEach(function (g) {
+        var clean = String(g || "").trim();
+        if (!clean || seen[clean.toLowerCase()]) return;
+        seen[clean.toLowerCase()] = true;
+        all.push(clean);
+      });
+      dl.innerHTML = "";
+      all.forEach(function (g) {
+        var opt = document.createElement("option");
+        opt.value = g;
+        dl.appendChild(opt);
+      });
+    }
+
+    function renderJukeboxList() {
+      var listEl = document.getElementById("jbSongsList");
+      var metaEl = document.getElementById("jbListMeta");
+      var countEl = document.getElementById("navJukeboxCount");
+      var seedBtn = document.getElementById("jbSeedBtn");
+      if (!listEl) return;
+
+      if (countEl) countEl.textContent = String(jbSongs.length);
+      if (metaEl) metaEl.textContent = jbSongs.length + (jbSongs.length === 1 ? " track saved in Supabase" : " tracks saved in Supabase");
+      if (seedBtn) seedBtn.hidden = jbSongs.length > 0;
+
+      listEl.innerHTML = "";
+      if (!jbSongs.length) {
+        var empty = document.createElement("div");
+        empty.className = "jb-adm-empty";
+        empty.textContent = "No songs in the cloud table yet. Add a song on the left or click \"Import 5 Default Songs\".";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      jbSongs.forEach(function (s) {
+        var card = document.createElement("div");
+        card.className = "jb-adm-item" + (jbEditingId === s.id ? " is-editing" : "");
+
+        var thumb = document.createElement("img");
+        thumb.className = "jb-adm-thumb";
+        thumb.alt = (s.title || "Song") + " cover";
+        thumb.referrerPolicy = "no-referrer";
+        thumb.src = jbSafeCover(s.coverUrl);
+        thumb.addEventListener("error", function () {
+          if (thumb.getAttribute("src") !== JB_DEFAULT_COVER) thumb.src = JB_DEFAULT_COVER;
+        });
+
+        var body = document.createElement("div");
+        body.className = "jb-adm-item-body";
+
+        var title = document.createElement("div");
+        title.className = "jb-adm-item-title";
+        title.textContent = s.title || "Untitled Song";
+
+        var meta = document.createElement("div");
+        meta.className = "jb-adm-item-meta";
+        var pill = document.createElement("span");
+        pill.className = "jb-adm-pill";
+        pill.textContent = s.grammar || "General";
+        meta.appendChild(pill);
+        if (s.lyrics) {
+          var lyr = document.createElement("span");
+          lyr.textContent = "Has lyrics";
+          meta.appendChild(lyr);
+        }
+        if (s.coverUrl) {
+          var cv = document.createElement("span");
+          cv.textContent = "Custom cover";
+          meta.appendChild(cv);
+        }
+        var ord = document.createElement("span");
+        ord.textContent = "Order: " + (Number(s.sortOrder) || 0);
+        meta.appendChild(ord);
+
+        var actions = document.createElement("div");
+        actions.className = "jb-adm-item-actions";
+
+        var editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "adm-btn";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", function () {
+          jbConfirmDeleteId = "";
+          setJbFormMode(s);
+          document.getElementById("jbTitleInput").focus();
+        });
+
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "adm-btn adm-btn--danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", function () {
+          jbConfirmDeleteId = s.id;
+          renderJukeboxList();
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        body.appendChild(title);
+        body.appendChild(meta);
+
+        if (jbConfirmDeleteId === s.id) {
+          var cBar = document.createElement("div");
+          cBar.className = "jb-adm-confirm";
+          var cTxt = document.createElement("span");
+          cTxt.textContent = "Delete this song from The Jukebox?";
+          var cBtns = document.createElement("div");
+          cBtns.style.display = "flex";
+          cBtns.style.gap = "6px";
+          var cancelDel = document.createElement("button");
+          cancelDel.type = "button";
+          cancelDel.className = "adm-btn";
+          cancelDel.textContent = "Cancel";
+          cancelDel.addEventListener("click", function () {
+            jbConfirmDeleteId = "";
+            renderJukeboxList();
+          });
+          var yesDel = document.createElement("button");
+          yesDel.type = "button";
+          yesDel.className = "adm-btn adm-btn--danger";
+          yesDel.textContent = "Yes, Delete";
+          yesDel.addEventListener("click", async function () {
+            yesDel.disabled = true;
+            yesDel.textContent = "Deleting…";
+            var res = await adminFetch("/api/admin/jukebox/songs/" + encodeURIComponent(s.id), {
+              method: "DELETE",
+              headers: { Authorization: "Bearer " + adminToken }
+            });
+            if (!res.ok || !res.data || !res.data.ok) {
+              showToast((res.data && res.data.error) || res.error || "Could not delete song.", true);
+              yesDel.disabled = false;
+              yesDel.textContent = "Yes, Delete";
+              return;
+            }
+            jbConfirmDeleteId = "";
+            if (jbEditingId === s.id) setJbFormMode(null);
+            showToast("Song deleted.");
+            await loadJukeboxSongs();
+          });
+          cBtns.appendChild(cancelDel);
+          cBtns.appendChild(yesDel);
+          cBar.appendChild(cTxt);
+          cBar.appendChild(cBtns);
+          body.appendChild(cBar);
+        }
+
+        card.appendChild(thumb);
+        card.appendChild(body);
+        card.appendChild(actions);
+        listEl.appendChild(card);
+      });
+    }
+
+    async function loadJukeboxSongs() {
+      var metaEl = document.getElementById("jbListMeta");
+      var setupNotice = document.getElementById("jbSetupNotice");
+      if (!adminToken) return;
+      if (metaEl) metaEl.textContent = "Loading Jukebox library…";
+      var res = await adminFetch("/api/admin/jukebox/songs", {
+        headers: { Authorization: "Bearer " + adminToken }
+      });
+      if (!res.ok || !res.data || !res.data.ok) {
+        if (metaEl) metaEl.textContent = (res.data && res.data.error) || res.error || "Could not load Jukebox songs.";
+        return;
+      }
+      jbLoaded = true;
+      jbSongs = Array.isArray(res.data.songs) ? res.data.songs : [];
+      if (setupNotice) setupNotice.hidden = !res.data.needsSetup;
+      if (!jbEditingId) {
+        var orderInp = document.getElementById("jbOrderInput");
+        if (orderInp) orderInp.value = String((jbSongs.length + 1) * 10);
+      }
+      syncJbGrammarDatalist();
+      renderJukeboxList();
+    }
+
+    var jbCancelEditBtn = document.getElementById("jbCancelEditBtn");
+    if (jbCancelEditBtn) {
+      jbCancelEditBtn.addEventListener("click", function () { setJbFormMode(null); });
+    }
+
+    var jbReloadBtn = document.getElementById("jbReloadBtn");
+    if (jbReloadBtn) {
+      jbReloadBtn.addEventListener("click", loadJukeboxSongs);
+    }
+
+    var jbSeedBtn = document.getElementById("jbSeedBtn");
+    if (jbSeedBtn) {
+      jbSeedBtn.addEventListener("click", async function () {
+        jbSeedBtn.disabled = true;
+        jbSeedBtn.textContent = "Importing…";
+        try {
+          var res = await adminFetch("/api/admin/jukebox/seed", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + adminToken }
+          });
+          if (!res.ok || !res.data || !res.data.ok) {
+            showToast((res.data && res.data.error) || res.error || "Could not import songs.", true);
+            return;
+          }
+          jbSongs = Array.isArray(res.data.songs) ? res.data.songs : [];
+          showToast("Imported " + (res.data.added || 0) + " starter songs.");
+          syncJbGrammarDatalist();
+          renderJukeboxList();
+        } finally {
+          jbSeedBtn.disabled = false;
+          jbSeedBtn.textContent = "Import 5 Default Songs";
+        }
+      });
+    }
+
+    var jbSongForm = document.getElementById("jbSongForm");
+    if (jbSongForm) {
+      jbSongForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var errEl = document.getElementById("jbFormErr");
+        var okEl = document.getElementById("jbFormOk");
+        var saveBtn = document.getElementById("jbSaveSongBtn");
+        errEl.textContent = "";
+        okEl.textContent = "";
+
+        var payload = {
+          title: String(document.getElementById("jbTitleInput").value || "").trim(),
+          grammar: String(document.getElementById("jbGrammarInput").value || "").trim(),
+          sortOrder: Number(document.getElementById("jbOrderInput").value) || 0,
+          url: String(document.getElementById("jbUrlInput").value || "").trim(),
+          coverUrl: String(document.getElementById("jbCoverInput").value || "").trim(),
+          lyrics: String(document.getElementById("jbLyricsInput").value || "")
+        };
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = jbEditingId ? "Updating…" : "Saving…";
+        try {
+          var endpoint = jbEditingId
+            ? "/api/admin/jukebox/songs/" + encodeURIComponent(jbEditingId)
+            : "/api/admin/jukebox/songs";
+          var method = jbEditingId ? "PUT" : "POST";
+          var res = await adminFetch(endpoint, {
+            method: method,
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok || !res.data || !res.data.ok) {
+            errEl.textContent = (res.data && res.data.error) || res.error || "Could not save song.";
+            return;
+          }
+          var wasEdit = Boolean(jbEditingId);
+          setJbFormMode(null);
+          okEl.textContent = wasEdit ? "Song updated in The Jukebox." : "Song added to The Jukebox.";
+          showToast(wasEdit ? "Song updated." : "Song added.");
+          await loadJukeboxSongs();
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = jbEditingId ? "Update Song" : "Add Song to Jukebox";
+        }
+      });
     }
 
     checkAdminStatus();

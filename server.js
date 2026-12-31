@@ -26,6 +26,7 @@ import { createExamLabAuth } from "./multiplayer-server/src/api/examlabAuth.js";
 import { createCustomSetsRouter } from "./multiplayer-server/src/api/customSetsRoutes.js";
 import { createVisitorsRouter } from "./multiplayer-server/src/api/visitorsRoutes.js";
 import { createRecoveryAuthRouter } from "./routes/recoveryAuthRoutes.js";
+import { createJukeboxRouter } from "./routes/jukeboxRoutes.js";
 import {
   generatePuzzle as generateWbPuzzle,
   isRealWord as isWbRealWord,
@@ -503,6 +504,7 @@ const examlabAuth = createExamLabAuth({
 app.use(examlabAuth.router);
 app.use(createExamLabRouter({ getAi: getGeminiClient, requireAdmin: examlabAuth.requireExamLabUser, getSupabaseAdmin }));
 app.use(createExamLabDbRouter({ getSupabaseAdmin, requireAdmin, requireExamLabUser: examlabAuth.requireExamLabUser }));
+app.use(createJukeboxRouter({ getSupabase, getSupabaseAdmin, requireAdmin }));
 
 // ── Gemini retry + fallback helpers ─────────────────────────────────────────
 // Models to try in order. The first is the main model; the rest are backups

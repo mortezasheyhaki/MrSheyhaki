@@ -574,6 +574,31 @@
       font-weight: 700;
       white-space: nowrap;
     }
+    .pf-standing-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(124, 58, 237, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: var(--pf-text);
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .pf-standing-chip:hover { transform: translateY(-1px); border-color: rgba(245, 158, 11, 0.75); }
+    .pf-standing-chip[hidden] { display: none; }
+    .pf-pw-forgot-link {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--pf-accent);
+      text-decoration: none;
+    }
+    .pf-pw-forgot-link:hover { text-decoration: underline; }
     .pf-identity-sub {
       margin: 6px 0 0;
       font-size: 0.85rem;
@@ -2985,6 +3010,14 @@
       </div>
     </div>
 
+    <div class="pf-banner" id="localSyncBanner" hidden>
+      <p id="localSyncBannerText">We found guest progress saved on this browser. Want to add it to your account?</p>
+      <div class="pf-banner-actions">
+        <button type="button" class="pf-btn pf-btn--primary" id="localSyncNowBtn">Sync to Account</button>
+        <button type="button" class="pf-btn" id="localSyncDismissBtn">Dismiss</button>
+      </div>
+    </div>
+
     <section class="pf-onboard-card" id="onboardingGate" hidden aria-label="Complete your profile">
       <div class="pf-onboard-top">
         <h2 id="onboardTitle">Welcome! Finish setting up your profile</h2>
@@ -3046,8 +3079,9 @@
           <div class="pf-identity-meta">
             <div class="pf-name-row">
               <h1 id="pfDisplayName">Student</h1>
-              <span class="pf-rank-tag" id="pfHeroRankTag">Rank I · Starter</span>
+              <span class="pf-rank-tag" id="pfHeroRankTag">Rank 1 · Starter</span>
               <span class="pf-title-tag" id="pfHeroTitleTag" hidden>✦ Warm-Up Player</span>
+              <button type="button" class="pf-standing-chip tabular" id="pfHeroStandingTag" hidden title="View leaderboard standing">🏆 #—</button>
             </div>
             <p class="pf-identity-sub" id="pfSubtitle">Loading account…</p>
           </div>
@@ -3117,7 +3151,7 @@
           <div class="rank-banner-left">
             <div class="rank-emblem" id="ovRankIcon">🥉</div>
             <div>
-              <h3 class="rank-banner-title" id="ovRankTitle">Rank I · Starter</h3>
+              <h3 class="rank-banner-title" id="ovRankTitle">Rank 1 · Starter</h3>
               <p class="rank-banner-sub" id="ovRankSub">Play games, explore variety, and aim for 3 stars to rank up.</p>
             </div>
           </div>
@@ -3128,7 +3162,7 @@
         </div>
         <div class="rank-progress-wrap">
           <div class="rank-progress-labels">
-            <span id="ovProgressLeft">Progress to Rank II · Explorer</span>
+            <span id="ovProgressLeft">Progress to Rank 2 · Explorer</span>
             <span class="tabular" id="ovProgressRight">0 / 300 XP</span>
           </div>
           <div class="skill-bar"><i id="ovRankBar" style="width:4%"></i></div>
@@ -3167,7 +3201,7 @@
       <div class="pf-section">
         <div class="pf-section-head">
           <div>
-            <h2>5-Tier Arcade Ranks</h2>
+            <h2>8-Tier Arcade Ranks</h2>
             <span class="pf-section-meta" id="ranksXpBreakdown">Earn XP by playing often, trying many games, and earning high accuracy &amp; stars.</span>
           </div>
           <span class="rank-xp-num tabular" id="ranksTotalXp">0 XP</span>
@@ -3282,8 +3316,9 @@
                 <input class="pf-input" id="displayNameInput" type="text" maxlength="32" required placeholder="e.g. Sara Ahmadi" />
               </div>
               <div class="pf-field">
-                <label for="classCodeInput">Class Code (optional)</label>
+                <label for="classCodeInput">Leaderboard Group / Tag (optional)</label>
                 <input class="pf-input" id="classCodeInput" type="text" maxlength="16" placeholder="e.g. 7A or STARTER" />
+                <small>Optional tag for the global leaderboard. To join a teacher&apos;s class, use the <strong>My Classroom</strong> tab.</small>
               </div>
             </div>
             <div class="pf-field">
@@ -3352,9 +3387,10 @@
                 <button type="button" class="pf-pw-toggle" data-target="confirmPwInput">Show</button>
               </div>
             </div>
-            <div class="pf-form-foot">
+            <div class="pf-form-foot" style="flex-wrap:wrap;gap:8px;">
+              <a class="pf-pw-forgot-link" href="../auth-system/login.html?mode=forgot&amp;redirect=/learningarcade/profile/">Forgot current password?</a>
               <span class="pf-feedback" id="pwFeedback" role="status" aria-live="polite"></span>
-              <button type="submit" class="pf-btn pf-btn--primary" id="savePwBtn">Update Password</button>
+              <button type="submit" class="pf-btn pf-btn--primary" id="savePwBtn" style="margin-left:auto;">Update Password</button>
             </div>
           </form>
         </div>
@@ -3424,11 +3460,11 @@
         </div>
       </div>
     </section>
-    </div>
     <!-- MY CLASSROOM (filled by classroom-student.js) -->
     <section class="pf-panel" id="panel-classroom" role="tabpanel">
       <div id="classroomMount"></div>
     </section>
+    </div>
   </main>
 
   <!-- AVATAR PICKER & PHOTO UPLOAD MODAL -->
@@ -3686,13 +3722,13 @@
 
     function starsMarkup(n, plays, gameId) {
       n = Math.max(0, Math.min(3, Number(n) || 0));
-      var fire = fireLevelFromPlays(plays);
+      var fire = Math.min(n, fireLevelFromPlays(plays));
       var label = n + " of 3 stars" + (fire > 0 ? (", " + fire + " on fire") : "");
       var attr = gameId ? (' data-game="' + escapeHtml(gameId) + '"') : "";
       var out = '<div class="game-stars"' + attr + ' data-stars="' + n + '" data-plays="' + (Number(plays) || 0) + '" data-fire="' + fire + '" aria-label="' + escapeHtml(label) + '">';
       for (var i = 1; i <= 3; i++) {
         var filled = i <= n;
-        var onFire = i <= fire;
+        var onFire = filled && i <= fire;
         out += '<span class="star' + (filled ? " is-filled" : "") + (onFire ? " on-fire" : "") + '" data-n="' + i + '">' + (filled ? "★" : "☆") + "</span>";
       }
       return out + "</div>";
@@ -3808,7 +3844,9 @@
       account: null,
       cloudProgress: [],
       cloudScores: [],
-      mergedGames: []
+      mergedGames: [],
+      cloudLoaded: false,
+      lbStanding: null
     };
 
     function readLocalStarsAndPlays() {
@@ -4124,6 +4162,7 @@
           id: "plays",
           trackName: "Arcade Activity",
           icon: "🎮",
+          unitOne: "play",
           unit: "plays",
           value: stats.totalPlays,
           desc: "Play more rounds to level up this title.",
@@ -4138,6 +4177,7 @@
           id: "variety",
           trackName: "Game Explorer",
           icon: "🧭",
+          unitOne: "game",
           unit: "games",
           value: stats.uniqueGames,
           desc: "Try many different games across the arcade.",
@@ -4152,6 +4192,7 @@
           id: "accuracy",
           trackName: "Play Quality",
           icon: "🎯",
+          unitOne: "high-accuracy game (85%+)",
           unit: "high-accuracy games (85%+)",
           value: stats.highAccGames > 0 ? stats.highAccGames : (stats.avgAccuracy >= 75 && stats.accCount > 0 ? 1 : 0),
           desc: "Score 85%+ accuracy across games to upgrade.",
@@ -4166,6 +4207,7 @@
           id: "stars",
           trackName: "Star Mastery",
           icon: "🌟",
+          unitOne: "star",
           unit: "stars",
           value: stats.totalStars,
           desc: "Earn stars and 3-star finishes by playing well.",
@@ -4180,6 +4222,7 @@
           id: "skills",
           trackName: "Skill Balance",
           icon: "📚",
+          unitOne: "skill area",
           unit: "skill areas",
           value: stats.skillCategories,
           desc: "Practice across Vocabulary, Grammar, Listening & Writing.",
@@ -4194,6 +4237,7 @@
           id: "streak",
           trackName: "Consistency",
           icon: "🔥",
+          unitOne: "day best streak",
           unit: "best day streak",
           value: stats.streak.best || 0,
           desc: "Return on consecutive days to strengthen your streak badge.",
@@ -4221,8 +4265,9 @@
         if (curTier) unlockedTitles.push(curTier.title);
       });
 
+      var loggedIn = !!(state.session && state.session.id);
       var savedTitle = (state.session && state.session.activeTitle) || "";
-      if (!savedTitle) {
+      if (!savedTitle && !loggedIn) {
         try { savedTitle = localStorage.getItem("laActiveTitle") || ""; } catch (e) {}
       }
       var equippedTitle = (savedTitle && unlockedTitles.indexOf(savedTitle) !== -1)
@@ -4450,13 +4495,14 @@
         var tierBadge = cur ? ("Tier " + cur.level + " / 4") : "Locked";
         var displayTitle = cur ? cur.title : tr.tiers[0].title;
         var pct = nxt ? Math.max(4, Math.min(100, Math.round((tr.value / nxt.req) * 100))) : 100;
+        var unitFor = function (n) { return n === 1 && tr.unitOne ? tr.unitOne : tr.unit; };
         var progressText = nxt
-          ? ("Next: " + nxt.title + " (" + Math.min(tr.value, nxt.req) + " / " + nxt.req + " " + tr.unit + ")")
-          : ("Max Tier Achieved (" + tr.value + " " + tr.unit + ")");
+          ? ("Next: " + nxt.title + " (" + Math.min(tr.value, nxt.req) + " / " + nxt.req + " " + unitFor(nxt.req) + ")")
+          : ("Max Tier Achieved (" + tr.value + " " + unitFor(tr.value) + ")");
 
         var actionHtml = "";
         if (!cur) {
-          actionHtml = '<span class="badge-next">Need ' + tr.tiers[0].req + " " + escapeHtml(tr.unit) + "</span>";
+          actionHtml = '<span class="badge-next">Need ' + tr.tiers[0].req + " " + escapeHtml(unitFor(tr.tiers[0].req)) + "</span>";
         } else if (isEquipped) {
           actionHtml = '<button type="button" class="pf-btn pf-btn--primary" disabled>Equipped ✓</button>';
         } else {
@@ -4510,7 +4556,7 @@
       var games = state.mergedGames || [];
       var fireStarsTotal = 0;
       games.forEach(function (g) {
-        fireStarsTotal += fireLevelFromPlays(g.plays);
+        fireStarsTotal += Math.min(g.stars || 0, fireLevelFromPlays(g.plays));
       });
 
       var maxPossibleStars = stats.uniqueGames * 3;
@@ -4731,20 +4777,21 @@
           : '<article class="' + cls + '">' + inner + "</article>";
       }).join("");
 
-      if (window.LAStars && typeof LAStars.apply === "function") {
+      var loggedIn = !!(state.session && state.session.id);
+      if (!loggedIn && window.LAStars && typeof LAStars.apply === "function") {
         LAStars.apply(grid);
       }
       grid.querySelectorAll(".game-stars").forEach(function (box) {
         var mergedStars = Number(box.getAttribute("data-stars") || 0);
         var mergedPlays = Number(box.getAttribute("data-plays") || 0);
-        var mergedFire = fireLevelFromPlays(mergedPlays);
+        var mergedFire = Math.min(mergedStars, fireLevelFromPlays(mergedPlays));
         box.querySelectorAll(".star").forEach(function (star) {
           var need = Number(star.getAttribute("data-n") || 0);
           if (need <= mergedStars) {
             star.classList.add("is-filled");
             star.textContent = "★";
           }
-          if (need <= mergedFire) {
+          if (need <= mergedStars && need <= mergedFire) {
             star.classList.add("on-fire");
             if (!star.querySelector(".la-particles")) {
               star.appendChild(createFireParticlesNode());
@@ -4767,7 +4814,9 @@
         return;
       }
 
-      statusEl.textContent = games.length + " game" + (games.length === 1 ? "" : "s") + " · " + state.cloudScores.length + " score submission" + (state.cloudScores.length === 1 ? "" : "s");
+      var subCount = state.cloudScores.length;
+      var subLabel = subCount >= 1000 ? "latest 1,000 score submissions" : (subCount + " score submission" + (subCount === 1 ? "" : "s"));
+      statusEl.textContent = games.length + " game" + (games.length === 1 ? "" : "s") + " · " + subLabel;
       listEl.innerHTML =
         '<div class="pf-table-wrap"><table class="pf-table"><thead><tr>' +
         '<th>Game</th><th>Skill</th><th class="num">Stars</th><th class="num">Best Score</th><th class="num">Best Time</th><th class="num">Accuracy</th><th class="num">Plays</th><th class="num">Last Played</th>' +
@@ -4980,6 +5029,10 @@
           myIdx = m;
           break;
         }
+      }
+      if (myIdx >= 0 && filter === "overall" && !classFilter) {
+        state.lbStanding = { rank: myIdx + 1, total: rows.length, xp: rows[myIdx].xp || 0 };
+        updateHeroStandingChip();
       }
       if (myIdx >= 0) {
         var meRow = rows[myIdx];
@@ -5274,22 +5327,29 @@
         }
       }
 
+      if (window.LAAuth && LAAuth.isLoggedIn()) {
+        if (state.session && state.session.birthdate && !bd) {
+          feedback.className = "pf-feedback is-err";
+          feedback.textContent = "Birthday cannot be cleared once set.";
+          return;
+        }
+        if (state.session && state.session.role && !rl) {
+          feedback.className = "pf-feedback is-err";
+          feedback.textContent = "Please choose a role.";
+          return;
+        }
+        if (state.session && state.session.studyingBook && !bk) {
+          feedback.className = "pf-feedback is-err";
+          feedback.textContent = "Please choose a studying book option.";
+          return;
+        }
+      }
+
       btn.disabled = true;
       btn.textContent = "Saving…";
       feedback.textContent = "";
 
       try {
-        if (window.LAScores) {
-          LAScores.setClassCode(cc);
-          LAScores.setPlayerName(dn);
-        } else {
-          try {
-            localStorage.setItem("laPlayerName", dn);
-            if (cc) localStorage.setItem("laClassCode", cc);
-            else localStorage.removeItem("laClassCode");
-          } catch (eLs) {}
-        }
-
         if (window.LAAuth && LAAuth.isLoggedIn()) {
           var payload = { displayName: dn };
           if (bd) payload.birthdate = bd;
@@ -5304,10 +5364,24 @@
           state.session = res.player || LAAuth.getSession();
         }
 
+        if (window.LAScores) {
+          LAScores.setClassCode(cc);
+          LAScores.setPlayerName(dn);
+        } else {
+          try {
+            localStorage.setItem("laPlayerName", dn);
+            if (cc) localStorage.setItem("laClassCode", cc);
+            else localStorage.removeItem("laClassCode");
+          } catch (eLs) {}
+        }
+
         if (window.LAScores && LAScores.invalidateCache) LAScores.invalidateCache();
         lbCache.loaded = false;
         feedback.className = "pf-feedback is-ok";
         feedback.textContent = "Profile updated.";
+        if (window.LAClassroomStudent && typeof LAClassroomStudent.refresh === "function") {
+          LAClassroomStudent.refresh();
+        }
         await refreshDashboard();
       } finally {
         btn.disabled = false;
@@ -5505,11 +5579,143 @@
       }
     });
 
+    function updateHeroStandingChip() {
+      var chip = document.getElementById("pfHeroStandingTag");
+      if (!chip) return;
+      var st = state.lbStanding;
+      if (st && st.rank > 0 && st.total > 0) {
+        chip.textContent = "🏆 #" + st.rank + " of " + st.total;
+        chip.hidden = false;
+      } else {
+        chip.hidden = true;
+      }
+    }
+
+    var heroStandingBtn = document.getElementById("pfHeroStandingTag");
+    if (heroStandingBtn) {
+      heroStandingBtn.addEventListener("click", function () {
+        activateTab("leaderboard");
+      });
+    }
+
+    function loadHeroStandingSilent() {
+      if (!window.LAScores || !LAScores.fetchLeaderboard) return;
+      LAScores.fetchLeaderboard().then(function (data) {
+        if (!data || !Array.isArray(data.overall)) return;
+        for (var i = 0; i < data.overall.length; i++) {
+          if (isMeRow(data.overall[i])) {
+            state.lbStanding = { rank: i + 1, total: data.overall.length, xp: data.overall[i].xp || 0 };
+            updateHeroStandingChip();
+            break;
+          }
+        }
+      }).catch(function () {});
+    }
+
+    var localSyncDismissed = false;
+    try { localSyncDismissed = sessionStorage.getItem("laLocalSyncDismissed") === "1"; } catch (e) {}
+
+    function findUnsyncedLocalGames() {
+      var loggedIn = !!(state.session && state.session.id);
+      if (!loggedIn || !window.LAProgress || !LAProgress.save) return [];
+      var local = readLocalStarsAndPlays();
+      var cloudById = {};
+      (state.cloudProgress || []).forEach(function (r) {
+        var gid = r.gameId || r.game_id;
+        if (gid) cloudById[gid] = r;
+      });
+      var ids = {};
+      Object.keys(local.starsMap || {}).forEach(function (k) { ids[k] = true; });
+      Object.keys(local.playsMap || {}).forEach(function (k) { ids[k] = true; });
+      var out = [];
+      Object.keys(ids).forEach(function (gid) {
+        var lStars = Math.max(0, Math.min(3, Number(local.starsMap[gid]) || 0));
+        var lPlays = Math.max(0, Number(local.playsMap[gid]) || 0);
+        if (!lStars && !lPlays) return;
+        var c = cloudById[gid];
+        var cStars = c ? (Number(c.stars) || 0) : 0;
+        var cPlays = c ? (Number(c.plays || c.attempts) || 0) : 0;
+        if (lStars > cStars || lPlays > cPlays) {
+          out.push({
+            gameId: gid,
+            gameName: prettyTitle(gid),
+            category: inferCategory(gid),
+            stars: Math.max(lStars, cStars),
+            playsDelta: Math.max(0, lPlays - cPlays),
+            completed: lStars > 0
+          });
+        }
+      });
+      return out;
+    }
+
+    function updateLocalSyncBanner() {
+      var banner = document.getElementById("localSyncBanner");
+      var textEl = document.getElementById("localSyncBannerText");
+      if (!banner) return;
+      var loggedIn = !!(state.session && state.session.id);
+      if (!loggedIn || !state.cloudLoaded || localSyncDismissed) {
+        banner.hidden = true;
+        return;
+      }
+      var list = findUnsyncedLocalGames();
+      if (!list.length) {
+        banner.hidden = true;
+        return;
+      }
+      if (textEl) {
+        textEl.textContent = "Found extra browser progress in " + list.length + " game" + (list.length === 1 ? "" : "s") + ". Sync it to your account?";
+      }
+      banner.hidden = false;
+    }
+
+    var localSyncDismissBtn = document.getElementById("localSyncDismissBtn");
+    if (localSyncDismissBtn) {
+      localSyncDismissBtn.addEventListener("click", function () {
+        localSyncDismissed = true;
+        try { sessionStorage.setItem("laLocalSyncDismissed", "1"); } catch (e) {}
+        var banner = document.getElementById("localSyncBanner");
+        if (banner) banner.hidden = true;
+      });
+    }
+
+    var localSyncNowBtn = document.getElementById("localSyncNowBtn");
+    if (localSyncNowBtn) {
+      localSyncNowBtn.addEventListener("click", async function () {
+        var list = findUnsyncedLocalGames();
+        if (!list.length) { updateLocalSyncBanner(); return; }
+        localSyncNowBtn.disabled = true;
+        localSyncNowBtn.textContent = "Syncing…";
+        var okCount = 0;
+        for (var i = 0; i < list.length; i++) {
+          var res = await LAProgress.save(list[i]).catch(function () { return null; });
+          if (res && res.ok) okCount++;
+        }
+        localSyncNowBtn.disabled = false;
+        localSyncNowBtn.textContent = "Sync to Account";
+        var banner = document.getElementById("localSyncBanner");
+        var textEl = document.getElementById("localSyncBannerText");
+        if (okCount === list.length) {
+          localSyncDismissed = true;
+          if (banner) banner.hidden = true;
+        } else if (textEl) {
+          textEl.textContent = "Synced " + okCount + " of " + list.length + " games. Try again if any failed.";
+        }
+        if (window.LAScores && LAScores.invalidateCache) LAScores.invalidateCache();
+        lbCache.loaded = false;
+        await refreshDashboard();
+      });
+    }
+
     async function refreshDashboard() {
       if (window.LAAuth) {
         if (!state.session && LAAuth.getSession) {
           state.session = LAAuth.getSession();
           renderIdentity();
+          if (!state.cloudLoaded && state.session && state.session.id) {
+            var rt = document.getElementById("pfHeroRankTag");
+            if (rt) rt.textContent = "Loading XP…";
+          }
         }
         state.session = await LAAuth.verify().catch(function () { return LAAuth.getSession(); });
         if (state.session && LAAuth.getAccountDetails) {
@@ -5558,6 +5764,7 @@
       var res = await Promise.all(tasks);
       state.cloudProgress = res[0] || [];
       state.cloudScores = res[1] || [];
+      state.cloudLoaded = true;
 
       buildMergedGames();
       var computed = getLatestStatsAndProg();
@@ -5567,6 +5774,8 @@
       renderOverview();
       renderStarsGrid();
       renderScoresPanel();
+      updateLocalSyncBanner();
+      loadHeroStandingSilent();
 
       if (window.LAHomework && LAHomework.loadActive) {
         LAHomework.loadActive().then(function (hw) {
@@ -6064,11 +6273,19 @@
         drawCropCanvas();
         updatePreview();
       });
+      var previewTimer = null;
+      var previewRaf = null;
       zoomRange.addEventListener("input", function () {
         avModalState.zoom = Number(zoomRange.value) || 1;
         zoomVal.textContent = avModalState.zoom.toFixed(1) + "×";
-        drawCropCanvas();
-        updatePreview();
+        if (previewRaf) cancelAnimationFrame(previewRaf);
+        previewRaf = requestAnimationFrame(function () {
+          drawCropCanvas();
+        });
+        if (previewTimer) clearTimeout(previewTimer);
+        previewTimer = setTimeout(function () {
+          updatePreview();
+        }, 80);
       });
 
       ["dragenter", "dragover"].forEach(function (evName) {
@@ -6322,6 +6539,10 @@
       pfCancelGmailBtn.addEventListener("click", function () {
         pfGmailEditing = false;
         pfGmailStep = "email";
+        var inp = document.getElementById("pfGmailInput");
+        if (inp) inp.value = "";
+        var codeInp = document.getElementById("pfGmailCodeInput");
+        if (codeInp) codeInp.value = "";
         var fb = document.getElementById("pfGmailFeedback");
         if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
         renderRecoveryGmailUI();
@@ -6349,18 +6570,51 @@
       });
     }
 
+    var pfGmailCooldownTimer = null;
+    var pfGmailCooldownEnd = 0;
+
+    function syncGmailCooldownUI() {
+      var resendBtn = document.getElementById("pfResendGmailCodeBtn");
+      var sendBtn = document.getElementById("pfSendGmailCodeBtn");
+      var left = Math.max(0, Math.ceil((pfGmailCooldownEnd - Date.now()) / 1000));
+      if (resendBtn) {
+        resendBtn.disabled = left > 0;
+        resendBtn.textContent = left > 0 ? ("Resend (" + left + "s)") : "Resend";
+      }
+      if (sendBtn && pfGmailStep === "email") {
+        sendBtn.disabled = left > 0;
+        sendBtn.textContent = left > 0 ? ("Send (" + left + "s)") : "Send code";
+      }
+      if (left <= 0 && pfGmailCooldownTimer) {
+        clearInterval(pfGmailCooldownTimer);
+        pfGmailCooldownTimer = null;
+      }
+    }
+
+    function startGmailCooldown(seconds) {
+      pfGmailCooldownEnd = Date.now() + (seconds || 30) * 1000;
+      if (pfGmailCooldownTimer) clearInterval(pfGmailCooldownTimer);
+      syncGmailCooldownUI();
+      pfGmailCooldownTimer = setInterval(syncGmailCooldownUI, 1000);
+    }
+
     async function handlePfSendGmailCode(btn) {
       var fb = document.getElementById("pfGmailFeedback");
       var inp = document.getElementById("pfGmailInput");
       if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
+      if (pfGmailCooldownEnd > Date.now()) {
+        syncGmailCooldownUI();
+        return;
+      }
       var emailVal = String(inp ? inp.value : "").trim().toLowerCase();
       if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) {
-        if (fb) { fb.className = "pf-feedback is-err"; fb.textContent = "Please enter a valid Gmail address."; }
+        if (fb) { fb.className = "pf-feedback is-err"; fb.textContent = "Please enter a valid email address."; }
         if (inp) inp.focus();
         return;
       }
       var origText = btn ? btn.textContent : "";
       if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+      var sentOk = false;
       try {
         if (!window.LAAuth || typeof LAAuth.sendRecoveryCode !== "function") {
           throw new Error("Account module is still loading.");
@@ -6369,8 +6623,10 @@
         if (!res || !res.ok) {
           throw new Error((res && res.error) || "Could not send verification code.");
         }
+        sentOk = true;
         pfGmailStep = "code";
         renderRecoveryGmailUI();
+        startGmailCooldown(30);
         if (fb) {
           fb.className = "pf-feedback is-ok";
           fb.textContent = "Code sent to " + (res.email || emailVal) + ". Check your inbox and spam folder.";
@@ -6382,7 +6638,7 @@
           fb.textContent = (err && err.message) || "Could not send verification code right now.";
         }
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = origText; }
+        if (!sentOk && btn) { btn.disabled = false; btn.textContent = origText; }
       }
     }
 
@@ -6403,7 +6659,7 @@
         if (fb) { fb.className = "pf-feedback"; fb.textContent = ""; }
         var codeVal = String(pfGmailCodeInput ? pfGmailCodeInput.value : "").replace(/\D+/g, "");
         if (codeVal.length !== 6) {
-          if (fb) { fb.className = "pf-feedback is-err"; fb.textContent = "Please enter the 6-digit code sent to your Gmail."; }
+          if (fb) { fb.className = "pf-feedback is-err"; fb.textContent = "Please enter the 6-digit code sent to your email."; }
           if (pfGmailCodeInput) pfGmailCodeInput.focus();
           return;
         }
@@ -6426,10 +6682,12 @@
           pfGmailEditing = false;
           pfGmailStep = "email";
           if (pfGmailCodeInput) pfGmailCodeInput.value = "";
+          var emailInpOk = document.getElementById("pfGmailInput");
+          if (emailInpOk) emailInpOk.value = "";
           renderRecoveryGmailUI();
           if (fb) {
             fb.className = "pf-feedback is-ok";
-            fb.textContent = "Gmail verified and saved (" + (res.email || "") + ").";
+            fb.textContent = "Recovery email verified and saved (" + (res.email || "") + ").";
           }
         } catch (err) {
           if (fb) {
@@ -6466,6 +6724,9 @@
           }
           pfGmailEditing = false;
           pfGmailStep = "email";
+          var emailInpRm = document.getElementById("pfGmailInput");
+          if (emailInpRm) emailInpRm.value = "";
+          if (pfGmailCodeInput) pfGmailCodeInput.value = "";
           renderRecoveryGmailUI();
           if (fb) {
             fb.className = "pf-feedback is-ok";
