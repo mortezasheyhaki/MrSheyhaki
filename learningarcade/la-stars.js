@@ -1031,8 +1031,50 @@
     }
   }, true);
 
+  /* ---------- Cloud sync: stars + plays from the student's account ----------
+   * Stars and play counts are kept per device in localStorage, so a student
+   * who signs in on a new device would see none. Once per page load, for a
+   * logged-in student, merge the account's best values into the local copy
+   * (a local value is never lowered) and refresh the cards. */
+  var cloudSyncStarted = false;
+
+  function syncFromCloud() {
+    if (cloudSyncStarted) return;
+    if (!maybeLoggedIn() || !identitySuffix()) return;
+    cloudSyncStarted = true;
+    loadProgress()
+      .then(function (P) {
+        if (!P || typeof P.getMine !== "function") {
+          cloudSyncStarted = false;
+          return null;
+        }
+        return P.getMine();
+      })
+      .then(function (rows) {
+        if (!rows || !rows.length) return;
+        var stars = loadStars();
+        var plays = loadPlays();
+        var changed = false;
+        rows.forEach(function (r) {
+          var id = r.gameId || r.game_id;
+          if (!id) return;
+          var s = Math.max(0, Math.min(3, Number(r.stars) || 0));
+          if (s > Number(stars[id] || 0)) { stars[id] = s; changed = true; }
+          var p = Math.max(0, Number(r.plays) || 0);
+          if (p > Number(plays[id] || 0)) { plays[id] = p; changed = true; }
+        });
+        if (changed) {
+          saveJSON(starsKey(), stars);
+          saveJSON(playsKey(), plays);
+          apply();
+        }
+      })
+      .catch(function () {});
+  }
+
   function boot() {
     apply();
+    syncFromCloud();
     try {
       var ds = document.body && document.body.dataset ? document.body.dataset : {};
       if (ds.type === "game" || ds.type === "games" || ds.type === "lesson") {
