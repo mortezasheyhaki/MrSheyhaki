@@ -38,6 +38,10 @@ create trigger trg_jukebox_songs_updated_at
 alter table public.jukebox_songs enable row level security;
 
 -- Everyone can listen to songs on /tools/Jukebox/
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.jukebox_songs to anon, authenticated;
+grant all on public.jukebox_songs to service_role;
+
 drop policy if exists "jukebox_songs_public_read" on public.jukebox_songs;
 create policy "jukebox_songs_public_read"
   on public.jukebox_songs

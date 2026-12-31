@@ -237,8 +237,11 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
         apiMsg = String(body || "").trim();
       }
       const lowerMsg = apiMsg.toLowerCase();
+      const safeApiMsg = apiMsg.replace(/re_[A-Za-z0-9_]+/g, "[key]").slice(0, 220);
       let errCode = "EMAIL_SEND_FAILED";
-      let userMsg = "Could not send verification email right now. Please check the email settings and try again.";
+      let userMsg = safeApiMsg
+        ? `Email error (${res.status}): ${safeApiMsg}`
+        : `Could not send verification email (HTTP ${res.status}). Please check the email settings and try again.`;
       if (res.status === 401 || lowerMsg.includes("api key is invalid") || lowerMsg.includes("invalid api key")) {
         errCode = "EMAIL_AUTH_FAILED";
         userMsg = "Resend rejected RESEND_API_KEY (401). Check that the full key starting with re_ is saved in server environment variables.";
@@ -486,7 +489,8 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
         (err.code === "EMAIL_AUTH_FAILED" ||
           err.code === "EMAIL_SANDBOX_RECIPIENT" ||
           err.code === "EMAIL_DOMAIN_ERROR" ||
-          err.code === "EMAIL_SENDER_INVALID")
+          err.code === "EMAIL_SENDER_INVALID" ||
+          err.code === "EMAIL_SEND_FAILED")
       ) {
         console.error("[recovery/send-link-code] resend error:", err.code, err.message);
         return res.status(502).json({
@@ -725,7 +729,8 @@ export function createRecoveryAuthRouter({ getSupabase, getSupabaseAdmin }) {
         (err.code === "EMAIL_AUTH_FAILED" ||
           err.code === "EMAIL_SANDBOX_RECIPIENT" ||
           err.code === "EMAIL_DOMAIN_ERROR" ||
-          err.code === "EMAIL_SENDER_INVALID")
+          err.code === "EMAIL_SENDER_INVALID" ||
+          err.code === "EMAIL_SEND_FAILED")
       ) {
         console.error("[recovery/send-reset-code] resend error:", err.code, err.message);
         return res.status(502).json({
