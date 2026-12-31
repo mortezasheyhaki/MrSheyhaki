@@ -141,7 +141,7 @@
   function shouldShowBottomNav() {
     if (!document.body) return false;
     var b = document.body.classList;
-    if (b.contains("game-page") || b.contains("quiz-page") || b.contains("auth-page") || b.contains("wheel-page")) {
+    if (b.contains("game-page") || b.contains("quiz-page") || b.contains("auth-page") || b.contains("wheel-page") || b.contains("is-solo")) {
       return false;
     }
     var p = (location.pathname || "/").toLowerCase();
@@ -171,6 +171,8 @@
         ".ms-bnav-link:active{transform:scale(.94);}" +
         ".ms-bnav-link.is-active{color:#6d28d9;background:rgba(109,40,217,.09);}" +
         "html[data-theme='dark'] .ms-bnav-link.is-active{color:#c4b5fd;background:rgba(139,92,246,.2);}" +
+        /* Avoid duplicating Home / Arcade / Live inside the top mobile drawer when the bottom bar is shown */
+        "body.ms-has-bottom-nav .mobile-nav-drawer a.ms-bnav-dup{display:none!important;}" +
       "}" +
 
       /* Dismissible mobile install banner */
@@ -327,7 +329,36 @@
 
     document.body.classList.add("ms-has-bottom-nav");
     document.body.appendChild(nav);
+    tagDuplicateDrawerLinks();
   }
+
+  function tagDuplicateDrawerLinks() {
+    var dupPaths = {
+      "/": true,
+      "/index.html": true,
+      "/learningarcade": true,
+      "/learningarcade/": true,
+      "/learningarcade/index.html": true,
+      "/multiplayer": true,
+      "/multiplayer/": true,
+      "/multiplayer/index.html": true
+    };
+    document.querySelectorAll(".mobile-nav-drawer a[href]").forEach(function (a) {
+      try {
+        var u = new URL(a.getAttribute("href"), location.href);
+        if (u.origin === location.origin && dupPaths[u.pathname.toLowerCase()]) {
+          a.classList.add("ms-bnav-dup");
+        }
+      } catch (e) {}
+    });
+  }
+
+  // Re-tag if theme.js mounts the drawer after pwa.js or on menu click
+  document.addEventListener("click", function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest("#mobileMenuBtn")) {
+      tagDuplicateDrawerLinks();
+    }
+  }, true);
 
   function showUpdateToast(worker) {
     waitingWorker = worker;
@@ -414,6 +445,7 @@
 
   function onReady() {
     mountBottomNav();
+    tagDuplicateDrawerLinks();
     mountInstallButton();
     mountInstallBanner();
     updateOfflineToast();
