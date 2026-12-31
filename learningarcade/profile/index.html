@@ -3111,7 +3111,7 @@
       <div class="pf-section rank-overview-card" id="overviewRankSection">
         <div class="pf-section-head">
           <h2>Rank &amp; Title Progress</h2>
-          <button type="button" class="pf-btn" id="openRanksTabBtn">View All 5 Ranks &amp; Titles →</button>
+          <button type="button" class="pf-btn" id="openRanksTabBtn">View All 8 Ranks &amp; Titles →</button>
         </div>
         <div class="rank-banner">
           <div class="rank-banner-left">
@@ -3845,7 +3845,8 @@
     }
 
     function buildMergedGames() {
-      var local = readLocalStarsAndPlays();
+      var loggedIn = !!(state.session && state.session.id);
+      var local = loggedIn ? { starsMap: {}, playsMap: {}, timesMap: {} } : readLocalStarsAndPlays();
       var byId = {};
 
       function ensureEntry(gid, rawName, explicitCat) {
@@ -3859,7 +3860,7 @@
             bestScore: 0,
             maxScore: 0,
             accuracy: 0,
-            bestTimeMs: localBestTimeFor(gid, local.timesMap),
+            bestTimeMs: loggedIn ? 0 : localBestTimeFor(gid, local.timesMap),
             completed: false,
             lastAt: 0,
             url: gameUrl(gid)
@@ -3887,31 +3888,33 @@
         g.lastAt = Math.max(g.lastAt, Number(r.lastPlayedAt) || 0);
       });
 
-      Object.keys(local.starsMap).forEach(function (gid) {
-        var st = Math.max(0, Math.min(3, Number(local.starsMap[gid]) || 0));
-        var pl = Number(local.playsMap[gid] || 0);
-        var bt = localBestTimeFor(gid, local.timesMap);
-        if (!st && !pl && !bt) return;
-        var g = ensureEntry(gid);
-        g.stars = Math.max(g.stars, st);
-        g.plays = Math.max(g.plays, pl);
-        g.bestTimeMs = minPositiveTime(g.bestTimeMs, bt);
-        if (st > 0) g.completed = true;
-      });
+      if (!loggedIn) {
+        Object.keys(local.starsMap).forEach(function (gid) {
+          var st = Math.max(0, Math.min(3, Number(local.starsMap[gid]) || 0));
+          var pl = Number(local.playsMap[gid] || 0);
+          var bt = localBestTimeFor(gid, local.timesMap);
+          if (!st && !pl && !bt) return;
+          var g = ensureEntry(gid);
+          g.stars = Math.max(g.stars, st);
+          g.plays = Math.max(g.plays, pl);
+          g.bestTimeMs = minPositiveTime(g.bestTimeMs, bt);
+          if (st > 0) g.completed = true;
+        });
 
-      Object.keys(local.playsMap).forEach(function (gid) {
-        var pl = Number(local.playsMap[gid] || 0);
-        if (!pl) return;
-        var g = ensureEntry(gid);
-        g.plays = Math.max(g.plays, pl);
-      });
+        Object.keys(local.playsMap).forEach(function (gid) {
+          var pl = Number(local.playsMap[gid] || 0);
+          if (!pl) return;
+          var g = ensureEntry(gid);
+          g.plays = Math.max(g.plays, pl);
+        });
 
-      Object.keys(local.timesMap).forEach(function (gid) {
-        var bt = Math.round(Number(local.timesMap[gid]) || 0);
-        if (!(bt > 0)) return;
-        var g = ensureEntry(gid);
-        g.bestTimeMs = minPositiveTime(g.bestTimeMs, bt);
-      });
+        Object.keys(local.timesMap).forEach(function (gid) {
+          var bt = Math.round(Number(local.timesMap[gid]) || 0);
+          if (!(bt > 0)) return;
+          var g = ensureEntry(gid);
+          g.bestTimeMs = minPositiveTime(g.bestTimeMs, bt);
+        });
+      }
 
       (state.cloudScores || []).forEach(function (s) {
         var gid = s.gameId;
@@ -3919,12 +3922,14 @@
         var pct = s.maxScore > 0 ? Math.min(100, Math.round((s.score / s.maxScore) * 100)) : 0;
         var g = ensureEntry(gid, s.gameName);
         if (g.plays === 0) g.plays = 1;
-        g.completed = true;
+        g.completed = Boolean(g.completed || Number(s.score) > 0);
         var inferredStars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
         if (inferredStars > g.stars) g.stars = inferredStars;
         if (Number(s.score) > g.bestScore) {
           g.bestScore = Number(s.score) || 0;
           if (s.maxScore) g.maxScore = Number(s.maxScore) || 0;
+        } else if ((Number(s.maxScore) || 0) > g.maxScore) {
+          g.maxScore = Number(s.maxScore) || 0;
         }
         if (pct > g.accuracy) g.accuracy = pct;
         if (s.timeMs && Number(s.timeMs) > 0) {
@@ -3940,7 +3945,54 @@
         });
     }
 
-    /* 5 Ranks & Improvable Titles/Badges Engine */
+    function computeCloudStreak(rawDates) {
+      if (!rawDates || !rawDates.length) {
+        return { current: 0, best: 0, practicedToday: false, activeDays: 0 };
+      }
+      var daysSet = {};
+      rawDates.forEach(function (val) {
+        var ms = typeof val === "number" ? val : Date.parse(val);
+        if (ms > 0 && !isNaN(ms)) {
+          daysSet[new Date(ms).toISOString().slice(0, 10)] = true;
+        }
+      });
+      var sorted = Object.keys(daysSet).sort();
+      if (!sorted.length) {
+        return { current: 0, best: 0, practicedToday: false, activeDays: 0 };
+      }
+      var best = 1;
+      var run = 1;
+      for (var i = 1; i < sorted.length; i++) {
+        if (Date.parse(sorted[i] + "T00:00:00Z") - Date.parse(sorted[i - 1] + "T00:00:00Z") === 86400000) {
+          run += 1;
+          if (run > best) best = run;
+        } else {
+          run = 1;
+        }
+      }
+      var todayStr = new Date().toISOString().slice(0, 10);
+      var yestStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      var lastDay = sorted[sorted.length - 1];
+      var current = 0;
+      if (lastDay === todayStr || lastDay === yestStr) {
+        current = 1;
+        for (var j = sorted.length - 1; j > 0; j--) {
+          if (Date.parse(sorted[j] + "T00:00:00Z") - Date.parse(sorted[j - 1] + "T00:00:00Z") === 86400000) {
+            current += 1;
+          } else {
+            break;
+          }
+        }
+      }
+      return {
+        current: current,
+        best: best,
+        practicedToday: lastDay === todayStr,
+        activeDays: sorted.length
+      };
+    }
+
+    /* 8 Ranks & Improvable Titles/Badges Engine */
     var RANKS = [
             { tier: 1, name: "Starter", icon: "🌱", minXp: 0, desc: "Starting your English arcade journey." },
       { tier: 2, name: "Explorer", icon: "🧭", minXp: 300, desc: "Trying different games and skills." },
@@ -4023,11 +4075,14 @@
         if (r && (r.lastPlayedAt || r.last_at)) extraDates.push(r.lastPlayedAt || r.last_at);
       });
       (state.cloudScores || []).forEach(function (s) {
-        if (s && (s.at || s.created_at)) extraDates.push(s.at || s.created_at);
+        if (s && (s.at || s.created_at || s.iso)) extraDates.push(s.at || s.created_at || s.iso);
       });
-      var streak = window.LAStars && typeof LAStars.getStreak === "function"
-        ? LAStars.getStreak(extraDates)
-        : { current: 0, best: 0, practicedToday: false, activeDays: 0 };
+      var loggedIn = !!(state.session && state.session.id);
+      var streak = loggedIn
+        ? computeCloudStreak(extraDates)
+        : (window.LAStars && typeof LAStars.getStreak === "function"
+            ? LAStars.getStreak(extraDates)
+            : { current: 0, best: 0, practicedToday: false, activeDays: 0 });
 
       return {
         uniqueGames: games.length,
@@ -4358,7 +4413,7 @@
         document.getElementById("ovRankBar").style.width = "100%";
       }
 
-      // Ranks tab: XP Breakdown & 5-Rank Ladder
+      // Ranks tab: XP Breakdown & 8-Rank Ladder
       document.getElementById("ranksTotalXp").textContent = prog.totalXp + " XP";
       document.getElementById("ranksXpBreakdown").textContent =
         "XP Breakdown: " + prog.playsXp + " XP (plays) + " + prog.varietyXp + " XP (games) + " +
