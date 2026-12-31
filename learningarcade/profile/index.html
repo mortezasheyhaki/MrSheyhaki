@@ -118,28 +118,25 @@
       box-shadow: 0 0 0 4px var(--pf-glow-soft);
     }
 
-    /* Top workspace bar */
+    /* Top workspace bar — scrolls with the page so it never covers content when zoomed in */
     .pf-topbar {
-      background: rgba(255, 255, 255, 0.84);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: #ffffff;
       border-bottom: 1px solid var(--pf-outline-glow);
-      box-shadow: 0 1px 0 var(--pf-rim), 0 6px 24px -8px var(--pf-glow-soft);
-      position: sticky;
-      top: 0;
+      box-shadow: 0 2px 12px -6px var(--pf-glow-soft);
+      position: relative;
       z-index: 30;
     }
     html[data-theme="dark"] .pf-topbar {
-      background: rgba(11, 17, 32, 0.82);
+      background: #0b1120;
     }
     .pf-topbar-inner {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 12px 20px;
+      padding: 9px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .pf-brand-group {
@@ -740,21 +737,18 @@
     }
     .pf-fire-emblem.is-lit .pf-flame-glyph {
       display: inline-block;
-      filter: drop-shadow(0 0 6px rgba(255, 107, 26, 0.9)) drop-shadow(0 0 12px rgba(250, 204, 21, 0.65));
-      animation: pf-flame-pulse 0.75s ease-in-out infinite alternate;
     }
     .pf-star-emblem.is-lit {
       border-color: rgba(234, 179, 8, 0.6);
       background: radial-gradient(circle, rgba(250, 204, 21, 0.25), rgba(234, 179, 8, 0.06) 72%);
       color: #f59e0b;
-      box-shadow: 0 0 14px rgba(234, 179, 8, 0.42);
+      box-shadow: 0 0 10px rgba(234, 179, 8, 0.35);
     }
     .pf-star-emblem.is-on-fire {
       border-color: rgba(249, 115, 22, 0.68);
-      background: radial-gradient(circle at 50% 70%, rgba(251, 146, 60, 0.34), rgba(234, 88, 12, 0.1) 72%);
+      background: radial-gradient(circle at 50% 70%, rgba(251, 146, 60, 0.32), rgba(234, 88, 12, 0.1) 72%);
       color: #ff6b1a;
-      text-shadow: 0 0 8px #ff3d00, 0 0 14px #ff8c00;
-      box-shadow: 0 0 18px rgba(249, 115, 22, 0.55);
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.42);
     }
     .pf-star-emblem.is-on-fire::after {
       content: "🔥";
@@ -764,7 +758,6 @@
       transform: translateX(-50%) scale(0.58);
       font-size: 0.95em;
       pointer-events: none;
-      animation: pf-star-flame 0.7s ease-in-out infinite alternate;
       z-index: 2;
     }
     @keyframes pf-flame-pulse {
@@ -779,34 +772,11 @@
     .pf-fire-emblem .la-particles,
     .pf-star-emblem .la-particles,
     .game-stars .star .la-particles {
-      position: absolute;
-      left: 50%;
-      bottom: 50%;
-      width: 0;
-      height: 0;
-      pointer-events: none;
-      z-index: 3;
+      display: none !important;
     }
-    .la-particle--fire {
-      position: absolute;
-      width: 3.5px;
-      height: 3.5px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #fef08a 0%, #ff6b1a 62%, transparent 100%);
-      opacity: 0;
-      animation: pf-particle-fire 1.35s ease-out infinite;
-      animation-delay: var(--d, 0s);
-    }
+    .la-particle--fire,
     .la-particle--smoke {
-      position: absolute;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(226, 232, 240, 0.65) 0%, rgba(148, 163, 184, 0.28) 52%, transparent 100%);
-      opacity: 0;
-      filter: blur(1px);
-      animation: pf-particle-smoke 2.6s ease-out infinite;
-      animation-delay: var(--d, 0s);
+      display: none !important;
     }
     @keyframes pf-particle-fire {
       0% { opacity: 0; transform: translate(var(--x, 0), 0) scale(0.45); }
@@ -1116,7 +1086,6 @@
       transform: translateX(-50%) scale(0.55);
       font-size: 1em;
       pointer-events: none;
-      animation: pf-star-flame 0.7s ease-in-out infinite alternate;
       z-index: 2;
     }
 
@@ -1296,13 +1265,7 @@
       animation: lbRiseIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .lb-standing::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      width: 36%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-      pointer-events: none;
-      animation: lbSweep 6.5s ease-in-out infinite;
+      display: none;
     }
     .lb-standing[hidden] { display: none; }
     .lb-standing-left {
@@ -1390,15 +1353,9 @@
     }
     .lb-pod.r1::before { background: linear-gradient(90deg, transparent, #fbbf24, #f59e0b, transparent); }
     .lb-pod.r1::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      width: 44%;
-      background: linear-gradient(90deg, transparent, rgba(255, 248, 220, 0.22), transparent);
-      pointer-events: none;
-      animation: lbSweep 5.5s ease-in-out infinite;
+      display: none;
     }
-    .lb-pod.r1 .lb-pod-medal { animation: lbCrownFloat 3s ease-in-out infinite; }
+    .lb-pod.r1 .lb-pod-medal { animation: none; }
     .lb-pod.r2 {
       order: 1;
       min-height: 178px;
@@ -2111,64 +2068,57 @@
       --neon-glow-2: rgba(56, 189, 248, 0.44);
     }
 
-    /* Ambient floating neon orbs + subtle architectural grid */
+    /* Lightweight static ambient backdrop (no blur filters or infinite GPU animations) */
     .pf-ambient {
-      position: fixed;
+      position: absolute;
       inset: 0;
+      height: 100%;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
     }
     .pf-ambient-grid {
       position: absolute;
-      inset: -40px;
+      inset: 0;
       background-image:
-        linear-gradient(to right, rgba(99, 102, 241, 0.045) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(99, 102, 241, 0.045) 1px, transparent 1px);
+        linear-gradient(to right, rgba(99, 102, 241, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
       background-size: 56px 56px;
-      mask-image: radial-gradient(ellipse 75% 65% at 50% 18%, #000 0%, transparent 78%);
-      -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 18%, #000 0%, transparent 78%);
-      animation: pfGridDrift 28s linear infinite;
     }
     html[data-theme="dark"] .pf-ambient-grid {
       background-image:
-        linear-gradient(to right, rgba(56, 189, 248, 0.065) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(168, 85, 247, 0.065) 1px, transparent 1px);
+        linear-gradient(to right, rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.055) 1px, transparent 1px);
     }
     .pf-orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(78px);
-      opacity: 0.24;
-      will-change: transform;
+      opacity: 0.18;
     }
-    html[data-theme="dark"] .pf-orb { opacity: 0.34; }
+    html[data-theme="dark"] .pf-orb { opacity: 0.24; }
     .pf-orb--1 {
-      width: 440px;
-      height: 440px;
-      top: -120px;
-      left: -90px;
-      background: radial-gradient(circle, var(--neon-a), transparent 70%);
-      animation: pfOrbA 18s ease-in-out infinite alternate;
+      width: 520px;
+      height: 520px;
+      top: -180px;
+      left: -140px;
+      background: radial-gradient(circle, var(--neon-a) 0%, transparent 66%);
     }
     .pf-orb--2 {
-      width: 390px;
-      height: 390px;
-      top: 10%;
-      right: -110px;
-      background: radial-gradient(circle, var(--neon-b), transparent 70%);
-      animation: pfOrbB 22s ease-in-out infinite alternate;
+      width: 480px;
+      height: 480px;
+      top: 40px;
+      right: -160px;
+      background: radial-gradient(circle, var(--neon-b) 0%, transparent 66%);
     }
     .pf-orb--3 {
-      width: 340px;
-      height: 340px;
-      bottom: -80px;
-      left: 34%;
-      background: radial-gradient(circle, var(--neon-c), transparent 70%);
-      opacity: 0.16;
-      animation: pfOrbC 26s ease-in-out infinite alternate;
+      width: 420px;
+      height: 420px;
+      bottom: -140px;
+      left: 30%;
+      background: radial-gradient(circle, var(--neon-c) 0%, transparent 66%);
+      opacity: 0.12;
     }
-    html[data-theme="dark"] .pf-orb--3 { opacity: 0.22; }
+    html[data-theme="dark"] .pf-orb--3 { opacity: 0.16; }
 
     @keyframes pfGridDrift {
       from { transform: translate(0, 0); }
@@ -2219,41 +2169,35 @@
       50%      { box-shadow: 0 0 0 1px var(--pf-rim) inset, 0 0 42px -6px var(--neon-glow), 0 0 64px -14px var(--neon-glow-2), 0 18px 42px -12px rgba(15, 23, 42, 0.26); }
     }
 
-    /* Animated traveling neon energy rail beneath topbar */
+    /* Crisp static neon hairline beneath topbar */
     .pf-topbar {
-      border-bottom: 1px solid transparent;
-      background-image: linear-gradient(var(--pf-topbar-fill, rgba(255,255,255,0.84)), var(--pf-topbar-fill, rgba(255,255,255,0.84))),
-                        linear-gradient(90deg, var(--neon-a), var(--neon-b), var(--neon-c), var(--neon-a));
+      border-bottom: 1.5px solid transparent;
+      background-image: linear-gradient(var(--pf-topbar-fill, #ffffff), var(--pf-topbar-fill, #ffffff)),
+                        linear-gradient(90deg, var(--neon-a), var(--neon-b), var(--neon-c));
       background-origin: border-box;
       background-clip: padding-box, border-box;
-      background-size: 100% 100%, 260% 100%;
-      animation: pfBeamSlide 9s ease infinite;
     }
     html[data-theme="dark"] .pf-topbar {
-      --pf-topbar-fill: rgba(9, 14, 28, 0.82);
+      --pf-topbar-fill: #0b1120;
     }
 
-    /* Rotating conic-gradient neon outline on Hero card */
+    /* Static gradient outline on Hero card (no 60fps box-shadow/conic repaints) */
     .pf-hero {
       border: 1.5px solid transparent;
       background:
-        radial-gradient(460px circle at var(--mx, 50%) var(--my, 0%), rgba(56, 189, 248, 0.085), transparent 62%) padding-box,
         linear-gradient(var(--pf-hero-bg, #ffffff), var(--pf-hero-bg, #ffffff)) padding-box,
-        conic-gradient(from var(--pf-angle), var(--neon-a), var(--neon-b), rgba(148, 163, 184, 0.22) 38%, var(--neon-c) 62%, rgba(148, 163, 184, 0.18) 82%, var(--neon-a)) border-box;
-      animation: pfSpinAngle 7s linear infinite, pfNeonBreath 4.6s ease-in-out infinite;
+        linear-gradient(135deg, var(--neon-a), var(--neon-b), var(--neon-c)) border-box;
+      box-shadow: 0 12px 28px -16px rgba(15, 23, 42, 0.22), 0 0 22px -12px var(--neon-glow);
     }
     html[data-theme="dark"] .pf-hero {
       --pf-hero-bg: #0f172a;
       background:
-        radial-gradient(500px circle at var(--mx, 50%) var(--my, 0%), rgba(56, 189, 248, 0.13), transparent 60%) padding-box,
-        linear-gradient(165deg, rgba(19, 29, 53, 0.96) 0%, rgba(11, 17, 34, 0.98) 100%) padding-box,
-        conic-gradient(from var(--pf-angle), var(--neon-a), var(--neon-b), rgba(255, 255, 255, 0.08) 38%, var(--neon-c) 62%, rgba(255, 255, 255, 0.08) 82%, var(--neon-a)) border-box;
+        linear-gradient(165deg, #131d35 0%, #0b1122 100%) padding-box,
+        linear-gradient(135deg, var(--neon-a), var(--neon-b), var(--neon-c)) border-box;
     }
     .pf-hero::before {
       height: 2px;
       background: linear-gradient(90deg, transparent, var(--neon-a), var(--neon-b), var(--neon-c), transparent);
-      background-size: 200% 100%;
-      animation: pfBeamSlide 6s ease infinite;
     }
     /* High-level prestige frame (Ranks 4–8) */
     body[data-rank-tier="4"] .pf-hero,
@@ -2262,19 +2206,17 @@
     body[data-rank-tier="7"] .pf-hero,
     body[data-rank-tier="8"] .pf-hero {
       border-width: 2px;
-      animation: pfSpinAngle 4.6s linear infinite, pfNeonBreath 3.6s ease-in-out infinite;
     }
 
-    /* Animated glowing orbital ring around avatar */
+    /* Static glowing ring around avatar */
     .pf-avatar-wrap {
       padding: 3.5px;
-      background: conic-gradient(from var(--pf-angle), var(--neon-a), var(--neon-b), var(--neon-c), var(--neon-a));
-      box-shadow: 0 0 26px var(--neon-glow), 0 0 12px var(--neon-glow-2);
-      animation: pfSpinAngle 4.8s linear infinite, pfHeroFloat 4.2s ease-in-out infinite;
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      background: linear-gradient(135deg, var(--neon-a), var(--neon-b), var(--neon-c));
+      box-shadow: 0 0 18px -4px var(--neon-glow);
+      transition: transform 0.2s ease;
     }
     .pf-avatar-wrap:hover {
-      transform: scale(1.06);
+      transform: scale(1.04);
     }
     body[data-rank-tier="4"] .pf-avatar-wrap::before,
     body[data-rank-tier="5"] .pf-avatar-wrap::before,
@@ -2283,56 +2225,50 @@
     body[data-rank-tier="8"] .pf-avatar-wrap::before {
       content: "";
       position: absolute;
-      inset: -7px;
+      inset: -6px;
       border-radius: 24px;
       border: 1.5px dashed var(--neon-b);
-      opacity: 0.72;
+      opacity: 0.55;
       pointer-events: none;
-      animation: pfAvatarOrbit 14s linear infinite;
     }
     body[data-rank-tier="6"] .pf-avatar-wrap::after,
     body[data-rank-tier="7"] .pf-avatar-wrap::after,
     body[data-rank-tier="8"] .pf-avatar-wrap::after {
       content: "";
       position: absolute;
-      inset: -12px;
+      inset: -11px;
       border-radius: 28px;
       border: 1px solid var(--neon-a);
-      opacity: 0.44;
+      opacity: 0.34;
       pointer-events: none;
-      animation: pfAvatarOrbit 22s linear reverse infinite;
     }
 
     /* Prestige subtle halo on Rank tag */
     .pf-rank-tag {
       border-color: var(--neon-a);
-      box-shadow: 0 0 14px -4px var(--neon-glow);
-      transition: box-shadow 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 0 10px -4px var(--neon-glow);
     }
     .pf-title-tag {
       border-color: var(--neon-b);
-      box-shadow: 0 0 16px -4px var(--neon-glow-2);
+      box-shadow: 0 0 12px -4px var(--neon-glow-2);
     }
     body[data-rank-tier="6"] .pf-rank-tag,
     body[data-rank-tier="7"] .pf-rank-tag,
     body[data-rank-tier="8"] .pf-rank-tag {
       background: linear-gradient(120deg, color-mix(in srgb, var(--neon-a) 18%, transparent), color-mix(in srgb, var(--neon-b) 18%, transparent), color-mix(in srgb, var(--neon-c) 16%, transparent));
-      background-size: 200% 100%;
-      animation: pfBeamSlide 5s ease infinite;
     }
 
-    /* Rotating neon border on Overview Rank Card */
+    /* Static gradient border on Overview Rank Card */
     .rank-overview-card {
       border: 1.5px solid transparent;
       background:
         linear-gradient(var(--pf-hero-bg, #ffffff), var(--pf-hero-bg, #ffffff)) padding-box,
-        conic-gradient(from var(--pf-angle), var(--neon-a), rgba(148,163,184,0.16) 28%, var(--neon-b) 55%, rgba(148,163,184,0.16) 82%, var(--neon-a)) border-box;
-      animation: pfSpinAngle 9.5s linear infinite;
+        linear-gradient(135deg, var(--neon-a), var(--neon-b)) border-box;
     }
     html[data-theme="dark"] .rank-overview-card {
       background:
-        linear-gradient(180deg, rgba(20, 30, 52, 0.94) 0%, rgba(13, 20, 38, 0.97) 100%) padding-box,
-        conic-gradient(from var(--pf-angle), var(--neon-a), rgba(255,255,255,0.08) 28%, var(--neon-b) 55%, rgba(255,255,255,0.08) 82%, var(--neon-a)) border-box;
+        linear-gradient(180deg, #141e34 0%, #0d1426 100%) padding-box,
+        linear-gradient(135deg, var(--neon-a), var(--neon-b)) border-box;
     }
 
     /* Smooth neon sheen sweep on KPI, Rank, Badge & Quick Launch cards */
@@ -2354,7 +2290,7 @@
       transform: translateX(300%);
     }
     .rank-tier-card.is-current::after {
-      animation: lbSweep 5.8s ease-in-out infinite;
+      display: none;
     }
     .pf-kpi:hover {
       border-color: var(--neon-b);
@@ -2403,7 +2339,7 @@
       transform: translateY(-1px);
     }
 
-    /* Animated liquid neon progress bars */
+    /* Crisp static gradient progress bars */
     .skill-bar {
       position: relative;
       overflow: hidden;
@@ -2412,20 +2348,10 @@
       position: relative;
       overflow: hidden;
       background: linear-gradient(90deg, var(--neon-a) 0%, var(--neon-c) 50%, var(--neon-b) 100%);
-      background-size: 200% 100%;
-      box-shadow: 0 0 14px var(--neon-glow);
-      transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-      animation: pfBeamSlide 4.5s ease infinite;
+      transition: width 0.5s ease;
     }
     .skill-bar > i::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 38%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-      animation: pfBarShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      display: none;
     }
 
     /* Enhanced Rank Tier cards with individual neon outlines & high-tier flair */
@@ -2452,19 +2378,17 @@
     /* Crisp neon hover glow on buttons & quick launch */
     .pf-btn--primary {
       background: linear-gradient(135deg, var(--neon-a) 0%, var(--neon-c) 52%, var(--neon-b) 100%);
-      background-size: 200% 100%;
       border-color: rgba(255, 255, 255, 0.32);
-      box-shadow: 0 0 22px -2px var(--neon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-      animation: pfBeamSlide 6.5s ease infinite;
+      box-shadow: 0 4px 16px -4px var(--neon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
     .pf-btn--primary:hover:not(:disabled) {
       transform: translateY(-2px);
-      box-shadow: 0 0 30px var(--neon-glow), 0 0 18px var(--neon-glow-2), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      box-shadow: 0 6px 22px -2px var(--neon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
     }
     .quick-item:hover, a.ach-tile:hover, .badge-card:not(.is-locked):hover {
       border-color: var(--neon-b);
-      box-shadow: 0 0 24px -5px var(--neon-glow), 0 0 12px -4px var(--neon-glow-2), inset 0 1px 0 var(--pf-rim);
-      transform: translateY(-2.5px);
+      box-shadow: 0 6px 20px -6px var(--neon-glow), inset 0 1px 0 var(--pf-rim);
+      transform: translateY(-2px);
     }
 
     /* Subtle mobile touch target guarantee */
@@ -2472,7 +2396,7 @@
       .pf-btn, .pf-tab { min-height: 44px; }
       .pf-hero { padding: 16px; }
       .pf-section { padding: 16px; }
-      .pf-orb { filter: blur(60px); opacity: 0.2; }
+      .pf-ambient { display: none; }
     }
 
     /* Avatar Settings Row & Picker Modal */
@@ -3798,16 +3722,7 @@
       if (id === "leaderboard") loadLeaderboard();
     }
 
-    // Subtle pointer-follow spotlight on hero card (GPU-friendly CSS vars)
-    (function bindHeroSpotlight() {
-      var hero = document.querySelector(".pf-hero");
-      if (!hero || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-      hero.addEventListener("pointermove", function (ev) {
-        var rect = hero.getBoundingClientRect();
-        hero.style.setProperty("--mx", Math.round(ev.clientX - rect.left) + "px");
-        hero.style.setProperty("--my", Math.round(ev.clientY - rect.top) + "px");
-      }, { passive: true });
-    })();
+    /* Pointer-follow spotlight removed to keep zooming and scrolling silky-smooth */
 
     tabs.forEach(function (tab) {
       tab.addEventListener("click", function () {
