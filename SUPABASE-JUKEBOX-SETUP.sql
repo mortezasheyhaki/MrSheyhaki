@@ -13,9 +13,14 @@ create table if not exists public.jukebox_songs (
   cover_url text check (cover_url is null or cover_url = '' or cover_url ~* '^https?://'),
   lyrics text,
   sort_order integer not null default 0,
+  is_unlisted boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe upgrade if the table already existed before unlisted share links
+alter table public.jukebox_songs
+  add column if not exists is_unlisted boolean not null default false;
 
 create index if not exists jukebox_songs_order_idx
   on public.jukebox_songs (sort_order asc, created_at asc);
@@ -37,7 +42,7 @@ create trigger trg_jukebox_songs_updated_at
 
 alter table public.jukebox_songs enable row level security;
 
--- Everyone can listen to songs on /tools/Jukebox/
+-- Everyone can listen to public songs on /tools/Jukebox/
 grant usage on schema public to anon, authenticated, service_role;
 grant select on public.jukebox_songs to anon, authenticated;
 grant all on public.jukebox_songs to service_role;
@@ -47,7 +52,32 @@ create policy "jukebox_songs_public_read"
   on public.jukebox_songs
   for select
   to anon, authenticated
-  using (true);
+  using (is_unlisted = false);
+
+-- Single-song lookup by exact UUID (allows private "share link only" songs
+-- to open via /tools/Jukebox/?song=<id> without listing them publicly)
+create or replace function public.get_jukebox_song_by_id(p_id uuid)
+returns table (
+  id uuid,
+  title text,
+  grammar text,
+  url text,
+  cover_url text,
+  lyrics text,
+  sort_order integer,
+  is_unlisted boolean
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select id, title, grammar, url, cover_url, lyrics, sort_order, is_unlisted
+  from public.jukebox_songs
+  where public.jukebox_songs.id = p_id
+  limit 1;
+$$;
+
+grant execute on function public.get_jukebox_song_by_id(uuid) to anon, authenticated, service_role;
 
 -- Writes are intentionally restricted to the server's SUPABASE_SERVICE_ROLE_KEY
 -- via the password-protected /api/admin/jukebox/* endpoints.

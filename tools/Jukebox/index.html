@@ -1043,6 +1043,87 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Solo single-song share mode (?song=<id>) */
+    body.is-solo .jb-back,
+    body.is-solo .jb-library,
+    body.is-solo .jb-shortcuts,
+    body.is-solo #shuffle,
+    body.is-solo #prev,
+    body.is-solo #next,
+    body.is-solo #shareCurrent,
+    body.is-solo .arcade-header-bar,
+    body.is-solo .jb-footer .footer-links {
+      display: none !important;
+    }
+
+    body.is-solo .jb-toprow {
+      justify-content: flex-end;
+    }
+
+    body.is-solo .jb-header {
+      text-align: center;
+    }
+
+    body.is-solo .jb-header .jb-sub {
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    body.is-solo .jb-studio {
+      grid-template-columns: minmax(0, 440px);
+      justify-content: center;
+      align-items: start;
+      gap: 24px;
+    }
+
+    body.is-solo .jb-studio.has-solo-lyrics {
+      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+      max-width: 960px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    body.is-solo .jb-deck {
+      position: static;
+    }
+
+    body.is-solo .jb-lyrics-card {
+      margin-top: 0;
+    }
+
+    .jb-solo-missing {
+      max-width: 440px;
+      margin: 24px auto;
+      padding: 36px 28px;
+      text-align: center;
+      border-radius: 24px;
+      border: 1px solid var(--jb-line);
+      background: var(--jb-surface);
+      box-shadow: var(--jb-shadow-sm);
+    }
+
+    .jb-solo-missing h2 {
+      margin: 0 0 8px;
+      font-family: "Fredoka", system-ui, sans-serif;
+      font-size: 22px;
+      color: var(--jb-ink);
+    }
+
+    .jb-solo-missing p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--jb-muted);
+      line-height: 1.55;
+    }
+
+    @media (max-width: 860px) {
+      body.is-solo .jb-studio.has-solo-lyrics {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
 
     /* Footer */
@@ -1280,6 +1361,10 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
               <span>Lyrics</span>
             </button>
+            <button id="shareCurrent" class="jb-dl-current" type="button" hidden title="Copy a link to share only this song">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              <span>Share</span>
+            </button>
             <button id="dlCurrent" class="jb-dl-current" type="button" disabled>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span>Download</span>
@@ -1348,6 +1433,11 @@
       </section>
 
     </div>
+
+    <section id="soloMissing" class="jb-solo-missing" hidden aria-live="polite">
+      <h2>Song unavailable</h2>
+      <p>This shared song link is invalid or has been removed.</p>
+    </section>
   </main>
 
   <footer class="site-footer jb-footer">
@@ -1425,9 +1515,14 @@
 
     function $(id) { return document.getElementById(id); }
 
+    var urlParams = new URLSearchParams(window.location.search || "");
+    var SOLO_SONG_ID = String(urlParams.get("song") || "").trim();
+    var IS_SOLO = Boolean(SOLO_SONG_ID);
+    if (IS_SOLO) document.body.classList.add("is-solo");
+
     var cur = null;
     var filter = "All";
-    var shown = SONGS.slice();
+    var shown = IS_SOLO ? [] : SONGS.slice();
     var shuffle = false;
     var repeatMode = 0; // 0 = off, 1 = all, 2 = one
     var ctx = null;
@@ -1486,6 +1581,8 @@
       $("dlCurrent").disabled = !cur;
       var hasLyrics = Boolean(cur && cur.lyrics);
       $("lyricsToggle").hidden = !hasLyrics;
+      var shareBtn = $("shareCurrent");
+      if (shareBtn) shareBtn.hidden = IS_SOLO || !cur || !cur.id;
       renderLyrics();
 
       var sleeveImg = $("sleeveImg");
@@ -1503,12 +1600,12 @@
 
       if (cur) {
         var idx = shown.indexOf(cur);
-        var trackInfo = idx >= 0 ? " · Track " + (idx + 1) + " of " + shown.length : "";
+        var trackInfo = (!IS_SOLO && idx >= 0) ? " · Track " + (idx + 1) + " of " + shown.length : "";
         $("nowMeta").textContent = cur.grammar + trackInfo;
         $("nowTitle").textContent = cur.title;
       } else {
-        $("nowMeta").textContent = "Ready to play";
-        $("nowTitle").textContent = "Choose a song";
+        $("nowMeta").textContent = IS_SOLO ? "Loading song…" : "Ready to play";
+        $("nowTitle").textContent = IS_SOLO ? "Please wait" : "Choose a song";
       }
     }
 
@@ -1595,6 +1692,13 @@
     }
 
     function step(d) {
+      if (IS_SOLO) {
+        if (cur) {
+          audio.currentTime = 0;
+          play();
+        }
+        return;
+      }
       if (!shown.length) return;
       if (shuffle && shown.length > 1 && d > 0) {
         var nextIdx = Math.floor(Math.random() * shown.length);
@@ -1805,8 +1909,11 @@
         if (repeatMode === 2 && cur) {
           audio.currentTime = 0;
           play();
-        } else if (repeatMode === 1 || shown.indexOf(cur) < shown.length - 1 || shuffle) {
+        } else if (!IS_SOLO && (repeatMode === 1 || shown.indexOf(cur) < shown.length - 1 || shuffle)) {
           step(1);
+        } else if (IS_SOLO && repeatMode === 1 && cur) {
+          audio.currentTime = 0;
+          play();
         } else {
           updateDeckVisuals();
           render();
@@ -1879,6 +1986,25 @@
       if (cur) downloadSong(cur, this, true);
     };
 
+    var shareCurrentBtn = $("shareCurrent");
+    if (shareCurrentBtn) {
+      shareCurrentBtn.onclick = function () {
+        if (!cur || !cur.id) return;
+        var shareUrl = window.location.origin + window.location.pathname + "?song=" + encodeURIComponent(cur.id);
+        var labelEl = shareCurrentBtn.querySelector("span");
+        function feedback(ok) {
+          if (!labelEl) return;
+          labelEl.textContent = ok ? "Copied!" : "Copy failed";
+          setTimeout(function () { labelEl.textContent = "Share"; }, 1800);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(function () { feedback(true); }).catch(function () { feedback(false); });
+        } else {
+          feedback(false);
+        }
+      };
+    }
+
     $("lyricsToggle").onclick = function () {
       var card = $("lyricsCard");
       if (card && !card.hidden) card.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1935,9 +2061,9 @@
         audio.currentTime = Math.max(0, audio.currentTime - 5);
       } else if (ev.key === "m" || ev.key === "M") {
         $("muteBtn").click();
-      } else if (ev.key === "n" || ev.key === "N") {
+      } else if (!IS_SOLO && (ev.key === "n" || ev.key === "N")) {
         step(1);
-      } else if (ev.key === "p" || ev.key === "P") {
+      } else if (!IS_SOLO && (ev.key === "p" || ev.key === "P")) {
         step(-1);
       }
     });
@@ -2046,7 +2172,13 @@
       probeDurations(SONGS);
     }
 
-    function loadCloudSongs() {
+    function loadCloudSongs(onDone) {
+      var finished = false;
+      function finish(hasCloud) {
+        if (finished) return;
+        finished = true;
+        if (typeof onDone === "function") onDone(Boolean(hasCloud));
+      }
       fetch("/api/jukebox/songs", { cache: "no-store" })
         .then(function (r) {
           if (!r.ok) throw new Error("HTTP " + r.status);
@@ -2055,6 +2187,7 @@
         .then(function (d) {
           if (d && d.ok && Array.isArray(d.songs) && d.songs.length) {
             applyCloudSongs(d.songs);
+            finish(true);
             return true;
           }
           return false;
@@ -2071,8 +2204,15 @@
             }
           })
             .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (rows) { applyCloudSongs(rows); })
-            .catch(function () {});
+            .then(function (rows) {
+              if (Array.isArray(rows) && rows.length) {
+                applyCloudSongs(rows);
+                finish(true);
+              } else {
+                finish(false);
+              }
+            })
+            .catch(function () { finish(false); });
         });
     }
 
@@ -2091,12 +2231,130 @@
       if (sleeveImgBoot.complete && sleeveImgBoot.naturalWidth > 0) sleeveImgBoot.classList.add("is-loaded");
     }
 
-    // Boot
+    function normalizeSongRow(r) {
+      return {
+        id: r.id || "",
+        grammar: String(r.grammar || "General").trim(),
+        title: String(r.title || "Untitled").trim(),
+        url: String(r.url || "").trim(),
+        coverUrl: safeCoverUrl(r.coverUrl || r.cover_url || ""),
+        lyrics: String(r.lyrics || "").trim(),
+        sortOrder: Number(r.sortOrder != null ? r.sortOrder : r.sort_order) || 0
+      };
+    }
+
+    function applySoloSong(rawSong) {
+      var studio = document.querySelector(".jb-studio");
+      var missingBox = $("soloMissing");
+      var song = rawSong ? normalizeSongRow(rawSong) : null;
+      if (!song || !/^https?:\/\//i.test(song.url)) {
+        if (studio) studio.hidden = true;
+        if (missingBox) missingBox.hidden = false;
+        document.title = "Song unavailable — Mr. Sheyhaki";
+        return;
+      }
+      if (studio) studio.hidden = false;
+      if (missingBox) missingBox.hidden = true;
+      SONGS = [song];
+      shown = [song];
+      cur = song;
+      audio = song.cors && (window.AudioContext || window.webkitAudioContext) ? wired : plain;
+      audio.src = song.url;
+      audio.volume = parseFloat($("volume").value);
+      audio.muted = $("muteBtn").getAttribute("aria-pressed") === "true";
+      $("timeCur").textContent = "0:00";
+      $("timeDur").textContent = "0:00";
+      document.title = song.title + " — Mr. Sheyhaki";
+      var kickerEl = document.querySelector(".jb-kicker");
+      var titleEl = document.querySelector(".jb-title");
+      var subEl = document.querySelector(".jb-sub");
+      if (kickerEl) kickerEl.textContent = "Shared song";
+      if (titleEl) titleEl.textContent = song.title;
+      if (subEl) subEl.textContent = song.grammar + " · Press play and listen along.";
+      var lyricsCard = $("lyricsCard");
+      if (song.lyrics && lyricsCard && studio) {
+        studio.appendChild(lyricsCard);
+        studio.classList.add("has-solo-lyrics");
+      } else if (studio) {
+        studio.classList.remove("has-solo-lyrics");
+      }
+      updateDeckVisuals();
+      probeDurations(SONGS);
+    }
+
+    function loadSoloSong(songId) {
+      var kickerEl = document.querySelector(".jb-kicker");
+      var subEl = document.querySelector(".jb-sub");
+      if (kickerEl) kickerEl.textContent = "Shared song";
+      if (subEl) subEl.textContent = "Loading your track…";
+      updateDeckVisuals();
+
+      fetch("/api/jukebox/songs/" + encodeURIComponent(songId), { cache: "no-store" })
+        .then(function (r) {
+          if (r.status === 400 || r.status === 404) return { terminal: true, song: null };
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json().then(function (d) { return { terminal: true, song: (d && d.ok && d.song) || null }; });
+        })
+        .catch(function () { return { terminal: false, song: null }; })
+        .then(function (res) {
+          if (res.terminal && res.song) {
+            applySoloSong(res.song);
+            return;
+          }
+          // Static-host fallback: call single-song RPC first (supports private unlisted tracks)
+          return fetch(SUPABASE_URL + "/rest/v1/rpc/get_jukebox_song_by_id", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: "Bearer " + SUPABASE_ANON_KEY
+            },
+            body: JSON.stringify({ p_id: songId })
+          })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (rows) {
+              if (Array.isArray(rows) && rows.length) {
+                applySoloSong(rows[0]);
+                return;
+              }
+              // Fallback for public songs before RPC SQL is added
+              return fetch(SUPABASE_URL + "/rest/v1/jukebox_songs?id=eq." + encodeURIComponent(songId) + "&select=id,title,grammar,url,cover_url,lyrics,sort_order&limit=1", {
+                headers: {
+                  apikey: SUPABASE_ANON_KEY,
+                  Authorization: "Bearer " + SUPABASE_ANON_KEY
+                }
+              })
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (pubRows) {
+                  applySoloSong(Array.isArray(pubRows) && pubRows.length ? pubRows[0] : null);
+                });
+            })
+            .catch(function () {
+              applySoloSong(null);
+            });
+        });
+    }
+
+    // Boot: solo share mode fetches only the single requested song.
     var y = $("year");
     if (y) y.textContent = String(new Date().getFullYear());
-    buildFilterTabs();
-    render();
-    loadCloudSongs();
+    if (IS_SOLO) {
+      loadSoloSong(SOLO_SONG_ID);
+    } else {
+      var renderedFallback = false;
+      var fallbackTimer = setTimeout(function () {
+        renderedFallback = true;
+        buildFilterTabs();
+        render();
+      }, 1200);
+      loadCloudSongs(function (hasCloud) {
+        clearTimeout(fallbackTimer);
+        if (!hasCloud && !renderedFallback) {
+          buildFilterTabs();
+          render();
+        }
+      });
+    }
     requestAnimationFrame(draw);
   })();
   </script>

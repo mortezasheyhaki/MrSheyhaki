@@ -1636,6 +1636,45 @@
       font-size: 0.72rem;
       font-weight: 800;
     }
+    .jb-adm-pill--private {
+      background: rgba(217, 119, 6, 0.14);
+      color: #b45309;
+    }
+    html[data-theme="dark"] .jb-adm-pill--private {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+    }
+    .jb-adm-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-soft, rgba(127,127,127,0.04));
+      cursor: pointer;
+    }
+    .jb-adm-check input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .jb-adm-check-title {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .jb-adm-check-hint {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
     .jb-adm-item-actions {
       display: flex;
       flex-wrap: wrap;
@@ -2402,7 +2441,10 @@
       <!-- TAB 9: JUKEBOX SONGS -->
       <section class="adm-tab-pane" data-pane="jukebox" aria-label="Jukebox songs manager">
         <div class="adm-notice" id="jbSetupNotice" hidden style="margin-bottom:14px;">
-          Run <strong>SUPABASE-JUKEBOX-SETUP.sql</strong> once in your Supabase SQL Editor to turn on cloud Jukebox songs. Until then, The Jukebox keeps playing its 5 built-in tracks.
+          Run <strong>SUPABASE-JUKEBOX-SETUP.sql</strong> once in your Supabase SQL Editor to turn on cloud Jukebox songs. Until then, The Jukebox keeps playing its 13 built-in tracks.
+        </div>
+        <div class="adm-notice" id="jbUnlistedNotice" hidden style="margin-bottom:14px;">
+          To enable <strong>Share link only (private)</strong> songs, re-run the updated <strong>SUPABASE-JUKEBOX-SETUP.sql</strong> once in your Supabase SQL Editor. Public solo share links already work right now.
         </div>
         <div class="adm-two-col">
           <div class="adm-panel">
@@ -2455,6 +2497,13 @@
                 <label for="jbLyricsInput">Lyrics (optional · leave a blank line between stanzas)</label>
                 <textarea class="adm-textarea" id="jbLyricsInput" rows="8" maxlength="20000" placeholder="Paste song lyrics here…"></textarea>
               </div>
+              <label class="jb-adm-check" for="jbUnlistedInput">
+                <input type="checkbox" id="jbUnlistedInput" />
+                <span>
+                  <span class="jb-adm-check-title">Share link only (hide from public Jukebox)</span>
+                  <span class="jb-adm-check-hint">Listeners can only open this song with its direct share link—it won’t appear in the main Jukebox list.</span>
+                </span>
+              </label>
               <p class="adm-error" id="jbFormErr" role="alert"></p>
               <span class="adm-msg-ok" id="jbFormOk" role="status" aria-live="polite"></span>
               <div class="adm-head-actions" style="justify-content:flex-end;">
@@ -5492,10 +5541,67 @@
       document.getElementById("jbUrlInput").value = song ? (song.url || "") : "";
       document.getElementById("jbCoverInput").value = song ? (song.coverUrl || "") : "";
       document.getElementById("jbLyricsInput").value = song ? (song.lyrics || "") : "";
+      var unlistedEl = document.getElementById("jbUnlistedInput");
+      if (unlistedEl) unlistedEl.checked = Boolean(song && song.isUnlisted);
       document.getElementById("jbFormErr").textContent = "";
       document.getElementById("jbFormOk").textContent = "";
       syncJbCoverPreview();
       renderJukeboxList();
+    }
+
+    function buildJbShareUrl(song) {
+      if (!song || !song.id) return "";
+      return window.location.origin + "/tools/Jukebox/?song=" + encodeURIComponent(song.id);
+    }
+
+    function copyJbShareLink(song, btn) {
+      var shareUrl = buildJbShareUrl(song);
+      if (!shareUrl) return;
+      function done(ok) {
+        if (ok) {
+          showToast(song.isUnlisted ? "Private song link copied!" : "Single-song share link copied!");
+          if (btn) {
+            var orig = btn.textContent;
+            btn.textContent = "Copied!";
+            setTimeout(function () { btn.textContent = orig; }, 1600);
+          }
+        } else {
+          showToast("Copy blocked. Share URL: " + shareUrl, true);
+        }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(function () { done(true); }).catch(function () {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = shareUrl;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var copied = document.execCommand("copy");
+            ta.remove();
+            done(copied);
+          } catch (e) {
+            done(false);
+          }
+        });
+      } else {
+        try {
+          var ta2 = document.createElement("textarea");
+          ta2.value = shareUrl;
+          ta2.setAttribute("readonly", "");
+          ta2.style.position = "fixed";
+          ta2.style.opacity = "0";
+          document.body.appendChild(ta2);
+          ta2.select();
+          var copied2 = document.execCommand("copy");
+          ta2.remove();
+          done(copied2);
+        } catch (e) {
+          done(false);
+        }
+      }
     }
 
     function syncJbGrammarDatalist() {
@@ -5527,7 +5633,10 @@
 
       if (countEl) countEl.textContent = String(jbSongs.length);
       if (metaEl) metaEl.textContent = jbSongs.length + (jbSongs.length === 1 ? " track saved in Supabase" : " tracks saved in Supabase");
-      if (seedBtn) seedBtn.hidden = jbSongs.length > 0;
+      if (seedBtn) {
+        seedBtn.hidden = false;
+        seedBtn.textContent = jbSongs.length > 0 ? "Sync Missing Defaults" : "Import Default Songs";
+      }
 
       listEl.innerHTML = "";
       if (!jbSongs.length) {
@@ -5574,12 +5683,27 @@
           cv.textContent = "Custom cover";
           meta.appendChild(cv);
         }
+        if (s.isUnlisted) {
+          var priv = document.createElement("span");
+          priv.className = "jb-adm-pill jb-adm-pill--private";
+          priv.textContent = "Link only";
+          meta.appendChild(priv);
+        }
         var ord = document.createElement("span");
         ord.textContent = "Order: " + (Number(s.sortOrder) || 0);
         meta.appendChild(ord);
 
         var actions = document.createElement("div");
         actions.className = "jb-adm-item-actions";
+
+        var shareBtn = document.createElement("button");
+        shareBtn.type = "button";
+        shareBtn.className = "adm-btn";
+        shareBtn.textContent = "Copy Link";
+        shareBtn.title = "Copy single-song player link";
+        shareBtn.addEventListener("click", function () {
+          copyJbShareLink(s, shareBtn);
+        });
 
         var editBtn = document.createElement("button");
         editBtn.type = "button";
@@ -5600,6 +5724,7 @@
           renderJukeboxList();
         });
 
+        actions.appendChild(shareBtn);
         actions.appendChild(editBtn);
         actions.appendChild(delBtn);
 
@@ -5673,6 +5798,8 @@
       jbLoaded = true;
       jbSongs = Array.isArray(res.data.songs) ? res.data.songs : [];
       if (setupNotice) setupNotice.hidden = !res.data.needsSetup;
+      var unlistedNotice = document.getElementById("jbUnlistedNotice");
+      if (unlistedNotice) unlistedNotice.hidden = !res.data.needsUnlistedColumn;
       if (!jbEditingId) {
         var orderInp = document.getElementById("jbOrderInput");
         if (orderInp) orderInp.value = String((jbSongs.length + 1) * 10);
@@ -5711,7 +5838,7 @@
           renderJukeboxList();
         } finally {
           jbSeedBtn.disabled = false;
-          jbSeedBtn.textContent = "Import Default Songs";
+          jbSeedBtn.textContent = jbSongs.length > 0 ? "Sync Missing Defaults" : "Import Default Songs";
         }
       });
     }
@@ -5732,7 +5859,8 @@
           sortOrder: Number(document.getElementById("jbOrderInput").value) || 0,
           url: String(document.getElementById("jbUrlInput").value || "").trim(),
           coverUrl: String(document.getElementById("jbCoverInput").value || "").trim(),
-          lyrics: String(document.getElementById("jbLyricsInput").value || "")
+          lyrics: String(document.getElementById("jbLyricsInput").value || ""),
+          isUnlisted: Boolean(document.getElementById("jbUnlistedInput") && document.getElementById("jbUnlistedInput").checked)
         };
 
         saveBtn.disabled = true;

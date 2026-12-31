@@ -48,6 +48,12 @@ function isMissingTableError(err) {
   return code === "42P01" || code === "PGRST205" || msg.includes("jukebox_songs") && (msg.includes("does not exist") || msg.includes("could not find the table"));
 }
 
+function isMissingUnlistedColumnError(err) {
+  const code = String(err?.code || "");
+  const msg = String(err?.message || "").toLowerCase();
+  return (code === "42703" || code === "PGRST204" || code === "PGRST200") && msg.includes("is_unlisted");
+}
+
 function validateHttpUrl(raw, label, required) {
   const s = String(raw ?? "").trim();
   if (!s) {
@@ -87,6 +93,7 @@ function sanitizeSongPayload(body) {
 
   const rawOrder = body?.sortOrder ?? body?.sort_order;
   const sortOrder = Number.isFinite(Number(rawOrder)) ? Math.max(-9999, Math.min(99999, Math.round(Number(rawOrder)))) : 0;
+  const isUnlisted = Boolean(body?.isUnlisted ?? body?.is_unlisted);
 
   return {
     ok: true,
@@ -97,6 +104,7 @@ function sanitizeSongPayload(body) {
       cover_url: coverCheck.value,
       lyrics: rawLyrics || null,
       sort_order: sortOrder,
+      is_unlisted: isUnlisted,
     },
   };
 }
@@ -110,6 +118,7 @@ function serializeSong(r) {
     coverUrl: r.cover_url || "",
     lyrics: r.lyrics || "",
     sortOrder: Number(r.sort_order) || 0,
+    isUnlisted: Boolean(r.is_unlisted),
     createdAt: r.created_at || null,
     updatedAt: r.updated_at || null,
   };
@@ -118,23 +127,53 @@ function serializeSong(r) {
 export function createJukeboxRouter({ getSupabase, getSupabaseAdmin, requireAdmin }) {
   const router = express.Router();
 
-  async function fetchSongs(client) {
-    const { data, error } = await client
+  const COLS_WITH_UNLISTED = "id,title,grammar,url,cover_url,lyrics,sort_order,is_unlisted,created_at,updated_at";
+  const COLS_LEGACY = "id,title,grammar,url,cover_url,lyrics,sort_order,created_at,updated_at";
+
+  async function fetchSongs(client, { publicOnly = false } = {}) {
+    let q = client
       .from("jukebox_songs")
-      .select("id,title,grammar,url,cover_url,lyrics,sort_order,created_at,updated_at")
+      .select(COLS_WITH_UNLISTED)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
-    return { data: data || [], error };
+    if (publicOnly) q = q.eq("is_unlisted", false);
+    const res = await q;
+    if (res.error && isMissingUnlistedColumnError(res.error)) {
+      const legacy = await client
+        .from("jukebox_songs")
+        .select(COLS_LEGACY)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+      return { data: legacy.data || [], error: legacy.error, needsUnlistedColumn: true };
+    }
+    return { data: res.data || [], error: res.error, needsUnlistedColumn: false };
   }
 
-  // Public read for /tools/Jukebox/
+  async function fetchSongById(client, id) {
+    const res = await client
+      .from("jukebox_songs")
+      .select(COLS_WITH_UNLISTED)
+      .eq("id", id)
+      .maybeSingle();
+    if (res.error && isMissingUnlistedColumnError(res.error)) {
+      const legacy = await client
+        .from("jukebox_songs")
+        .select(COLS_LEGACY)
+        .eq("id", id)
+        .maybeSingle();
+      return { data: legacy.data || null, error: legacy.error };
+    }
+    return { data: res.data || null, error: res.error };
+  }
+
+  // Public read for /tools/Jukebox/ (excludes unlisted share-only songs)
   router.get("/api/jukebox/songs", async (_req, res) => {
     const client = getSupabaseAdmin?.() || getSupabase?.();
     if (!client) {
       return res.json({ ok: true, songs: [], needsConfig: true });
     }
     try {
-      const { data, error } = await fetchSongs(client);
+      const { data, error } = await fetchSongs(client, { publicOnly: true });
       if (error) {
         if (isMissingTableError(error)) {
           return res.json({ ok: true, songs: [], needsSetup: true });
@@ -149,7 +188,33 @@ export function createJukeboxRouter({ getSupabase, getSupabaseAdmin, requireAdmi
     }
   });
 
-  // Admin read
+  // Public single-song read for /tools/Jukebox/?song=<uuid> (includes unlisted share-only songs)
+  router.get("/api/jukebox/songs/:id", async (req, res) => {
+    const id = String(req.params.id || "").trim();
+    if (!UUID_RE.test(id)) return res.status(400).json({ ok: false, error: "Invalid song link." });
+
+    const client = getSupabaseAdmin?.() || getSupabase?.();
+    if (!client) {
+      return res.status(503).json({ ok: false, error: "Song lookup is not configured." });
+    }
+    try {
+      const { data, error } = await fetchSongById(client, id);
+      if (error) {
+        if (isMissingTableError(error)) {
+          return res.status(404).json({ ok: false, error: "Song not found.", needsSetup: true });
+        }
+        console.error("[jukebox/single] error:", error.message);
+        return res.status(500).json({ ok: false, error: "Could not load this song." });
+      }
+      if (!data) return res.status(404).json({ ok: false, error: "Song not found." });
+      return res.json({ ok: true, song: serializeSong(data) });
+    } catch (err) {
+      console.error("[jukebox/single] error:", err?.message || err);
+      return res.status(500).json({ ok: false, error: "Could not load this song." });
+    }
+  });
+
+  // Admin read (includes both public and unlisted share-only songs)
   router.get("/api/admin/jukebox/songs", requireAdmin, async (_req, res) => {
     const adminDb = getSupabaseAdmin?.();
     if (!adminDb) {
@@ -160,7 +225,7 @@ export function createJukeboxRouter({ getSupabase, getSupabaseAdmin, requireAdmi
       });
     }
     try {
-      const { data, error } = await fetchSongs(adminDb);
+      const { data, error, needsUnlistedColumn } = await fetchSongs(adminDb, { publicOnly: false });
       if (error) {
         if (isMissingTableError(error)) {
           return res.json({ ok: true, songs: [], needsSetup: true });
@@ -168,7 +233,7 @@ export function createJukeboxRouter({ getSupabase, getSupabaseAdmin, requireAdmi
         console.error("[admin/jukebox/list] error:", error.message);
         return res.status(500).json({ ok: false, error: error.message || "Could not load songs." });
       }
-      return res.json({ ok: true, songs: data.map(serializeSong), needsSetup: false });
+      return res.json({ ok: true, songs: data.map(serializeSong), needsSetup: false, needsUnlistedColumn });
     } catch (err) {
       console.error("[admin/jukebox/list] error:", err?.message || err);
       return res.status(500).json({ ok: false, error: "Could not load songs." });
@@ -188,11 +253,28 @@ export function createJukeboxRouter({ getSupabase, getSupabaseAdmin, requireAdmi
     if (!clean.ok) return res.status(400).json({ ok: false, error: clean.error });
 
     try {
-      const { data, error } = await adminDb
+      let result = await adminDb
         .from("jukebox_songs")
         .insert(clean.row)
-        .select("id,title,grammar,url,cover_url,lyrics,sort_order,created_at,updated_at")
+        .select(COLS_WITH_UNLISTED)
         .single();
+      if (result.error && isMissingUnlistedColumnError(result.error)) {
+        if (clean.row.is_unlisted) {
+          return res.status(400).json({
+            ok: false,
+            needsUnlistedColumn: true,
+            error: "Run the updated SUPABASE-JUKEBOX-SETUP.sql once in Supabase SQL Editor to enable private link-only songs.",
+          });
+        }
+        const legacyRow = { ...clean.row };
+        delete legacyRow.is_unlisted;
+        result = await adminDb
+          .from("jukebox_songs")
+          .insert(legacyRow)
+          .select(COLS_LEGACY)
+          .single();
+      }
+      const { data, error } = result;
       if (error) {
         if (isMissingTableError(error)) {
           return res.status(503).json({
@@ -227,12 +309,30 @@ export function createJukeboxRouter({ getSupabase, getSupabaseAdmin, requireAdmi
     if (!clean.ok) return res.status(400).json({ ok: false, error: clean.error });
 
     try {
-      const { data, error } = await adminDb
+      let result = await adminDb
         .from("jukebox_songs")
         .update(clean.row)
         .eq("id", id)
-        .select("id,title,grammar,url,cover_url,lyrics,sort_order,created_at,updated_at")
+        .select(COLS_WITH_UNLISTED)
         .maybeSingle();
+      if (result.error && isMissingUnlistedColumnError(result.error)) {
+        if (clean.row.is_unlisted) {
+          return res.status(400).json({
+            ok: false,
+            needsUnlistedColumn: true,
+            error: "Run the updated SUPABASE-JUKEBOX-SETUP.sql once in Supabase SQL Editor to enable private link-only songs.",
+          });
+        }
+        const legacyRow = { ...clean.row };
+        delete legacyRow.is_unlisted;
+        result = await adminDb
+          .from("jukebox_songs")
+          .update(legacyRow)
+          .eq("id", id)
+          .select(COLS_LEGACY)
+          .maybeSingle();
+      }
+      const { data, error } = result;
       if (error) {
         console.error("[admin/jukebox/update] error:", error.message);
         return res.status(500).json({ ok: false, error: error.message || "Could not update song." });
