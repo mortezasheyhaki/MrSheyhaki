@@ -528,11 +528,175 @@ as $$
         from public.class_stars e
         left join public.class_sessions ss2 on ss2.id = e.session_id
         where e.student_id = r_student.id
+      ), '[]'::json),
+    'leaderboard', coalesce((
+        select json_agg(json_build_object(
+          'rank', lb.rank,
+          'name', lb.name,
+          'stars', lb.stars,
+          'attendance', lb.att_pct,
+          'is_me', lb.is_me
+        ) order by lb.rank asc, lb.name asc)
+        from (
+          select
+            rk.rank,
+            st_row.name,
+            rk.stars,
+            (
+              select case when count(*) = 0 then null
+                else round(avg(case a2.status when 'present' then 100 when 'late' then 50 else 0 end))::int
+              end
+              from public.class_attendance a2
+              where a2.student_id = st_row.id
+            ) as att_pct,
+            (st_row.member_id = auth.uid()) as is_me
+          from ranked rk
+          join public.class_students st_row on st_row.id = rk.student_id
+          where rk.class_id = c.class_id
+        ) lb
       ), '[]'::json)
   )), '[]'::json)
   from classes c
   join public.class_students r_student on r_student.class_id = c.class_id and r_student.member_id = auth.uid()
   join ranked r on r.student_id = r_student.id;
+$$;
+
+-- Teacher: rotate a class's 6-character join code
+create or replace function public.regenerate_classroom_code(p_class_id uuid)
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := public._require_teacher();
+  target_id uuid;
+  candidate text;
+begin
+  select id into target_id
+  from public.classrooms
+  where id = p_class_id and teacher_id = me;
+
+  if target_id is null then
+    raise exception 'Class not found or access denied.';
+  end if;
+
+  loop
+    candidate := upper(substr(md5(random()::text || clock_timestamp()::text || me::text || target_id::text), 1, 6));
+    begin
+      update public.classrooms
+      set code = candidate
+      where id = target_id and teacher_id = me;
+      return json_build_object('ok', true, 'id', target_id, 'code', candidate);
+    exception when unique_violation then
+      -- retry with another random code
+    end;
+  end loop;
+end;
+$$;
+
+-- Teacher: remove a joined student membership (and unlink from roster row)
+create or replace function public.teacher_remove_class_member(p_class_id uuid, p_student_id uuid)
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := public._require_teacher();
+begin
+  if not exists (select 1 from public.classrooms where id = p_class_id and teacher_id = me) then
+    raise exception 'Class not found or access denied.';
+  end if;
+
+  update public.class_students
+  set member_id = null
+  where class_id = p_class_id and teacher_id = me and member_id = p_student_id;
+
+  delete from public.class_members
+  where class_id = p_class_id and teacher_id = me and student_id = p_student_id;
+
+  return json_build_object('ok', true);
+end;
+$$;
+
+-- Teacher: live Learning Arcade progress summary for linked students in a class
+-- Returns only safe learning metrics (no emails or private auth fields).
+create or replace function public.teacher_class_student_progress(p_class_id uuid default null)
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := public._require_teacher();
+  has_gp boolean;
+begin
+  if p_class_id is not null and not exists (
+    select 1 from public.classrooms where id = p_class_id and teacher_id = me
+  ) then
+    raise exception 'Class not found or access denied.';
+  end if;
+
+  select to_regclass('public.game_progress') is not null into has_gp;
+
+  if not has_gp then
+    return '[]'::json;
+  end if;
+
+  return coalesce((
+    select json_agg(json_build_object(
+      'roster_id', s.id,
+      'member_id', s.member_id,
+      'name', s.name,
+      'username', coalesce(nullif(trim(p.username), ''), ''),
+      'display_name', coalesce(nullif(trim(p.display_name), ''), s.name),
+      'arcade_stars', coalesce(agg.arcade_stars, 0),
+      'games_completed', coalesce(agg.games_completed, 0),
+      'games_played', coalesce(agg.games_played, 0),
+      'total_plays', coalesce(agg.total_plays, 0),
+      'avg_accuracy', agg.avg_accuracy,
+      'last_active_at', agg.last_active_at,
+      'recent_games', coalesce((
+        select json_agg(json_build_object(
+          'game_id', g.game_id,
+          'game_name', coalesce(nullif(trim(g.game_name), ''), g.game_id),
+          'category', g.category,
+          'stars', coalesce(g.stars, 0),
+          'best_score', coalesce(g.best_score, 0),
+          'max_score', coalesce(g.max_score, 0),
+          'best_accuracy', coalesce(g.best_accuracy, 0),
+          'plays', coalesce(g.plays, 0),
+          'completed', coalesce(g.completed, false),
+          'last_at', g.last_at
+        ) order by g.last_at desc nulls last)
+        from (
+          select *
+          from public.game_progress gp2
+          where gp2.user_id = s.member_id
+          order by gp2.last_at desc nulls last
+          limit 8
+        ) g
+      ), '[]'::json)
+    ) order by coalesce(agg.arcade_stars, 0) desc, s.name asc)
+    from public.class_students s
+    left join public.profiles p on p.id = s.member_id
+    left join lateral (
+      select
+        sum(coalesce(gp.stars, 0))::int as arcade_stars,
+        count(*) filter (where gp.completed = true or coalesce(gp.stars, 0) > 0)::int as games_completed,
+        count(*)::int as games_played,
+        sum(coalesce(gp.plays, 0))::int as total_plays,
+        case when count(*) filter (where gp.best_accuracy is not null and gp.best_accuracy > 0) > 0
+          then round(avg(gp.best_accuracy) filter (where gp.best_accuracy is not null and gp.best_accuracy > 0))::int
+          else null
+        end as avg_accuracy,
+        max(gp.last_at) as last_active_at
+      from public.game_progress gp
+      where gp.user_id = s.member_id
+    ) agg on true
+    where s.teacher_id = me
+      and s.member_id is not null
+      and (p_class_id is null or s.class_id = p_class_id)
+  ), '[]'::json);
+end;
 $$;
 
 -- Function & table permissions
@@ -543,6 +707,9 @@ revoke all on function public.create_classroom(text) from public, anon;
 revoke all on function public.join_classroom(text) from public, anon;
 revoke all on function public.class_members_for_teacher(uuid) from public, anon;
 revoke all on function public.my_class_progress() from public, anon;
+revoke all on function public.regenerate_classroom_code(uuid) from public, anon;
+revoke all on function public.teacher_remove_class_member(uuid, uuid) from public, anon;
+revoke all on function public.teacher_class_student_progress(uuid) from public, anon;
 
 grant execute on function public.ensure_classroom_code() to authenticated;
 grant execute on function public.ensure_teacher_classes() to authenticated;
@@ -550,6 +717,9 @@ grant execute on function public.create_classroom(text) to authenticated;
 grant execute on function public.join_classroom(text) to authenticated;
 grant execute on function public.class_members_for_teacher(uuid) to authenticated;
 grant execute on function public.my_class_progress() to authenticated;
+grant execute on function public.regenerate_classroom_code(uuid) to authenticated;
+grant execute on function public.teacher_remove_class_member(uuid, uuid) to authenticated;
+grant execute on function public.teacher_class_student_progress(uuid) to authenticated;
 
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on

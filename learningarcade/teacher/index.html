@@ -3,8 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
   <title>My Classroom · Teacher | Mr. Sheyhaki</title>
-  <meta name="description" content="Teacher classroom workspace: manage students, attendance, stars and labels, leaderboard, and private notes." />
+  <meta name="description" content="Teacher classroom workspace: invite students, track live Learning Arcade progress, attendance, stars and labels, class leaderboard, and private notes." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mr. Sheyhaki" />
+  <script src="/pwa.js" defer></script>
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -99,7 +108,7 @@
     .tc-topbar-inner {
       max-width: 1200px;
       margin: 0 auto;
-      padding: 12px 18px;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 12px max(18px, env(safe-area-inset-left, 0px));
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -162,7 +171,7 @@
     .tc-wrap {
       max-width: 1200px;
       margin: 0 auto;
-      padding: 20px 18px 64px;
+      padding: 20px max(18px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -436,12 +445,15 @@
       display: flex;
       gap: 4px;
       overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
       padding: 5px;
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 14px;
       box-shadow: var(--shadow);
     }
+    .tabs::-webkit-scrollbar { display: none; }
     .tab {
       border: 1px solid transparent;
       background: transparent;
@@ -817,10 +829,228 @@
       padding: 26px 12px;
     }
 
+    /* Student Progress Cards */
+    .prog-notice {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--late-soft);
+      border: 1px solid rgba(180, 83, 9, 0.28);
+      color: var(--ink);
+      font-size: 0.85rem;
+      font-weight: 600;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .prog-toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .prog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .prog-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: border-color 0.15s ease;
+    }
+    .prog-card:hover { border-color: var(--line-strong); }
+    .prog-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .prog-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .prog-name {
+      font-family: var(--display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .prog-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink3);
+    }
+    .prog-status {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--surface2);
+      color: var(--ink3);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .prog-status.linked {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: rgba(21, 128, 61, 0.25);
+    }
+    .prog-status.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      border-color: rgba(79, 70, 229, 0.25);
+    }
+    .prog-metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .prog-metric {
+      background: var(--surface2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .prog-metric-lbl {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink3);
+    }
+    .prog-metric-val {
+      font-family: var(--display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .prog-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .prog-games {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .prog-game-row {
+      display: grid;
+      grid-template-columns: minmax(140px, 1.4fr) repeat(3, auto);
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface2);
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .prog-game-name { font-weight: 700; color: var(--ink); }
+    .prog-game-meta { color: var(--ink2); font-weight: 600; white-space: nowrap; }
+
+    /* Leaderboard mode controls */
+    .lb-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    /* Invite Card Modal */
+    .tc-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .tc-modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.45);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: calc(100dvh - 36px);
+      overflow-y: auto;
+    }
+    .tc-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tc-modal-head h3 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.25rem;
+    }
+    .tc-invite-card {
+      border: 2px dashed rgba(79, 70, 229, 0.4);
+      background: linear-gradient(155deg, var(--brand-soft), rgba(2, 132, 199, 0.08));
+      border-radius: 14px;
+      padding: 22px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tc-invite-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(2rem, 8vw, 2.85rem);
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: var(--brand);
+      line-height: 1.1;
+      padding-left: 0.22em;
+    }
+    .tc-invite-link {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink2);
+      word-break: break-all;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
       background: var(--ink);
       color: var(--surface);
@@ -829,7 +1059,7 @@
       font-weight: 700;
       font-size: 0.88rem;
       box-shadow: var(--shadow);
-      z-index: 80;
+      z-index: 95;
       max-width: calc(100% - 24px);
       text-align: center;
     }
@@ -839,22 +1069,69 @@
       .tc-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .tc-code-panel { grid-column: 1 / -1; }
       .stars-layout { grid-template-columns: 1fr; }
+      .prog-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     @media (max-width: 720px) {
-      .tc-topbar-inner { padding: 10px 14px; }
-      .tc-wrap { padding: 14px 12px 56px; }
+      .tc-topbar-inner {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+      }
+      .tc-wrap {
+        padding: 14px max(12px, env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+      }
       .tc-user-chip { display: none; }
-      .stu-toolbar { grid-template-columns: 1fr; }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: visible;
+        gap: 6px;
+        padding: 6px;
+      }
+      .tab {
+        width: 100%;
+        justify-content: center;
+        padding: 9px 10px;
+        min-height: 44px;
+        font-size: 0.84rem;
+      }
+      .stu-toolbar, .prog-toolbar { grid-template-columns: 1fr; }
       .stu-row { grid-template-columns: 1fr; gap: 8px; }
+      .prog-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .prog-game-row { grid-template-columns: 1fr auto; gap: 4px 10px; }
       .podium { grid-template-columns: 1fr; }
       .pod.p1, .pod.p2, .pod.p3 { order: 0; padding-top: 14px; }
       .sticky { min-width: 112px; }
+      .lb-controls { flex-direction: column; align-items: stretch; }
+      .lb-controls .seg-group { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .btn, .btn.small, .seg-btn, .choice-btn, .class-chip { min-height: 44px; }
+      .input, select.input, textarea.input { font-size: max(16px, 1em); min-height: 44px; }
+      .att { min-width: 44px; min-height: 44px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       .tc-spinner { animation: none; }
       .btn { transition: none; }
+    }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #inviteModal, #inviteModal * { visibility: visible !important; }
+      #inviteModal {
+        position: static !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      #inviteModal .tc-modal {
+        box-shadow: none !important;
+        border: 0 !important;
+        max-width: none !important;
+        max-height: none !important;
+      }
+      #inviteModal .no-print { display: none !important; }
     }
   </style>
 </head>
@@ -928,8 +1205,12 @@
           </div>
           <div class="row">
             <button type="button" class="btn small" id="copyCode">Copy code</button>
-            <button type="button" class="btn ghost small" id="copyJoinLink">Copy join link</button>
+            <button type="button" class="btn ghost small" id="copyJoinLink">Copy link</button>
+            <button type="button" class="btn ghost small" id="shareInviteBtn">Share</button>
+            <a class="btn ghost small" id="whatsappInviteBtn" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <button type="button" class="btn ghost small" id="openInviteCardBtn">Invite card</button>
             <button type="button" class="btn ghost small" id="copyInvite">Copy invite</button>
+            <button type="button" class="btn ghost small hidden" id="regenCodeBtn" title="Generate a fresh 6-character join code">New code</button>
           </div>
         </div>
 
@@ -961,6 +1242,7 @@
       <!-- Workspace Tabs -->
       <nav class="tabs" id="tabs" role="tablist" aria-label="Classroom sections">
         <button type="button" class="tab on" role="tab" aria-selected="true" data-tab="students">Students <span class="tab-count" id="tabCountStudents">0</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="progress">Progress <span class="tab-count" id="tabCountProgress">0</span></button>
         <button type="button" class="tab" role="tab" aria-selected="false" data-tab="attendance">Attendance <span class="tab-count" id="tabCountSessions">0</span></button>
         <button type="button" class="tab" role="tab" aria-selected="false" data-tab="stars">Stars &amp; labels <span class="tab-count" id="tabCountStars">0</span></button>
         <button type="button" class="tab" role="tab" aria-selected="false" data-tab="leaderboard">Leaderboard</button>
@@ -1008,6 +1290,34 @@
         </div>
 
         <div id="studentRows"></div>
+      </section>
+
+      <!-- Panel 2: Live Student Progress -->
+      <section class="card hidden" data-panel="progress" role="tabpanel">
+        <div class="sec-head">
+          <div>
+            <h2>Student Arcade Progress</h2>
+            <p class="muted">See live Learning Arcade stars, games played, accuracy, and recent activity for linked students.</p>
+          </div>
+          <div class="row">
+            <button type="button" class="btn ghost small" id="refreshProgressBtn">Refresh progress</button>
+          </div>
+        </div>
+
+        <div id="progNotice" class="prog-notice hidden"></div>
+
+        <div class="prog-toolbar">
+          <input class="input" id="progSearch" type="search" placeholder="Search students…" aria-label="Search student progress" />
+          <div class="seg-group" id="progFilterGroup" role="group" aria-label="Filter student progress">
+            <button type="button" class="seg-btn on" data-filter="all">All</button>
+            <button type="button" class="seg-btn" data-filter="linked">Linked</button>
+            <button type="button" class="seg-btn" data-filter="active">Active 7d</button>
+            <button type="button" class="seg-btn" data-filter="waiting">Waiting</button>
+          </div>
+          <span class="muted tabular" id="progCount"></span>
+        </div>
+
+        <div id="progressList"></div>
       </section>
 
       <!-- Panel 2: Attendance & Sessions -->
@@ -1087,22 +1397,32 @@
         </div>
       </section>
 
-      <!-- Panel 4: Leaderboard -->
+      <!-- Panel 5: Leaderboard -->
       <section class="card hidden" data-panel="leaderboard" role="tabpanel">
         <div class="sec-head">
           <div>
             <h2>Class Leaderboard</h2>
-            <p class="muted">Ranked by net stars, then attendance rate.</p>
+            <p class="muted" id="lbSubtitle">Ranked by class stars, then attendance rate.</p>
+          </div>
+          <div class="row">
+            <button type="button" class="btn ghost small" id="exportCsvBtn">Export CSV</button>
+          </div>
+        </div>
+        <div class="lb-controls">
+          <div class="seg-group" id="lbModeGroup" role="group" aria-label="Leaderboard ranking mode">
+            <button type="button" class="seg-btn on" data-mode="class">Class stars</button>
+            <button type="button" class="seg-btn" data-mode="arcade">Arcade</button>
+            <button type="button" class="seg-btn" data-mode="combined">Combined</button>
           </div>
           <div class="row">
             <input class="input" id="lbSearch" type="search" placeholder="Search student…" style="max-width:190px" aria-label="Search leaderboard" />
             <select class="input" id="lbSort" style="max-width:165px" aria-label="Sort leaderboard">
               <option value="rank">Sort: Rank</option>
-              <option value="stars">Sort: Stars</option>
+              <option value="stars">Sort: Score</option>
               <option value="att">Sort: Attendance</option>
+              <option value="acc">Sort: Accuracy</option>
               <option value="name">Sort: Name (A–Z)</option>
             </select>
-            <button type="button" class="btn ghost small" id="exportCsvBtn">Export CSV</button>
           </div>
         </div>
         <div id="podium" class="podium"></div>
@@ -1141,6 +1461,27 @@
     </div>
   </main>
 
+  <div id="inviteModal" class="tc-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
+    <div class="tc-modal">
+      <div class="tc-modal-head">
+        <h3 id="inviteModalTitle">Student Invite Card</h3>
+        <button type="button" class="btn ghost small no-print" id="closeInviteModalBtn" aria-label="Close invite card">Close</button>
+      </div>
+      <div class="tc-invite-card">
+        <div class="tc-eyebrow" id="inviteCardClassName">Class</div>
+        <p class="muted" style="font-weight:700">Open Profile → My Classroom and enter this code:</p>
+        <div class="tc-invite-code" id="inviteCardCode">------</div>
+        <div class="tc-invite-link" id="inviteCardLink"></div>
+        <p class="muted" style="font-size:0.78rem">Tip: Share this card in class or send the direct link to students so they join your class leaderboard right away.</p>
+      </div>
+      <div class="row no-print" style="justify-content:flex-end">
+        <button type="button" class="btn ghost small" id="modalCopyLinkBtn">Copy link</button>
+        <button type="button" class="btn ghost small" id="modalCopyInviteBtn">Copy message</button>
+        <button type="button" class="btn small" id="printInviteCardBtn">Print card</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/theme.js"></script>
@@ -1168,10 +1509,12 @@
     var sb = null, uid = null, currentUserObj = null;
     var classes = [], activeClassId = null, multiClassReady = false;
     var students = [], sessions = [], attendance = [], stars = [], notes = [], members = [];
+    var arcadeProgress = [], arcadeMap = {}, arcadeProgressReady = true, arcadeFallbackSource = null;
     var tab = "students";
     var studentFilter = "all", studentSearch = "", attSearch = "";
+    var progSearch = "", progFilter = "all", progExpanded = {};
     var starStudentSearch = "", starLogStudentId = "", starLogType = "all";
-    var lbSearch = "", lbSort = "rank";
+    var lbMode = "class", lbSearch = "", lbSort = "rank";
     var noteScope = "student", noteSearch = "", editingNoteId = null;
     var editingSessionId = null;
     var pickedStudents = {}, pickedAmount = 1, pickedLabel = LABELS_POS[1];
@@ -1210,10 +1553,13 @@
         box.appendChild(btn);
       });
 
-      $("classCode").textContent = cur.code || "------";
+      var codeStr = cur.code || "------";
+      $("classCode").textContent = codeStr;
       $("classCodeLabel").textContent = cur.name || "Class";
       $("activeClassBadge").textContent = cur.name ? "· " + cur.name : "";
       $("deleteClassBtn").classList.toggle("hidden", !(multiClassReady && classes.length > 1));
+      $("regenCodeBtn").classList.toggle("hidden", !(multiClassReady && cur.id));
+      syncInviteUrls();
 
       var hint = $("multiClassUpgradeHint");
       if (!multiClassReady) {
@@ -1225,10 +1571,36 @@
       }
     }
 
+    function currentJoinUrl() {
+      var c = String($("classCode").textContent || "").trim();
+      return window.location.origin + "/learningarcade/profile/?join=" + encodeURIComponent(c) + "#classroom";
+    }
+
+    function currentInviteMessage() {
+      var c = String($("classCode").textContent || "").trim();
+      var clsName = activeClass().name || "my classroom";
+      var link = currentJoinUrl();
+      return "Join " + clsName + " on Mr. Sheyhaki:\n1. Open this link: " + link + "\n2. Or sign in, go to Profile → My Classroom, and enter code: " + c;
+    }
+
+    function syncInviteUrls() {
+      var wa = $("whatsappInviteBtn");
+      if (wa) {
+        wa.href = "https://wa.me/?text=" + encodeURIComponent(currentInviteMessage());
+      }
+      var cName = $("inviteCardClassName");
+      if (cName) cName.textContent = activeClass().name || "My Class";
+      var cCode = $("inviteCardCode");
+      if (cCode) cCode.textContent = activeClass().code || "------";
+      var cLink = $("inviteCardLink");
+      if (cLink) cLink.textContent = currentJoinUrl();
+    }
+
     function selectClass(id) {
       activeClassId = id;
       try { if (id) localStorage.setItem(ACTIVE_CLASS_KEY, id); } catch (e) {}
       pickedStudents = {};
+      progExpanded = {};
       editingSessionId = null;
       editingNoteId = null;
       starLogStudentId = "";
@@ -1311,12 +1683,117 @@
       notes = r[4].data || [];
       members = r[5].data || [];
 
+      await loadArcadeProgress();
+
       var nextPicked = {};
       students.forEach(function (s) { nextPicked[s.id] = !!pickedStudents[s.id]; });
       pickedStudents = nextPicked;
 
       renderClassBar();
       renderAll();
+    }
+
+    function isMissingRpcError(err) {
+      if (!err) return false;
+      return /could not find the function/i.test(err.message || "") || err.code === "PGRST202" || err.code === "42883";
+    }
+
+    async function loadArcadeProgress() {
+      arcadeProgress = [];
+      arcadeMap = {};
+      arcadeFallbackSource = null;
+
+      var rpcArgs = (multiClassReady && activeClassId) ? { p_class_id: activeClassId } : {};
+      var res = await sb.rpc("teacher_class_student_progress", rpcArgs);
+      if (!res.error) {
+        arcadeProgressReady = true;
+        arcadeProgress = Array.isArray(res.data) ? res.data : [];
+        arcadeProgress.forEach(function (row) {
+          if (row.roster_id) arcadeMap[row.roster_id] = row;
+          if (row.member_id) arcadeMap[row.member_id] = row;
+        });
+        return;
+      }
+
+      if (!isMissingRpcError(res.error)) {
+        arcadeProgressReady = false;
+        return;
+      }
+
+      // Graceful fallback before updated classroom.sql is run: read public.scores for linked students
+      arcadeProgressReady = false;
+      var linkedIds = students.map(function (s) { return s.member_id; }).filter(Boolean);
+      if (!linkedIds.length) return;
+
+      var scRes = await sb.from("scores")
+        .select("user_id,game_id,game_name,score,max_score,at,created_at")
+        .in("user_id", linkedIds)
+        .order("created_at", { ascending: false })
+        .limit(400);
+
+      if (scRes.error || !Array.isArray(scRes.data)) return;
+      arcadeFallbackSource = "scores";
+      var byUser = {};
+      scRes.data.forEach(function (sc) {
+        if (!sc.user_id) return;
+        if (!byUser[sc.user_id]) byUser[sc.user_id] = { games: {}, totalPlays: 0, accSum: 0, accCount: 0, lastAt: null, recent: [] };
+        var u = byUser[sc.user_id];
+        u.totalPlays += 1;
+        var gid = sc.game_id || sc.game_name || "game";
+        var acc = (sc.max_score && Number(sc.max_score) > 0) ? Math.round((Number(sc.score || 0) / Number(sc.max_score)) * 100) : null;
+        if (acc !== null) {
+          u.accSum += Math.max(0, Math.min(100, acc));
+          u.accCount += 1;
+        }
+        var ts = sc.created_at || (sc.at ? new Date(sc.at).toISOString() : null);
+        if (ts && (!u.lastAt || ts > u.lastAt)) u.lastAt = ts;
+        if (!u.games[gid]) {
+          u.games[gid] = {
+            game_id: gid,
+            game_name: sc.game_name || gid,
+            stars: 0,
+            best_score: Number(sc.score || 0),
+            max_score: Number(sc.max_score || 0),
+            best_accuracy: acc || 0,
+            plays: 1,
+            completed: true,
+            last_at: ts
+          };
+        } else {
+          u.games[gid].plays += 1;
+          if (Number(sc.score || 0) > u.games[gid].best_score) {
+            u.games[gid].best_score = Number(sc.score || 0);
+            u.games[gid].max_score = Number(sc.max_score || 0);
+          }
+          if (acc !== null && acc > u.games[gid].best_accuracy) u.games[gid].best_accuracy = acc;
+          if (ts && (!u.games[gid].last_at || ts > u.games[gid].last_at)) u.games[gid].last_at = ts;
+        }
+      });
+
+      students.forEach(function (st) {
+        if (!st.member_id || !byUser[st.member_id]) return;
+        var u = byUser[st.member_id];
+        var gameArr = Object.keys(u.games).map(function (k) { return u.games[k]; })
+          .sort(function (a, b) { return String(b.last_at || "").localeCompare(String(a.last_at || "")); })
+          .slice(0, 8);
+        var summary = {
+          roster_id: st.id,
+          member_id: st.member_id,
+          name: st.name,
+          username: "",
+          display_name: st.name,
+          arcade_stars: 0,
+          games_completed: gameArr.length,
+          games_played: Object.keys(u.games).length,
+          total_plays: u.totalPlays,
+          avg_accuracy: u.accCount ? Math.round(u.accSum / u.accCount) : null,
+          last_active_at: u.lastAt,
+          recent_games: gameArr
+        };
+        arcadeProgress.push(summary);
+        arcadeMap[st.id] = summary;
+        arcadeMap[st.member_id] = summary;
+      });
     }
     async function reload() {
       try { await loadAll(); } catch (e) { fail(e); }
@@ -1352,10 +1829,14 @@
         else negSum += Math.abs(s.delta);
       });
       var net = posSum - negSum;
+      var totalArcadeStars = arcadeProgress.reduce(function (sum, p) { return sum + (Number(p.arcade_stars) || 0); }, 0);
       $("kpiStars").textContent = (net > 0 ? "+" : "") + net + " ★";
-      $("kpiStarsSub").textContent = "+" + posSum + " awarded · −" + negSum + " deducted";
+      $("kpiStarsSub").textContent = (arcadeProgressReady && linkedCount > 0)
+        ? ("+" + posSum + " / −" + negSum + " class · " + totalArcadeStars + " arcade")
+        : ("+" + posSum + " awarded · −" + negSum + " deducted");
 
       $("tabCountStudents").textContent = String(students.length);
+      $("tabCountProgress").textContent = String(linkedCount);
       $("tabCountSessions").textContent = String(sessions.length);
       $("tabCountStars").textContent = String(stars.length);
       $("tabCountNotes").textContent = String(notes.length);
@@ -1440,14 +1921,37 @@
         if (m.username && String(m.username).toLowerCase() !== String(m.name || "").toLowerCase()) {
           info.appendChild(el("span", "joined-sub", "@" + m.username));
         }
+        var itemActs = el("div", "row");
         var addBtn = el("button", "btn small", "+ Add to class");
         addBtn.type = "button";
         addBtn.addEventListener("click", function () { addJoinedMembers([m]); });
+        itemActs.appendChild(addBtn);
+        if (multiClassReady && activeClassId) {
+          var kickBtn = el("button", "btn danger small", "Remove");
+          kickBtn.type = "button";
+          kickBtn.addEventListener("click", function () { removeClassMember(m); });
+          itemActs.appendChild(kickBtn);
+        }
         item.appendChild(info);
-        item.appendChild(addBtn);
+        item.appendChild(itemActs);
         list.appendChild(item);
       });
       wrap.appendChild(list);
+    }
+
+    async function removeClassMember(member) {
+      if (!multiClassReady || !activeClassId || !member || !member.id) return;
+      if (!confirm("Remove " + (member.name || "this student") + " from " + activeClass().name + "? Their Learning Arcade account stays safe, and you can unlink or re-invite them anytime.")) return;
+      var res = await sb.rpc("teacher_remove_class_member", { p_class_id: activeClassId, p_student_id: member.id });
+      if (res.error) {
+        if (isMissingRpcError(res.error)) {
+          toast("Run the updated classroom.sql in Supabase SQL Editor to remove joined members.", true);
+          return;
+        }
+        return fail(res.error);
+      }
+      toast("Removed " + (member.name || "student") + " from class.");
+      reload();
     }
 
     function renderStudents() {
@@ -1501,9 +2005,13 @@
         var stStars = C.starTotal(s.id, stars);
         var stAtt = C.attendanceRate(s.id, attendance);
         var stNotes = notes.filter(function (n) { return n.student_id === s.id; }).length;
+        var stArc = arcadeMap[s.id] || (s.member_id ? arcadeMap[s.member_id] : null);
         var metrics = el("div", "stu-metrics");
         var starSpan = el("span", stStars > 0 ? "pos" : (stStars < 0 ? "neg" : ""), (stStars > 0 ? "+" : "") + stStars + " ★");
         metrics.appendChild(starSpan);
+        if (stArc && arcadeProgressReady) {
+          metrics.appendChild(el("span", "", (Number(stArc.arcade_stars) || 0) + " arc"));
+        }
         metrics.appendChild(el("span", "", stAtt === null ? "Att —" : "Att " + stAtt + "%"));
         metrics.appendChild(el("span", "", stNotes + (stNotes === 1 ? " note" : " notes")));
 
@@ -1521,13 +2029,20 @@
             if (res.error) fail(res.error);
             else {
               s.member_id = v;
-              renderOverview();
               toast(v ? "Linked " + s.name + " to their account." : "Unlinked " + s.name + ".");
+              reload();
             }
           });
         });
 
         var actions = el("div", "row");
+        var progBtn = el("button", "btn ghost small", "Progress");
+        progBtn.type = "button";
+        progBtn.addEventListener("click", function () {
+          progExpanded[s.id] = true;
+          showTab("progress");
+          renderProgress();
+        });
         var noteBtn = el("button", "btn ghost small", "Notes");
         noteBtn.type = "button";
         noteBtn.addEventListener("click", function () {
@@ -1547,6 +2062,7 @@
             else { toast("Student removed."); reload(); }
           });
         });
+        actions.appendChild(progBtn);
         actions.appendChild(noteBtn);
         actions.appendChild(del);
 
@@ -1556,6 +2072,174 @@
         row.appendChild(actions);
         list.appendChild(row);
       });
+      box.appendChild(list);
+    }
+
+    /* ----- live student arcade progress ----- */
+    function isActiveWithinDays(iso, days) {
+      if (!iso) return false;
+      var d = new Date(iso);
+      if (isNaN(d)) return false;
+      return (Date.now() - d.getTime()) <= days * 86400000;
+    }
+
+    function renderProgress() {
+      var notice = $("progNotice");
+      if (!arcadeProgressReady) {
+        notice.textContent = arcadeFallbackSource === "scores"
+          ? "Showing partial activity from public scores. Re-run the updated classroom.sql in Supabase SQL Editor to unlock full live Arcade stars, accuracy, and completed games."
+          : "Re-run the updated classroom.sql in Supabase SQL Editor to unlock live Learning Arcade progress for linked students.";
+        notice.classList.remove("hidden");
+      } else {
+        notice.textContent = "";
+        notice.classList.add("hidden");
+      }
+
+      var q = progSearch.trim().toLowerCase();
+      var rows = students.map(function (st) {
+        var arc = arcadeMap[st.id] || (st.member_id ? arcadeMap[st.member_id] : null);
+        return {
+          student: st,
+          arc: arc,
+          classStars: C.starTotal(st.id, stars),
+          att: C.attendanceRate(st.id, attendance),
+          linked: !!st.member_id,
+          active7d: !!(arc && isActiveWithinDays(arc.last_active_at, 7))
+        };
+      });
+
+      var filtered = rows.filter(function (r) {
+        if (progFilter === "linked" && !r.linked) return false;
+        if (progFilter === "active" && !r.active7d) return false;
+        if (progFilter === "waiting" && r.linked) return false;
+        if (q && r.student.name.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+
+      filtered.sort(function (a, b) {
+        var aStars = a.arc ? (Number(a.arc.arcade_stars) || 0) : -1;
+        var bStars = b.arc ? (Number(b.arc.arcade_stars) || 0) : -1;
+        if (bStars !== aStars) return bStars - aStars;
+        return a.student.name.localeCompare(b.student.name);
+      });
+
+      $("progCount").textContent = filtered.length + " of " + students.length + (students.length === 1 ? " student" : " students");
+
+      var box = $("progressList");
+      box.innerHTML = "";
+      if (!students.length) {
+        box.appendChild(el("div", "empty", "Add students in the Students tab or share your join link to start tracking live progress."));
+        return;
+      }
+      if (!filtered.length) {
+        box.appendChild(el("div", "empty", "No students match that progress filter."));
+        return;
+      }
+
+      var list = el("div", "prog-list");
+      filtered.forEach(function (item) {
+        var s = item.student;
+        var arc = item.arc;
+        var card = el("div", "prog-card");
+
+        var top = el("div", "prog-top");
+        var tw = el("div", "prog-title-wrap");
+        tw.appendChild(el("div", "prog-name", s.name));
+        var subText = !item.linked
+          ? "Waiting to join with code " + (activeClass().code || "")
+          : (arc && arc.username ? "@" + arc.username + " · " : "") + "Last active: " + (arc && arc.last_active_at ? C.relativeTimeLabel(arc.last_active_at) : "No games played yet");
+        tw.appendChild(el("div", "prog-sub", subText));
+
+        var badgeCls = "prog-status" + (item.active7d ? " active" : (item.linked ? " linked" : ""));
+        var badgeTxt = item.active7d ? "Active this week" : (item.linked ? "Account linked" : "Not linked");
+        top.appendChild(tw);
+        top.appendChild(el("span", badgeCls, badgeTxt));
+        card.appendChild(top);
+
+        var metrics = el("div", "prog-metrics");
+        var makeMetric = function (lbl, val) {
+          var m = el("div", "prog-metric");
+          m.appendChild(el("span", "prog-metric-lbl", lbl));
+          m.appendChild(el("span", "prog-metric-val", val));
+          return m;
+        };
+        metrics.appendChild(makeMetric("Arcade Stars", arc && arcadeProgressReady ? ((Number(arc.arcade_stars) || 0) + " ★") : "—"));
+        metrics.appendChild(makeMetric("Games", arc ? (arcadeProgressReady ? ((Number(arc.games_completed) || 0) + " / " + (Number(arc.games_played) || 0)) : String(Number(arc.games_played) || 0)) : "0"));
+        metrics.appendChild(makeMetric("Avg Accuracy", (arc && arc.avg_accuracy !== null && arc.avg_accuracy !== undefined) ? (arc.avg_accuracy + "%") : "—"));
+        metrics.appendChild(makeMetric("Class Stars", (item.classStars > 0 ? "+" : "") + item.classStars + " ★"));
+        metrics.appendChild(makeMetric("Attendance", item.att === null ? "—" : (item.att + "%")));
+        card.appendChild(metrics);
+
+        var recent = (arc && Array.isArray(arc.recent_games)) ? arc.recent_games : [];
+        var isExpanded = !!progExpanded[s.id];
+
+        var actBar = el("div", "prog-actions");
+        var leftActs = el("div", "row");
+        if (recent.length) {
+          var toggleBtn = el("button", "btn ghost small", isExpanded ? "Hide recent games" : ("Recent games (" + recent.length + ")"));
+          toggleBtn.type = "button";
+          toggleBtn.addEventListener("click", function () {
+            progExpanded[s.id] = !progExpanded[s.id];
+            renderProgress();
+          });
+          leftActs.appendChild(toggleBtn);
+        } else if (item.linked) {
+          leftActs.appendChild(el("span", "muted", "No games recorded yet."));
+        } else {
+          leftActs.appendChild(el("span", "muted", "Link this student once they join with your code."));
+        }
+
+        var rightActs = el("div", "row");
+        var starBtn = el("button", "btn small", "+ Give star");
+        starBtn.type = "button";
+        starBtn.addEventListener("click", function () {
+          students.forEach(function (x) { pickedStudents[x.id] = (x.id === s.id); });
+          showTab("stars");
+          renderStarPick();
+        });
+        var noteBtn = el("button", "btn ghost small", "Add note");
+        noteBtn.type = "button";
+        noteBtn.addEventListener("click", function () {
+          showTab("notes");
+          $("noteStudent").value = s.id;
+          noteScope = "student";
+          syncNoteScopeButtons();
+          renderNotes();
+          $("noteText").focus();
+        });
+        rightActs.appendChild(starBtn);
+        rightActs.appendChild(noteBtn);
+        if (item.linked && multiClassReady && activeClassId) {
+          var rmMemBtn = el("button", "btn danger small", "Unlink");
+          rmMemBtn.type = "button";
+          rmMemBtn.addEventListener("click", function () {
+            removeClassMember({ id: s.member_id, name: s.name });
+          });
+          rightActs.appendChild(rmMemBtn);
+        }
+        actBar.appendChild(leftActs);
+        actBar.appendChild(rightActs);
+        card.appendChild(actBar);
+
+        if (isExpanded && recent.length) {
+          var gamesWrap = el("div", "prog-games");
+          recent.forEach(function (g) {
+            var gr = el("div", "prog-game-row");
+            gr.appendChild(el("span", "prog-game-name", g.game_name || g.game_id || "Game"));
+            var scoreTxt = (g.max_score && Number(g.max_score) > 0)
+              ? (g.best_score + "/" + g.max_score + (g.best_accuracy ? " (" + g.best_accuracy + "%)" : ""))
+              : (g.best_accuracy ? (g.best_accuracy + "%") : "Played");
+            gr.appendChild(el("span", "prog-game-meta", arcadeProgressReady ? ((Number(g.stars) || 0) + " ★") : (g.plays + " play" + (g.plays === 1 ? "" : "s"))));
+            gr.appendChild(el("span", "prog-game-meta", scoreTxt));
+            gr.appendChild(el("span", "prog-game-meta", g.last_at ? C.relativeTimeLabel(g.last_at) : ""));
+            gamesWrap.appendChild(gr);
+          });
+          card.appendChild(gamesWrap);
+        }
+
+        list.appendChild(card);
+      });
+
       box.appendChild(list);
     }
 
@@ -1905,7 +2589,14 @@
 
     /* ----- leaderboard ----- */
     function renderLeaderboard() {
-      var rows = C.buildLeaderboard(students, stars, attendance);
+      var rows = C.buildLeaderboardByMode(students, stars, attendance, arcadeMap, lbMode);
+      var subMap = {
+        "class": "Ranked by net class stars, then attendance rate.",
+        "arcade": "Ranked by Learning Arcade stars, then average accuracy and total plays.",
+        "combined": "Ranked by class stars + Learning Arcade stars combined."
+      };
+      $("lbSubtitle").textContent = subMap[lbMode] || subMap["class"];
+
       var podium = $("podium");
       podium.innerHTML = "";
       var medals = ["🥇", "🥈", "🥉"];
@@ -1916,11 +2607,23 @@
         var p = el("div", "pod p" + (i + 1));
         p.appendChild(el("div", "medal", medals[Math.min(r.rank, 3) - 1] || ""));
         p.appendChild(el("div", "nm", r.name));
-        p.appendChild(el("div", "sc", r.stars + " ★" + (r.attendance !== null ? " · " + r.attendance + "%" : "")));
+        var podMeta = lbMode === "arcade"
+          ? (r.stars + " ★" + (r.avgAccuracy !== null ? " · " + r.avgAccuracy + "%" : ""))
+          : (r.stars + " ★" + (r.attendance !== null ? " · " + r.attendance + "%" : ""));
+        p.appendChild(el("div", "sc", podMeta));
         podium.appendChild(p);
       });
 
-      $("explainTop").textContent = rows.length ? C.explainTop(rows) : "Add students and give stars to populate the class leaderboard.";
+      if (!rows.length) {
+        $("explainTop").textContent = "Add students and give stars (or have them play Learning Arcade) to populate the class leaderboard.";
+      } else {
+        var top = rows.filter(function (r) { return r.rank === 1; });
+        if (top.length > 1) {
+          $("explainTop").textContent = top.map(function (r) { return r.name; }).join(" and ") + " are tied at the top with " + top[0].stars + " stars.";
+        } else {
+          $("explainTop").textContent = top[0].name + " is top because: " + top[0].reasons.join(", ") + ".";
+        }
+      }
 
       var q = lbSearch.trim().toLowerCase();
       var viewRows = rows.filter(function (r) {
@@ -1931,6 +2634,8 @@
         viewRows.sort(function (a, b) { return b.stars - a.stars || a.name.localeCompare(b.name); });
       } else if (lbSort === "att") {
         viewRows.sort(function (a, b) { return (b.attendance === null ? -1 : b.attendance) - (a.attendance === null ? -1 : a.attendance) || b.stars - a.stars; });
+      } else if (lbSort === "acc") {
+        viewRows.sort(function (a, b) { return (b.avgAccuracy === null ? -1 : b.avgAccuracy) - (a.avgAccuracy === null ? -1 : a.avgAccuracy) || b.stars - a.stars; });
       } else if (lbSort === "name") {
         viewRows.sort(function (a, b) { return a.name.localeCompare(b.name); });
       }
@@ -1947,8 +2652,14 @@
       var t = el("table");
       var thead = el("thead");
       var hr = el("tr");
-      ["#", "Student", "Stars", "Attendance", "Summary", "Actions"].forEach(function (c, idx) {
-        hr.appendChild(el("th", (idx === 2 || idx === 3) ? "num" : "", c));
+      var cols = lbMode === "arcade"
+        ? ["#", "Student", "Arcade Stars", "Games", "Accuracy", "Last Active", "Actions"]
+        : (lbMode === "combined"
+          ? ["#", "Student", "Total", "Class", "Arcade", "Attendance", "Actions"]
+          : ["#", "Student", "Stars", "Attendance", "Summary", "Actions"]);
+      cols.forEach(function (c, idx) {
+        var isNum = lbMode === "arcade" ? (idx >= 2 && idx <= 4) : (lbMode === "combined" ? (idx >= 2 && idx <= 5) : (idx === 2 || idx === 3));
+        hr.appendChild(el("th", isNum ? "num" : "", c));
       });
       thead.appendChild(hr);
       t.appendChild(thead);
@@ -1958,12 +2669,24 @@
         var tr = el("tr");
         tr.appendChild(el("td", "rank-cell", "#" + r.rank));
         tr.appendChild(el("td", "", r.name));
-        var stTd = el("td", "num", (r.stars > 0 ? "+" : "") + r.stars + " ★");
+
+        var stTd = el("td", "num", (r.stars > 0 && lbMode !== "arcade" ? "+" : "") + r.stars + " ★");
         stTd.style.fontWeight = "800";
         stTd.style.color = r.stars >= 0 ? "var(--ok)" : "var(--bad)";
         tr.appendChild(stTd);
-        tr.appendChild(el("td", "num", r.attendance === null ? "—" : r.attendance + "%"));
-        tr.appendChild(el("td", "muted", r.reasons.join(" · ")));
+
+        if (lbMode === "arcade") {
+          tr.appendChild(el("td", "num", String(r.gamesPlayed || 0)));
+          tr.appendChild(el("td", "num", r.avgAccuracy === null ? "—" : r.avgAccuracy + "%"));
+          tr.appendChild(el("td", "muted", r.lastActiveAt ? C.relativeTimeLabel(r.lastActiveAt) : "—"));
+        } else if (lbMode === "combined") {
+          tr.appendChild(el("td", "num", (r.classStars > 0 ? "+" : "") + r.classStars));
+          tr.appendChild(el("td", "num", String(r.arcadeStars || 0)));
+          tr.appendChild(el("td", "num", r.attendance === null ? "—" : r.attendance + "%"));
+        } else {
+          tr.appendChild(el("td", "num", r.attendance === null ? "—" : r.attendance + "%"));
+          tr.appendChild(el("td", "muted", r.reasons.join(" · ")));
+        }
 
         var actTd = el("td");
         var actRow = el("div", "row");
@@ -1987,10 +2710,11 @@
 
         var detTr = el("tr", "hidden");
         var dc = el("td", "breakdown");
-        dc.colSpan = 6;
+        dc.colSpan = cols.length;
         var labels = Object.keys(r.labels);
         var notesCount = notes.filter(function (n) { return n.student_id === r.id; }).length;
         dc.textContent =
+          "Class stars: " + r.classStars + " · Arcade stars: " + r.arcadeStars + " (" + r.gamesPlayed + " games" + (r.avgAccuracy !== null ? ", " + r.avgAccuracy + "% avg accuracy" : "") + "). " +
           (labels.length ? "Positive labels: " + labels.map(function (l) { return l + " ×" + r.labels[l]; }).join(", ") + ". " : "No positive labels yet. ") +
           (r.negatives ? r.negatives + " star(s) deducted. " : "") +
           (notesCount ? notesCount + " private note(s) saved." : "No notes saved.");
@@ -2005,21 +2729,26 @@
     }
 
     function exportLeaderboardCsv() {
-      var rows = C.buildLeaderboard(students, stars, attendance);
+      var rows = C.buildLeaderboardByMode(students, stars, attendance, arcadeMap, lbMode);
       if (!rows.length) { toast("No student data to export yet.", true); return; }
       var esc = function (v) {
         var s = String(v === null || v === undefined ? "" : v);
         return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
       };
-      var lines = [["Rank", "Student", "Net Stars", "Attendance %", "Stars Deducted", "Positive Labels", "Notes Count"].join(",")];
+      var lines = [["Rank", "Student", "Class Stars", "Arcade Stars", "Combined Stars", "Games Played", "Avg Accuracy %", "Attendance %", "Last Active", "Stars Deducted", "Positive Labels", "Notes Count"].join(",")];
       rows.forEach(function (r) {
         var lblSummary = Object.keys(r.labels).map(function (l) { return l + " x" + r.labels[l]; }).join("; ");
         var notesCount = notes.filter(function (n) { return n.student_id === r.id; }).length;
         lines.push([
           r.rank,
           esc(r.name),
-          r.stars,
+          r.classStars,
+          r.arcadeStars,
+          r.classStars + r.arcadeStars,
+          r.gamesPlayed,
+          r.avgAccuracy === null ? "" : r.avgAccuracy,
           r.attendance === null ? "" : r.attendance,
+          esc(r.lastActiveAt ? C.relativeTimeLabel(r.lastActiveAt) : ""),
           r.negatives,
           esc(lblSummary),
           notesCount
@@ -2030,7 +2759,7 @@
       var a = document.createElement("a");
       a.href = url;
       var slug = String(activeClass().name || "classroom").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "classroom";
-      a.download = slug + "-leaderboard-" + today() + ".csv";
+      a.download = slug + "-leaderboard-" + lbMode + "-" + today() + ".csv";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2145,6 +2874,7 @@
     function renderAll() {
       renderOverview();
       renderStudents();
+      renderProgress();
       renderAttendance();
       renderSessionSelect();
       renderStarPick();
@@ -2269,6 +2999,40 @@
       });
     });
 
+    $("refreshProgressBtn").addEventListener("click", async function () {
+      var btn = $("refreshProgressBtn");
+      btn.disabled = true;
+      btn.textContent = "Refreshing…";
+      try {
+        await loadArcadeProgress();
+        renderOverview();
+        renderStudents();
+        renderProgress();
+        renderLeaderboard();
+        toast("Student progress refreshed.");
+      } catch (e) {
+        fail(e);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Refresh progress";
+      }
+    });
+    $("progSearch").addEventListener("input", function () { progSearch = this.value; renderProgress(); });
+    document.querySelectorAll("#progFilterGroup .seg-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        progFilter = b.dataset.filter;
+        document.querySelectorAll("#progFilterGroup .seg-btn").forEach(function (x) { x.classList.toggle("on", x === b); });
+        renderProgress();
+      });
+    });
+
+    document.querySelectorAll("#lbModeGroup .seg-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        lbMode = b.dataset.mode;
+        document.querySelectorAll("#lbModeGroup .seg-btn").forEach(function (x) { x.classList.toggle("on", x === b); });
+        renderLeaderboard();
+      });
+    });
     $("lbSearch").addEventListener("input", function () { lbSearch = this.value; renderLeaderboard(); });
     $("lbSort").addEventListener("change", function () { lbSort = this.value; renderLeaderboard(); });
     $("exportCsvBtn").addEventListener("click", exportLeaderboardCsv);
@@ -2368,24 +3132,82 @@
       selectClass(classes[0].id);
     });
 
+    function copyText(text, okMsg, fallbackMsg) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, function () { toast(fallbackMsg || text); });
+      } else {
+        toast(fallbackMsg || text);
+      }
+    }
+
     $("copyCode").addEventListener("click", function () {
       var c = $("classCode").textContent;
-      if (navigator.clipboard) navigator.clipboard.writeText(c).then(function () { toast("Class code copied: " + c); }, function () { toast("Code: " + c); });
-      else toast("Code: " + c);
+      copyText(c, "Class code copied: " + c, "Code: " + c);
     });
     $("copyJoinLink").addEventListener("click", function () {
-      var c = $("classCode").textContent;
-      var link = window.location.origin + "/learningarcade/profile/?join=" + encodeURIComponent(c) + "#classroom";
-      if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { toast("Direct join link copied."); }, function () { toast(link); });
-      else toast(link);
+      var link = currentJoinUrl();
+      copyText(link, "Direct join link copied.", link);
     });
     $("copyInvite").addEventListener("click", function () {
-      var c = $("classCode").textContent;
-      var clsName = activeClass().name || "my classroom";
-      var link = window.location.origin + "/learningarcade/profile/?join=" + encodeURIComponent(c) + "#classroom";
-      var msg = "Join " + clsName + " on Mr. Sheyhaki:\n1. Open this link: " + link + "\n2. Or sign in, go to Profile → My Classroom, and enter code: " + c;
-      if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { toast("Student invite instructions copied."); }, function () { toast(msg); });
-      else toast("Code: " + c);
+      var msg = currentInviteMessage();
+      copyText(msg, "Student invite instructions copied.", "Code: " + $("classCode").textContent);
+    });
+    $("shareInviteBtn").addEventListener("click", function () {
+      var msg = currentInviteMessage();
+      var link = currentJoinUrl();
+      var clsName = activeClass().name || "My Class";
+      if (navigator.share) {
+        navigator.share({ title: "Join " + clsName + " · Mr. Sheyhaki", text: msg, url: link }).catch(function () {});
+      } else {
+        copyText(msg, "Share not supported here — invite message copied instead.", "Code: " + $("classCode").textContent);
+      }
+    });
+    $("openInviteCardBtn").addEventListener("click", function () {
+      syncInviteUrls();
+      $("inviteModal").classList.remove("hidden");
+    });
+    $("closeInviteModalBtn").addEventListener("click", function () {
+      $("inviteModal").classList.add("hidden");
+    });
+    $("inviteModal").addEventListener("click", function (e) {
+      if (e.target === $("inviteModal")) $("inviteModal").classList.add("hidden");
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !$("inviteModal").classList.contains("hidden")) {
+        $("inviteModal").classList.add("hidden");
+      }
+    });
+    $("modalCopyLinkBtn").addEventListener("click", function () {
+      var link = currentJoinUrl();
+      copyText(link, "Direct join link copied.", link);
+    });
+    $("modalCopyInviteBtn").addEventListener("click", function () {
+      var msg = currentInviteMessage();
+      copyText(msg, "Student invite message copied.", "Code: " + $("classCode").textContent);
+    });
+    $("printInviteCardBtn").addEventListener("click", function () {
+      window.print();
+    });
+    $("regenCodeBtn").addEventListener("click", async function () {
+      var cur = activeClass();
+      if (!multiClassReady || !cur || !cur.id) return;
+      if (!confirm("Generate a new join code for " + cur.name + "? The old code (" + cur.code + ") will stop working for new students, while already-joined students stay in your class.")) return;
+      var btn = $("regenCodeBtn");
+      btn.disabled = true;
+      var res = await sb.rpc("regenerate_classroom_code", { p_class_id: cur.id });
+      btn.disabled = false;
+      if (res.error) {
+        if (isMissingRpcError(res.error)) {
+          toast("Run the updated classroom.sql in Supabase SQL Editor to rotate join codes.", true);
+          return;
+        }
+        return fail(res.error);
+      }
+      if (res.data && res.data.code) {
+        cur.code = res.data.code;
+        renderClassBar();
+        toast("New join code ready: " + cur.code);
+      }
     });
 
     $("signOutBtn").addEventListener("click", async function () {

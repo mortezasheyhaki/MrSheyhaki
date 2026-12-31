@@ -124,6 +124,27 @@
       row.appendChild(el("span", "", (e.label ? e.label : "") + (e.session ? " · " + e.session : "") + " · " + niceDate(e.date)));
       box.appendChild(row);
     });
+
+    var lb = cls.leaderboard || [];
+    if (lb.length) {
+      box.appendChild(el("h3", "cls-sub", "Class leaderboard"));
+      var lbWrap = el("div", "cls-lb-list");
+      lb.slice(0, 20).forEach(function (r) {
+        var row = el("div", "cls-lb-row" + (r.is_me ? " is-me" : ""));
+        var left = el("div", "cls-lb-left");
+        left.appendChild(el("span", "cls-lb-rank", "#" + r.rank));
+        left.appendChild(el("span", "cls-lb-name", r.name + (r.is_me ? " (you)" : "")));
+        var right = el("div", "cls-lb-right");
+        right.appendChild(el("span", "cls-lb-stars", (r.stars > 0 ? "+" : "") + r.stars + " ★"));
+        if (r.attendance !== null && r.attendance !== undefined) {
+          right.appendChild(el("span", "cls-lb-att", r.attendance + "%"));
+        }
+        row.appendChild(left);
+        row.appendChild(right);
+        lbWrap.appendChild(row);
+      });
+      box.appendChild(lbWrap);
+    }
     return box;
   }
 

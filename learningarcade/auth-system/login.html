@@ -1234,6 +1234,12 @@
 
       var rawNext = params ? safeLocalPath(params.get("next") || params.get("redirect")) : "";
       var returnUrl = rawNext || "/learningarcade/profile/";
+      function resolvePostAuthUrl(playerObj) {
+        if (rawNext) return rawNext;
+        var r = String((playerObj && playerObj.role) || draftRole || "").trim().toLowerCase();
+        if (r === "teacher") return "/learningarcade/teacher/";
+        return "/learningarcade/profile/";
+      }
 
       var rawBack = params ? safeLocalPath(params.get("back")) : "";
       // Prevent back link from bouncing into a gated /tests/ URL or matching rawNext
@@ -1896,12 +1902,15 @@
             if (signupGmailInput) signupGmailInput.focus();
             return;
           }
+          var targetDest = resolvePostAuthUrl(result.player);
           msg.className = "auth-error auth-success";
           msg.textContent = onboardingExistingUser
-            ? "Profile saved! Entering your profile…"
-            : (mode === "login" ? "Signed in! Redirecting…" : "Account created! Entering your profile…");
+            ? (targetDest === "/learningarcade/teacher/" ? "Profile saved! Opening your classroom…" : "Profile saved! Entering your profile…")
+            : (mode === "login"
+                ? "Signed in! Redirecting…"
+                : (targetDest === "/learningarcade/teacher/" ? "Teacher account created! Opening your classroom…" : "Account created! Entering your profile…"));
           setTimeout(function () {
-            window.location.replace(returnUrl);
+            window.location.replace(targetDest);
           }, 550);
         } else {
           if (result.needsPasswordUpgrade) askNewPassword();
@@ -2221,12 +2230,12 @@
 
       if (signupContinueAfterGmailBtn) {
         signupContinueAfterGmailBtn.onclick = function () {
-          window.location.replace(returnUrl);
+          window.location.replace(resolvePostAuthUrl(window.LAAuth && LAAuth.getSession ? LAAuth.getSession() : null));
         };
       }
       if (signupSkipGmailBtn) {
         signupSkipGmailBtn.onclick = function () {
-          window.location.replace(returnUrl);
+          window.location.replace(resolvePostAuthUrl(window.LAAuth && LAAuth.getSession ? LAAuth.getSession() : null));
         };
       }
 
